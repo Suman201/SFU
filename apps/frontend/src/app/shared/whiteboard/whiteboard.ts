@@ -3640,7 +3640,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   protected handleWheel(event: WheelEvent): void {
     const target = event.target as HTMLElement | null;
-    if (target?.closest('.context-menu, .menu-dropdown, .text-editor-shell, .graph-editor-shell, .math-tools-popover, textarea, input, select')) {
+    if (target?.closest('.context-menu, .menu-dropdown, .pen-dropdown, .brush-dropdown, .color-dropdown, .shape-dropdown, .text-editor-shell, .graph-editor-shell, .math-tools-popover, textarea, input, select')) {
       return;
     }
     event.preventDefault();
