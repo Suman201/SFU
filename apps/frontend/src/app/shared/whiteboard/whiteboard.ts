@@ -22,7 +22,10 @@ export type WhiteboardTool =
   | 'line'
   | 'arrow'
   | 'rectangle'
+  | 'rounded-rect'
   | 'ellipse'
+  | 'triangle'
+  | 'diamond'
   | 'star'
   | 'text'
   | 'equation'
@@ -52,7 +55,7 @@ export type WhiteboardTool =
   | 'fraction-bars'
   | 'laser'
   | 'pan';
-export type WhiteboardShapeTool = 'line' | 'arrow' | 'rectangle' | 'ellipse' | 'star';
+export type WhiteboardShapeTool = 'line' | 'arrow' | 'rectangle' | 'rounded-rect' | 'ellipse' | 'triangle' | 'diamond' | 'star';
 export type WhiteboardGeometryTool =
   | 'segment'
   | 'ruler'
@@ -585,6 +588,7 @@ interface PdfExportOption {
 
 interface MathSnippet {
   label: string;
+  display?: string;
   value: string;
 }
 
@@ -763,54 +767,54 @@ const TEMPLATE_OPTIONS: WhiteboardTemplateOption[] = [
 const TEXT_ALIGNMENT_OPTIONS: WhiteboardTextAlignment[] = ['left', 'center', 'right'];
 const MATH_SHORTCUT_GROUPS: MathShortcutGroup[] = [
   {
-    label: 'Structure',
+    label: 'Formula Builders',
     shortcuts: [
-      { label: 'Fraction', value: '\\frac{a}{b}' },
-      { label: 'Power', value: 'x^{2}' },
-      { label: 'Subscript', value: 'a_{n}' },
-      { label: 'Root', value: '\\sqrt{x}' }
+      { label: 'Fraction', display: 'a/b', value: '\\frac{a}{b}' },
+      { label: 'Exponent', display: 'x²', value: 'x^{2}' },
+      { label: 'Subscript', display: 'aₙ', value: 'a_{n}' },
+      { label: 'Root', display: '√x', value: '\\sqrt{x}' }
     ]
   },
   {
-    label: 'Greek',
+    label: 'Greek Symbols',
     shortcuts: [
-      { label: 'α', value: '\\alpha' },
-      { label: 'β', value: '\\beta' },
-      { label: 'γ', value: '\\gamma' },
-      { label: 'θ', value: '\\theta' },
-      { label: 'π', value: '\\pi' },
-      { label: 'σ', value: '\\sigma' },
-      { label: 'ω', value: '\\omega' }
+      { label: 'Alpha', display: 'α', value: '\\alpha' },
+      { label: 'Beta', display: 'β', value: '\\beta' },
+      { label: 'Gamma', display: 'γ', value: '\\gamma' },
+      { label: 'Theta', display: 'θ', value: '\\theta' },
+      { label: 'Pi', display: 'π', value: '\\pi' },
+      { label: 'Sigma', display: 'σ', value: '\\sigma' },
+      { label: 'Omega', display: 'ω', value: '\\omega' }
     ]
   },
   {
-    label: 'Operators',
+    label: 'Calculus & Geometry',
     shortcuts: [
-      { label: 'Integral', value: '\\int ' },
-      { label: 'Sum', value: '\\sum ' },
-      { label: 'Limit', value: '\\lim_{x \\to 0}' },
-      { label: 'Vector', value: '\\vec{v}' },
-      { label: 'Angle', value: '\\angle ABC' }
+      { label: 'Integral', display: '∫', value: '\\int ' },
+      { label: 'Summation', display: 'Σ', value: '\\sum ' },
+      { label: 'Limit', display: 'lim', value: '\\lim_{x \\to 0}' },
+      { label: 'Vector', display: '→v', value: '\\vec{v}' },
+      { label: 'Angle', display: '∠ABC', value: '\\angle ABC' }
     ]
   },
   {
     label: 'Matrices',
     shortcuts: [
-      { label: '2 x 2', value: '\\begin{matrix} a & b \\\\ c & d \\end{matrix}' },
-      { label: '3 x 3', value: '\\begin{matrix} a & b & c \\\\ d & e & f \\\\ g & h & i \\end{matrix}' }
+      { label: '2 × 2 Grid', display: '[a b; c d]', value: '\\begin{matrix} a & b \\\\ c & d \\end{matrix}' },
+      { label: '3 × 3 Grid', display: '[3×3]', value: '\\begin{matrix} a & b & c \\\\ d & e & f \\\\ g & h & i \\end{matrix}' }
     ]
   }
 ];
 const MATH_SNIPPETS: MathSnippet[] = [
   ...MATH_SHORTCUT_GROUPS.flatMap((group) => group.shortcuts),
-  { label: 'Quadratic', value: 'x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}' },
-  { label: 'Circle', value: '(x-h)^2+(y-k)^2=r^2' },
-  { label: 'Slope', value: 'm=\\frac{y_2-y_1}{x_2-x_1}' },
-  { label: 'Distance', value: 'd=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}' },
-  { label: 'Pythagorean', value: 'a^2+b^2=c^2' },
-  { label: 'Area circle', value: 'A=\\pi r^2' },
-  { label: 'Trig identity', value: '\\sin^2\\theta+\\cos^2\\theta=1' },
-  { label: 'Proof frame', value: 'Given:\\nTo prove:\\nConstruction:\\nProof:' }
+  { label: 'Quadratic Formula', display: 'x = (−b ± √Δ) / 2a', value: 'x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}' },
+  { label: 'Circle Equation', display: '(x−h)² + (y−k)² = r²', value: '(x-h)^2+(y-k)^2=r^2' },
+  { label: 'Slope Formula', display: 'm = (y₂−y₁)/(x₂−x₁)', value: 'm=\\frac{y_2-y_1}{x_2-x_1}' },
+  { label: 'Distance Formula', display: 'd = √(Δx² + Δy²)', value: 'd=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}' },
+  { label: 'Pythagorean', display: 'a² + b² = c²', value: 'a^2+b^2=c^2' },
+  { label: 'Area of Circle', display: 'A = πr²', value: 'A=\\pi r^2' },
+  { label: 'Trig Identity', display: 'sin²θ + cos²θ = 1', value: '\\sin^2\\theta+\\cos^2\\theta=1' },
+  { label: 'Proof Outline', display: 'Given → Proof', value: 'Given:\\nTo prove:\\nConstruction:\\nProof:' }
 ];
 const MATH_COMMAND_REPLACEMENTS: Record<string, string> = {
   alpha: 'α',
@@ -884,13 +888,13 @@ const DIAGRAM_TOOL_OPTIONS: DiagramToolOption[] = [
   { id: 'probability-tree', label: 'Probability' }
 ];
 const MATH_TOOLS_TABS: MathToolsTabOption[] = [
-  { id: 'equation', label: 'Equation' },
-  { id: 'templates', label: 'Templates' },
+  { id: 'equation', label: 'Formula' },
+  { id: 'templates', label: 'Canvas' },
   { id: 'subjects', label: 'Subjects' },
-  { id: 'snippets', label: 'Snippets' },
+  { id: 'snippets', label: 'Symbols' },
   { id: 'graph', label: 'Graph' },
   { id: 'geometry', label: 'Geometry' },
-  { id: 'tables', label: 'Matrices' }
+  { id: 'tables', label: 'Tables' }
 ];
 const SUBJECT_TEMPLATE_CATEGORIES: SubjectTemplateCategory[] = [
   { id: 'algebra', label: 'Algebra', description: 'Solving, factoring, quadratics, and systems.' },
@@ -1568,7 +1572,10 @@ const TOOL_LABELS: Record<WhiteboardTool, string> = {
   line: 'Line',
   arrow: 'Arrow',
   rectangle: 'Rectangle',
+  'rounded-rect': 'Rounded Box',
   ellipse: 'Ellipse',
+  triangle: 'Triangle',
+  diamond: 'Diamond',
   star: 'Star',
   text: 'Text',
   equation: 'Equation',
@@ -1873,6 +1880,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly elementCount = computed(() => this.activePage().elements.length);
   protected readonly canUndo = computed(() => this.historyVersion() >= 0 && this.historyPast.length > 0);
   protected readonly canRedo = computed(() => this.historyVersion() >= 0 && this.historyFuture.length > 0);
+  protected readonly selectedMathDiagram = computed(() => {
+    if (this.activeTool() !== 'select' || this.selectedElementIds().length !== 1) {
+      return null;
+    }
+    const element = this.elements.find((item) => item.id === this.selectedElementIds()[0]);
+    return element?.type === 'diagram' ? element : null;
+  });
 
   private context: CanvasRenderingContext2D | null = null;
   private previewElement: WhiteboardElement | null = null;
@@ -1887,6 +1901,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   private shapeStart: WhiteboardPoint | null = null;
   private panStart: PanStart | null = null;
   private movingSelection = false;
+  private selectClickCandidate: { id: string; point: WhiteboardPoint; startClient: WhiteboardPoint; wasAlreadySelected: boolean } | null = null;
   private transformStart: TransformStart | null = null;
   private pendingCommands: WhiteboardCommand[] = [];
   private resizeObserver?: ResizeObserver;
@@ -4582,6 +4597,18 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       }
       if (element?.type === 'diagram') {
         this.setSelectionForElement(element, false);
+        if (element.kind === 'table-layout') {
+          this.convertSelectedTableLayoutToEditable();
+          return;
+        }
+        if (
+          element.kind === 'fraction-bars' ||
+          element.kind === 'number-line-template' ||
+          element.kind === 'coordinate-axes'
+        ) {
+          this.handleInteractiveDiagramClick(element.id, point);
+          return;
+        }
         this.openDiagramLabelDraft(element, point);
         this.render();
         return;
@@ -4624,12 +4651,24 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       }
       const element = this.hitTest(point);
       if (element) {
+        const wasAlreadySelected =
+          !event.shiftKey &&
+          this.selectedElementIds().length === 1 &&
+          this.selectedElementIds()[0] === element.id &&
+          element.type === 'diagram';
         if (event.shiftKey || !this.selectedElementIds().includes(element.id)) {
           this.setSelectionForElement(element, event.shiftKey);
         }
+        this.selectClickCandidate = {
+          id: element.id,
+          point,
+          startClient: { x: event.clientX, y: event.clientY },
+          wasAlreadySelected
+        };
         this.movingSelection = true;
         this.pushHistory();
       } else if (!event.shiftKey) {
+        this.selectClickCandidate = null;
         this.selectedElementIds.set([]);
       }
       if (!element) {
@@ -4791,6 +4830,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
     if (this.movingSelection && this.lastPoint) {
       event.preventDefault();
+      if (this.selectClickCandidate) {
+        const movePx = Math.hypot(event.clientX - this.selectClickCandidate.startClient.x, event.clientY - this.selectClickCandidate.startClient.y);
+        if (movePx < 4) {
+          return;
+        }
+        this.selectClickCandidate = null;
+      }
       const delta = this.adjustMoveDelta(point.x - this.lastPoint.x, point.y - this.lastPoint.y);
       this.moveSelected(delta.x, delta.y);
       this.lastPoint = { x: this.lastPoint.x + delta.x, y: this.lastPoint.y + delta.y };
@@ -4808,7 +4854,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       if (event.shiftKey) {
         const dx = nextPoint.x - this.shapeStart.x;
         const dy = nextPoint.y - this.shapeStart.y;
-        if (this.previewElement.shape === 'rectangle' || this.previewElement.shape === 'ellipse' || this.previewElement.shape === 'star') {
+        if (
+          this.previewElement.shape === 'rectangle' ||
+          this.previewElement.shape === 'rounded-rect' ||
+          this.previewElement.shape === 'ellipse' ||
+          this.previewElement.shape === 'triangle' ||
+          this.previewElement.shape === 'diamond' ||
+          this.previewElement.shape === 'star'
+        ) {
           const maxDist = Math.max(Math.abs(dx), Math.abs(dy));
           nextPoint = {
             x: this.shapeStart.x + Math.sign(dx || 1) * maxDist,
@@ -4894,8 +4947,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private finishBoardAction(commitPreview: boolean): void {
+    const clickCandidate = this.selectClickCandidate;
+    this.selectClickCandidate = null;
     if (this.selectionMarquee()) {
       this.selectionMarquee.set(null);
+    } else if (commitPreview && clickCandidate?.wasAlreadySelected) {
+      this.handleInteractiveDiagramClick(clickCandidate.id, clickCandidate.point);
     } else if (this.movingSelection || this.transformStart) {
       this.emitSelectionUpserts();
     } else if (commitPreview && this.previewElement && !this.isTinyElement(this.previewElement)) {
@@ -7096,13 +7153,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.fillStyle = fill;
 
     if (element.kind === 'coordinate-axes') {
-      this.drawCoordinateAxesDiagram(context, bounds, accent, fill);
+      this.drawCoordinateAxesDiagram(context, bounds, accent, fill, element.labels);
       context.restore();
       return;
     }
 
     if (element.kind === 'number-line-template') {
-      this.drawNumberLineDiagram(context, bounds, accent, fill);
+      this.drawNumberLineDiagram(context, bounds, accent, fill, element.labels);
       context.restore();
       return;
     }
@@ -7114,7 +7171,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
 
     if (element.kind === 'fraction-bars') {
-      this.drawFractionBarsDiagram(context, bounds, accent, fill);
+      this.drawFractionBarsDiagram(context, bounds, accent, fill, element.labels);
       context.restore();
       return;
     }
@@ -7199,7 +7256,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.restore();
   }
 
-  private drawCoordinateAxesDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string): void {
+  private drawCoordinateAxesDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string, labels: string[] = []): void {
     const inset = Math.max(18, Math.min(34, bounds.width * 0.07));
     const left = bounds.x + inset;
     const right = bounds.x + bounds.width - inset;
@@ -7263,14 +7320,67 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     context.fillText('y', centerX + 10, top + 8);
+
+    const parsed = this.parseCoordinateAxesLabels(labels);
+    if (parsed.connect && parsed.points.length >= 2) {
+      context.save();
+      context.strokeStyle = '#F26076';
+      context.lineWidth = 2;
+      context.beginPath();
+      parsed.points.forEach((pt, idx) => {
+        const px = centerX + pt.x * gridStep;
+        const py = centerY - pt.y * gridStep;
+        if (idx === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      });
+      context.stroke();
+      if (parsed.points.length === 2) {
+        const p1 = parsed.points[0]!;
+        const p2 = parsed.points[1]!;
+        const x1 = centerX + p1.x * gridStep;
+        const y1 = centerY - p1.y * gridStep;
+        const x2 = centerX + p2.x * gridStep;
+        const y2 = centerY - p2.y * gridStep;
+        context.setLineDash([4, 4]);
+        context.strokeStyle = '#458B73';
+        context.lineWidth = 1.4;
+        context.beginPath();
+        context.moveTo(x1, y1);
+        context.lineTo(x2, y1);
+        context.lineTo(x2, y2);
+        context.stroke();
+      }
+      context.restore();
+    }
+    for (const pt of parsed.points) {
+      const px = centerX + pt.x * gridStep;
+      const py = centerY - pt.y * gridStep;
+      context.save();
+      context.fillStyle = '#F26076';
+      context.strokeStyle = '#ffffff';
+      context.lineWidth = 1.8;
+      context.beginPath();
+      context.arc(px, py, 5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#F26076';
+      context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+      context.textAlign = 'left';
+      context.textBaseline = 'bottom';
+      context.fillText(`(${pt.x}, ${pt.y})`, px + 7, py - 4);
+      context.restore();
+    }
     context.restore();
   }
 
-  private drawNumberLineDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string): void {
+  private drawNumberLineDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string, labels: string[] = []): void {
+    const { min, max, points } = this.parseNumberLineLabels(labels);
     const left = bounds.x + Math.max(26, bounds.width * 0.08);
     const right = bounds.x + bounds.width - Math.max(26, bounds.width * 0.08);
-    const centerY = bounds.y + bounds.height / 2;
-    const step = (right - left) / 10;
+    const centerY = bounds.y + bounds.height * 0.56;
+    const span = Math.max(1, max - min);
+    const step = (right - left) / span;
+    const tickStep = span > 12 ? 2 : 1;
     this.drawTemplateCard(context, bounds, fill, accent);
     context.save();
     context.strokeStyle = accent;
@@ -7282,13 +7392,55 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.stroke();
     this.drawArrowHead(context, { x: right, y: centerY }, 0, 8);
     this.drawArrowHead(context, { x: left, y: centerY }, Math.PI, 8);
-    context.font = '700 12px Inter, ui-sans-serif, system-ui, sans-serif';
+    context.font = '700 11.5px Inter, ui-sans-serif, system-ui, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'top';
-    for (let value = -5; value <= 5; value += 1) {
-      const x = left + (value + 5) * step;
-      this.drawAxisTick(context, x, centerY, true, value === 0 ? 20 : 14);
-      context.fillText(String(value), x, centerY + 18);
+    for (let value = min; value <= max; value += 1) {
+      const x = left + (value - min) * step;
+      const isMajor = value === 0 || value % tickStep === 0;
+      this.drawAxisTick(context, x, centerY, true, value === 0 ? 20 : isMajor ? 14 : 8);
+      if (isMajor) {
+        context.fillText(String(value), x, centerY + 16);
+      }
+    }
+    if (points.length === 2) {
+      const a = Math.min(points[0]!, points[1]!);
+      const b = Math.max(points[0]!, points[1]!);
+      const ax = left + (a - min) * step;
+      const bx = left + (b - min) * step;
+      const midX = (ax + bx) / 2;
+      const arcTop = Math.max(bounds.y + 18, centerY - Math.min(46, Math.abs(bx - ax) * 0.35 + 14));
+      context.save();
+      context.strokeStyle = '#458B73';
+      context.lineWidth = 1.8;
+      context.setLineDash([4, 3]);
+      context.beginPath();
+      context.moveTo(ax, centerY - 6);
+      context.quadraticCurveTo(midX, arcTop - 16, bx, centerY - 6);
+      context.stroke();
+      context.setLineDash([]);
+      context.fillStyle = '#458B73';
+      context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+      context.textBaseline = 'bottom';
+      context.fillText(`Δ = ${b - a}`, midX, (centerY + arcTop) / 2 - 16);
+      context.restore();
+    }
+    for (const val of points) {
+      if (val < min || val > max) continue;
+      const px = left + (val - min) * step;
+      context.save();
+      context.fillStyle = '#F26076';
+      context.strokeStyle = '#ffffff';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(px, centerY, 6, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#F26076';
+      context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+      context.textBaseline = 'bottom';
+      context.fillText(String(val), px, centerY - 10);
+      context.restore();
     }
     context.restore();
   }
@@ -7333,32 +7485,37 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.restore();
   }
 
-  private drawFractionBarsDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string): void {
+  private drawFractionBarsDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string, labels: string[] = []): void {
     const denominators = [2, 3, 4, 5, 8];
-    const leftLabel = bounds.x + Math.max(34, bounds.width * 0.11);
-    const barLeft = leftLabel + 18;
+    const counts = this.parseFractionBarCounts(labels, denominators);
+    const leftLabel = bounds.x + Math.max(40, bounds.width * 0.12);
+    const barLeft = leftLabel + 14;
     const barRight = bounds.x + bounds.width - Math.max(24, bounds.width * 0.08);
     const rowGap = Math.max(28, (bounds.height - 48) / denominators.length);
-    const barHeight = Math.max(16, Math.min(28, rowGap * 0.48));
-    const startY = bounds.y + 28;
+    const barHeight = Math.max(16, Math.min(28, rowGap * 0.52));
+    const startY = bounds.y + 26;
     this.drawTemplateCard(context, bounds, fill, accent);
     context.save();
     context.strokeStyle = accent;
     context.fillStyle = accent;
     context.lineWidth = 1.4;
-    context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+    context.font = '700 11.5px Inter, ui-sans-serif, system-ui, sans-serif';
     context.textAlign = 'right';
     context.textBaseline = 'middle';
     denominators.forEach((denominator, row) => {
       const y = startY + row * rowGap;
       const labelY = y + barHeight / 2;
-      context.fillText(`1/${denominator}`, leftLabel, labelY);
+      const numerator = counts[row] ?? 1;
+      context.fillStyle = numerator > 0 ? '#F26076' : accent;
+      context.fillText(`${numerator}/${denominator}`, leftLabel, labelY);
       context.strokeRect(barLeft, y, barRight - barLeft, barHeight);
-      context.save();
-      context.globalAlpha = 0.14;
-      context.fillStyle = fill;
-      context.fillRect(barLeft, y, (barRight - barLeft) / denominator, barHeight);
-      context.restore();
+      if (numerator > 0) {
+        context.save();
+        context.globalAlpha = 0.28;
+        context.fillStyle = '#F26076';
+        context.fillRect(barLeft, y, ((barRight - barLeft) / denominator) * numerator, barHeight);
+        context.restore();
+      }
       for (let index = 1; index < denominator; index += 1) {
         const x = barLeft + ((barRight - barLeft) / denominator) * index;
         context.beginPath();
@@ -7368,6 +7525,225 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       }
     });
     context.restore();
+  }
+
+  private parseFractionBarCounts(labels: string[], denominators: number[]): number[] {
+    return denominators.map((den, row) => {
+      const raw = labels[row] ?? '';
+      const slashIdx = raw.indexOf('/');
+      const parsed = slashIdx !== -1 ? Number(raw.slice(0, slashIdx)) : Number(raw);
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.min(den, Math.round(parsed)) : 1;
+    });
+  }
+
+  private parseNumberLineLabels(labels: string[]): { min: number; max: number; points: number[] } {
+    let min = -5;
+    let max = 5;
+    const points: number[] = [];
+    for (const token of labels) {
+      if (token.startsWith('range:')) {
+        const [rawMin, rawMax] = token.slice(6).split('..').map(Number);
+        if (typeof rawMin === 'number' && typeof rawMax === 'number' && Number.isFinite(rawMin) && Number.isFinite(rawMax) && rawMax > rawMin) {
+          min = rawMin;
+          max = rawMax;
+        }
+      } else if (token.startsWith('pt:')) {
+        const val = Number(token.slice(3));
+        if (Number.isFinite(val)) points.push(val);
+      }
+    }
+    return { min, max, points };
+  }
+
+  private parseCoordinateAxesLabels(labels: string[]): { points: WhiteboardPoint[]; connect: boolean } {
+    const points: WhiteboardPoint[] = [];
+    let connect = false;
+    for (const token of labels) {
+      if (token === 'connect:1') {
+        connect = true;
+      } else if (token.startsWith('pt:')) {
+        const [x, y] = token.slice(3).split(',').map(Number);
+        if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
+          points.push({ x, y });
+        }
+      }
+    }
+    return { points, connect };
+  }
+
+  protected selectedNumberLineRange(): string {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'number-line-template') return '-5..5';
+    const { min, max } = this.parseNumberLineLabels(diagram.labels);
+    return `${min}..${max}`;
+  }
+
+  protected selectedAxesConnected(): boolean {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'coordinate-axes') return false;
+    return this.parseCoordinateAxesLabels(diagram.labels).connect;
+  }
+
+  private updateSelectedDiagramLabels(nextLabels: string[]): void {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram) return;
+    this.updateDiagramLabelsById(diagram.id, nextLabels);
+  }
+
+  private updateDiagramLabelsById(elementId: string, nextLabels: string[]): void {
+    this.pushHistory();
+    let updated: WhiteboardDiagramElement | null = null;
+    this.elements = this.elements.map((item) => {
+      if (item.id === elementId && item.type === 'diagram') {
+        updated = { ...item, labels: nextLabels };
+        return updated;
+      }
+      return item;
+    });
+    if (updated) {
+      this.emitElementUpsert(updated);
+      this.render();
+    }
+  }
+
+  protected setAllFractionBars(mode: 'all' | 'half' | 'reset'): void {
+    const denominators = [2, 3, 4, 5, 8];
+    const nextLabels = denominators.map((den) => {
+      if (mode === 'all') return `${den}/${den}`;
+      if (mode === 'half') return `${Math.max(1, Math.floor(den / 2))}/${den}`;
+      return `0/${den}`;
+    });
+    this.updateSelectedDiagramLabels(nextLabels);
+  }
+
+  protected setNumberLineRange(rangePreset: '-5..5' | '0..10' | '-10..10'): void {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'number-line-template') return;
+    const { points } = this.parseNumberLineLabels(diagram.labels);
+    const [min, max] = rangePreset.split('..').map(Number) as [number, number];
+    const filtered = points.filter((p) => p >= min && p <= max).map((p) => `pt:${p}`);
+    this.updateDiagramLabelsById(diagram.id, [`range:${rangePreset}`, ...filtered]);
+  }
+
+  protected clearNumberLinePoints(): void {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'number-line-template') return;
+    const { min, max } = this.parseNumberLineLabels(diagram.labels);
+    this.updateDiagramLabelsById(diagram.id, [`range:${min}..${max}`]);
+  }
+
+  protected toggleCoordinateAxesConnect(): void {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'coordinate-axes') return;
+    const { points, connect } = this.parseCoordinateAxesLabels(diagram.labels);
+    const next = ['x', 'y', '0', ...(connect ? [] : ['connect:1']), ...points.map((p) => `pt:${p.x},${p.y}`)];
+    this.updateDiagramLabelsById(diagram.id, next);
+  }
+
+  protected clearCoordinateAxesPoints(): void {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'coordinate-axes') return;
+    this.updateDiagramLabelsById(diagram.id, ['x', 'y', '0']);
+  }
+
+  protected convertSelectedTableLayoutToEditable(): void {
+    const diagram = this.selectedMathDiagram();
+    if (!diagram || diagram.kind !== 'table-layout') return;
+    const table: WhiteboardTableElement = {
+      id: diagram.id,
+      type: 'table',
+      position: { ...diagram.position },
+      width: diagram.width,
+      height: diagram.height,
+      rows: 5,
+      columns: 4,
+      cells: Array.from({ length: 5 }, (_r, r) =>
+        Array.from({ length: 4 }, (_c, c) => (r === 0 ? `Col ${c + 1}` : ''))
+      ),
+      fontSize: 16,
+      strokeColor: diagram.strokeColor,
+      fillColor: diagram.fillColor ?? null,
+      textColor: diagram.strokeColor,
+      borderColor: diagram.strokeColor,
+      showBorders: true,
+      align: 'center',
+      headerRow: true
+    };
+    this.pushHistory();
+    this.elements = this.elements.map((item) => (item.id === diagram.id ? table : item));
+    this.setSelection([table.id]);
+    this.emitElementUpsert(table);
+    this.openMatrixTableDraftForElement(table);
+    this.render();
+  }
+
+  private handleInteractiveDiagramClick(elementId: string, point: WhiteboardPoint): void {
+    const element = this.elements.find((item) => item.id === elementId);
+    if (!element || element.type !== 'diagram') return;
+    const bounds = this.boundsForElement(element);
+
+    if (element.kind === 'fraction-bars') {
+      const denominators = [2, 3, 4, 5, 8];
+      const leftLabel = bounds.x + Math.max(40, bounds.width * 0.12);
+      const barLeft = leftLabel + 14;
+      const barRight = bounds.x + bounds.width - Math.max(24, bounds.width * 0.08);
+      const rowGap = Math.max(28, (bounds.height - 48) / denominators.length);
+      const barHeight = Math.max(16, Math.min(28, rowGap * 0.52));
+      const startY = bounds.y + 26;
+      const row = denominators.findIndex((_, idx) => {
+        const y = startY + idx * rowGap;
+        return point.y >= y - 4 && point.y <= y + barHeight + 4;
+      });
+      if (row !== -1 && point.x >= barLeft && point.x <= barRight) {
+        const den = denominators[row]!;
+        const counts = this.parseFractionBarCounts(element.labels, denominators);
+        const clickedSeg = Math.min(den, Math.max(1, Math.ceil(((point.x - barLeft) / (barRight - barLeft)) * den)));
+        counts[row] = counts[row] === clickedSeg ? clickedSeg - 1 : clickedSeg;
+        const nextLabels = denominators.map((d, idx) => `${counts[idx]}/${d}`);
+        this.updateDiagramLabelsById(element.id, nextLabels);
+      }
+      return;
+    }
+
+    if (element.kind === 'number-line-template') {
+      const { min, max, points } = this.parseNumberLineLabels(element.labels);
+      const left = bounds.x + Math.max(26, bounds.width * 0.08);
+      const right = bounds.x + bounds.width - Math.max(26, bounds.width * 0.08);
+      const centerY = bounds.y + bounds.height * 0.56;
+      if (Math.abs(point.y - centerY) <= 32 && point.x >= left - 12 && point.x <= right + 12) {
+        const step = (right - left) / Math.max(1, max - min);
+        const snappedVal = Math.min(max, Math.max(min, Math.round((point.x - left) / step) + min));
+        const exists = points.includes(snappedVal);
+        const nextPts = exists ? points.filter((p) => p !== snappedVal) : [...points, snappedVal];
+        this.updateDiagramLabelsById(element.id, [`range:${min}..${max}`, ...nextPts.map((p) => `pt:${p}`)]);
+      }
+      return;
+    }
+
+    if (element.kind === 'coordinate-axes') {
+      const inset = Math.max(18, Math.min(34, bounds.width * 0.07));
+      const left = bounds.x + inset;
+      const right = bounds.x + bounds.width - inset;
+      const top = bounds.y + inset;
+      const bottom = bounds.y + bounds.height - inset;
+      const centerX = bounds.x + bounds.width / 2;
+      const centerY = bounds.y + bounds.height / 2;
+      const gridStep = Math.max(22, Math.min(38, bounds.width / 10));
+      if (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom) {
+        const gx = Math.max(-4, Math.min(4, Math.round((point.x - centerX) / gridStep)));
+        const gy = Math.max(-4, Math.min(4, Math.round((centerY - point.y) / gridStep)));
+        const { points, connect } = this.parseCoordinateAxesLabels(element.labels);
+        const exists = points.some((p) => p.x === gx && p.y === gy);
+        const nextPts = exists ? points.filter((p) => !(p.x === gx && p.y === gy)) : [...points, { x: gx, y: gy }];
+        this.updateDiagramLabelsById(element.id, [
+          'x',
+          'y',
+          '0',
+          ...(connect ? ['connect:1'] : []),
+          ...nextPts.map((p) => `pt:${p.x},${p.y}`)
+        ]);
+      }
+    }
   }
 
   private drawTemplateCard(context: CanvasRenderingContext2D, bounds: ElementBounds, fill: string, accent: string): void {
@@ -8715,6 +9091,33 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     if (element.shape === 'rectangle') {
       context.rect(from.x, from.y, to.x - from.x, to.y - from.y);
+      return;
+    }
+    if (element.shape === 'rounded-rect') {
+      const rx = Math.min(from.x, to.x);
+      const ry = Math.min(from.y, to.y);
+      const rw = Math.abs(to.x - from.x);
+      const rh = Math.abs(to.y - from.y);
+      const radius = Math.min(18, rw * 0.2, rh * 0.2);
+      this.roundedRectPath(context, rx, ry, rw, rh, radius);
+      return;
+    }
+    if (element.shape === 'triangle') {
+      const midX = (from.x + to.x) / 2;
+      context.moveTo(midX, from.y);
+      context.lineTo(to.x, to.y);
+      context.lineTo(from.x, to.y);
+      context.closePath();
+      return;
+    }
+    if (element.shape === 'diamond') {
+      const midX = (from.x + to.x) / 2;
+      const midY = (from.y + to.y) / 2;
+      context.moveTo(midX, from.y);
+      context.lineTo(to.x, midY);
+      context.lineTo(midX, to.y);
+      context.lineTo(from.x, midY);
+      context.closePath();
       return;
     }
     if (element.shape === 'ellipse') {
@@ -10822,7 +11225,16 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected isShapeTool(tool: WhiteboardTool): boolean {
-    return tool === 'line' || tool === 'arrow' || tool === 'rectangle' || tool === 'ellipse' || tool === 'star';
+    return (
+      tool === 'line' ||
+      tool === 'arrow' ||
+      tool === 'rectangle' ||
+      tool === 'rounded-rect' ||
+      tool === 'ellipse' ||
+      tool === 'triangle' ||
+      tool === 'diamond' ||
+      tool === 'star'
+    );
   }
 
   protected isGeometryTool(tool: WhiteboardTool): tool is WhiteboardGeometryTool {
@@ -10857,7 +11269,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private isFillableShape(shape: WhiteboardShapeTool): boolean {
-    return shape === 'rectangle' || shape === 'ellipse' || shape === 'star';
+    return (
+      shape === 'rectangle' ||
+      shape === 'rounded-rect' ||
+      shape === 'ellipse' ||
+      shape === 'triangle' ||
+      shape === 'diamond' ||
+      shape === 'star'
+    );
   }
 
   private strokeFillPath(element: WhiteboardStrokeElement): StrokeFillPath | null {

@@ -540,32 +540,57 @@
 
           @if (shapeMenuOpen()) {
           <div class="shape-dropdown-overlay" (click)="shapeMenuOpen.set(false)"></div>
-          <div class="shape-dropdown compact-icon-popover" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
-            <button class="icon-button tool-button" [class.active]="activeTool() === 'line'" type="button" title="Line"
-              aria-label="Line" [disabled]="!canUseTool('line')" (click)="selectShapeTool('line'); hideTooltip()"
-              (mouseenter)="showTooltip($event, 'Line')" (mouseleave)="hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="20" y2="4"/></svg>
-            </button>
-            <button class="icon-button tool-button" [class.active]="activeTool() === 'arrow'" type="button" title="Arrow (A)"
-              aria-label="Arrow" [disabled]="!canUseTool('arrow')" (click)="selectShapeTool('arrow'); hideTooltip()"
-              (mouseenter)="showTooltip($event, 'Arrow', 'A')" (mouseleave)="hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </button>
-            <button class="icon-button tool-button" [class.active]="activeTool() === 'rectangle'" type="button"
-              title="Rectangle (R)" aria-label="Rectangle" [disabled]="!canUseTool('rectangle')" (click)="selectShapeTool('rectangle'); hideTooltip()"
-              (mouseenter)="showTooltip($event, 'Rectangle', 'R')" (mouseleave)="hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-            </button>
-            <button class="icon-button tool-button" [class.active]="activeTool() === 'ellipse'" type="button"
-              title="Ellipse (O / C)" aria-label="Ellipse" [disabled]="!canUseTool('ellipse')" (click)="selectShapeTool('ellipse'); hideTooltip()"
-              (mouseenter)="showTooltip($event, 'Ellipse', 'O')" (mouseleave)="hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>
-            </button>
-            <button class="icon-button tool-button" [class.active]="activeTool() === 'star'" type="button" title="Star"
-              aria-label="Star" [disabled]="!canUseTool('star')" (click)="selectShapeTool('star'); hideTooltip()"
-              (mouseenter)="showTooltip($event, 'Star')" (mouseleave)="hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            </button>
+          <div class="shape-dropdown modern-shapes-popover" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+            <div class="pen-popover-header shapes-header">
+              <span class="pen-popover-title">Shapes</span>
+              <button type="button" class="shape-fill-pill" [class.active]="fillEnabled()"
+                (click)="toggleFill()" title="Toggle shape fill color">
+                <span class="fill-swatch" [style.background]="fillEnabled() ? fillColor() : 'transparent'"></span>
+                <span>{{ fillEnabled() ? 'Fill On' : 'No Fill' }}</span>
+              </button>
+            </div>
+            <div class="shapes-grid-4x2" role="group" aria-label="Shapes">
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'line'" type="button" title="Line"
+                aria-label="Line" [disabled]="!canUseTool('line')" (click)="selectShapeTool('line'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+                <span>Line</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'arrow'" type="button" title="Arrow (A)"
+                aria-label="Arrow" [disabled]="!canUseTool('arrow')" (click)="selectShapeTool('arrow'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                <span>Arrow</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'rectangle'" type="button" title="Rectangle (R)"
+                aria-label="Rectangle" [disabled]="!canUseTool('rectangle')" (click)="selectShapeTool('rectangle'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16"/></svg>
+                <span>Box</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'rounded-rect'" type="button" title="Rounded Rectangle"
+                aria-label="Rounded Box" [disabled]="!canUseTool('rounded-rect')" (click)="selectShapeTool('rounded-rect'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/></svg>
+                <span>Rounded</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'ellipse'" type="button" title="Ellipse (O / C)"
+                aria-label="Ellipse" [disabled]="!canUseTool('ellipse')" (click)="selectShapeTool('ellipse'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/></svg>
+                <span>Circle</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'triangle'" type="button" title="Triangle"
+                aria-label="Triangle" [disabled]="!canUseTool('triangle')" (click)="selectShapeTool('triangle'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 4 21 19 3 19"/></svg>
+                <span>Triangle</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'diamond'" type="button" title="Diamond"
+                aria-label="Diamond" [disabled]="!canUseTool('diamond')" (click)="selectShapeTool('diamond'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 3 21 12 12 21 3 12"/></svg>
+                <span>Diamond</span>
+              </button>
+              <button class="shape-tile-btn" [class.active]="activeTool() === 'star'" type="button" title="Star"
+                aria-label="Star" [disabled]="!canUseTool('star')" (click)="selectShapeTool('star'); hideTooltip()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Star</span>
+              </button>
+            </div>
           </div>
           }
         </div>
@@ -700,12 +725,12 @@
 
   @if (mathPopoverOpen()) {
   <aside #mathToolsPopover class="math-tools-popover" [style.transform]="mathPopoverTransform()" role="dialog"
-    aria-label="Math tools">
+    aria-label="Math tools" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
     <header class="math-tools-header" (pointerdown)="startMathPopoverDrag($event)">
       <span class="math-tools-grip" aria-hidden="true"></span>
       <div>
-        <strong>Math tools</strong>
-        <span>{{ activeMathTab() }}</span>
+        <strong>Math Studio</strong>
+        <span>Classroom Kit</span>
       </div>
       <button class="math-tools-close" type="button" aria-label="Close math tools" (pointerdown)="$event.stopPropagation()"
         (click)="closeMathTools()">&times;</button>
@@ -718,72 +743,78 @@
       </button>
       }
     </nav>
-    <p class="math-tools-hint">Find equations, templates, graphing, geometry, editable tables, and subject starters here.</p>
 
     <div class="math-tools-body">
       @if (activeMathTab() === 'equation') {
       <section class="math-tools-panel">
-        <label class="math-field full">
-          <span>Equation</span>
-          <textarea #mathEquationInput class="math-equation-input" [value]="mathEquationDraft()"
-            placeholder="\frac{a}{b}, x^2 + y^2 = r^2" (input)="updateMathEquationDraft($event)"></textarea>
-        </label>
-        @if (mathEquationError(); as error) {
-        <p class="math-error" role="alert">{{ error }}</p>
-        }
         <div class="math-preview-card" aria-label="Equation preview">
           @if (mathEquationPreview(); as preview) {
-          <img [src]="preview" alt="" />
+          <img [src]="preview" alt="Formula preview" />
           } @else {
           <span>{{ mathEquationDraft() || '\\frac{a}{b}' }}</span>
           }
         </div>
-        <label class="math-size-control">
-          <span>Size</span>
-          <input class="stroke-range" type="range" min="16" max="72" step="1" [value]="mathEquationFontSize()" aria-label="Equation size"
-            [style.--range-frac]="(mathEquationFontSize() - 16) / 56"
-            (input)="setMathEquationFontSize($event)" />
-          <strong>{{ mathEquationFontSize() }}px</strong>
-        </label>
-        <div class="math-align-row" aria-label="Equation alignment">
-          <span>Align</span>
-          <div>
-            @for (alignment of textAlignmentOptions; track alignment) {
-            <button type="button" [class.active]="mathEquationAlignment() === alignment"
-              [attr.aria-pressed]="mathEquationAlignment() === alignment" (click)="setMathEquationAlignment(alignment)">
-              {{ alignment }}
-            </button>
-            }
-          </div>
-        </div>
-        <div class="math-color-row" aria-label="Equation color">
-          @for (color of colors; track color) {
-          <button class="color-swatch" [class.active]="strokeColor() === color" [style.background]="color" type="button"
-            title="Equation color" [attr.aria-label]="'Equation color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="setMathEquationColor(color)"></button>
-          }
-          @for (color of customRecentColors(); track color) {
-          <button class="color-swatch recent-color" [class.active]="strokeColor() === color" [style.background]="color" type="button"
-            title="Recent equation color" [attr.aria-label]="'Recent equation color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="setMathEquationColor(color)"></button>
-          }
-          <label class="custom-color-picker" title="Custom equation color" aria-label="Custom equation color">
-            <input type="color" [value]="strokeColor()" (change)="setCustomStrokeColor($event)" />
-            <span aria-hidden="true"></span>
-          </label>
-        </div>
+        @if (mathEquationError(); as error) {
+        <p class="math-error" role="alert">{{ error }}</p>
+        }
+
         <div class="math-shortcut-groups" aria-label="Quick equation shortcuts">
           @for (group of mathShortcutGroups; track group.label) {
           <section class="math-shortcut-group">
             <span>{{ group.label }}</span>
             <div>
               @for (snippet of group.shortcuts; track snippet.label) {
-              <button type="button" [attr.aria-label]="'Insert ' + snippet.label" (click)="insertMathSnippetIntoPopover(snippet.value)">
-                {{ snippet.label }}
+              <button type="button" [title]="snippet.label + ' (' + snippet.value + ')'"
+                [attr.aria-label]="'Insert ' + snippet.label" (click)="insertMathSnippetIntoPopover(snippet.value)">
+                {{ snippet.display ?? snippet.label }}
               </button>
               }
             </div>
           </section>
           }
         </div>
+
+        <label class="math-field full">
+          <span>Formula Input</span>
+          <textarea #mathEquationInput class="math-equation-input" [value]="mathEquationDraft()"
+            placeholder="Tap a builder above or type e.g. \frac{a}{b}, x^2 + y^2 = r^2" (input)="updateMathEquationDraft($event)"></textarea>
+        </label>
+
+        <div class="math-compact-controls">
+          <label class="math-size-control">
+            <span>Size</span>
+            <input class="stroke-range" type="range" min="16" max="72" step="1" [value]="mathEquationFontSize()" aria-label="Equation size"
+              [style.--range-frac]="(mathEquationFontSize() - 16) / 56"
+              (input)="setMathEquationFontSize($event)" />
+            <strong>{{ mathEquationFontSize() }}px</strong>
+          </label>
+          <div class="math-align-row" aria-label="Equation alignment">
+            <span>Align</span>
+            <div>
+              @for (alignment of textAlignmentOptions; track alignment) {
+              <button type="button" [class.active]="mathEquationAlignment() === alignment"
+                [attr.aria-pressed]="mathEquationAlignment() === alignment" (click)="setMathEquationAlignment(alignment)">
+                {{ alignment }}
+              </button>
+              }
+            </div>
+          </div>
+          <div class="math-color-row" aria-label="Equation color">
+            @for (color of colors; track color) {
+            <button class="color-swatch" [class.active]="strokeColor() === color" [style.background]="color" type="button"
+              title="Equation color" [attr.aria-label]="'Equation color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="setMathEquationColor(color)"></button>
+            }
+            @for (color of customRecentColors(); track color) {
+            <button class="color-swatch recent-color" [class.active]="strokeColor() === color" [style.background]="color" type="button"
+              title="Recent equation color" [attr.aria-label]="'Recent equation color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="setMathEquationColor(color)"></button>
+            }
+            <label class="custom-color-picker" title="Custom equation color" aria-label="Custom equation color">
+              <input type="color" [value]="strokeColor()" (change)="setCustomStrokeColor($event)" />
+              <span aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
         <div class="math-tools-actions">
           <button class="primary" type="button" [disabled]="!canUseTool('equation') || !mathEquationDraft().trim() || !!mathEquationError()"
             (click)="insertEquationFromPopover()">{{ mathEquationActionLabel() }}</button>
@@ -793,26 +824,27 @@
 
       @if (activeMathTab() === 'templates') {
       <section class="math-tools-panel">
-        <div class="math-current-draft">
-          <span>Page backgrounds</span>
-          <code>Apply to current page</code>
+        <div class="math-section-head">
+          <span>Interactive Math Shapes</span>
+          <small>Movable &amp; clickable on canvas</small>
         </div>
         <div class="math-template-grid">
-          @for (template of templateOptions; track template.id) {
-          <button class="math-template-card" type="button" [class.active]="activeTemplate() === template.id"
-            [disabled]="!canManagePages()" (click)="applyMathTemplate(template.id)">
+          @for (template of insertTemplateOptions; track template.kind) {
+          <button class="math-template-card interactive-shape-card" type="button" [disabled]="!canUseTool(template.kind)"
+            (click)="insertBoardTemplate(template.kind)">
             <strong>{{ template.label }}</strong>
             <span>{{ template.description }}</span>
           </button>
           }
         </div>
-        <div class="math-current-draft">
-          <span>Movable structures</span>
-          <code>Insert as board objects</code>
+        <div class="math-section-head">
+          <span>Slide Backgrounds</span>
+          <small>Full canvas guide</small>
         </div>
-        <div class="math-template-grid compact">
-          @for (template of insertTemplateOptions; track template.kind) {
-          <button class="math-template-card" type="button" [disabled]="!canUseTool(template.kind)" (click)="insertBoardTemplate(template.kind)">
+        <div class="math-template-grid">
+          @for (template of templateOptions; track template.id) {
+          <button class="math-template-card" type="button" [class.active]="activeTemplate() === template.id"
+            [disabled]="!canManagePages()" (click)="applyMathTemplate(template.id)">
             <strong>{{ template.label }}</strong>
             <span>{{ template.description }}</span>
           </button>
@@ -874,15 +906,18 @@
 
       @if (activeMathTab() === 'snippets') {
       <section class="math-tools-panel">
-        <div class="math-current-draft">
-          <span>Draft</span>
-          <code>{{ mathEquationDraft() || '\\frac{a}{b}' }}</code>
+        <div class="math-preview-card compact" aria-label="Current formula draft">
+          @if (mathEquationPreview(); as preview) {
+          <img [src]="preview" alt="Formula preview" />
+          } @else {
+          <span>{{ mathEquationDraft() || '\\frac{a}{b}' }}</span>
+          }
         </div>
         <div class="math-snippet-grid">
           @for (snippet of mathSnippets; track snippet.label) {
-          <button type="button" (click)="insertMathSnippetIntoPopover(snippet.value)">
-            <strong>{{ snippet.label }}</strong>
-            <span>{{ snippet.value }}</span>
+          <button type="button" [title]="snippet.value" (click)="insertMathSnippetIntoPopover(snippet.value)">
+            <span class="snippet-glyph">{{ snippet.display ?? snippet.label }}</span>
+            <small>{{ snippet.label }}</small>
           </button>
           }
         </div>
@@ -894,10 +929,14 @@
         <button class="math-feature-button" type="button" [disabled]="!canUseTool('graph')" (click)="openGraphFromMathTools()">
           <span class="tool-icon graph-icon" aria-hidden="true"></span>
           <span>
-            <strong>Function graph</strong>
-            <small>Open the existing graph editor on the board</small>
+            <strong>Plot Function Graph</strong>
+            <small>Draw curves y = f(x), tangent lines, intercepts &amp; shading</small>
           </span>
         </button>
+        <div class="math-section-head">
+          <span>Interactive Board Grids</span>
+          <small>Click to switch page background</small>
+        </div>
         <div class="math-template-grid compact">
           @for (template of templateOptions; track template.id) {
           @if (template.id === 'graph' || template.id === 'coordinate' || template.id === 'number-line') {
@@ -914,14 +953,20 @@
 
       @if (activeMathTab() === 'geometry') {
       <section class="math-tools-panel">
-        <div class="graph-toggle-row">
-          <label><input type="checkbox" [checked]="snapToGrid()" (change)="toggleSnapToGrid()" /> Grid snap</label>
-          <label><input type="checkbox" [checked]="snapToPoints()" (change)="toggleSnapToPoints()" /> Point snap</label>
+        <div class="pen-switches-grid">
+          <label class="pen-switch-pill" title="Snap shapes to grid">
+            <span class="switch-label">Grid Snap</span>
+            <input class="pen-switch-input" type="checkbox" [checked]="snapToGrid()" (change)="toggleSnapToGrid()" />
+          </label>
+          <label class="pen-switch-pill" title="Snap lines to points">
+            <span class="switch-label">Point Snap</span>
+            <input class="pen-switch-input" type="checkbox" [checked]="snapToPoints()" (change)="toggleSnapToPoints()" />
+          </label>
         </div>
         @for (group of geometryToolGroups; track group.label) {
-        <div class="math-current-draft">
+        <div class="math-section-head">
           <span>{{ group.label }}</span>
-          <code>{{ group.tools.length }} tools</code>
+          <small>{{ group.tools.length }} tools</small>
         </div>
         <div class="math-tool-grid">
           @for (tool of group.tools; track tool.id) {
@@ -939,9 +984,9 @@
       @if (activeMathTab() === 'tables') {
       <section class="math-tools-panel">
         @if (matrixTableDraft(); as matrix) {
-        <div class="math-current-draft">
+        <div class="math-section-head">
           <span>{{ matrix.elementId ? 'Editing' : 'New' }} {{ matrix.mode }}</span>
-          <code>{{ matrix.rows }} x {{ matrix.columns }}</code>
+          <small>{{ matrix.rows }} × {{ matrix.columns }}</small>
         </div>
 
         <div class="matrix-mode-toggle" aria-label="Matrix or table mode">
@@ -1483,6 +1528,42 @@
         }
         <span>{{ elementCount() }} {{ elementCount() === 1 ? 'object' : 'objects' }}</span>
       </div>
+
+      @if (!readOnly() && selectedMathDiagram(); as mathObj) {
+      <div class="floating-math-hud" role="toolbar" aria-label="Interactive math controls"
+        (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+        @if (mathObj.kind === 'fraction-bars') {
+          <span class="hud-title">Fraction Bars</span>
+          <span class="hud-hint">Click any bar segment to shade</span>
+          <button type="button" (click)="setAllFractionBars('half')">Half</button>
+          <button type="button" (click)="setAllFractionBars('all')">Fill All</button>
+          <button type="button" (click)="setAllFractionBars('reset')">Reset</button>
+        } @else if (mathObj.kind === 'number-line-template') {
+          <span class="hud-title">Number Line</span>
+          <span class="hud-hint">Click ticks to plot points</span>
+          <div class="hud-seg">
+            <button type="button" [class.active]="selectedNumberLineRange() === '-5..5'" (click)="setNumberLineRange('-5..5')">-5..5</button>
+            <button type="button" [class.active]="selectedNumberLineRange() === '0..10'" (click)="setNumberLineRange('0..10')">0..10</button>
+            <button type="button" [class.active]="selectedNumberLineRange() === '-10..10'" (click)="setNumberLineRange('-10..10')">-10..10</button>
+          </div>
+          <button type="button" (click)="clearNumberLinePoints()">Clear</button>
+        } @else if (mathObj.kind === 'coordinate-axes') {
+          <span class="hud-title">Coordinate Axes</span>
+          <span class="hud-hint">Click grid intersections to plot (x, y)</span>
+          <button type="button" [class.active]="selectedAxesConnected()" (click)="toggleCoordinateAxesConnect()">
+            {{ selectedAxesConnected() ? 'Line On' : 'Connect Line' }}
+          </button>
+          <button type="button" (click)="clearCoordinateAxesPoints()">Clear</button>
+        } @else if (mathObj.kind === 'table-layout') {
+          <span class="hud-title">Table Layout</span>
+          <button type="button" class="primary-pill" (click)="convertSelectedTableLayoutToEditable()">Edit Cells</button>
+        } @else {
+          <span class="hud-title">Diagram</span>
+          <span class="hud-hint">Double-click any label to edit</span>
+          <button type="button" class="primary-pill" (click)="editSelectedDiagramLabels()">Edit Labels</button>
+        }
+      </div>
+      }
 
       @if (contextMenu(); as menu) {
       <div class="context-menu" [style.left.px]="menu.x" [style.top.px]="menu.y" role="menu"
