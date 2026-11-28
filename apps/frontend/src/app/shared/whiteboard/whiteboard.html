@@ -275,7 +275,7 @@
                 <div class="pen-popover-header">
                   <span class="pen-popover-title">Pen</span>
                   <span class="pen-popover-badge">
-                    <span class="badge-dot" [style.background]="strokeColor()"></span>
+                    <span class="badge-dot" [style.background]="strokeColor()" [style.opacity]="penOpacity()"></span>
                     {{ strokeWidth() }}px
                   </span>
                 </div>
@@ -325,22 +325,22 @@
                 <div class="pen-sliders-group">
                   <label class="pen-slider-row">
                     <span class="slider-label">Width</span>
-                    <input class="stroke-range" type="range" min="2" max="18" [value]="strokeWidth()" aria-label="Pen width"
-                      [style.--range-pct]="((strokeWidth() - 2) / 16 * 100) + '%'"
+                    <input class="stroke-range" type="range" min="2" max="18" step="1" [value]="strokeWidth()" aria-label="Pen width"
+                      [style.--range-frac]="(strokeWidth() - 2) / 16"
                       (input)="setStrokeWidth($event)" />
                     <span class="slider-value">{{ strokeWidth() }}px</span>
                   </label>
                   <label class="pen-slider-row">
                     <span class="slider-label">Opacity</span>
-                    <input class="stroke-range" type="range" min="0.1" max="1" step="0.05" [value]="penOpacity()" aria-label="Pen opacity"
-                      [style.--range-pct]="((penOpacity() - 0.1) / 0.9 * 100) + '%'"
+                    <input class="stroke-range" type="range" min="10" max="100" step="1" [value]="penOpacityPercent()" aria-label="Pen opacity"
+                      [style.--range-frac]="(penOpacityPercent() - 10) / 90"
                       (input)="setPenOpacity($event)" />
                     <span class="slider-value">{{ penOpacityLabel() }}</span>
                   </label>
                   <label class="pen-slider-row">
                     <span class="slider-label">Smooth</span>
-                    <input class="stroke-range" type="range" min="0" max="0.85" step="0.05" [value]="penSmoothing()" aria-label="Pen smoothing"
-                      [style.--range-pct]="(penSmoothing() / 0.85 * 100) + '%'"
+                    <input class="stroke-range" type="range" min="0" max="85" step="1" [value]="penSmoothingPercent()" aria-label="Pen smoothing"
+                      [style.--range-frac]="penSmoothingPercent() / 85"
                       (input)="setPenSmoothing($event)" />
                     <span class="slider-value">{{ penSmoothingLabel() }}</span>
                   </label>

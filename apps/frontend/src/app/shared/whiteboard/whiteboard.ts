@@ -1678,8 +1678,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly customRecentColors = computed(() =>
     this.recentColors().filter((color) => !this.colors.some((preset) => preset.toLowerCase() === color.toLowerCase()))
   );
-  protected readonly penOpacityLabel = computed(() => `${Math.round(this.penOpacity() * 100)}%`);
-  protected readonly penSmoothingLabel = computed(() => `${Math.round(this.penSmoothing() * 100)}%`);
+  protected readonly penOpacityPercent = computed(() => Math.round(this.penOpacity() * 100));
+  protected readonly penOpacityLabel = computed(() => `${this.penOpacityPercent()}%`);
+  protected readonly penSmoothingPercent = computed(() => Math.round(this.penSmoothing() * 100));
+  protected readonly penSmoothingLabel = computed(() => `${this.penSmoothingPercent()}%`);
   protected readonly brushSizes = [3, 6, 10, 14];
   protected readonly eraserSizes = [12, 18, 28, 40];
   protected readonly penStyleOptions = PEN_STYLE_OPTIONS;
@@ -2564,13 +2566,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected setPenOpacity(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.penOpacity.set(this.clampNumber(Number(inputElement.value), 0.1, 1));
+    const raw = Number((event.target as HTMLInputElement).value);
+    const normalized = raw > 1 ? raw / 100 : raw;
+    this.penOpacity.set(this.clampNumber(Math.round(normalized * 100) / 100, 0.1, 1));
   }
 
   protected setPenSmoothing(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.penSmoothing.set(this.clampNumber(Number(inputElement.value), 0, 0.85));
+    const raw = Number((event.target as HTMLInputElement).value);
+    const normalized = raw > 1 ? raw / 100 : raw;
+    this.penSmoothing.set(this.clampNumber(Math.round(normalized * 100) / 100, 0, 0.85));
   }
 
   protected togglePressureSensitivePen(event: Event): void {
