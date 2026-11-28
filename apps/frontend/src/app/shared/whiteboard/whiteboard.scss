@@ -1,7 +1,12 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   max-width: 100%;
   min-width: 0;
+  overflow: hidden;
   --wb-base: #458B73;
   --wb-primary: #F26076;
   --wb-live: #FF9760;
@@ -34,7 +39,8 @@
   width: 100%;
   max-width: 100%;
   height: 100%;
-  min-height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -2125,8 +2131,8 @@ h1 {
 
 .whiteboard-surface {
   position: relative;
-  flex: 1 0 auto;
-  min-height: min(520px, 55dvh);
+  flex: 1 1 0;
+  min-height: 0;
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
@@ -2154,13 +2160,20 @@ h1 {
 .board-stage {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   transform-origin: 0 0;
 }
 
+.board-stage > * {
+  pointer-events: auto;
+}
+
 .whiteboard-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -2525,48 +2538,121 @@ h1 {
 
 .context-menu {
   position: absolute;
-  z-index: 4;
-  display: grid;
-  min-width: 172px;
-  max-width: min(240px, calc(100% - 16px));
-  max-height: min(340px, calc(100% - 16px));
-  overflow: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 240px;
+  min-width: 220px;
+  max-width: 280px;
+  max-height: min(440px, calc(100% - 24px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: var(--shadow-md);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 40%, rgba(255, 255, 255, 0.14));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-elevated) 88%, var(--bg) 12%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    0 20px 48px -8px rgba(0, 0, 0, 0.45),
+    0 8px 20px -4px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-.context-menu button {
-  justify-content: start;
-  min-height: 34px;
-  border: 0;
+.context-menu::-webkit-scrollbar {
+  width: 5px;
+}
+.context-menu::-webkit-scrollbar-track {
   background: transparent;
+}
+.context-menu::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+  border-radius: 10px;
+}
+.context-menu::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+.context-menu .context-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
   text-align: left;
-  font-weight: 680;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
 }
 
-.context-menu button:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: none;
-  transform: none;
+.context-menu .context-item:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
 }
 
-.context-menu button:disabled {
-  opacity: 0.42;
+.context-menu .context-item:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.context-menu .context-item:disabled {
+  opacity: 0.38;
   cursor: not-allowed;
+}
+
+.context-menu .item-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: color 120ms ease;
+}
+
+.context-menu .context-item:hover:not(:disabled) .item-icon {
+  color: var(--accent);
+}
+
+.context-menu .item-label {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-menu .item-shortcut {
+  flex-shrink: 0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--muted);
+  border: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+}
+
+.context-menu .context-item.danger-item {
+  color: var(--danger);
+}
+.context-menu .context-item.danger-item .item-icon {
+  color: var(--danger);
+}
+.context-menu .context-item.danger-item:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
 }
 
 .context-menu-divider {
   height: 1px;
-  margin: 4px 0;
-  background: linear-gradient(90deg, transparent, var(--line-soft), transparent);
-}
-
-.context-menu .danger-item {
-  color: var(--danger);
+  margin: 4px 6px;
+  background: color-mix(in srgb, var(--line) 60%, transparent);
 }
 
 .tool-icon {
@@ -3395,11 +3481,6 @@ h1 {
     width: 132px;
   }
 
-  .whiteboard-surface,
-  .whiteboard-canvas {
-    min-height: min(420px, 52dvh);
-  }
-
   .canvas-hud {
     left: 10px;
     bottom: 10px;
@@ -3410,25 +3491,13 @@ h1 {
   .pan {
     width: 100%;
     min-height: 0;
-    flex: 1;
-  }
-}
-
-@media (max-height: 620px) {
-  .whiteboard-surface,
-  .whiteboard-canvas {
-    min-height: 320px;
+    flex: 1 1 auto;
   }
 }
 
 @media (max-height: 430px) and (orientation: landscape) {
   .whiteboard-toolbar {
     padding-block: 6px;
-  }
-
-  .whiteboard-surface,
-  .whiteboard-canvas {
-    min-height: 260px;
   }
 
   .canvas-hud {
@@ -3463,9 +3532,10 @@ h1 {
 .pan {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
+  min-height: 0;
 }
 
 @media (max-width: 720px) {

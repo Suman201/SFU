@@ -1182,10 +1182,10 @@
       [class.geometry-mode]="isGeometryTool(activeTool())" [class.diagram-mode]="isDiagramTool(activeTool())"
       [class.laser-mode]="activeTool() === 'laser'" aria-label="Whiteboard drawing area" (click)="closeContextMenu()"
       (contextmenu)="openContextMenu($event)">
+      <canvas #whiteboardCanvas class="whiteboard-canvas" [attr.aria-label]="readOnly() ? 'Read-only class whiteboard' : 'Writable class whiteboard'"
+        (pointerdown)="startDrawing($event)" (pointermove)="draw($event)" (pointerup)="stopDrawing($event)"
+        (pointercancel)="stopDrawing($event)" (lostpointercapture)="stopDrawing($event)" (pointerleave)="leaveDrawingSurface()"></canvas>
       <div class="board-stage" [style.transform]="boardTransform()">
-        <canvas #whiteboardCanvas class="whiteboard-canvas" [attr.aria-label]="readOnly() ? 'Read-only class whiteboard' : 'Writable class whiteboard'"
-          (pointerdown)="startDrawing($event)" (pointermove)="draw($event)" (pointerup)="stopDrawing($event)"
-          (pointercancel)="stopDrawing($event)" (lostpointercapture)="stopDrawing($event)" (pointerleave)="leaveDrawingSurface()"></canvas>
 
         @if (textDraft(); as draft) {
         <div class="text-editor-shell"
@@ -1432,51 +1432,165 @@
 
       @if (contextMenu(); as menu) {
       <div class="context-menu" [style.left.px]="menu.x" [style.top.px]="menu.y" role="menu"
+        (wheel)="$event.stopPropagation()"
+        (pointerdown)="$event.stopPropagation()"
         aria-label="Element actions">
-        <button type="button" role="menuitem" (click)="activateTransform()">Transform</button>
-        <button type="button" role="menuitem" [disabled]="!canEditSelectedTextBlock()"
-          (click)="editSelectedTextBlock()">Edit text/equation</button>
-        <button type="button" role="menuitem" [disabled]="!canConvertSelectedTextToEquation()"
-          (click)="convertSelectedTextToEquation()">Convert to equation</button>
-        <button type="button" role="menuitem" [disabled]="!canEditSelectedDiagram()"
-          (click)="editSelectedDiagramLabels()">Edit diagram label</button>
-        <button type="button" role="menuitem" [disabled]="!canEditSelectedShapeText()"
-          (click)="editSelectedShapeText()">Edit shape text</button>
-        <button type="button" role="menuitem" [disabled]="!canEditSelectedGraph()"
-          (click)="editSelectedGraph()">Edit graph</button>
-        <button type="button" role="menuitem" [disabled]="!canEditSelectedMatrixTable()"
-          (click)="editSelectedMatrixTable()">Edit matrix/table</button>
-        <button type="button" role="menuitem" (click)="groupSelected()">Group</button>
-        <button type="button" role="menuitem" (click)="ungroupSelected()">Ungroup</button>
-        <button type="button" role="menuitem" (click)="duplicateSelected()">Duplicate</button>
+
+        @if (canEditSelectedTextBlock()) {
+        <button type="button" class="context-item" role="menuitem" (click)="editSelectedTextBlock()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="item-label">Edit Text</span>
+          <kbd class="item-shortcut">Enter</kbd>
+        </button>
+        }
+        @if (canConvertSelectedTextToEquation()) {
+        <button type="button" class="context-item" role="menuitem" (click)="convertSelectedTextToEquation()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h4l3-14h5"/><line x1="14" y1="11" x2="20" y2="11"/><line x1="14" y1="15" x2="20" y2="15"/></svg>
+          <span class="item-label">Convert to Equation</span>
+        </button>
+        }
+        @if (canEditSelectedDiagram()) {
+        <button type="button" class="context-item" role="menuitem" (click)="editSelectedDiagramLabels()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="item-label">Edit Diagram Labels</span>
+        </button>
+        }
+        @if (canEditSelectedShapeText()) {
+        <button type="button" class="context-item" role="menuitem" (click)="editSelectedShapeText()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="item-label">Edit Shape Text</span>
+        </button>
+        }
+        @if (canEditSelectedGraph()) {
+        <button type="button" class="context-item" role="menuitem" (click)="editSelectedGraph()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 3v18h18"/></svg>
+          <span class="item-label">Edit Graph</span>
+        </button>
+        }
+        @if (canEditSelectedMatrixTable()) {
+        <button type="button" class="context-item" role="menuitem" (click)="editSelectedMatrixTable()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          <span class="item-label">Edit Matrix / Table</span>
+        </button>
+        }
+        @if (canEditSelectedTextBlock() || canConvertSelectedTextToEquation() || canEditSelectedDiagram() || canEditSelectedShapeText() || canEditSelectedGraph() || canEditSelectedMatrixTable()) {
         <span class="context-menu-divider" aria-hidden="true"></span>
-        <button type="button" role="menuitem" [disabled]="!canAlignTextSelection()"
-          (click)="setSelectedTextAlignment('left')">Text align left</button>
-        <button type="button" role="menuitem" [disabled]="!canAlignTextSelection()"
-          (click)="setSelectedTextAlignment('center')">Text align center</button>
-        <button type="button" role="menuitem" [disabled]="!canAlignTextSelection()"
-          (click)="setSelectedTextAlignment('right')">Text align right</button>
+        }
+
+        <button type="button" class="context-item" role="menuitem" (click)="duplicateSelected()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span class="item-label">Duplicate</span>
+          <kbd class="item-shortcut">Ctrl+D</kbd>
+        </button>
+
+        <button type="button" class="context-item" role="menuitem" (click)="activateTransform()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="3" cy="3" r="1.5"/><circle cx="21" cy="3" r="1.5"/><circle cx="3" cy="21" r="1.5"/><circle cx="21" cy="21" r="1.5"/></svg>
+          <span class="item-label">Transform / Scale</span>
+          <kbd class="item-shortcut">T</kbd>
+        </button>
+
+        @if (canGroupSelected()) {
+        <button type="button" class="context-item" role="menuitem" (click)="groupSelected()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2"/></svg>
+          <span class="item-label">Group Objects</span>
+          <kbd class="item-shortcut">Ctrl+G</kbd>
+        </button>
+        }
+        @if (canUngroupSelected()) {
+        <button type="button" class="context-item" role="menuitem" (click)="ungroupSelected()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span class="item-label">Ungroup Objects</span>
+          <kbd class="item-shortcut">Ctrl+Shift+G</kbd>
+        </button>
+        }
+
         <span class="context-menu-divider" aria-hidden="true"></span>
-        <button type="button" role="menuitem" [disabled]="!canAlignSelectedObjects()"
-          (click)="alignSelectedObjects('left')">Align objects left</button>
-        <button type="button" role="menuitem" [disabled]="!canAlignSelectedObjects()"
-          (click)="alignSelectedObjects('center')">Align objects center</button>
-        <button type="button" role="menuitem" [disabled]="!canAlignSelectedObjects()"
-          (click)="alignSelectedObjects('right')">Align objects right</button>
-        <button type="button" role="menuitem" [disabled]="!canDistributeSelectedVertically()"
-          (click)="distributeSelectedVertically()">Distribute vertically</button>
+
+        <button type="button" class="context-item" role="menuitem" (click)="bringSelectedForward()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+          <span class="item-label">Bring Forward</span>
+          <kbd class="item-shortcut">]</kbd>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="sendSelectedBackward()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          <span class="item-label">Send Backward</span>
+          <kbd class="item-shortcut">[</kbd>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="bringSelectedToFront()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span class="item-label">Bring to Front</span>
+          <kbd class="item-shortcut">Shift+]</kbd>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="sendSelectedToBack()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="2 7 12 12 22 7"/><polyline points="2 12 12 17 22 12"/><polygon points="12 22 2 17 12 12 22 17 12 22"/></svg>
+          <span class="item-label">Send to Back</span>
+          <kbd class="item-shortcut">Shift+[</kbd>
+        </button>
+
         <span class="context-menu-divider" aria-hidden="true"></span>
-        <button type="button" role="menuitem" (click)="flipSelected('left')">Rotate left</button>
-        <button type="button" role="menuitem" (click)="flipSelected('right')">Rotate right</button>
-        <button type="button" role="menuitem" (click)="flipSelected('horizontal')">Flip horizontal</button>
-        <button type="button" role="menuitem" (click)="flipSelected('vertical')">Flip vertical</button>
+
+        <button type="button" class="context-item" role="menuitem" (click)="flipSelected('left')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span class="item-label">Rotate Left 90°</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="flipSelected('right')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span class="item-label">Rotate Right 90°</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="flipSelected('horizontal')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><polyline points="4 16 8 12 4 8"/><polyline points="20 16 16 12 20 8"/></svg>
+          <span class="item-label">Flip Horizontal</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="flipSelected('vertical')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><polyline points="16 4 12 8 8 4"/><polyline points="16 20 12 16 8 20"/></svg>
+          <span class="item-label">Flip Vertical</span>
+        </button>
+
+        @if (canAlignSelectedObjects() || canAlignTextSelection()) {
         <span class="context-menu-divider" aria-hidden="true"></span>
-        <button type="button" role="menuitem" (click)="bringSelectedToFront()">Bring to front</button>
-        <button type="button" role="menuitem" (click)="bringSelectedForward()">Bring forward</button>
-        <button type="button" role="menuitem" (click)="sendSelectedBackward()">Send backward</button>
-        <button type="button" role="menuitem" (click)="sendSelectedToBack()">Send to back</button>
+        @if (canAlignTextSelection()) {
+        <button type="button" class="context-item" role="menuitem" (click)="setSelectedTextAlignment('left')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+          <span class="item-label">Align Text Left</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="setSelectedTextAlignment('center')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="10" x2="6" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="18" y1="18" x2="6" y2="18"/></svg>
+          <span class="item-label">Align Text Center</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="setSelectedTextAlignment('right')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+          <span class="item-label">Align Text Right</span>
+        </button>
+        }
+        @if (canAlignSelectedObjects()) {
+        <button type="button" class="context-item" role="menuitem" (click)="alignSelectedObjects('left')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="3"/><rect x="8" y="5" width="12" height="4" rx="1"/><rect x="8" y="15" width="8" height="4" rx="1"/></svg>
+          <span class="item-label">Align Objects Left</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="alignSelectedObjects('center')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="21" x2="12" y2="3"/><rect x="6" y="5" width="12" height="4" rx="1"/><rect x="8" y="15" width="8" height="4" rx="1"/></svg>
+          <span class="item-label">Align Objects Center</span>
+        </button>
+        <button type="button" class="context-item" role="menuitem" (click)="alignSelectedObjects('right')">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="20" y1="21" x2="20" y2="3"/><rect x="4" y="5" width="12" height="4" rx="1"/><rect x="8" y="15" width="8" height="4" rx="1"/></svg>
+          <span class="item-label">Align Objects Right</span>
+        </button>
+        }
+        @if (canDistributeSelectedVertically()) {
+        <button type="button" class="context-item" role="menuitem" (click)="distributeSelectedVertically()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="4" x2="22" y2="4"/><line x1="2" y1="20" x2="22" y2="20"/><rect x="6" y="9" width="12" height="6" rx="1"/></svg>
+          <span class="item-label">Distribute Vertically</span>
+        </button>
+        }
+        }
+
         <span class="context-menu-divider" aria-hidden="true"></span>
-        <button class="danger-item" type="button" role="menuitem" (click)="removeSelected()">Remove</button>
+
+        <button type="button" class="context-item danger-item" role="menuitem" (click)="removeSelected()">
+          <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          <span class="item-label">Delete</span>
+          <kbd class="item-shortcut">Del</kbd>
+        </button>
       </div>
       }
     </div>

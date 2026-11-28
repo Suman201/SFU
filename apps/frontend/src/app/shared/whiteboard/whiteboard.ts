@@ -3639,6 +3639,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected handleWheel(event: WheelEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.context-menu, .menu-dropdown, .text-editor-shell, .graph-editor-shell, .math-tools-popover, textarea, input, select')) {
+      return;
+    }
     event.preventDefault();
     if (event.ctrlKey || event.metaKey) {
       const surface = this.whiteboardSurface?.nativeElement;
@@ -4125,7 +4129,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     event.preventDefault();
     const point = this.getCanvasPointFromClient(event.clientX, event.clientY);
-    const element = this.hitTest(point);
+    let element = this.hitTest(point);
+    if (!element && this.selectedElements().length > 0) {
+      const bounds = this.boundsForElements(this.selectedElementIds());
+      if (this.rectContainsPoint(bounds, point)) {
+        element = this.selectedElements()[0] ?? null;
+      }
+    }
     if (!element) {
       this.contextMenu.set(null);
       this.setSelection([]);
@@ -4136,10 +4146,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     this.activeTool.set('select');
     const surface = this.whiteboardSurface!.nativeElement.getBoundingClientRect();
-    this.contextMenu.set({
-      x: event.clientX - surface.left,
-      y: event.clientY - surface.top
-    });
+    const menuWidth = 250;
+    const menuHeight = 360;
+    const rawX = event.clientX - surface.left;
+    const rawY = event.clientY - surface.top;
+    const x = Math.max(10, Math.min(rawX, surface.width - menuWidth - 10));
+    const y = Math.max(10, Math.min(rawY, surface.height - menuHeight - 10));
+    this.contextMenu.set({ x, y });
   }
 
   protected closeContextMenu(): void {
@@ -4231,14 +4244,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const surface = this.whiteboardSurface?.nativeElement;
     const viewWidth = surface?.clientWidth ?? canvas?.clientWidth ?? 900;
     const viewHeight = surface?.clientHeight ?? canvas?.clientHeight ?? 620;
-    const canvasWidth = canvas?.clientWidth ?? viewWidth;
-    const canvasHeight = canvas?.clientHeight ?? viewHeight;
     const x = (viewWidth / 2 - this.panX()) / this.zoom() - width / 2;
     const y = (viewHeight / 2 - this.panY()) / this.zoom() - height / 2;
-    return this.snapPoint({
-      x: Math.min(Math.max(16, x), Math.max(16, canvasWidth - width - 16)),
-      y: Math.min(Math.max(16, y), Math.max(16, canvasHeight - height - 16))
-    });
+    return this.snapPoint({ x, y });
   }
 
   private renderEquationPreview(raw: string, fontSize: number, color: string): string | null {
@@ -4292,6 +4300,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected activateTransform(): void {
     this.activeTool.set('select');
     this.closeContextMenu();
+  }
+
+  protected canGroupSelected(): boolean {
+    return this.selectedElementIds().length > 1;
+  }
+
+  protected canUngroupSelected(): boolean {
+    return this.selectedElements().some((element) => !!element.groupId);
   }
 
   protected groupSelected(): void {
@@ -4646,6 +4662,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
           this.zoom.set(zoom);
           this.panX.set(center.x - this.pinch.anchor.x * zoom);
           this.panY.set(center.y - this.pinch.anchor.y * zoom);
+          this.render();
         }
         return;
       }
@@ -4662,6 +4679,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       event.preventDefault();
       this.panX.set(this.panStart.panX + event.clientX - this.panStart.clientX);
       this.panY.set(this.panStart.panY + event.clientY - this.panStart.clientY);
+      this.render();
       return;
     }
 
@@ -4907,12 +4925,21 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!canvas || !context) {
       return;
     }
+    const dpr = window.devicePixelRatio || 1;
     context.save();
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.restore();
+
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     this.drawBoardTemplate(canvas);
     this.drawPageBackground(canvas);
+
+    context.save();
+    context.translate(this.panX(), this.panY());
+    context.scale(this.zoom(), this.zoom());
+
     for (const element of this.elements) {
       this.drawElement(element);
     }
@@ -4930,6 +4957,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
         this.drawLaserPointer();
       }
     }
+    context.restore();
+
     if (this.captureStreamActive) {
       this.requestCaptureFrame(this.activeCaptureStream);
     }
@@ -4946,19 +4975,31 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.fillStyle = this.cssVariable('--canvas-bg', '#f8fbff');
     context.fillRect(0, 0, width, height);
 
+    const zoom = Math.max(0.1, this.zoom());
+    const panX = this.panX();
+    const panY = this.panY();
+
+    const left = -panX / zoom;
+    const top = -panY / zoom;
+    const right = (width - panX) / zoom;
+    const bottom = (height - panY) / zoom;
+
+    context.translate(panX, panY);
+    context.scale(zoom, zoom);
+
     const template = this.activeTemplate();
     if (template === 'ruled') {
-      this.drawRuledTemplate(context, width, height);
+      this.drawRuledTemplate(context, left, top, right, bottom);
     } else if (template === 'grid') {
-      this.drawGridTemplate(context, width, height);
+      this.drawGridTemplate(context, left, top, right, bottom);
     } else if (template === 'graph') {
-      this.drawGraphPaperTemplate(context, width, height);
+      this.drawGraphPaperTemplate(context, left, top, right, bottom);
     } else if (template === 'coordinate') {
-      this.drawCoordinateTemplate(context, width, height);
+      this.drawCoordinateTemplate(context, left, top, right, bottom);
     } else if (template === 'number-line') {
-      this.drawNumberLineTemplate(context, width, height);
+      this.drawNumberLineTemplate(context, left, top, right, bottom);
     } else if (template === 'geometry') {
-      this.drawGeometryTemplate(context, width, height);
+      this.drawGeometryTemplate(context, left, top, right, bottom);
     } else if (template === 'table') {
       this.drawTableTemplate(context, width, height);
     } else if (template === 'fraction') {
@@ -4982,6 +5023,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const height = canvas.clientHeight || canvas.height;
     const rect = this.fitRect(background.naturalWidth || image.naturalWidth, background.naturalHeight || image.naturalHeight, width, height, background.fit);
     context.save();
+    context.translate(this.panX(), this.panY());
+    context.scale(this.zoom(), this.zoom());
     context.fillStyle = 'rgba(255, 255, 255, 0.94)';
     context.fillRect(rect.x, rect.y, rect.width, rect.height);
     context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
@@ -5007,136 +5050,128 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     };
   }
 
-  private drawRuledTemplate(context: CanvasRenderingContext2D, width: number, height: number): void {
+  private drawRuledTemplate(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
     const lineColor = this.cssVariable('--canvas-grid', '#d7e3f4');
     const marginColor = this.cssVariable('--canvas-template-accent', '#F26076');
     context.strokeStyle = lineColor;
-    context.lineWidth = 1;
+    context.lineWidth = 1 / Math.max(0.1, this.zoom());
     context.beginPath();
-    for (let y = 56; y <= height; y += 32) {
-      context.moveTo(0, y + 0.5);
-      context.lineTo(width, y + 0.5);
+    const lineSpacing = 32;
+    const startY = Math.floor(top / lineSpacing) * lineSpacing;
+    for (let y = startY; y <= bottom + lineSpacing; y += lineSpacing) {
+      context.moveTo(left - lineSpacing, y + 0.5);
+      context.lineTo(right + lineSpacing, y + 0.5);
     }
     context.stroke();
+
     context.strokeStyle = marginColor;
     context.globalAlpha = 0.38;
     context.beginPath();
-    context.moveTo(72.5, 0);
-    context.lineTo(72.5, height);
+    context.moveTo(72.5, top - lineSpacing);
+    context.lineTo(72.5, bottom + lineSpacing);
     context.stroke();
     context.globalAlpha = 1;
   }
 
-  private drawGridTemplate(context: CanvasRenderingContext2D, width: number, height: number): void {
-    this.drawGridLines(context, width, height, GRID_SIZE, this.cssVariable('--canvas-grid', '#d7e3f4'), 1);
+  private drawGridTemplate(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
+    this.drawGridLines(context, left, top, right, bottom, GRID_SIZE, this.cssVariable('--canvas-grid', '#d7e3f4'), 1);
   }
 
-  private drawGraphPaperTemplate(context: CanvasRenderingContext2D, width: number, height: number): void {
-    this.drawGridLines(context, width, height, 8, this.cssVariable('--canvas-grid-soft', '#edf3fb'), 0.6);
-    this.drawGridLines(context, width, height, GRID_SIZE, this.cssVariable('--canvas-grid-strong', '#c8d8eb'), 1);
+  private drawGraphPaperTemplate(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
+    this.drawGridLines(context, left, top, right, bottom, 8, this.cssVariable('--canvas-grid-soft', '#edf3fb'), 0.6);
+    this.drawGridLines(context, left, top, right, bottom, GRID_SIZE, this.cssVariable('--canvas-grid-strong', '#c8d8eb'), 1);
   }
 
-  private drawCoordinateTemplate(context: CanvasRenderingContext2D, width: number, height: number): void {
-    this.drawGraphPaperTemplate(context, width, height);
-    const centerX = Math.round(width / 2) + 0.5;
-    const centerY = Math.round(height / 2) + 0.5;
+  private drawCoordinateTemplate(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
+    this.drawGraphPaperTemplate(context, left, top, right, bottom);
+    const centerX = 0.5;
+    const centerY = 0.5;
     const axisColor = this.cssVariable('--canvas-axis', '#458B73');
 
     context.save();
     context.strokeStyle = axisColor;
     context.fillStyle = axisColor;
-    context.lineWidth = 2;
+    context.lineWidth = 2 / Math.max(0.1, this.zoom());
     context.beginPath();
-    context.moveTo(20, centerY);
-    context.lineTo(width - 20, centerY);
-    context.moveTo(centerX, height - 20);
-    context.lineTo(centerX, 20);
+    context.moveTo(left - 20, centerY);
+    context.lineTo(right + 20, centerY);
+    context.moveTo(centerX, bottom + 20);
+    context.lineTo(centerX, top - 20);
     context.stroke();
-    this.drawArrowHead(context, { x: width - 20, y: centerY }, 0, 9);
-    this.drawArrowHead(context, { x: centerX, y: 20 }, -Math.PI / 2, 9);
+    this.drawArrowHead(context, { x: right + 20, y: centerY }, 0, 9);
+    this.drawArrowHead(context, { x: centerX, y: top - 20 }, -Math.PI / 2, 9);
 
-    context.lineWidth = 1;
+    context.lineWidth = 1 / Math.max(0.1, this.zoom());
     context.font = '10px Inter, ui-sans-serif, system-ui, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'top';
-    for (let x = centerX + GRID_SIZE; x < width - 24; x += GRID_SIZE) {
+    const startX = Math.floor(left / GRID_SIZE) * GRID_SIZE;
+    for (let x = startX; x <= right + GRID_SIZE; x += GRID_SIZE) {
       const value = Math.round((x - centerX) / GRID_SIZE);
-      this.drawAxisTick(context, x, centerY, true);
-      if (value % 2 === 0) {
-        context.fillText(String(value), x, centerY + 8);
-      }
-    }
-    for (let x = centerX - GRID_SIZE; x > 24; x -= GRID_SIZE) {
-      const value = Math.round((x - centerX) / GRID_SIZE);
-      this.drawAxisTick(context, x, centerY, true);
-      if (value % 2 === 0) {
-        context.fillText(String(value), x, centerY + 8);
+      if (value !== 0) {
+        this.drawAxisTick(context, x, centerY, true);
+        if (value % 2 === 0) {
+          context.fillText(String(value), x, centerY + 8);
+        }
       }
     }
     context.textAlign = 'right';
     context.textBaseline = 'middle';
-    for (let y = centerY - GRID_SIZE; y > 24; y -= GRID_SIZE) {
+    const startY = Math.floor(top / GRID_SIZE) * GRID_SIZE;
+    for (let y = startY; y <= bottom + GRID_SIZE; y += GRID_SIZE) {
       const value = Math.round((centerY - y) / GRID_SIZE);
-      this.drawAxisTick(context, centerX, y, false);
-      if (value % 2 === 0) {
-        context.fillText(String(value), centerX - 8, y);
-      }
-    }
-    for (let y = centerY + GRID_SIZE; y < height - 24; y += GRID_SIZE) {
-      const value = Math.round((centerY - y) / GRID_SIZE);
-      this.drawAxisTick(context, centerX, y, false);
-      if (value % 2 === 0) {
-        context.fillText(String(value), centerX - 8, y);
+      if (value !== 0) {
+        this.drawAxisTick(context, centerX, y, false);
+        if (value % 2 === 0) {
+          context.fillText(String(value), centerX - 8, y);
+        }
       }
     }
     context.fillText('0', centerX - 8, centerY + 12);
     context.restore();
   }
 
-  private drawNumberLineTemplate(context: CanvasRenderingContext2D, width: number, height: number): void {
-    const centerX = Math.round(width / 2) + 0.5;
-    const centerY = Math.round(height / 2) + 0.5;
+  private drawNumberLineTemplate(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
+    const centerY = 0.5;
     const axisColor = this.cssVariable('--canvas-axis', '#458B73');
-    this.drawRuledTemplate(context, width, height);
+    this.drawRuledTemplate(context, left, top, right, bottom);
     context.save();
     context.strokeStyle = axisColor;
     context.fillStyle = axisColor;
-    context.lineWidth = 2;
+    context.lineWidth = 2 / Math.max(0.1, this.zoom());
     context.beginPath();
-    context.moveTo(28, centerY);
-    context.lineTo(width - 28, centerY);
+    context.moveTo(left - 28, centerY);
+    context.lineTo(right + 28, centerY);
     context.stroke();
-    this.drawArrowHead(context, { x: width - 28, y: centerY }, 0, 9);
-    this.drawArrowHead(context, { x: 28, y: centerY }, Math.PI, 9);
+    this.drawArrowHead(context, { x: right + 28, y: centerY }, 0, 9);
+    this.drawArrowHead(context, { x: left - 28, y: centerY }, Math.PI, 9);
     context.font = '12px Inter, ui-sans-serif, system-ui, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'top';
-    for (let x = centerX; x < width - 32; x += 48) {
-      const value = Math.round((x - centerX) / 48);
-      this.drawAxisTick(context, x, centerY, true, 18);
-      context.fillText(String(value), x, centerY + 16);
-    }
-    for (let x = centerX - 48; x > 32; x -= 48) {
-      const value = Math.round((x - centerX) / 48);
+    const startX = Math.floor(left / 48) * 48;
+    for (let x = startX; x <= right + 48; x += 48) {
+      const value = Math.round(x / 48);
       this.drawAxisTick(context, x, centerY, true, 18);
       context.fillText(String(value), x, centerY + 16);
     }
     context.restore();
   }
 
-  private drawGeometryTemplate(context: CanvasRenderingContext2D, width: number, height: number): void {
-    this.drawGridLines(context, width, height, 32, this.cssVariable('--canvas-grid', '#d7e3f4'), 1);
+  private drawGeometryTemplate(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
+    this.drawGridLines(context, left, top, right, bottom, 32, this.cssVariable('--canvas-grid', '#d7e3f4'), 1);
     context.save();
     context.strokeStyle = this.cssVariable('--canvas-geometry-line', '#dfe8f4');
-    context.lineWidth = 1;
+    context.lineWidth = 1 / Math.max(0.1, this.zoom());
     context.beginPath();
-    for (let x = -height; x < width; x += 64) {
-      context.moveTo(x, 0);
-      context.lineTo(x + height, height);
+    const height = bottom - top;
+    const startX = Math.floor((left - height) / 64) * 64;
+    for (let x = startX; x <= right + height; x += 64) {
+      context.moveTo(x, top);
+      context.lineTo(x + height, bottom);
     }
-    for (let x = 0; x < width + height; x += 64) {
-      context.moveTo(x, 0);
-      context.lineTo(x - height, height);
+    for (let x = startX; x <= right + height; x += 64) {
+      context.moveTo(x, top);
+      context.lineTo(x - height, bottom);
     }
     context.stroke();
     context.restore();
@@ -5198,18 +5233,20 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.restore();
   }
 
-  private drawGridLines(context: CanvasRenderingContext2D, width: number, height: number, size: number, color: string, lineWidth: number): void {
+  private drawGridLines(context: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number, size: number, color: string, lineWidth: number): void {
     context.save();
     context.strokeStyle = color;
-    context.lineWidth = lineWidth;
+    context.lineWidth = lineWidth / Math.max(0.1, this.zoom());
     context.beginPath();
-    for (let x = 0; x <= width; x += size) {
-      context.moveTo(x + 0.5, 0);
-      context.lineTo(x + 0.5, height);
+    const startX = Math.floor(left / size) * size;
+    for (let x = startX; x <= right + size; x += size) {
+      context.moveTo(x + 0.5, top - size);
+      context.lineTo(x + 0.5, bottom + size);
     }
-    for (let y = 0; y <= height; y += size) {
-      context.moveTo(0, y + 0.5);
-      context.lineTo(width, y + 0.5);
+    const startY = Math.floor(top / size) * size;
+    for (let y = startY; y <= bottom + size; y += size) {
+      context.moveTo(left - size, y + 0.5);
+      context.lineTo(right + size, y + 0.5);
     }
     context.stroke();
     context.restore();
@@ -5738,15 +5775,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private getCanvasPointFromClient(clientX: number, clientY: number): WhiteboardPoint {
-    const canvas = this.whiteboardCanvas!.nativeElement;
     const surface = this.whiteboardSurface!.nativeElement;
     const bounds = surface.getBoundingClientRect();
     const x = (clientX - bounds.left - this.panX()) / this.zoom();
     const y = (clientY - bounds.top - this.panY()) / this.zoom();
-    return {
-      x: Math.min(Math.max(x, 0), canvas.clientWidth),
-      y: Math.min(Math.max(y, 0), canvas.clientHeight)
-    };
+    return { x, y };
   }
 
   private finalizePreviewElement(element: WhiteboardElement): WhiteboardElement {
@@ -9935,18 +9968,26 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
     const canvas = this.whiteboardCanvas!.nativeElement;
+    const zoom = Math.max(0.1, this.zoom());
+    const panX = this.panX();
+    const panY = this.panY();
+    const left = -panX / zoom;
+    const top = -panY / zoom;
+    const right = (canvas.clientWidth - panX) / zoom;
+    const bottom = (canvas.clientHeight - panY) / zoom;
+
     context.save();
     context.strokeStyle = this.cssVariable('--info', '#2563eb');
-    context.lineWidth = 1;
+    context.lineWidth = 1 / zoom;
     context.setLineDash([4, 4]);
     for (const guide of this.alignmentGuides()) {
       context.beginPath();
       if (guide.orientation === 'vertical') {
-        context.moveTo(guide.position, 0);
-        context.lineTo(guide.position, canvas.clientHeight);
+        context.moveTo(guide.position, top);
+        context.lineTo(guide.position, bottom);
       } else {
-        context.moveTo(0, guide.position);
-        context.lineTo(canvas.clientWidth, guide.position);
+        context.moveTo(left, guide.position);
+        context.lineTo(right, guide.position);
       }
       context.stroke();
     }
@@ -10912,6 +10953,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   private setZoom(value: number): void {
     this.zoom.set(Math.min(Math.max(Number(value.toFixed(2)), 0.5), 2.5));
     this.persistActivePageView();
+    this.render();
   }
 
   private renderPageImage(pageId: string, type: 'image/png' | 'image/jpeg', quality?: number, elementsOverride?: WhiteboardElement[]): string {
