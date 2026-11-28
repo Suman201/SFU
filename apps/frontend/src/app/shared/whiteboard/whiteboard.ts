@@ -2107,6 +2107,66 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
 
+    if (!this.readOnly() && usesModifier && key === 'g' && this.selectedElementIds().length) {
+      event.preventDefault();
+      if (event.shiftKey) {
+        if (this.canUngroupSelected()) this.ungroupSelected();
+      } else if (this.canGroupSelected()) {
+        this.groupSelected();
+      }
+      return;
+    }
+
+    if (!this.readOnly() && !usesModifier && !this.textDraft() && this.selectedElementIds().length) {
+      if (event.key === ']' && !event.shiftKey) {
+        event.preventDefault();
+        this.bringSelectedForward();
+        return;
+      }
+      if (event.key === '[' && !event.shiftKey) {
+        event.preventDefault();
+        this.sendSelectedBackward();
+        return;
+      }
+      if (event.key === '}' || (event.key === ']' && event.shiftKey)) {
+        event.preventDefault();
+        this.bringSelectedToFront();
+        return;
+      }
+      if (event.key === '{' || (event.key === '[' && event.shiftKey)) {
+        event.preventDefault();
+        this.sendSelectedToBack();
+        return;
+      }
+      if (event.key === 'Enter' && !this.graphDraft()) {
+        if (this.canEditSelectedTextBlock()) {
+          event.preventDefault();
+          this.editSelectedTextBlock();
+          return;
+        }
+        if (this.canEditSelectedShapeText()) {
+          event.preventDefault();
+          this.editSelectedShapeText();
+          return;
+        }
+        if (this.canEditSelectedDiagram()) {
+          event.preventDefault();
+          this.editSelectedDiagramLabels();
+          return;
+        }
+        if (this.canEditSelectedGraph()) {
+          event.preventDefault();
+          this.editSelectedGraph();
+          return;
+        }
+        if (this.canEditSelectedMatrixTable()) {
+          event.preventDefault();
+          this.editSelectedMatrixTable();
+          return;
+        }
+      }
+    }
+
     if (usesModifier && this.isZoomInShortcut(event)) {
       event.preventDefault();
       this.zoomIn();
@@ -3868,6 +3928,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (diagram) {
       this.openDiagramLabelDraft(diagram);
     }
+    this.closeContextMenu();
   }
 
   protected editSelectedShapeText(): void {
@@ -3875,6 +3936,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (shape) {
       this.openShapeTextDraft(shape);
     }
+    this.closeContextMenu();
   }
 
 
@@ -3950,6 +4012,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     const error = this.validateMathSource(raw);
     if (!raw || error) {
+      this.closeContextMenu();
       this.openMathTools('equation');
       return;
     }
@@ -4304,6 +4367,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected activateTransform(): void {
     this.activeTool.set('select');
     this.closeContextMenu();
+    this.render();
   }
 
   protected canGroupSelected(): boolean {
@@ -10222,7 +10286,18 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       next.from = flipPoint(next.from);
       next.to = flipPoint(next.to);
     } else {
-      next.position = flipPoint(next.position);
+      const elementBounds = this.boundsForElement(next);
+      if (direction === 'horizontal') {
+        next.position = {
+          x: 2 * bounds.x + bounds.width - elementBounds.x - elementBounds.width,
+          y: elementBounds.y
+        };
+      } else {
+        next.position = {
+          x: elementBounds.x,
+          y: 2 * bounds.y + bounds.height - elementBounds.y - elementBounds.height
+        };
+      }
     }
     return next;
   }
