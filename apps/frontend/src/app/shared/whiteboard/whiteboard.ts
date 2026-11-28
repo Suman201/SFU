@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -691,6 +692,104 @@ interface MathPopoverDragState {
   offsetY: number;
   width: number;
   height: number;
+}
+
+export type ToolbarCustomId =
+  | 'undo'
+  | 'select'
+  | 'pan'
+  | 'pen'
+  | 'highlighter'
+  | 'eraser'
+  | 'penStyle'
+  | 'color'
+  | 'brushSize'
+  | 'text'
+  | 'math'
+  | 'stickyNote'
+  | 'shapes'
+  | 'diagrams'
+  | 'imagePdf'
+  | 'laser'
+  | 'fillShape'
+  | 'fillColor'
+  | 'snapGrid'
+  | 'snapPoints'
+  | 'clearBoard';
+
+export type ToolbarPlacement = 'header' | 'board';
+
+interface ToolbarCustomOption {
+  id: ToolbarCustomId;
+  label: string;
+  category: 'Ink & Writing' | 'Draw & Content' | 'Board Utilities';
+  defaultPlacement: ToolbarPlacement;
+}
+
+export type MathDragPayload =
+  | { kind: 'equation'; raw: string }
+  | { kind: 'diagram'; diagramKind: WhiteboardDiagramTool }
+  | { kind: 'graph' }
+  | { kind: 'geometry'; tool: WhiteboardGeometryTool }
+  | { kind: 'matrix-table' };
+
+const TOOLBAR_STORAGE_KEY = 'sfu.whiteboard.toolbar-placement.v1';
+
+const TOOLBAR_CUSTOMIZATION_ITEMS: ToolbarCustomOption[] = [
+  { id: 'undo', label: 'Undo & Redo', category: 'Draw & Content', defaultPlacement: 'header' },
+  { id: 'select', label: 'Select / Move', category: 'Draw & Content', defaultPlacement: 'header' },
+  { id: 'pan', label: 'Pan Board', category: 'Draw & Content', defaultPlacement: 'header' },
+  { id: 'pen', label: 'Pen', category: 'Ink & Writing', defaultPlacement: 'header' },
+  { id: 'highlighter', label: 'Highlighter', category: 'Ink & Writing', defaultPlacement: 'header' },
+  { id: 'eraser', label: 'Eraser', category: 'Ink & Writing', defaultPlacement: 'header' },
+  { id: 'penStyle', label: 'Pen Style', category: 'Ink & Writing', defaultPlacement: 'header' },
+  { id: 'color', label: 'Ink Color', category: 'Ink & Writing', defaultPlacement: 'header' },
+  { id: 'brushSize', label: 'Brush Size', category: 'Ink & Writing', defaultPlacement: 'header' },
+  { id: 'text', label: 'Text Tool', category: 'Draw & Content', defaultPlacement: 'header' },
+  { id: 'math', label: 'Math Studio', category: 'Draw & Content', defaultPlacement: 'header' },
+  { id: 'shapes', label: 'Shapes', category: 'Draw & Content', defaultPlacement: 'header' },
+  { id: 'stickyNote', label: 'Sticky Note', category: 'Draw & Content', defaultPlacement: 'board' },
+  { id: 'diagrams', label: 'Diagrams', category: 'Draw & Content', defaultPlacement: 'board' },
+  { id: 'imagePdf', label: 'Image / PDF', category: 'Draw & Content', defaultPlacement: 'board' },
+  { id: 'laser', label: 'Laser Pointer', category: 'Board Utilities', defaultPlacement: 'board' },
+  { id: 'fillShape', label: 'Fill Shape Toggle', category: 'Board Utilities', defaultPlacement: 'board' },
+  { id: 'fillColor', label: 'Fill Color', category: 'Board Utilities', defaultPlacement: 'board' },
+  { id: 'snapGrid', label: 'Snap to Grid', category: 'Board Utilities', defaultPlacement: 'board' },
+  { id: 'snapPoints', label: 'Snap to Points', category: 'Board Utilities', defaultPlacement: 'board' },
+  { id: 'clearBoard', label: 'Clear Board', category: 'Board Utilities', defaultPlacement: 'board' }
+];
+
+function defaultToolbarPlacements(): Record<ToolbarCustomId, ToolbarPlacement> {
+  return TOOLBAR_CUSTOMIZATION_ITEMS.reduce(
+    (acc, item) => {
+      acc[item.id] = item.defaultPlacement;
+      return acc;
+    },
+    {} as Record<ToolbarCustomId, ToolbarPlacement>
+  );
+}
+
+function loadToolbarPlacements(): Record<ToolbarCustomId, ToolbarPlacement> {
+  const defaults = defaultToolbarPlacements();
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return defaults;
+  }
+  try {
+    const raw = window.localStorage.getItem(TOOLBAR_STORAGE_KEY);
+    if (!raw) {
+      return defaults;
+    }
+    const parsed = JSON.parse(raw) as Partial<Record<ToolbarCustomId, ToolbarPlacement>>;
+    for (const item of TOOLBAR_CUSTOMIZATION_ITEMS) {
+      const val = parsed[item.id];
+      if (val === 'header' || val === 'board') {
+        defaults[item.id] = val;
+      }
+    }
+  } catch {
+    // Ignore storage read errors and fall back to defaults.
+  }
+  return defaults;
 }
 
 interface AssetImportStatus {
@@ -1611,6 +1710,7 @@ const TOOL_LABELS: Record<WhiteboardTool, string> = {
 @Component({
   selector: 'sfu-whiteboard',
   standalone: true,
+  imports: [NgTemplateOutlet],
   templateUrl: './whiteboard.html',
   styleUrl: './whiteboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -1657,7 +1757,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly strokeColor = signal('#071c41');
   protected readonly fillColor = signal('#FFD150');
   protected readonly fillEnabled = signal(false);
-  protected readonly strokeWidth = signal(4);
+  protected readonly strokeWidth = signal(2);
   protected readonly activePenStyle = signal<WhiteboardPenStyle>('solid');
   protected readonly penOpacity = signal(1);
   protected readonly penSmoothing = signal(0.35);
@@ -1668,6 +1768,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly eraserMode = signal<WhiteboardEraserMode>('partial');
   protected readonly eraserSize = signal(18);
   protected readonly fontSize = signal(28);
+  protected readonly toolbarSettingsOpen = signal(false);
+  protected readonly boardDragOver = signal(false);
+  protected readonly toolbarCustomItems = TOOLBAR_CUSTOMIZATION_ITEMS;
+  protected readonly toolbarPlacements = signal<Record<ToolbarCustomId, ToolbarPlacement>>(loadToolbarPlacements());
   protected readonly colors = ['#071c41', '#458B73', '#F26076', '#FF9760', '#FFD150'];
   protected readonly isHighlighterActive = computed(
     () => this.activeTool() === 'pen' && this.activePenStyle() === 'marker'
@@ -1690,7 +1794,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly penOpacityLabel = computed(() => `${this.penOpacityPercent()}%`);
   protected readonly penSmoothingPercent = computed(() => Math.round(this.penSmoothing() * 100));
   protected readonly penSmoothingLabel = computed(() => `${this.penSmoothingPercent()}%`);
-  protected readonly brushSizes = [3, 6, 10, 14];
+  protected readonly brushSizes = [2, 4, 8, 12];
   protected readonly eraserSizes = [12, 18, 28, 40];
   protected readonly penStyleOptions = PEN_STYLE_OPTIONS;
   protected readonly penAutoCloseThresholdOptions = PEN_AUTO_CLOSE_THRESHOLDS;
@@ -2037,6 +2141,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
           ?.querySelector<HTMLButtonElement>('.tray-toggle[aria-expanded="true"]');
         this.toolTray.set(null);
         trayButton?.focus();
+        return;
+      }
+      if (this.toolbarSettingsOpen()) {
+        this.toolbarSettingsOpen.set(false);
         return;
       }
       if (this.mathPopoverOpen()) this.closeMathTools();
@@ -2460,7 +2568,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (this.activePenStyle() === 'marker') {
       this.activePenStyle.set('solid');
       this.penOpacity.set(1);
-      this.strokeWidth.set(4);
+      this.strokeWidth.set(2);
       if (this.strokeColor() === '#FFD150') {
         this.strokeColor.set('#071c41');
       }
@@ -2683,6 +2791,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected toggleMenu(event: MouseEvent): void {
     this.anchorToolMenu(event);
     this.penMenuOpen.set(false);
+    this.toolbarSettingsOpen.set(false);
     this.menuOpen.update((open) => !open);
   }
 
@@ -2701,6 +2810,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     this.activeMathTab.set(tab);
     this.menuOpen.set(false);
+    this.toolbarSettingsOpen.set(false);
     this.shapeMenuOpen.set(false);
     this.geometryMenuOpen.set(false);
     this.diagramMenuOpen.set(false);
@@ -2718,6 +2828,189 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected closeMathTools(): void {
     this.mathPopoverDrag = null;
     this.mathPopoverOpen.set(false);
+  }
+
+  protected isToolInHeader(id: ToolbarCustomId): boolean {
+    return this.toolbarPlacements()[id] === 'header';
+  }
+
+  protected isToolInBoard(id: ToolbarCustomId): boolean {
+    return this.toolbarPlacements()[id] === 'board';
+  }
+
+  protected hasAnyBoardTools(): boolean {
+    const placements = this.toolbarPlacements();
+    return Object.values(placements).some((placement) => placement === 'board');
+  }
+
+  protected toggleToolbarSettings(event?: MouseEvent): void {
+    if (event) {
+      this.anchorToolMenu(event);
+    }
+    this.menuOpen.set(false);
+    this.penMenuOpen.set(false);
+    this.brushMenuOpen.set(false);
+    this.colorMenuOpen.set(false);
+    this.fillColorMenuOpen.set(false);
+    this.shapeMenuOpen.set(false);
+    this.diagramMenuOpen.set(false);
+    this.toolbarSettingsOpen.update((open) => !open);
+  }
+
+  protected setToolPlacement(id: ToolbarCustomId, placement: ToolbarPlacement): void {
+    this.toolbarPlacements.update((current) => {
+      const next = { ...current, [id]: placement };
+      try {
+        window.localStorage?.setItem(TOOLBAR_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage write errors.
+      }
+      return next;
+    });
+  }
+
+  protected resetToolbarPlacements(): void {
+    const defaults = defaultToolbarPlacements();
+    this.toolbarPlacements.set(defaults);
+    try {
+      window.localStorage?.setItem(TOOLBAR_STORAGE_KEY, JSON.stringify(defaults));
+    } catch {
+      // Ignore storage write errors.
+    }
+  }
+
+  protected toolbarItemsByCategory(category: ToolbarCustomOption['category']): ToolbarCustomOption[] {
+    return this.toolbarCustomItems.filter((item) => item.category === category);
+  }
+
+  protected startMathDrag(event: DragEvent, payload: MathDragPayload): void {
+    if (this.readOnly() || !event.dataTransfer) {
+      event.preventDefault();
+      return;
+    }
+    event.dataTransfer.setData('application/x-sfu-math', JSON.stringify(payload));
+    event.dataTransfer.setData('text/plain', payload.kind);
+    event.dataTransfer.effectAllowed = 'copy';
+  }
+
+  protected onBoardDragOver(event: DragEvent): void {
+    if (this.readOnly() || !event.dataTransfer?.types.includes('application/x-sfu-math')) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!this.boardDragOver()) {
+      this.boardDragOver.set(true);
+    }
+  }
+
+  protected onBoardDragLeave(event: DragEvent): void {
+    const current = event.currentTarget as HTMLElement | null;
+    const related = event.relatedTarget as Node | null;
+    if (current && related && current.contains(related)) {
+      return;
+    }
+    this.boardDragOver.set(false);
+  }
+
+  protected onBoardDrop(event: DragEvent): void {
+    this.boardDragOver.set(false);
+    if (this.readOnly()) {
+      return;
+    }
+    const rawPayload = event.dataTransfer?.getData('application/x-sfu-math');
+    if (!rawPayload) {
+      return;
+    }
+    event.preventDefault();
+    let payload: MathDragPayload;
+    try {
+      payload = JSON.parse(rawPayload) as MathDragPayload;
+    } catch {
+      return;
+    }
+    const dropPoint = this.snapPoint(this.getCanvasPointFromClient(event.clientX, event.clientY));
+
+    if (payload.kind === 'equation') {
+      if (!this.canUseTool('equation')) return;
+      const eqRaw = payload.raw.trim() || '\\frac{a}{b}';
+      const metrics = this.measureEquationBlock(eqRaw, this.mathEquationFontSize());
+      const draft: TextDraft = {
+        x: Math.round(dropPoint.x - metrics.width / 2),
+        y: Math.round(dropPoint.y - metrics.height / 2),
+        value: eqRaw,
+        mode: 'equation',
+        width: Math.max(160, metrics.width + 24),
+        height: Math.max(64, metrics.height + 24),
+        align: this.mathEquationAlignment()
+      };
+      this.fontSize.set(this.mathEquationFontSize());
+      const element = this.createEquationElement(draft, eqRaw);
+      this.pushHistory();
+      this.addElement(element);
+      this.setSelection([element.id]);
+      this.activeTool.set('select');
+      return;
+    }
+
+    if (payload.kind === 'diagram') {
+      if (!this.canUseTool(payload.diagramKind)) return;
+      const dims = this.defaultDiagramDimensions(payload.diagramKind);
+      const pos = this.snapPoint({ x: dropPoint.x - dims.width / 2, y: dropPoint.y - dims.height / 2 });
+      this.pushHistory();
+      const element = this.createDiagramElement(payload.diagramKind, pos);
+      this.addElement(element);
+      this.setSelection([element.id]);
+      this.activeTool.set('select');
+      return;
+    }
+
+    if (payload.kind === 'graph') {
+      if (!this.canUseTool('graph')) return;
+      const pos = this.snapPoint({ x: dropPoint.x - 230, y: dropPoint.y - 160 });
+      const draft = this.createGraphDraft(pos);
+      this.activeTool.set('graph');
+      this.graphDraft.set(draft);
+      return;
+    }
+
+    if (payload.kind === 'geometry') {
+      if (!this.canUseTool(payload.tool)) return;
+      const from = payload.tool === 'polygon' || payload.tool === 'circle' || payload.tool === 'protractor'
+        ? dropPoint
+        : this.snapPoint({ x: dropPoint.x - 90, y: dropPoint.y });
+      const to = payload.tool === 'polygon' || payload.tool === 'circle'
+        ? this.snapPoint({ x: dropPoint.x + 88, y: dropPoint.y })
+        : payload.tool === 'protractor'
+          ? this.snapPoint({ x: dropPoint.x + 110, y: dropPoint.y })
+          : payload.tool === 'angle'
+            ? this.snapPoint({ x: dropPoint.x + 90, y: dropPoint.y - 72 })
+            : this.snapPoint({ x: dropPoint.x + 90, y: dropPoint.y });
+      const element = this.createGeometryElement(payload.tool, from, to, this.createElementId());
+      this.pushHistory();
+      this.addElement(element);
+      this.setSelection([element.id]);
+      this.activeTool.set('select');
+      return;
+    }
+
+    if (payload.kind === 'matrix-table') {
+      const draft = this.matrixTableDraft() ?? this.createMatrixTableDraft(dropPoint, 'matrix');
+      const positioned: MatrixTableDraft = {
+        ...draft,
+        x: Math.round(dropPoint.x - draft.width / 2),
+        y: Math.round(dropPoint.y - draft.height / 2)
+      };
+      if (this.validateMatrixTableDraft(positioned)) {
+        return;
+      }
+      if (!this.canUseTool(positioned.mode)) return;
+      const element = positioned.mode === 'matrix' ? this.createMatrixElement(positioned) : this.createTableElement(positioned);
+      this.pushHistory();
+      this.addElement(element);
+      this.setSelection([element.id]);
+      this.activeTool.set('select');
+    }
   }
 
   protected selectMathTab(tab: MathToolsTab): void {
@@ -7135,6 +7428,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const vertices = this.regularPolygonVertices(from, to, 6);
     context.save();
     context.setLineDash([]);
+    context.shadowColor = 'rgba(15, 23, 42, 0.08)';
+    context.shadowBlur = 10;
+    context.shadowOffsetY = 3;
     context.beginPath();
     vertices.forEach((point, index) => {
       if (index === 0) {
@@ -7145,18 +7441,22 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     });
     context.closePath();
     if (element.fillColor) {
-      context.globalAlpha = 0.22;
       context.fillStyle = element.fillColor;
+      context.globalAlpha = 0.2;
+      context.fill();
+      context.globalAlpha = 1;
+    } else {
+      context.fillStyle = this.cssVariable('--panel-elevated', '#ffffff');
+      context.globalAlpha = 0.68;
       context.fill();
       context.globalAlpha = 1;
     }
+    context.shadowColor = 'transparent';
     context.strokeStyle = color;
+    context.lineWidth = Math.max(2, element.width);
     context.stroke();
-    for (const vertex of vertices) {
-      this.drawGeometryEndpoint(context, vertex, color, 3.2);
-    }
     if (element.showMeasurement) {
-      this.drawMeasurementLabel(context, 'regular hexagon', from.x, from.y - this.distance(from, to) - 12, color);
+      this.drawMeasurementLabel(context, 'Regular Hexagon', from.x, from.y - this.distance(from, to) - 16, color);
     }
     context.restore();
   }
@@ -7168,13 +7468,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     const bounds = this.boundsForElement(element);
     const accent = element.strokeColor;
-    const fill = element.fillColor ?? '#FFD150';
+    const fill = element.fillColor ?? '';
     context.save();
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.lineWidth = Math.max(1, element.lineWidth);
+    context.lineWidth = Math.max(1.8, element.lineWidth);
     context.strokeStyle = accent;
-    context.fillStyle = fill;
+    context.fillStyle = fill || '#458B73';
 
     if (element.kind === 'coordinate-axes') {
       this.drawCoordinateAxesDiagram(context, bounds, accent, fill, element.labels);
@@ -7201,82 +7501,128 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
 
     if (element.kind === 'venn') {
-      const radius = Math.min(bounds.width, bounds.height) * 0.28;
-      const left = { x: bounds.x + bounds.width * 0.42, y: bounds.y + bounds.height * 0.48 };
-      const right = { x: bounds.x + bounds.width * 0.58, y: bounds.y + bounds.height * 0.48 };
-      context.globalAlpha = 0.18;
+      this.drawTemplateCard(context, bounds, fill, accent);
+      const radius = Math.min(bounds.width, bounds.height) * 0.27;
+      const left = { x: bounds.x + bounds.width * 0.39, y: bounds.y + bounds.height * 0.45 };
+      const right = { x: bounds.x + bounds.width * 0.61, y: bounds.y + bounds.height * 0.45 };
+
+      context.save();
+      context.globalAlpha = 0.13;
+      context.fillStyle = '#458B73';
       context.beginPath();
       context.arc(left.x, left.y, radius, 0, Math.PI * 2);
       context.fill();
+
       context.fillStyle = '#F26076';
       context.beginPath();
       context.arc(right.x, right.y, radius, 0, Math.PI * 2);
       context.fill();
       context.globalAlpha = 1;
-      context.strokeStyle = accent;
+
+      context.lineWidth = 2.2;
+      context.strokeStyle = '#458B73';
       context.beginPath();
       context.arc(left.x, left.y, radius, 0, Math.PI * 2);
       context.stroke();
+
+      context.strokeStyle = '#F26076';
       context.beginPath();
       context.arc(right.x, right.y, radius, 0, Math.PI * 2);
       context.stroke();
-      this.drawDiagramText(context, element.labels[0] ?? 'A', left.x - radius * 0.45, left.y, accent);
-      this.drawDiagramText(context, element.labels[1] ?? 'B', right.x + radius * 0.45, right.y, accent);
-      this.drawDiagramText(context, element.labels[2] ?? 'A ∩ B', bounds.x + bounds.width / 2, left.y + radius + 24, accent);
+
+      this.drawDiagramText(context, element.labels[0] ?? 'A', left.x - radius * 0.42, left.y, '#071c41');
+      this.drawDiagramText(context, element.labels[1] ?? 'B', right.x + radius * 0.42, right.y, '#071c41');
+
+      const unionLabel = element.labels[2] ?? 'A ∩ B';
+      context.font = `700 12px ${CANVAS_FONT_FAMILY}`;
+      const pillW = context.measureText(unionLabel).width + 18;
+      const pillY = Math.min(bounds.y + bounds.height - 20, left.y + radius + 22);
+      this.roundedRectPath(context, bounds.x + bounds.width / 2 - pillW / 2, pillY - 12, pillW, 24, 999);
+      context.fillStyle = 'rgba(242, 96, 118, 0.1)';
+      context.fill();
+      context.strokeStyle = 'rgba(242, 96, 118, 0.35)';
+      context.lineWidth = 1;
+      context.stroke();
+      this.drawDiagramText(context, unionLabel, bounds.x + bounds.width / 2, pillY, '#F26076');
+      context.restore();
       context.restore();
       return;
     }
 
     if (element.kind === 'node-edge') {
+      this.drawTemplateCard(context, bounds, fill, accent);
       const nodes = [
-        { x: bounds.x + bounds.width * 0.25, y: bounds.y + bounds.height * 0.32, label: element.labels[0] ?? 'A' },
-        { x: bounds.x + bounds.width * 0.7, y: bounds.y + bounds.height * 0.28, label: element.labels[1] ?? 'B' },
-        { x: bounds.x + bounds.width * 0.36, y: bounds.y + bounds.height * 0.7, label: element.labels[2] ?? 'C' },
-        { x: bounds.x + bounds.width * 0.78, y: bounds.y + bounds.height * 0.68, label: element.labels[3] ?? 'D' }
+        { x: bounds.x + bounds.width * 0.25, y: bounds.y + bounds.height * 0.32, label: element.labels[0] ?? 'A', color: '#071c41' },
+        { x: bounds.x + bounds.width * 0.72, y: bounds.y + bounds.height * 0.28, label: element.labels[1] ?? 'B', color: '#458B73' },
+        { x: bounds.x + bounds.width * 0.34, y: bounds.y + bounds.height * 0.72, label: element.labels[2] ?? 'C', color: '#2563EB' },
+        { x: bounds.x + bounds.width * 0.76, y: bounds.y + bounds.height * 0.7, label: element.labels[3] ?? 'D', color: '#F26076' }
       ];
       this.drawDiagramEdges(context, nodes, [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]);
-      nodes.forEach((node) => this.drawDiagramNode(context, node, accent, fill));
+      nodes.forEach((node) => this.drawDiagramNode(context, node, node.color, fill));
       context.restore();
       return;
     }
 
     if (element.kind === 'tree' || element.kind === 'probability-tree') {
-      const root = { x: bounds.x + bounds.width * 0.5, y: bounds.y + bounds.height * 0.2, label: element.labels[0] ?? 'Root' };
+      this.drawTemplateCard(context, bounds, fill, accent);
+      const root = { x: bounds.x + bounds.width * 0.5, y: bounds.y + bounds.height * 0.2, label: element.labels[0] ?? 'Start', color: '#071c41' };
       const rowOne = [
-        { x: bounds.x + bounds.width * 0.3, y: bounds.y + bounds.height * 0.48, label: element.labels[1] ?? 'A' },
-        { x: bounds.x + bounds.width * 0.7, y: bounds.y + bounds.height * 0.48, label: element.labels[2] ?? 'B' }
+        { x: bounds.x + bounds.width * 0.28, y: bounds.y + bounds.height * 0.49, label: element.labels[1] ?? 'A', color: '#458B73' },
+        { x: bounds.x + bounds.width * 0.72, y: bounds.y + bounds.height * 0.49, label: element.labels[2] ?? 'B', color: '#F26076' }
       ];
       const rowTwo = [
-        { x: bounds.x + bounds.width * 0.18, y: bounds.y + bounds.height * 0.76, label: element.labels[3] ?? (element.kind === 'probability-tree' ? 'A1' : 'A1') },
-        { x: bounds.x + bounds.width * 0.42, y: bounds.y + bounds.height * 0.76, label: element.labels[4] ?? (element.kind === 'probability-tree' ? 'A2' : 'A2') },
-        { x: bounds.x + bounds.width * 0.58, y: bounds.y + bounds.height * 0.76, label: element.labels[5] ?? (element.kind === 'probability-tree' ? 'B1' : 'B1') },
-        { x: bounds.x + bounds.width * 0.82, y: bounds.y + bounds.height * 0.76, label: element.labels[6] ?? (element.kind === 'probability-tree' ? 'B2' : 'B2') }
+        { x: bounds.x + bounds.width * 0.16, y: bounds.y + bounds.height * 0.8, label: element.labels[3] ?? 'A1', color: '#458B73' },
+        { x: bounds.x + bounds.width * 0.4, y: bounds.y + bounds.height * 0.8, label: element.labels[4] ?? 'A2', color: '#458B73' },
+        { x: bounds.x + bounds.width * 0.6, y: bounds.y + bounds.height * 0.8, label: element.labels[5] ?? 'B1', color: '#F26076' },
+        { x: bounds.x + bounds.width * 0.84, y: bounds.y + bounds.height * 0.8, label: element.labels[6] ?? 'B2', color: '#F26076' }
       ];
       this.drawDiagramEdges(context, [root, ...rowOne, ...rowTwo], [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]]);
       if (element.kind === 'probability-tree') {
-        this.drawDiagramText(context, element.labels[7] ?? 'p', (root.x + rowOne[0]!.x) / 2 - 12, (root.y + rowOne[0]!.y) / 2, accent);
-        this.drawDiagramText(context, element.labels[8] ?? '1-p', (root.x + rowOne[1]!.x) / 2 + 16, (root.y + rowOne[1]!.y) / 2, accent);
+        this.drawMeasurementLabel(
+          context,
+          element.labels[7] ?? 'p',
+          (root.x + rowOne[0]!.x) / 2 - 20,
+          (root.y + rowOne[0]!.y) / 2 - 4,
+          '#458B73'
+        );
+        this.drawMeasurementLabel(
+          context,
+          element.labels[8] ?? '1-p',
+          (root.x + rowOne[1]!.x) / 2 + 22,
+          (root.y + rowOne[1]!.y) / 2 - 4,
+          '#F26076'
+        );
       }
-      [root, ...rowOne, ...rowTwo].forEach((node) => this.drawDiagramNode(context, node, accent, fill));
+      [root, ...rowOne, ...rowTwo].forEach((node) => this.drawDiagramNode(context, node, node.color, fill));
       context.restore();
       return;
     }
 
+    this.drawTemplateCard(context, bounds, fill, accent);
+    const boxColors = ['#071c41', '#458B73', '#F26076'];
     const boxes = [
-      { x: bounds.x + bounds.width * 0.1, y: bounds.y + bounds.height * 0.35, width: bounds.width * 0.22, height: bounds.height * 0.24, label: element.labels[0] ?? 'Start' },
-      { x: bounds.x + bounds.width * 0.39, y: bounds.y + bounds.height * 0.35, width: bounds.width * 0.22, height: bounds.height * 0.24, label: element.labels[1] ?? 'Step' },
-      { x: bounds.x + bounds.width * 0.68, y: bounds.y + bounds.height * 0.35, width: bounds.width * 0.22, height: bounds.height * 0.24, label: element.labels[2] ?? 'Result' }
+      { x: bounds.x + bounds.width * 0.08, y: bounds.y + bounds.height * 0.36, width: bounds.width * 0.23, height: bounds.height * 0.28, label: element.labels[0] ?? 'Start' },
+      { x: bounds.x + bounds.width * 0.385, y: bounds.y + bounds.height * 0.36, width: bounds.width * 0.23, height: bounds.height * 0.28, label: element.labels[1] ?? 'Step' },
+      { x: bounds.x + bounds.width * 0.69, y: bounds.y + bounds.height * 0.36, width: bounds.width * 0.23, height: bounds.height * 0.28, label: element.labels[2] ?? 'Result' }
     ];
-    for (const box of boxes) {
+    boxes.forEach((box, idx) => {
+      const boxStroke = boxColors[idx % boxColors.length]!;
+      context.save();
+      context.shadowColor = 'rgba(15, 23, 42, 0.06)';
+      context.shadowBlur = 8;
+      context.shadowOffsetY = 2;
       this.roundedRectPath(context, box.x, box.y, box.width, box.height, 10);
-      context.globalAlpha = 0.16;
+      context.fillStyle = this.cssVariable('--panel-elevated', '#ffffff');
       context.fill();
-      context.globalAlpha = 1;
+      context.shadowColor = 'transparent';
+      context.strokeStyle = boxStroke;
+      context.lineWidth = 2;
       context.stroke();
-      this.drawDiagramText(context, box.label, box.x + box.width / 2, box.y + box.height / 2, accent);
-    }
-    this.drawDiagramArrow(context, { x: boxes[0]!.x + boxes[0]!.width, y: boxes[0]!.y + boxes[0]!.height / 2 }, { x: boxes[1]!.x, y: boxes[1]!.y + boxes[1]!.height / 2 }, accent);
-    this.drawDiagramArrow(context, { x: boxes[1]!.x + boxes[1]!.width, y: boxes[1]!.y + boxes[1]!.height / 2 }, { x: boxes[2]!.x, y: boxes[2]!.y + boxes[2]!.height / 2 }, accent);
+      context.restore();
+      this.drawDiagramText(context, box.label, box.x + box.width / 2, box.y + box.height / 2, boxStroke);
+    });
+    this.drawDiagramArrow(context, { x: boxes[0]!.x + boxes[0]!.width + 4, y: boxes[0]!.y + boxes[0]!.height / 2 }, { x: boxes[1]!.x - 4, y: boxes[1]!.y + boxes[1]!.height / 2 }, '#64748b');
+    this.drawDiagramArrow(context, { x: boxes[1]!.x + boxes[1]!.width + 4, y: boxes[1]!.y + boxes[1]!.height / 2 }, { x: boxes[2]!.x - 4, y: boxes[2]!.y + boxes[2]!.height / 2 }, '#64748b');
     context.restore();
   }
 
@@ -7844,34 +8190,39 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private drawMeasurementLabel(context: CanvasRenderingContext2D, label: string, x: number, y: number, color: string): void {
-    const paddingX = 7;
-    const paddingY = 4;
+    const paddingX = 9;
     context.save();
-    context.font = '700 12px Inter, ui-sans-serif, system-ui, sans-serif';
+    context.font = `700 11.5px ${CANVAS_FONT_FAMILY}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     const width = context.measureText(label).width + paddingX * 2;
-    this.roundedRectPath(context, x - width / 2, y - 11, width, 22, 7);
-    context.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    this.roundedRectPath(context, x - width / 2, y - 11, width, 22, 999);
+    context.shadowColor = 'rgba(15, 23, 42, 0.08)';
+    context.shadowBlur = 6;
+    context.shadowOffsetY = 2;
+    context.fillStyle = this.cssVariable('--panel-elevated', '#ffffff');
     context.fill();
-    context.strokeStyle = color;
-    context.globalAlpha = 0.5;
+    context.shadowColor = 'transparent';
+    context.strokeStyle = this.cssVariable('--line-strong', '#cbd5e1');
+    context.lineWidth = 1;
     context.stroke();
-    context.globalAlpha = 1;
     context.fillStyle = color;
-    context.fillText(label, x, y + paddingY * 0.1);
+    context.fillText(label, x, y + 0.5);
     context.restore();
   }
 
-  private drawDiagramNode(context: CanvasRenderingContext2D, node: WhiteboardPoint & { label: string }, stroke: string, fill: string): void {
+  private drawDiagramNode(context: CanvasRenderingContext2D, node: WhiteboardPoint & { label: string }, stroke: string, _fill: string): void {
     context.save();
-    context.fillStyle = fill;
+    context.shadowColor = 'rgba(15, 23, 42, 0.09)';
+    context.shadowBlur = 8;
+    context.shadowOffsetY = 2;
+    context.fillStyle = this.cssVariable('--panel-elevated', '#ffffff');
     context.strokeStyle = stroke;
-    context.globalAlpha = 0.18;
+    context.lineWidth = 2.2;
     context.beginPath();
     context.arc(node.x, node.y, 24, 0, Math.PI * 2);
     context.fill();
-    context.globalAlpha = 1;
+    context.shadowColor = 'transparent';
     context.stroke();
     this.drawDiagramText(context, node.label, node.x, node.y, stroke);
     context.restore();
@@ -7879,6 +8230,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   private drawDiagramEdges(context: CanvasRenderingContext2D, nodes: Array<WhiteboardPoint & { label: string }>, edges: Array<[number, number]>): void {
     context.save();
+    context.strokeStyle = this.cssVariable('--line-strong', '#94a3b8');
+    context.lineWidth = 1.8;
     context.beginPath();
     for (const [fromIndex, toIndex] of edges) {
       const from = nodes[fromIndex];
@@ -9274,7 +9627,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       width: dimensions.width,
       height: dimensions.height,
       strokeColor: this.strokeColor(),
-      fillColor: this.fillEnabled() ? this.fillColor() : '#FFD150',
+      fillColor: this.fillEnabled() ? this.fillColor() : null,
       lineWidth: Math.max(2, this.strokeWidth()),
       labels: this.defaultDiagramLabels(kind)
     };

@@ -95,107 +95,176 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Attendance report</h2>
-      <p>{{ activeTotal() }} {{ activeTab() }} found</p>
+      <span class="table-count-badge">{{ activeTotal() }} {{ activeTab() }}</span>
     </div>
-    <form
-      class="data-table-filters"
-      [formGroup]="filters"
-      (ngSubmit)="applyFilters()"
-    >
+    <div class="view-tabs" role="tablist" aria-label="Attendance report view">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'sessions'"
+        [class.active]="activeTab() === 'sessions'"
+        (click)="selectTab('sessions')"
+      >
+        Sessions
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'students'"
+        [class.active]="activeTab() === 'students'"
+        (click)="selectTab('students')"
+      >
+        Students
+      </button>
+    </div>
+  </div>
+
+  <form
+    class="data-table-filters"
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+  >
+    <label class="filter-field">
+      <span>Session status</span>
       <select formControlName="status" aria-label="Session status">
-        <option value="all">All session statuses</option>
+        <option value="all">All statuses</option>
         <option value="scheduled">Scheduled</option>
         <option value="live">Live</option>
         <option value="completed">Completed</option>
         <option value="cancelled">Cancelled</option>
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Attendance</span>
       <select formControlName="attendanceStatus" aria-label="Attendance status">
         <option value="all">All attendance</option>
         <option value="present">Present</option>
         <option value="absent">Absent</option>
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Source</span>
       <select formControlName="source" aria-label="Attendance source">
         <option value="all">All sources</option>
         <option value="snapshot">Snapshot</option>
         <option value="inferred">Inferred</option>
       </select>
-      <input
-        type="search"
-        formControlName="courseId"
-        list="attendance-course-options"
-        placeholder="Course name or ID"
-        aria-label="Course ID"
-      />
-      <input
-        type="search"
-        formControlName="batchId"
-        list="attendance-batch-options"
-        placeholder="Batch name or ID"
-        aria-label="Batch ID"
-      />
-      <input
-        type="search"
-        formControlName="teacherId"
-        list="attendance-teacher-options"
-        placeholder="Teacher name or ID"
-        aria-label="Teacher ID"
-      />
-      <input
-        type="search"
-        formControlName="studentId"
-        placeholder="Student ID"
-        aria-label="Student ID"
-      />
+    </label>
+    <label class="filter-field">
+      <span>From</span>
       <input type="date" formControlName="dateFrom" aria-label="Date from" />
+    </label>
+    <label class="filter-field">
+      <span>To</span>
       <input type="date" formControlName="dateTo" aria-label="Date to" />
+    </label>
+
+    <datalist id="attendance-course-options">
+      @for (option of lookup.courses(); track option.id) {
+      <option [value]="option.id">
+        {{ option.label }} - {{ option.sublabel }}
+      </option>
+      }
+    </datalist>
+    <datalist id="attendance-batch-options">
+      @for (option of lookup.batches(); track option.id) {
+      <option [value]="option.id">
+        {{ option.label }} - {{ option.sublabel }}
+      </option>
+      }
+    </datalist>
+    <datalist id="attendance-teacher-options">
+      @for (option of lookup.teachers(); track option.id) {
+      <option [value]="option.id">
+        {{ option.label }} - {{ option.sublabel }}
+      </option>
+      }
+    </datalist>
+
+    <details class="advanced-filters">
+      <summary>
+        <admin-icon name="filter" />
+        <span>More filters</span>
+        @if (advancedFilterCount() > 0) {
+        <span class="filter-badge">{{ advancedFilterCount() }}</span>
+        }
+      </summary>
+      <div class="advanced-filter-fields">
+        <label
+          ><span>Course</span
+          ><input
+            type="search"
+            formControlName="courseId"
+            list="attendance-course-options"
+            placeholder="Course name or ID"
+            aria-label="Course ID"
+        /></label>
+        <label
+          ><span>Batch</span
+          ><input
+            type="search"
+            formControlName="batchId"
+            list="attendance-batch-options"
+            placeholder="Batch name or ID"
+            aria-label="Batch ID"
+        /></label>
+        <label
+          ><span>Teacher</span
+          ><input
+            type="search"
+            formControlName="teacherId"
+            list="attendance-teacher-options"
+            placeholder="Teacher name or ID"
+            aria-label="Teacher ID"
+        /></label>
+        <label
+          ><span>Student</span
+          ><input
+            type="search"
+            formControlName="studentId"
+            placeholder="Student ID"
+            aria-label="Student ID"
+        /></label>
+      </div>
+    </details>
+
+    <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
-      <button type="button" class="table-action" (click)="resetFilters()">
+      <button
+        type="button"
+        class="table-action filter-reset"
+        (click)="resetFilters()"
+      >
         Reset
       </button>
-      <datalist id="attendance-course-options">
-        @for (option of lookup.courses(); track option.id) {
-        <option [value]="option.id">
-          {{ option.label }} - {{ option.sublabel }}
-        </option>
-        }
-      </datalist>
-      <datalist id="attendance-batch-options">
-        @for (option of lookup.batches(); track option.id) {
-        <option [value]="option.id">
-          {{ option.label }} - {{ option.sublabel }}
-        </option>
-        }
-      </datalist>
-      <datalist id="attendance-teacher-options">
-        @for (option of lookup.teachers(); track option.id) {
-        <option [value]="option.id">
-          {{ option.label }} - {{ option.sublabel }}
-        </option>
-        }
-      </datalist>
-    </form>
-  </div>
+    </div>
+  </form>
 
-  <div class="tab-bar" role="tablist" aria-label="Attendance report view">
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
     <button
       type="button"
-      role="tab"
-      [class.active]="activeTab() === 'sessions'"
-      (click)="selectTab('sessions')"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
     >
-      Sessions
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
     </button>
+    }
     <button
       type="button"
-      role="tab"
-      [class.active]="activeTab() === 'students'"
-      (click)="selectTab('students')"
+      class="active-filters-clear"
+      (click)="resetFilters()"
     >
-      Students
+      Clear all
     </button>
   </div>
+  }
 
   @if (error()) {
   <p class="table-error" role="alert">{{ error() }}</p>

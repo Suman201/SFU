@@ -32,15 +32,19 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Session report</h2>
-      <p>{{ total() }} sessions found</p>
+      <span class="table-count-badge">{{ total() }} sessions</span>
     </div>
-    <form
-      class="data-table-filters"
-      [formGroup]="filters"
-      (ngSubmit)="applyFilters()"
-    >
+  </div>
+
+  <form
+    class="data-table-filters"
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+  >
+    <label class="filter-field">
+      <span>Status</span>
       <select formControlName="status" aria-label="Status">
         <option value="all">All statuses</option>
         <option value="scheduled">Scheduled</option>
@@ -48,77 +52,116 @@
         <option value="completed">Completed</option>
         <option value="cancelled">Cancelled</option>
       </select>
+    </label>
+    <label class="filter-field">
+      <span>From</span>
+      <input
+        type="date"
+        formControlName="dateFrom"
+        aria-label="Date from"
+      />
+    </label>
+    <label class="filter-field">
+      <span>To</span>
+      <input type="date" formControlName="dateTo" aria-label="Date to" />
+    </label>
 
+    <datalist id="session-course-options">
+      @for (option of lookup.courses(); track option.id) {
+      <option [value]="option.id">
+        {{ option.label }} - {{ option.sublabel }}
+      </option>
+      }
+    </datalist>
+    <datalist id="session-batch-options">
+      @for (option of lookup.batches(); track option.id) {
+      <option [value]="option.id">
+        {{ option.label }} - {{ option.sublabel }}
+      </option>
+      }
+    </datalist>
+    <datalist id="session-teacher-options">
+      @for (option of lookup.teachers(); track option.id) {
+      <option [value]="option.id">
+        {{ option.label }} - {{ option.sublabel }}
+      </option>
+      }
+    </datalist>
+
+    <details class="advanced-filters">
+      <summary>
+        <admin-icon name="filter" />
+        <span>More filters</span>
+        @if (advancedFilterCount() > 0) {
+        <span class="filter-badge">{{ advancedFilterCount() }}</span>
+        }
+      </summary>
+      <div class="advanced-filter-fields">
+        <label
+          ><span>Course</span
+          ><input
+            type="search"
+            formControlName="courseId"
+            list="session-course-options"
+            placeholder="Course name or ID"
+            aria-label="Course ID"
+        /></label>
+        <label
+          ><span>Batch</span
+          ><input
+            type="search"
+            formControlName="batchId"
+            list="session-batch-options"
+            placeholder="Batch name or ID"
+            aria-label="Batch ID"
+        /></label>
+        <label
+          ><span>Teacher</span
+          ><input
+            type="search"
+            formControlName="teacherId"
+            list="session-teacher-options"
+            placeholder="Teacher name or ID"
+            aria-label="Teacher ID"
+        /></label>
+      </div>
+    </details>
+
+    <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
-      <button type="button" class="table-action" (click)="resetFilters()">
+      <button
+        type="button"
+        class="table-action filter-reset"
+        (click)="resetFilters()"
+      >
         Reset
       </button>
-      <datalist id="session-course-options">
-        @for (option of lookup.courses(); track option.id) {
-        <option [value]="option.id">
-          {{ option.label }} - {{ option.sublabel }}
-        </option>
-        }
-      </datalist>
-      <datalist id="session-batch-options">
-        @for (option of lookup.batches(); track option.id) {
-        <option [value]="option.id">
-          {{ option.label }} - {{ option.sublabel }}
-        </option>
-        }
-      </datalist>
-      <datalist id="session-teacher-options">
-        @for (option of lookup.teachers(); track option.id) {
-        <option [value]="option.id">
-          {{ option.label }} - {{ option.sublabel }}
-        </option>
-        }
-      </datalist>
-      <details class="advanced-filters">
-        <summary>More filters</summary>
-        <div class="advanced-filter-fields">
-          <label
-            ><span>Course</span
-            ><input
-              type="search"
-              formControlName="courseId"
-              list="session-course-options"
-              placeholder="Course name or ID"
-              aria-label="Course ID"
-          /></label>
-          <label
-            ><span>Batch</span
-            ><input
-              type="search"
-              formControlName="batchId"
-              list="session-batch-options"
-              placeholder="Batch name or ID"
-              aria-label="Batch ID"
-          /></label>
-          <label
-            ><span>Teacher</span
-            ><input
-              type="search"
-              formControlName="teacherId"
-              list="session-teacher-options"
-              placeholder="Teacher name or ID"
-              aria-label="Teacher ID"
-          /></label>
-          <label
-            ><span>Date from</span
-            ><input
-              type="date"
-              formControlName="dateFrom"
-              aria-label="Date from"
-          /></label>
-          <label
-            ><span>Date to</span
-            ><input type="date" formControlName="dateTo" aria-label="Date to"
-          /></label>
-        </div>
-      </details>
-    </form>
+    </div>
+  </form>
+
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
+    <button
+      type="button"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+    >
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
+    </button>
+    }
+    <button
+      type="button"
+      class="active-filters-clear"
+      (click)="resetFilters()"
+    >
+      Clear all
+    </button>
   </div>
+  }
 
   @if (error()) {
   <p class="table-error" role="alert">{{ error() }}</p>

@@ -13,13 +13,19 @@ import type {
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
+import { AdminIcon } from '../../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type RecordingStatusFilter = AdminRecordingStatus | 'all';
 
 @Component({
   selector: 'sfu-admin-recordings-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './recordings-list.html',
   styleUrl: './recordings-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -77,6 +83,46 @@ export class RecordingsList implements OnInit {
       sort: 'started_desc'
     });
     void this.updateQueryAndLoad(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'sessionId', label: 'Session' },
+      { key: 'batchId', label: 'Batch' },
+      { key: 'courseId', label: 'Course' },
+      { key: 'teacherId', label: 'Teacher' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' },
+      { key: 'sort', label: 'Sort', defaultValue: 'started_desc', formatValue: (v) => String(v).replace('_', ' ') }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(
+      this.filters.getRawValue(),
+      ['sessionId', 'batchId', 'courseId', 'teacherId', 'dateFrom', 'dateTo', 'sort'],
+      { sort: 'started_desc' }
+    );
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      sessionId: '',
+      batchId: '',
+      courseId: '',
+      teacherId: '',
+      dateFrom: '',
+      dateTo: '',
+      search: '',
+      sort: 'started_desc'
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      void this.updateQueryAndLoad(1);
+    }
   }
 
   protected nextPage(): void {

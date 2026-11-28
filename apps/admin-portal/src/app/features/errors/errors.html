@@ -27,28 +27,46 @@
   <p role="status" class="feedback">{{ message() }}</p>
   }
   <section class="data-table-shell" aria-label="Error records">
-    <form class="data-table-toolbar" (ngSubmit)="load()">
-      <label class="reference-filter"
-        >Find a reference<input
-          name="reference"
-          [(ngModel)]="reference"
-          placeholder="Paste the complete reference ID"
-          maxlength="128"
-      /></label>
-      <label
-        >Status<select
+    <div class="data-table-toolbar">
+      <div class="table-heading-meta">
+        <h2>Incidents</h2>
+        <span class="table-count-badge">{{ total() }} records</span>
+      </div>
+      <p>Newest first · 25 per page</p>
+    </div>
+    <form class="data-table-filters" (ngSubmit)="load()">
+      <label class="filter-field filter-search-label">
+        <span>Find a reference</span>
+        <div class="filter-search-field">
+          <admin-icon name="search" />
+          <input
+            class="data-table-search"
+            name="reference"
+            [(ngModel)]="reference"
+            placeholder="Paste the complete reference ID"
+            aria-label="Find a reference"
+            maxlength="128"
+          />
+        </div>
+      </label>
+      <label class="filter-field">
+        <span>Status</span>
+        <select
           name="status"
+          aria-label="Status"
           [(ngModel)]="status"
           (ngModelChange)="load()"
         >
           <option value="all">All statuses</option>
           <option value="open">Open</option>
           <option value="resolved">Resolved</option>
-        </select></label
-      >
-      <label
-        >Source<select
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Source</span>
+        <select
           name="source"
+          aria-label="Source"
           [(ngModel)]="source"
           (ngModelChange)="load()"
         >
@@ -57,15 +75,22 @@
           <option value="web">Website</option>
           <option value="desktop">Desktop app</option>
           <option value="admin">Admin portal</option>
-        </select></label
-      >
-      <button class="primary-button" type="submit" [disabled]="loading()">
-        Search
-      </button>
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button class="table-action primary" type="submit" [disabled]="loading()">
+          Search
+        </button>
+        <button
+          class="table-action filter-reset"
+          type="button"
+          [disabled]="loading()"
+          (click)="resetFilters()"
+        >
+          Reset
+        </button>
+      </div>
     </form>
-    <div class="data-table-filters">
-      <span>{{ total() }} records</span><span>Newest first · 25 per page</span>
-    </div>
     <div
       class="data-table-wrap"
       role="region"

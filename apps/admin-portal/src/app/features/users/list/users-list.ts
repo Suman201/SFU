@@ -13,7 +13,13 @@ import type {
 } from '@native-sfu/contracts';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
+import { AdminIcon } from '../../../shared/admin-icon';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type UserRoleFilter = AdminUserRole | 'all';
 type UserStatusFilter = AdminUserStatus | 'all';
@@ -21,7 +27,7 @@ type UserStatusFilter = AdminUserStatus | 'all';
 @Component({
   selector: 'sfu-admin-users-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './users-list.html',
   styleUrl: './users-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -72,6 +78,37 @@ export class UsersList implements OnInit {
       limit: 25
     });
     void this.updateQueryAndLoad(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'role', label: 'Role', defaultValue: 'all', formatValue: (v) => String(v).replace('_', ' ') },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'sort', label: 'Sort', defaultValue: 'created_desc', formatValue: (v) => String(v).replace('_', ' ') },
+      { key: 'limit', label: 'Page size', defaultValue: 25 }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), ['sort', 'limit'], {
+      sort: 'created_desc',
+      limit: 25
+    });
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, unknown> = {
+      role: 'all',
+      status: 'all',
+      search: '',
+      sort: 'created_desc',
+      limit: 25
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      void this.updateQueryAndLoad(1);
+    }
   }
 
   protected activate(row: AdminUserListItem): void {

@@ -10,19 +10,24 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Payout requests</h2>
-      <p>{{ total() }} records</p>
+      <span class="table-count-badge">{{ total() }} records</span>
     </div>
-    <div class="data-table-filters">
-      <input type="text" name="note" style="min-width: 280px" [ngModel]="note()" (ngModelChange)="note.set($event)" maxlength="500" placeholder="Admin note (required to reject, shown to teacher)" aria-label="Admin note for next action" />
+    <div class="table-toolbar-actions">
+      <div class="view-tabs" role="group" aria-label="Payout status">
+        @for (item of filters; track item.value) {
+          <button type="button" [class.active]="filter() === item.value" [attr.aria-pressed]="filter() === item.value" (click)="setFilter(item.value)">{{ item.label }}</button>
+        }
+      </div>
       <button type="button" class="table-action" (click)="load()">Refresh</button>
     </div>
   </div>
-  <div class="data-table-filters view-tabs" role="group" aria-label="Payout status">
-    @for (item of filters; track item.value) {
-      <button type="button" [class.active]="filter() === item.value" [attr.aria-pressed]="filter() === item.value" (click)="setFilter(item.value)">{{ item.label }}</button>
-    }
+  <div class="data-table-filters">
+    <label class="filter-field" style="flex: 1 1 320px; max-width: 560px">
+      <span>Admin decision note (required to reject, shown to teacher)</span>
+      <input type="text" name="note" [ngModel]="note()" (ngModelChange)="note.set($event)" maxlength="500" placeholder="Optional for approval; required when rejecting a payout" aria-label="Admin note for next action" style="width: 100%" />
+    </label>
   </div>
 
   @if (error()) { <p class="table-error" role="alert">{{ error() }}</p> }

@@ -331,17 +331,19 @@
       </p>
     </div>
   </div>
-  <div class="data-table-filters" aria-label="Timeline filters">
-    @for (category of timelineCategories; track category.value) {
-    <button
-      type="button"
-      class="data-pill"
-      [class.active]="timelineCategory() === category.value"
-      (click)="setTimelineCategory(category.value)"
-    >
-      {{ category.label }}
-    </button>
-    }
+  <div class="data-table-subbar" aria-label="Timeline filters">
+    <div class="view-tabs" role="group" aria-label="Event category">
+      @for (category of timelineCategories; track category.value) {
+      <button
+        type="button"
+        [class.active]="timelineCategory() === category.value"
+        [attr.aria-pressed]="timelineCategory() === category.value"
+        (click)="setTimelineCategory(category.value)"
+      >
+        {{ category.label }}
+      </button>
+      }
+    </div>
   </div>
   @if (timelineError()) {
   <div class="detail-state error" role="alert">{{ timelineError() }}</div>

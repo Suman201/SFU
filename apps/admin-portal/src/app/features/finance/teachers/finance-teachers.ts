@@ -6,11 +6,12 @@ import type { TeacherFinanceRow } from '@native-sfu/contracts';
 import { FinanceApi, financeError } from '../../../core/services/finance-api.service';
 import { FinanceTabs } from '../finance-tabs';
 import { initials, money } from '../finance-shared';
+import { AdminIcon } from '../../../shared/admin-icon';
 
 @Component({
   selector: 'sfu-finance-teachers',
   standalone: true,
-  imports: [FormsModule, RouterLink, FinanceTabs],
+  imports: [FormsModule, RouterLink, FinanceTabs, AdminIcon],
   templateUrl: './finance-teachers.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,5 +56,10 @@ export class FinanceTeachersPage implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  protected reset(): void {
+    this.q.set('');
+    this.load();
   }
 }

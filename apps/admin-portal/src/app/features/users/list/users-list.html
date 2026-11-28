@@ -34,15 +34,32 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>User directory</h2>
-      <p>{{ total() }} records found</p>
+      <span class="table-count-badge">{{ total() }} records</span>
     </div>
-    <form
-      class="data-table-filters"
-      [formGroup]="filters"
-      (ngSubmit)="applyFilters()"
-    >
+  </div>
+
+  <form
+    class="data-table-filters"
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+  >
+    <label class="filter-field filter-search-label">
+      <span>Search</span>
+      <div class="filter-search-field">
+        <admin-icon name="search" />
+        <input
+          type="search"
+          class="data-table-search"
+          formControlName="search"
+          placeholder="Name, email, phone, or ID"
+          aria-label="Search users"
+        />
+      </div>
+    </label>
+    <label class="filter-field">
+      <span>Role</span>
       <select formControlName="role" aria-label="Role">
         <option value="all">All roles</option>
         <option value="teacher">Teachers</option>
@@ -50,6 +67,9 @@
         <option value="admin">Admins</option>
         <option value="super_admin">Super admins</option>
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Status</span>
       <select formControlName="status" aria-label="Status">
         <option value="all">All statuses</option>
         <option value="active">Active</option>
@@ -57,44 +77,74 @@
         <option value="suspended">Suspended</option>
         <option value="invited">Invited</option>
       </select>
+    </label>
 
-      <input
-        type="search"
-        class="data-table-search"
-        formControlName="search"
-        placeholder="Search name, email, phone, id"
-        aria-label="Search users"
-      />
+    <details class="advanced-filters">
+      <summary>
+        <admin-icon name="filter" />
+        <span>More filters</span>
+        @if (advancedFilterCount() > 0) {
+        <span class="filter-badge">{{ advancedFilterCount() }}</span>
+        }
+      </summary>
+      <div class="advanced-filter-fields">
+        <label
+          ><span>Sort</span
+          ><select formControlName="sort" aria-label="Sort">
+            <option value="created_desc">Newest first</option>
+            <option value="created_asc">Oldest first</option>
+            <option value="name_asc">Name A-Z</option>
+            <option value="email_asc">Email A-Z</option>
+            <option value="last_login_desc">Recent login</option>
+          </select></label
+        >
+        <label
+          ><span>Page size</span
+          ><select formControlName="limit" aria-label="Page size">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select></label
+        >
+      </div>
+    </details>
+
+    <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
-      <button type="button" class="table-action" (click)="resetFilters()">
+      <button
+        type="button"
+        class="table-action filter-reset"
+        (click)="resetFilters()"
+      >
         Reset
       </button>
-      <details class="advanced-filters">
-        <summary>More filters</summary>
-        <div class="advanced-filter-fields">
-          <label
-            ><span>Sort</span
-            ><select formControlName="sort" aria-label="Sort">
-              <option value="created_desc">Newest first</option>
-              <option value="created_asc">Oldest first</option>
-              <option value="name_asc">Name A-Z</option>
-              <option value="email_asc">Email A-Z</option>
-              <option value="last_login_desc">Recent login</option>
-            </select></label
-          >
-          <label
-            ><span>Page size</span
-            ><select formControlName="limit" aria-label="Page size">
-              <option [ngValue]="10">10</option>
-              <option [ngValue]="25">25</option>
-              <option [ngValue]="50">50</option>
-              <option [ngValue]="100">100</option>
-            </select></label
-          >
-        </div>
-      </details>
-    </form>
+    </div>
+  </form>
+
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
+    <button
+      type="button"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+    >
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
+    </button>
+    }
+    <button
+      type="button"
+      class="active-filters-clear"
+      (click)="resetFilters()"
+    >
+      Clear all
+    </button>
   </div>
+  }
 
   @if (error()) {
   <p class="table-error" role="alert">{{ error() }}</p>

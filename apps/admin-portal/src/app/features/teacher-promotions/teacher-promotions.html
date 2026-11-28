@@ -11,15 +11,32 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Promotion queue</h2>
-      <p>{{ total() }} records found</p>
+      <span class="table-count-badge">{{ total() }} records</span>
     </div>
-    <form
-      class="data-table-filters"
-      [formGroup]="filters"
-      (ngSubmit)="applyFilters()"
-    >
+  </div>
+
+  <form
+    class="data-table-filters"
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+  >
+    <label class="filter-field filter-search-label">
+      <span>Search</span>
+      <div class="filter-search-field">
+        <admin-icon name="search" />
+        <input
+          type="search"
+          class="data-table-search"
+          formControlName="search"
+          placeholder="Teacher, promotion, or payment ref"
+          aria-label="Search promotions"
+        />
+      </div>
+    </label>
+    <label class="filter-field">
+      <span>Status</span>
       <select formControlName="status" aria-label="Status">
         <option value="all">All statuses</option>
         <option value="requested">Requested</option>
@@ -30,31 +47,60 @@
         <option value="cancelled">Cancelled</option>
         <option value="rejected">Rejected</option>
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Placement</span>
       <select formControlName="placement" aria-label="Placement">
         <option value="all">All placements</option>
         <option value="marketplace_featured">Marketplace featured</option>
         <option value="search_boost">Search boost</option>
         <option value="profile_badge">Profile badge</option>
       </select>
-      <input
-        type="search"
-        class="data-table-search"
-        formControlName="search"
-        placeholder="Teacher, promotion, payment ref"
-        aria-label="Search promotions"
-      />
+    </label>
+    <label class="filter-field">
+      <span>Teacher</span>
       <input
         type="search"
         formControlName="teacherId"
         placeholder="Teacher ID"
         aria-label="Teacher ID"
       />
+    </label>
+    <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
-      <button type="button" class="table-action" (click)="resetFilters()">
+      <button
+        type="button"
+        class="table-action filter-reset"
+        (click)="resetFilters()"
+      >
         Reset
       </button>
-    </form>
+    </div>
+  </form>
+
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
+    <button
+      type="button"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+    >
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
+    </button>
+    }
+    <button
+      type="button"
+      class="active-filters-clear"
+      (click)="resetFilters()"
+    >
+      Clear all
+    </button>
   </div>
+  }
 
   @if(auth.can('admin:content:write')){
   <form class="promotion-note" [formGroup]="noteForm">

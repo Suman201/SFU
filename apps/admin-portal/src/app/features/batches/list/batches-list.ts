@@ -15,14 +15,20 @@ import type {
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
+import { AdminIcon } from '../../../shared/admin-icon';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type BatchStatusFilter = AdminBatchStatus | 'all';
 
 @Component({
   selector: 'sfu-admin-batches-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './batches-list.html',
   styleUrl: './batches-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -94,6 +100,42 @@ export class BatchesList implements OnInit {
   protected resetFilters(): void {
     this.filters.reset({ status: 'all', courseId: '', teacherId: '', dateFrom: '', dateTo: '', search: '', sort: 'updated_desc' });
     void this.updateQueryAndLoad(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'courseId', label: 'Course' },
+      { key: 'teacherId', label: 'Teacher' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' },
+      { key: 'sort', label: 'Sort', defaultValue: 'updated_desc', formatValue: (v) => String(v).replace('_', ' ') }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(
+      this.filters.getRawValue(),
+      ['courseId', 'teacherId', 'dateFrom', 'dateTo', 'sort'],
+      { sort: 'updated_desc' }
+    );
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      courseId: '',
+      teacherId: '',
+      dateFrom: '',
+      dateTo: '',
+      search: '',
+      sort: 'updated_desc'
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      void this.updateQueryAndLoad(1);
+    }
   }
 
   protected toggleCreate(): void {

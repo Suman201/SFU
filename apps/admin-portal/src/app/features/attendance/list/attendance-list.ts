@@ -17,6 +17,12 @@ import type {
 import { finalize, forkJoin } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
+import { AdminIcon } from '../../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type SessionStatusFilter = AdminClassSessionStatus | 'all';
 type AttendanceTab = 'sessions' | 'students';
@@ -24,7 +30,7 @@ type AttendanceTab = 'sessions' | 'students';
 @Component({
   selector: 'sfu-admin-attendance-list',
   standalone: true,
-  imports: [DatePipe, PercentPipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './attendance-list.html',
   styleUrl: './attendance-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -89,6 +95,47 @@ export class AttendanceList implements OnInit {
       dateTo: ''
     });
     void this.updateQueryAndLoad(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'status', label: 'Session status', defaultValue: 'all' },
+      { key: 'attendanceStatus', label: 'Attendance', defaultValue: 'all' },
+      { key: 'source', label: 'Source', defaultValue: 'all' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' },
+      { key: 'courseId', label: 'Course' },
+      { key: 'batchId', label: 'Batch' },
+      { key: 'teacherId', label: 'Teacher' },
+      { key: 'studentId', label: 'Student' }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), [
+      'courseId',
+      'batchId',
+      'teacherId',
+      'studentId'
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      attendanceStatus: 'all',
+      source: 'all',
+      courseId: '',
+      batchId: '',
+      teacherId: '',
+      studentId: '',
+      dateFrom: '',
+      dateTo: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      void this.updateQueryAndLoad(1);
+    }
   }
 
   protected selectTab(tab: AttendanceTab): void {

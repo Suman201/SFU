@@ -12,15 +12,32 @@
 <section class="support-layout">
   <div class="data-table-shell">
     <div class="data-table-toolbar">
-      <div>
+      <div class="table-heading-meta">
         <h2>Requests</h2>
-        <p>{{ total() }} records found</p>
+        <span class="table-count-badge">{{ total() }} records</span>
       </div>
-      <form
-        class="data-table-filters"
-        [formGroup]="filters"
-        (ngSubmit)="applyFilters()"
-      >
+    </div>
+
+    <form
+      class="data-table-filters"
+      [formGroup]="filters"
+      (ngSubmit)="applyFilters()"
+    >
+      <label class="filter-field filter-search-label">
+        <span>Search</span>
+        <div class="filter-search-field">
+          <admin-icon name="search" />
+          <input
+            type="search"
+            class="data-table-search"
+            formControlName="search"
+            placeholder="Request, customer, or subject"
+            aria-label="Search support"
+          />
+        </div>
+      </label>
+      <label class="filter-field">
+        <span>Status</span>
         <select formControlName="status" aria-label="Status">
           <option value="all">All statuses</option>
           <option value="open">Open</option>
@@ -29,6 +46,9 @@
           <option value="resolved">Resolved</option>
           <option value="closed">Closed</option>
         </select>
+      </label>
+      <label class="filter-field">
+        <span>Issue type</span>
         <select formControlName="issueType" aria-label="Issue type">
           <option value="all">All issue types</option>
           <option value="access">Access</option>
@@ -39,37 +59,79 @@
           <option value="assignment">Assignment</option>
           <option value="other">Other</option>
         </select>
-        <input
-          type="search"
-          class="data-table-search"
-          formControlName="search"
-          placeholder="Search request, customer, subject"
-          aria-label="Search support"
-        />
-        <input
-          type="search"
-          formControlName="batchId"
-          placeholder="Batch ID"
-          aria-label="Batch ID"
-        />
-        <input
-          type="search"
-          formControlName="sessionId"
-          placeholder="Session ID"
-          aria-label="Session ID"
-        />
-        <input
-          type="search"
-          formControlName="studentId"
-          placeholder="Requester ID"
-          aria-label="Requester ID"
-        />
+      </label>
+
+      <details class="advanced-filters">
+        <summary>
+          <admin-icon name="filter" />
+          <span>More filters</span>
+          @if (advancedFilterCount() > 0) {
+          <span class="filter-badge">{{ advancedFilterCount() }}</span>
+          }
+        </summary>
+        <div class="advanced-filter-fields">
+          <label
+            ><span>Batch</span
+            ><input
+              type="search"
+              formControlName="batchId"
+              placeholder="Batch ID"
+              aria-label="Batch ID"
+          /></label>
+          <label
+            ><span>Session</span
+            ><input
+              type="search"
+              formControlName="sessionId"
+              placeholder="Session ID"
+              aria-label="Session ID"
+          /></label>
+          <label
+            ><span>Requester</span
+            ><input
+              type="search"
+              formControlName="studentId"
+              placeholder="Requester ID"
+              aria-label="Requester ID"
+          /></label>
+        </div>
+      </details>
+
+      <div class="filter-actions">
         <button type="submit" class="table-action primary">Apply</button>
-        <button type="button" class="table-action" (click)="resetFilters()">
+        <button
+          type="button"
+          class="table-action filter-reset"
+          (click)="resetFilters()"
+        >
           Reset
         </button>
-      </form>
+      </div>
+    </form>
+
+    @if (activeChips().length) {
+    <div class="active-filters-bar" aria-label="Active filters">
+      <span class="active-filters-label">Active:</span>
+      @for (chip of activeChips(); track chip.key) {
+      <button
+        type="button"
+        class="active-filter-chip"
+        (click)="clearFilter(chip.key)"
+        [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+      >
+        <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+        <span aria-hidden="true">×</span>
+      </button>
+      }
+      <button
+        type="button"
+        class="active-filters-clear"
+        (click)="resetFilters()"
+      >
+        Clear all
+      </button>
     </div>
+    }
 
     @if (error()) {
     <p class="table-error" role="alert">{{ error() }}</p>

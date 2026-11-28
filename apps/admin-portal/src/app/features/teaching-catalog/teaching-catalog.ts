@@ -11,10 +11,11 @@ import {
   type TeachingCatalogEntry,
 } from '@native-sfu/contracts';
 import { TeachingCatalogApi } from '../../core/services/teaching-catalog-api.service';
+import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-teaching-catalog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AdminIcon],
   templateUrl: './teaching-catalog.html',
   styleUrl: './teaching-catalog.scss',
 })
@@ -87,6 +88,13 @@ export class TeachingCatalogAdmin implements OnInit {
     this.reload();
   }
   protected search() {
+    this.page.set(1);
+    this.reload();
+  }
+  protected resetFilters() {
+    this.query = '';
+    this.status = 'all';
+    this.category = '';
     this.page.set(1);
     this.reload();
   }

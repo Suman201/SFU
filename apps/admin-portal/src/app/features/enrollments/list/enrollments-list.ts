@@ -12,14 +12,20 @@ import type {
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
+import { AdminIcon } from '../../../shared/admin-icon';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type EnrollmentStatusFilter = AdminEnrollmentStatus | 'all';
 
 @Component({
   selector: 'sfu-admin-enrollments-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './enrollments-list.html',
   styleUrl: './enrollments-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -76,6 +82,34 @@ export class EnrollmentsList implements OnInit {
       studentId: ''
     });
     this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'studentId', label: 'Student' },
+      { key: 'courseId', label: 'Course' },
+      { key: 'batchId', label: 'Batch' }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), ['studentId', 'courseId', 'batchId']);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      search: '',
+      courseId: '',
+      batchId: '',
+      studentId: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.load(1);
+    }
   }
 
   protected toggleCreate(): void {

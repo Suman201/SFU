@@ -6,13 +6,15 @@ import { RouterLink } from '@angular/router';
 import type { AdminCourseListItem, AdminCourseListQuery, AdminCourseSort, AdminCourseStatus, AdminCourseSummary } from '@native-sfu/contracts';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
+import { AdminIcon } from '../../../shared/admin-icon';
+import { buildActiveFilterChips, type ActiveFilterChip } from '../../../shared/filter-chips';
 
 type CourseStatusFilter = AdminCourseStatus | 'all';
 
 @Component({
   selector: 'sfu-admin-courses-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './courses-list.html',
   styleUrl: './courses-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -47,6 +49,22 @@ export class CoursesList implements OnInit {
   protected resetFilters(): void {
     this.filters.reset({ status: 'all', search: '', sort: 'updated_desc' });
     this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'sort', label: 'Sort', defaultValue: 'updated_desc', formatValue: (v) => String(v).replace('_', ' ') }
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = { status: 'all', search: '', sort: 'updated_desc' };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.load(1);
+    }
   }
 
   protected nextPage(): void {

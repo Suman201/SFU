@@ -17,15 +17,24 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Teachers</h2>
-      <p>{{ rows().length }} teachers with payment activity</p>
+      <span class="table-count-badge">{{ rows().length }} active</span>
     </div>
-    <form class="data-table-filters" (ngSubmit)="load()">
-      <input type="search" class="data-table-search" name="q" [ngModel]="q()" (ngModelChange)="q.set($event)" placeholder="Teacher name or ID" aria-label="Search teachers" />
-      <button type="submit" class="table-action primary">Search</button>
-    </form>
   </div>
+  <form class="data-table-filters" (ngSubmit)="load()">
+    <label class="filter-field filter-search-label">
+      <span>Search</span>
+      <div class="filter-search-field">
+        <admin-icon name="search" />
+        <input type="search" class="data-table-search" name="q" [ngModel]="q()" (ngModelChange)="q.set($event)" placeholder="Teacher name or ID" aria-label="Search teachers" />
+      </div>
+    </label>
+    <div class="filter-actions">
+      <button type="submit" class="table-action primary">Search</button>
+      <button type="button" class="table-action filter-reset" (click)="reset()">Reset</button>
+    </div>
+  </form>
 
   @if (error()) { <p class="table-error" role="alert">{{ error() }}</p> }
 

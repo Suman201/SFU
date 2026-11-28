@@ -23,70 +23,12 @@
   }@if(notice()){
   <p class="notice" role="status">{{notice()}}</p>
   }
-  <section class="panel">
-    <form class="fields" (ngSubmit)="apply()">
-      <label
-        >Search bookings<input
-          name="search"
-          [(ngModel)]="query.search"
-          placeholder="Reference, student, teacher or lesson"
-          maxlength="150"
-          type="search" /></label
-      ><label
-        >Status<select name="status" [(ngModel)]="query.status">
-          <option value="all">All statuses</option>
-          @for(status of statuses;track status){
-          <option [value]="status">{{status.replaceAll('_',' ')}}</option>
-          }
-        </select></label
-      ><label
-        >Kind<select name="kind" [(ngModel)]="query.kind">
-          <option value="all">All bookings</option>
-          <option value="lesson">Individual lessons</option>
-          <option value="batch">Group classes</option>
-        </select></label
-      ><label
-        >Currency<select name="currency" [(ngModel)]="query.currency">
-          <option [ngValue]="undefined">All currencies</option>
-          @for(currency of currencies;track currency){
-          <option [value]="currency">{{currency}}</option>
-          }
-        </select></label
-      ><label
-        >Created from<input
-          name="dateFrom"
-          type="date"
-          [(ngModel)]="query.dateFrom" /></label
-      ><label
-        >Created to<input
-          name="dateTo"
-          type="date"
-          [(ngModel)]="query.dateTo" /></label
-      ><label
-        >Refund status<select
-          name="refundStatus"
-          [(ngModel)]="query.refundStatus"
-        >
-          <option [ngValue]="undefined">Any refund status</option>
-          <option value="queued">Queued</option>
-          <option value="pending">Pending</option>
-          <option value="succeeded">Succeeded</option>
-          <option value="failed">Failed</option>
-        </select></label
-      ><label
-        >Page size<select name="limit" [(ngModel)]="query.limit">
-          @for(size of [10,25,50,100];track size){
-          <option [ngValue]="size">{{size}}</option>
-          }
-        </select></label
-      ><button class="primary" [disabled]="loading()" type="submit">
-        Apply filters</button
-      ><button class="secondary" type="button" (click)="reset()">Reset</button>
-    </form>
-  </section>
   <section class="data-table-shell">
     <div class="data-table-toolbar">
-      <h2>{{data().total}} bookings</h2>
+      <div class="table-heading-meta">
+        <h2>Bookings</h2>
+        <span class="table-count-badge">{{data().total}} bookings</span>
+      </div>
       <button
         class="table-action"
         [disabled]="loading()"
@@ -96,6 +38,128 @@
         Refresh
       </button>
     </div>
+    <form class="data-table-filters" (ngSubmit)="apply()">
+      <label class="filter-field filter-search-label">
+        <span>Search bookings</span>
+        <div class="filter-search-field">
+          <admin-icon name="search" />
+          <input
+            class="data-table-search"
+            name="search"
+            [(ngModel)]="query.search"
+            placeholder="Reference, student, teacher, or lesson"
+            aria-label="Search bookings"
+            maxlength="150"
+            type="search"
+          />
+        </div>
+      </label>
+      <label class="filter-field">
+        <span>Status</span>
+        <select name="status" aria-label="Status" [(ngModel)]="query.status">
+          <option value="all">All statuses</option>
+          @for(status of statuses;track status){
+          <option [value]="status">{{status.replaceAll('_',' ')}}</option>
+          }
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Kind</span>
+        <select name="kind" aria-label="Kind" [(ngModel)]="query.kind">
+          <option value="all">All bookings</option>
+          <option value="lesson">Individual lessons</option>
+          <option value="batch">Group classes</option>
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Page size</span>
+        <select name="limit" aria-label="Page size" [(ngModel)]="query.limit">
+          @for(size of [10,25,50,100];track size){
+          <option [ngValue]="size">{{size}}</option>
+          }
+        </select>
+      </label>
+
+      <details class="advanced-filters">
+        <summary>
+          <admin-icon name="filter" />
+          <span>More filters</span>
+          @if (advancedFilterCount() > 0) {
+          <span class="filter-badge">{{ advancedFilterCount() }}</span>
+          }
+        </summary>
+        <div class="advanced-filter-fields">
+          <label
+            ><span>Currency</span
+            ><select name="currency" aria-label="Currency" [(ngModel)]="query.currency">
+              <option [ngValue]="undefined">All currencies</option>
+              @for(currency of currencies;track currency){
+              <option [value]="currency">{{currency}}</option>
+              }
+            </select></label
+          >
+          <label
+            ><span>Refund status</span
+            ><select name="refundStatus" aria-label="Refund status" [(ngModel)]="query.refundStatus">
+              <option [ngValue]="undefined">Any refund status</option>
+              <option value="queued">Queued</option>
+              <option value="pending">Pending</option>
+              <option value="succeeded">Succeeded</option>
+              <option value="failed">Failed</option>
+            </select></label
+          >
+          <label
+            ><span>Created from</span
+            ><input
+              name="dateFrom"
+              type="date"
+              aria-label="Created from"
+              [(ngModel)]="query.dateFrom"
+          /></label>
+          <label
+            ><span>Created to</span
+            ><input
+              name="dateTo"
+              type="date"
+              aria-label="Created to"
+              [(ngModel)]="query.dateTo"
+          /></label>
+        </div>
+      </details>
+
+      <div class="filter-actions">
+        <button class="table-action primary" [disabled]="loading()" type="submit">
+          Apply filters
+        </button>
+        <button class="table-action filter-reset" type="button" (click)="reset()">
+          Reset
+        </button>
+      </div>
+    </form>
+
+    @if (activeChips().length) {
+    <div class="active-filters-bar" aria-label="Active filters">
+      <span class="active-filters-label">Active:</span>
+      @for (chip of activeChips(); track chip.key) {
+      <button
+        type="button"
+        class="active-filter-chip"
+        (click)="clearFilter(chip.key)"
+        [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+      >
+        <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+        <span aria-hidden="true">×</span>
+      </button>
+      }
+      <button
+        type="button"
+        class="active-filters-clear"
+        (click)="reset()"
+      >
+        Clear all
+      </button>
+    </div>
+    }
     <div class="data-table-wrap">
       <table class="data-table">
         <thead>

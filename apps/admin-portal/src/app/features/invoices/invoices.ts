@@ -23,6 +23,7 @@ import {
   type InvoiceTotals,
 } from '@native-sfu/contracts';
 import { InvoicesApi } from '../../core/services/invoices-api.service';
+import { AdminIcon } from '../../shared/admin-icon';
 type EditorLine = {
   description: string;
   quantity: number;
@@ -33,7 +34,7 @@ type Editor = Omit<InvoiceInput, 'lines'> & { lines: EditorLine[] };
 @Component({
   selector: 'sfu-invoices',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, AdminIcon],
   templateUrl: './invoices.html',
   styleUrl: './invoices.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -149,6 +150,11 @@ export class InvoicesAdmin {
   protected today() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  protected resetFilters() {
+    this.search = '';
+    this.status = 'all';
+    this.load(1);
   }
   private blank(): Editor {
     const due = new Date();

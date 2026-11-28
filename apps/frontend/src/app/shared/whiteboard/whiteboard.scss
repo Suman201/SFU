@@ -488,65 +488,82 @@ h1 {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line-strong) 40%, rgba(255, 255, 255, 0.14));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--panel-elevated) 92%, var(--bg) 8%);
+  background: var(--panel-elevated);
   color: var(--text);
   box-shadow:
     0 24px 56px -10px rgba(0, 0, 0, 0.3),
     0 8px 20px -4px rgba(0, 0, 0, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+
+  &.math-studio-sidebar {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: 0 0 356px;
+    width: 356px;
+    max-width: 42vw;
+    height: 100%;
+    max-height: 100%;
+    border: 0;
+    border-left: 1px solid var(--wb-control-border);
+    border-radius: 0;
+    box-shadow: -8px 0 28px rgba(7, 28, 65, 0.07);
+    z-index: 24;
+  }
 }
 
 .math-tools-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 46px;
   padding: 8px 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line-soft) 75%, transparent);
-  background: color-mix(in srgb, var(--control-bg) 55%, transparent);
-  cursor: grab;
-  touch-action: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--line-soft) 80%, transparent);
+  background: var(--panel-elevated);
   user-select: none;
-
-  &:active {
-    cursor: grabbing;
-  }
 
   div {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    align-items: center;
+    gap: 7px;
     min-width: 0;
     flex: 1;
   }
 
   strong {
     color: var(--text);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
+    letter-spacing: -0.01em;
     line-height: 1;
   }
 
-  span:not(.math-tools-grip) {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    text-transform: capitalize;
+  .math-drag-pill {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--wb-base) 10%, transparent);
+    color: var(--wb-base);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
   }
 }
 
-.math-tools-grip {
-  display: inline-block;
-  width: 12px;
-  height: 18px;
-  opacity: 0.5;
-  background:
-    radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 6px 6px,
-    radial-gradient(circle, currentColor 1px, transparent 1.5px) 3px 3px / 6px 6px;
-  color: var(--muted);
+.math-tools-badge-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--wb-primary) 12%, transparent);
+  color: var(--wb-primary);
+  flex-shrink: 0;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .math-tools-close {
@@ -574,24 +591,33 @@ h1 {
 
 .math-tools-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 7px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line-soft) 75%, transparent);
-  background: color-mix(in srgb, var(--bg) 45%, var(--control-bg));
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--line-soft) 80%, transparent);
+  background: color-mix(in srgb, var(--bg) 40%, var(--control-bg));
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   button {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-height: 0;
-    height: 26px;
-    padding: 0 8px;
+    height: 27px;
+    padding: 0 9px;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
     color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 11.5px;
+    font-weight: 650;
+    white-space: nowrap;
     text-align: center;
+    transition: background-color 120ms ease, color 120ms ease;
 
     &:hover:not(:disabled):not(.active) {
       color: var(--text);
@@ -603,16 +629,30 @@ h1 {
       border-color: transparent;
       background: var(--wb-primary);
       color: #ffffff;
-      box-shadow: 0 1px 4px color-mix(in srgb, var(--wb-primary) 30%, transparent);
+      box-shadow: 0 2px 6px color-mix(in srgb, var(--wb-primary) 26%, transparent);
     }
   }
 }
 
 .math-tools-body {
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 10px 12px;
   overscroll-behavior: contain;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 32%, transparent);
+  }
 }
 
 .math-tools-hint {
@@ -666,18 +706,38 @@ h1 {
 }
 
 .math-preview-card {
+  position: relative;
   display: grid;
-  min-height: 66px;
+  min-height: 68px;
   place-items: center start;
   overflow: auto;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--wb-base) 26%, var(--line-soft));
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--panel-elevated) 94%, var(--wb-attention) 6%);
+  padding: 12px;
+  border: 1px solid var(--wb-control-border);
+  border-radius: 10px;
+  background: var(--panel-elevated);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 3px rgba(15, 23, 42, 0.04);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &.compact {
     min-height: 48px;
     padding: 7px 10px;
+  }
+
+  .preview-drag-hint {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--wb-primary) 10%, transparent);
+    color: var(--wb-primary);
+    font-size: 9.5px;
+    font-weight: 700;
+    pointer-events: none;
   }
 
   img {
@@ -800,13 +860,13 @@ h1 {
 
 .math-shortcut-group {
   display: grid;
-  flex: 1 1 170px;
+  flex: 1 1 140px;
   gap: 6px;
   min-width: 0;
-  padding: 7px;
-  border: 1px solid var(--wb-control-border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel-elevated) 94%, var(--wb-attention) 6%);
+  padding: 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--control-bg) 55%, var(--panel-elevated));
 
   > span {
     color: var(--muted);
@@ -3770,13 +3830,19 @@ h1 {
     overscroll-behavior: contain;
   }
 
-  .math-tools-popover {
+  .math-tools-popover,
+  .math-tools-popover.math-studio-sidebar {
+    position: fixed;
     top: auto;
     right: 10px;
     bottom: max(10px, env(safe-area-inset-bottom, 0px));
     left: 10px;
     width: auto;
+    max-width: none;
+    height: auto;
     max-height: min(72dvh, 620px);
+    border: 1px solid color-mix(in srgb, var(--line-strong) 40%, rgba(255, 255, 255, 0.14));
+    border-radius: 12px;
     transform: none !important;
     z-index: 48;
   }
@@ -3906,6 +3972,16 @@ h1 {
   }
 }
 
+.whiteboard-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
 .pan {
   display: flex;
   flex-direction: column;
@@ -3913,6 +3989,196 @@ h1 {
   width: 100%;
   min-width: 0;
   min-height: 0;
+}
+
+.whiteboard-surface.math-drag-over {
+  outline: 2px dashed var(--wb-primary);
+  outline-offset: -6px;
+}
+
+.math-drag-drop-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px dashed var(--wb-base);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--wb-base) 8%, var(--panel-elevated));
+  color: var(--wb-base);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.math-tools-panel [draggable='true'] {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.toolbar-settings-container {
+  position: relative;
+  display: inline-flex;
+}
+
+.toolbar-gear-btn {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.whiteboard-toolbar .toolbar-settings-popover {
+  position: fixed;
+  top: var(--menu-top);
+  left: clamp(8px, var(--menu-x, 8px), calc(100vw - 328px));
+  z-index: 82;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 316px;
+  max-width: calc(100vw - 16px);
+  max-height: min(520px, calc(100dvh - 84px));
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 40%, rgba(255, 255, 255, 0.14));
+  border-radius: 12px;
+  background: var(--panel-elevated);
+  box-shadow:
+    0 20px 44px -8px rgba(0, 0, 0, 0.28),
+    0 6px 16px -4px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+}
+
+.settings-reset-btn {
+  min-height: 0;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--wb-primary);
+    color: var(--wb-primary);
+  }
+}
+
+.settings-subtitle {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.settings-groups-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.settings-category {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.settings-cat-label {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings-tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--control-bg) 55%, var(--panel-elevated));
+}
+
+.settings-tool-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-placement-seg {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg) 60%, var(--control-bg));
+  border: 1px solid var(--line-soft);
+
+  button {
+    min-height: 0;
+    height: 22px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &.active {
+      background: var(--wb-primary);
+      color: #ffffff;
+    }
+  }
+}
+
+.settings-popover-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--line-soft) 75%, transparent);
+}
+
+.settings-done-btn {
+  min-height: 0;
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--wb-primary);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.empty-tray-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 6px 10px;
 }
 
 @media (max-width: 720px) {

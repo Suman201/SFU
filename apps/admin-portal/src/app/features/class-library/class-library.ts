@@ -4,11 +4,17 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import type { ClassLibraryArtifactType, ClassLibrarySearchQuery, ClassLibrarySearchResult } from '@native-sfu/contracts';
 import { AdminApiService } from '../../core/services/admin-api.service';
+import { AdminIcon } from '../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../shared/filter-chips';
 
 @Component({
   selector: 'sfu-admin-class-library',
   standalone: true,
-  imports: [DatePipe, RouterLink, TitleCasePipe],
+  imports: [DatePipe, RouterLink, TitleCasePipe, AdminIcon],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -61,6 +67,74 @@ export class AdminClassLibrary implements OnInit {
     this.status.set('');
     this.dateFrom.set('');
     this.dateTo.set('');
+    this.page.set(1);
+    this.search();
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(
+      {
+        q: this.q(),
+        artifactType: this.artifactType(),
+        courseId: this.courseId(),
+        batchId: this.batchId(),
+        teacherId: this.teacherId(),
+        status: this.status(),
+        dateFrom: this.dateFrom(),
+        dateTo: this.dateTo()
+      },
+      [
+        { key: 'q', label: 'Search' },
+        { key: 'artifactType', label: 'Type', defaultValue: 'all' },
+        { key: 'status', label: 'Status' },
+        { key: 'teacherId', label: 'Teacher' },
+        { key: 'courseId', label: 'Course' },
+        { key: 'batchId', label: 'Batch' },
+        { key: 'dateFrom', label: 'From' },
+        { key: 'dateTo', label: 'To' }
+      ]
+    );
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(
+      {
+        teacherId: this.teacherId(),
+        courseId: this.courseId(),
+        batchId: this.batchId(),
+        status: this.status()
+      },
+      ['teacherId', 'courseId', 'batchId', 'status']
+    );
+  }
+
+  protected clearFilter(key: string): void {
+    switch (key) {
+      case 'q':
+        this.q.set('');
+        break;
+      case 'artifactType':
+        this.artifactType.set('all');
+        break;
+      case 'courseId':
+        this.courseId.set('');
+        break;
+      case 'batchId':
+        this.batchId.set('');
+        break;
+      case 'teacherId':
+        this.teacherId.set('');
+        break;
+      case 'status':
+        this.status.set('');
+        break;
+      case 'dateFrom':
+        this.dateFrom.set('');
+        break;
+      case 'dateTo':
+        this.dateTo.set('');
+        break;
+    }
     this.page.set(1);
     this.search();
   }

@@ -11,10 +11,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { ErrorIncident, ErrorIncidentPage } from '@native-sfu/contracts';
 import { API_BASE_URL } from '../../core/services/app-environment';
+import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-admin-errors',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, AdminIcon],
   templateUrl: './errors.html',
   styleUrl: './errors.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +43,12 @@ export class ErrorsAdmin {
   private detailVersion = 0;
   constructor() {
     this.load();
+  }
+  resetFilters(): void {
+    this.reference = '';
+    this.status = 'all';
+    this.source = 'all';
+    this.load(1);
   }
   load(page = 1): void {
     const version = ++this.version;

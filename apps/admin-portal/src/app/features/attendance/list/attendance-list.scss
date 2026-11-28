@@ -71,32 +71,6 @@
     );
   }
 
-  .tab-bar {
-    display: inline-flex;
-    width: fit-content;
-    gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--line-soft);
-    border-radius: 12px;
-    background: var(--field);
-  }
-
-  .tab-bar button {
-    min-height: 34px;
-    border: 0;
-    border-radius: 9px;
-    padding: 0 13px;
-    color: var(--muted);
-    background: transparent;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .tab-bar button.active {
-    color: white;
-    background: var(--product-green);
-  }
-
   .primary-cell {
     display: flex;
     align-items: center;

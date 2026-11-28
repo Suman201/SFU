@@ -326,7 +326,10 @@
   }
   <section class="data-table-shell">
     <div class="data-table-toolbar">
-      <h2>{{title()}}</h2>
+      <div class="table-heading-meta">
+        <h2>{{title()}}</h2>
+        <span class="table-count-badge">{{total()}} entries</span>
+      </div>
       @if(auth.can('admin:content:write')){<button
         type="button"
         class="primary-button"
@@ -337,29 +340,55 @@
       >}
     </div>
     <form class="data-table-filters" (ngSubmit)="search()">
-      <input
-        aria-label="Search catalogue"
-        name="query"
-        [(ngModel)]="query"
-        type="search"
-        placeholder="Search names and alternatives"
-        maxlength="100"
-      /><select aria-label="Status filter" name="status" [(ngModel)]="status">
-        <option value="all">All statuses</option>
-        <option value="active">Active</option>
-        <option value="archived">Archived</option></select
-      >@if(kind()==='subject'||kind()==='category'){<select
-        aria-label="Category filter"
-        name="category"
-        [(ngModel)]="category"
-      >
-        <option value="">All categories</option>
-        @for(item of categories();track item.id){
-        <option [value]="item.id">{{categoryName(item.id)}}</option>
-        }</select
-      >}<button type="submit" class="secondary-button" [disabled]="loading()">
-        Search
-      </button>
+      <label class="filter-field filter-search-label">
+        <span>Search</span>
+        <div class="filter-search-field">
+          <admin-icon name="search" />
+          <input
+            aria-label="Search catalogue"
+            class="data-table-search"
+            name="query"
+            [(ngModel)]="query"
+            type="search"
+            placeholder="Names and alternatives"
+            maxlength="100"
+          />
+        </div>
+      </label>
+      <label class="filter-field">
+        <span>Status</span>
+        <select aria-label="Status filter" name="status" [(ngModel)]="status">
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="archived">Archived</option>
+        </select>
+      </label>
+      @if(kind()==='subject'||kind()==='category'){<label class="filter-field">
+        <span>Category</span>
+        <select
+          aria-label="Category filter"
+          name="category"
+          [(ngModel)]="category"
+        >
+          <option value="">All categories</option>
+          @for(item of categories();track item.id){
+          <option [value]="item.id">{{categoryName(item.id)}}</option>
+          }
+        </select>
+      </label>}
+      <div class="filter-actions">
+        <button type="submit" class="table-action primary" [disabled]="loading()">
+          Search
+        </button>
+        <button
+          type="button"
+          class="table-action filter-reset"
+          [disabled]="loading()"
+          (click)="resetFilters()"
+        >
+          Reset
+        </button>
+      </div>
     </form>
     <div class="data-table-wrap">
       <table class="data-table">

@@ -6,11 +6,13 @@ import type { AdminPaymentRecord, PaymentStatus } from '@native-sfu/contracts';
 import { FinanceApi, downloadBlob, financeError } from '../../../core/services/finance-api.service';
 import { FinanceTabs } from '../finance-tabs';
 import { initials, money, paymentLabel, paymentTone } from '../finance-shared';
+import { AdminIcon } from '../../../shared/admin-icon';
+import { buildActiveFilterChips, type ActiveFilterChip } from '../../../shared/filter-chips';
 
 @Component({
   selector: 'sfu-finance-payments',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, FinanceTabs],
+  imports: [DatePipe, FormsModule, RouterLink, FinanceTabs, AdminIcon],
   templateUrl: './finance-payments.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +85,36 @@ export class FinancePaymentsPage implements OnInit {
     this.q.set('');
     this.from.set('');
     this.to.set('');
+    this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(
+      { q: this.q(), status: this.status(), from: this.from(), to: this.to() },
+      [
+        { key: 'q', label: 'Search' },
+        { key: 'status', label: 'Status', defaultValue: 'all', formatValue: (v) => paymentLabel(v as PaymentStatus) },
+        { key: 'from', label: 'From' },
+        { key: 'to', label: 'To' }
+      ]
+    );
+  }
+
+  protected clearFilter(key: string): void {
+    switch (key) {
+      case 'q':
+        this.q.set('');
+        break;
+      case 'status':
+        this.status.set('all');
+        break;
+      case 'from':
+        this.from.set('');
+        break;
+      case 'to':
+        this.to.set('');
+        break;
+    }
     this.load(1);
   }
 

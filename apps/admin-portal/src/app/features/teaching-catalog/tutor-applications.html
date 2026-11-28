@@ -10,10 +10,25 @@
   <p role="alert" class="notice error">{{error()}}</p>
   }
   <section class="data-table-shell">
+    <div class="data-table-toolbar">
+      <div class="table-heading-meta">
+        <h2>Applications</h2>
+        <span class="table-count-badge">{{total()}} records</span>
+      </div>
+      <button
+        type="button"
+        class="table-action"
+        [disabled]="loading()"
+        (click)="load()"
+      >
+        Refresh
+      </button>
+    </div>
     <div class="data-table-filters">
-      <label
-        >Status
+      <label class="filter-field">
+        <span>Status</span>
         <select
+          aria-label="Status"
           [(ngModel)]="status"
           (ngModelChange)="filter()"
           [disabled]="loading()||saving()"
@@ -23,15 +38,8 @@
           <option value="changes_requested">Changes requested</option>
           <option value="rejected">Rejected</option>
           <option value="draft">Draft</option>
-        </select></label
-      ><button
-        type="button"
-        class="secondary-button"
-        [disabled]="loading()"
-        (click)="load()"
-      >
-        Refresh
-      </button>
+        </select>
+      </label>
     </div>
     <div class="data-table-wrap">
       <table class="data-table">

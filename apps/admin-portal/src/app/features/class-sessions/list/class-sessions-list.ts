@@ -12,13 +12,19 @@ import type {
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
+import { AdminIcon } from '../../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type SessionStatusFilter = AdminClassSessionStatus | 'all';
 
 @Component({
   selector: 'sfu-admin-class-sessions-list',
   standalone: true,
-  imports: [DatePipe, PercentPipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './class-sessions-list.html',
   styleUrl: './class-sessions-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -65,6 +71,40 @@ export class ClassSessionsList implements OnInit {
       dateTo: ''
     });
     this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'courseId', label: 'Course' },
+      { key: 'batchId', label: 'Batch' },
+      { key: 'teacherId', label: 'Teacher' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), [
+      'courseId',
+      'batchId',
+      'teacherId'
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      teacherId: '',
+      batchId: '',
+      courseId: '',
+      dateFrom: '',
+      dateTo: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.load(1);
+    }
   }
 
   protected nextPage(): void {

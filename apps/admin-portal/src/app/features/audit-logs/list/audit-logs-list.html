@@ -11,20 +11,40 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Activity ledger</h2>
-      <p>{{ total() }} audit events found</p>
+      <span class="table-count-badge">{{ total() }} events</span>
     </div>
-    <form
-      class="data-table-filters"
-      [formGroup]="filters"
-      (ngSubmit)="applyFilters()"
-    >
+  </div>
+
+  <form
+    class="data-table-filters"
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+  >
+    <label class="filter-field filter-search-label">
+      <span>Search</span>
+      <div class="filter-search-field">
+        <admin-icon name="search" />
+        <input
+          type="search"
+          class="data-table-search"
+          formControlName="search"
+          placeholder="Action, actor, or resource"
+          aria-label="Search"
+        />
+      </div>
+    </label>
+    <label class="filter-field">
+      <span>Status</span>
       <select formControlName="status" aria-label="Status">
         <option value="all">All statuses</option>
         <option value="success">Success</option>
         <option value="failure">Failure</option>
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Actor role</span>
       <select formControlName="actorRole" aria-label="Actor role">
         <option value="all">All roles</option>
         <option value="ADMIN">Admin</option>
@@ -33,70 +53,101 @@
         <option value="STUDENT">Student</option>
         <option value="SYSTEM">System</option>
       </select>
-      <input
-        type="search"
-        class="data-table-search"
-        formControlName="search"
-        placeholder="Search action, actor, resource"
-        aria-label="Search"
-      />
+    </label>
 
-      <input
-        type="search"
-        formControlName="action"
-        placeholder="Action"
-        aria-label="Action"
-      />
+    <details class="advanced-filters">
+      <summary>
+        <admin-icon name="filter" />
+        <span>More filters</span>
+        @if (advancedFilterCount() > 0) {
+        <span class="filter-badge">{{ advancedFilterCount() }}</span>
+        }
+      </summary>
+      <div class="advanced-filter-fields">
+        <label
+          ><span>Action</span
+          ><input
+            type="search"
+            formControlName="action"
+            placeholder="Action name"
+            aria-label="Action"
+        /></label>
+        <label
+          ><span>Actor</span
+          ><input
+            type="search"
+            formControlName="actorId"
+            placeholder="Actor ID"
+            aria-label="Actor ID"
+        /></label>
+        <label
+          ><span>Resource type</span
+          ><input
+            type="search"
+            formControlName="resourceType"
+            placeholder="Resource type"
+            aria-label="Resource type"
+        /></label>
+        <label
+          ><span>Resource</span
+          ><input
+            type="search"
+            formControlName="resourceId"
+            placeholder="Resource ID"
+            aria-label="Resource ID"
+        /></label>
+        <label
+          ><span>From date</span
+          ><input
+            type="datetime-local"
+            formControlName="dateFrom"
+            aria-label="From date"
+        /></label>
+        <label
+          ><span>To date</span
+          ><input
+            type="datetime-local"
+            formControlName="dateTo"
+            aria-label="To date"
+        /></label>
+      </div>
+    </details>
 
+    <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
-      <button type="button" class="table-action" (click)="resetFilters()">
+      <button
+        type="button"
+        class="table-action filter-reset"
+        (click)="resetFilters()"
+      >
         Reset
       </button>
-      <details class="advanced-filters">
-        <summary>More filters</summary>
-        <div class="advanced-filter-fields">
-          <label
-            ><span>Actor</span
-            ><input
-              type="search"
-              formControlName="actorId"
-              placeholder="Actor ID"
-              aria-label="Actor ID"
-          /></label>
-          <label
-            ><span>Resource type</span
-            ><input
-              type="search"
-              formControlName="resourceType"
-              placeholder="Resource type"
-              aria-label="Resource type"
-          /></label>
-          <label
-            ><span>Resource</span
-            ><input
-              type="search"
-              formControlName="resourceId"
-              placeholder="Resource ID"
-              aria-label="Resource ID"
-          /></label>
-          <label
-            ><span>From date</span
-            ><input
-              type="datetime-local"
-              formControlName="dateFrom"
-              aria-label="From date"
-          /></label>
-          <label
-            ><span>To date</span
-            ><input
-              type="datetime-local"
-              formControlName="dateTo"
-              aria-label="To date"
-          /></label>
-        </div>
-      </details>
-    </form>
+    </div>
+  </form>
+
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
+    <button
+      type="button"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+    >
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
+    </button>
+    }
+    <button
+      type="button"
+      class="active-filters-clear"
+      (click)="resetFilters()"
+    >
+      Clear all
+    </button>
   </div>
+  }
 
   @if (error()) {
   <p class="table-error" role="alert">{{ error() }}</p>

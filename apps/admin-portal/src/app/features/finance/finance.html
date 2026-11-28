@@ -27,34 +27,37 @@
   @if(error()){
   <p class="notice error" role="alert">{{error()}}</p>
   }
-  <section class="panel">
-    <form class="fields" (ngSubmit)="apply()">
-      <label
-        >From (UTC)<input
-          type="date"
-          name="dateFrom"
-          [(ngModel)]="dateFrom"
-          required /></label
-      ><label
-        >To (UTC)<input
-          type="date"
-          name="dateTo"
-          [(ngModel)]="dateTo"
-          required /></label
-      ><button class="primary" type="submit" [disabled]="loading()">
-        Update report</button
-      ><button
-        class="secondary"
-        type="button"
-        [disabled]="loading()"
-        (click)="load()"
-      >
-        Refresh
-      </button>
+  <section class="data-table-shell">
+    <div class="data-table-toolbar">
+      <div class="table-heading-meta">
+        <h2>Report period</h2>
+        <span class="table-count-badge">Max 366 days</span>
+      </div>
+      <p>Monetary values are never added across currencies.</p>
+    </div>
+    <form class="data-table-filters" (ngSubmit)="apply()">
+      <label class="filter-field">
+        <span>From (UTC)</span>
+        <input type="date" name="dateFrom" [(ngModel)]="dateFrom" required />
+      </label>
+      <label class="filter-field">
+        <span>To (UTC)</span>
+        <input type="date" name="dateTo" [(ngModel)]="dateTo" required />
+      </label>
+      <div class="filter-actions">
+        <button class="table-action primary" type="submit" [disabled]="loading()">
+          Update report
+        </button>
+        <button
+          class="table-action"
+          type="button"
+          [disabled]="loading()"
+          (click)="load()"
+        >
+          Refresh
+        </button>
+      </div>
     </form>
-    <p class="note">
-      Maximum 366 days. Monetary values are never added across currencies.
-    </p>
   </section>
   @if(report();as data){
   <div class="metric-grid">

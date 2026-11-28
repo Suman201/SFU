@@ -84,18 +84,6 @@
   .success {
     background: color-mix(in srgb, var(--product-green) 8%, var(--panel));
   }
-  .data-table-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px;
-    gap: 15px;
-    flex-wrap: wrap;
-  }
-  .result-count {
-    font-size: 12px;
-    color: var(--muted);
-  }
   .table-footer > span {
     margin-right: auto;
   }

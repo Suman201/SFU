@@ -6,6 +6,12 @@ import { RouterLink } from '@angular/router';
 import type { SupportIssueType, SupportRequest, SupportRequestStatus } from '@native-sfu/contracts';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../core/services/admin-api.service';
+import { AdminIcon } from '../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../shared/filter-chips';
 
 type SupportStatusFilter = SupportRequestStatus | 'all';
 type SupportIssueFilter = SupportIssueType | 'all';
@@ -13,7 +19,7 @@ type SupportIssueFilter = SupportIssueType | 'all';
 @Component({
   selector: 'sfu-admin-support-requests',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './support-requests.html',
   styleUrl: './support-requests.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -67,6 +73,40 @@ export class SupportRequests {
       studentId: ''
     });
     this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all', formatValue: (v) => String(v).replaceAll('_', ' ') },
+      { key: 'issueType', label: 'Issue', defaultValue: 'all', formatValue: (v) => String(v).replaceAll('_', ' ') },
+      { key: 'batchId', label: 'Batch' },
+      { key: 'sessionId', label: 'Session' },
+      { key: 'studentId', label: 'Requester' }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), [
+      'batchId',
+      'sessionId',
+      'studentId'
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      issueType: 'all',
+      search: '',
+      batchId: '',
+      sessionId: '',
+      studentId: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.load(1);
+    }
   }
 
   protected select(row: SupportRequest): void {

@@ -21,11 +21,12 @@ import {
   saveAdminBlob,
 } from '../../core/services/admin-operations-api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { AdminIcon } from '../../shared/admin-icon';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'sfu-admin-whiteboards',
   standalone: true,
-  imports: [FormsModule, RouterLink, Whiteboard],
+  imports: [FormsModule, RouterLink, Whiteboard, AdminIcon],
   templateUrl: './whiteboards.html',
   styleUrls: ['../../shared/admin-operations.scss', './whiteboards.scss'],
 })

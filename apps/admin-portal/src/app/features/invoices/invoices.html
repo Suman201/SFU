@@ -38,17 +38,31 @@
   <p class="notice success" role="status">{{notice()}}</p>
   } @if(mode()==='list'){
   <section class="data-table-shell">
-    <form class="data-table-toolbar" (ngSubmit)="load(1)">
-      <div class="data-table-filters">
-        <input
-          type="search"
-          class="data-table-search"
-          aria-label="Search invoices"
-          name="q"
-          [(ngModel)]="search"
-          placeholder="Invoice, customer or email"
-          maxlength="100"
-        /><select
+    <div class="data-table-toolbar">
+      <div class="table-heading-meta">
+        <h2>Invoice list</h2>
+        <span class="table-count-badge">{{data().total}} invoices</span>
+      </div>
+    </div>
+    <form class="data-table-filters" (ngSubmit)="load(1)">
+      <label class="filter-field filter-search-label">
+        <span>Search</span>
+        <div class="filter-search-field">
+          <admin-icon name="search" />
+          <input
+            type="search"
+            class="data-table-search"
+            aria-label="Search invoices"
+            name="q"
+            [(ngModel)]="search"
+            placeholder="Invoice, customer, or email"
+            maxlength="100"
+          />
+        </div>
+      </label>
+      <label class="filter-field">
+        <span>Status</span>
+        <select
           aria-label="Invoice status"
           name="status"
           [(ngModel)]="status"
@@ -58,10 +72,19 @@
           <option value="draft">Draft</option>
           <option value="issued">Issued</option>
           <option value="paid">Paid</option>
-          <option value="void">Void</option></select
-        ><button class="table-action" type="submit">Search</button>
+          <option value="void">Void</option>
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button class="table-action primary" type="submit">Search</button>
+        <button
+          class="table-action filter-reset"
+          type="button"
+          (click)="resetFilters()"
+        >
+          Reset
+        </button>
       </div>
-      <span class="result-count">{{data().total}} invoices</span>
     </form>
     <div class="data-table-wrap">
       <table class="data-table">

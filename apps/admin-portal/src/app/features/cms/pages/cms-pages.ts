@@ -19,6 +19,8 @@ import type {
 } from '@native-sfu/contracts';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
+import { AdminIcon } from '../../../shared/admin-icon';
+import { buildActiveFilterChips, type ActiveFilterChip } from '../../../shared/filter-chips';
 
 type StatusFilter = CmsPageStatus | 'all';
 type TypeFilter = CmsPageType | 'all';
@@ -27,7 +29,7 @@ type AudienceFilter = CmsAudience | 'all';
 @Component({
   selector: 'sfu-cms-pages',
   standalone: true,
-  imports: [CmsMediaPicker, DatePipe, ReactiveFormsModule, TitleCasePipe],
+  imports: [CmsMediaPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './cms-pages.html',
   styleUrl: './cms-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -84,6 +86,30 @@ export class CmsPages implements OnInit {
     canonicalUrl: [''],
     tagsCsv: ['']
   });
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'pageType', label: 'Type', defaultValue: 'all', formatValue: (v) => String(v).replaceAll('_', ' ') },
+      { key: 'audience', label: 'Audience', defaultValue: 'all' },
+      { key: 'locale', label: 'Locale' }
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      pageType: 'all',
+      audience: 'all',
+      locale: '',
+      search: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.applyFilters();
+    }
+  }
 
   protected parsedSections(): CmsPageBlock[] {
     try {

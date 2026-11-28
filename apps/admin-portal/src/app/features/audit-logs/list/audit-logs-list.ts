@@ -6,13 +6,19 @@ import { RouterLink } from '@angular/router';
 import type { AdminAuditLogListItem, AdminAuditLogQuery, AdminAuditLogStatus } from '@native-sfu/contracts';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
+import { AdminIcon } from '../../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../../shared/filter-chips';
 
 type AuditStatusFilter = AdminAuditLogStatus | 'all';
 
 @Component({
   selector: 'sfu-admin-audit-logs-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './audit-logs-list.html',
   styleUrl: './audit-logs-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -62,6 +68,49 @@ export class AuditLogsList implements OnInit {
       dateTo: ''
     });
     this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all' },
+      { key: 'actorRole', label: 'Role', defaultValue: 'all' },
+      { key: 'action', label: 'Action' },
+      { key: 'actorId', label: 'Actor' },
+      { key: 'resourceType', label: 'Resource type' },
+      { key: 'resourceId', label: 'Resource' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), [
+      'action',
+      'actorId',
+      'resourceType',
+      'resourceId',
+      'dateFrom',
+      'dateTo'
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      actorRole: 'all',
+      search: '',
+      actorId: '',
+      action: '',
+      resourceType: '',
+      resourceId: '',
+      dateFrom: '',
+      dateTo: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.load(1);
+    }
   }
 
   protected nextPage(): void {

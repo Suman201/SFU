@@ -17,11 +17,17 @@ import {
   saveAdminBlob,
 } from '../../core/services/admin-operations-api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { AdminIcon } from '../../shared/admin-icon';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../shared/filter-chips';
 @Component({
   selector: 'sfu-admin-bookings',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AdminIcon],
   templateUrl: './bookings.html',
   styleUrl: '../../shared/admin-operations.scss',
 })
@@ -140,6 +146,42 @@ export class AdminBookings {
       relativeTo: this.route,
       queryParams: { page: 1, limit: 25 },
     });
+  }
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.query, [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all', formatValue: (v) => String(v).replaceAll('_', ' ') },
+      { key: 'kind', label: 'Kind', defaultValue: 'all' },
+      { key: 'currency', label: 'Currency' },
+      { key: 'refundStatus', label: 'Refund' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' },
+      { key: 'limit', label: 'Page size', defaultValue: 25 }
+    ]);
+  }
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.query, [
+      'currency',
+      'refundStatus',
+      'dateFrom',
+      'dateTo'
+    ]);
+  }
+  protected clearFilter(key: string) {
+    const defaults: Record<string, unknown> = {
+      search: '',
+      status: 'all',
+      kind: 'all',
+      currency: undefined,
+      refundStatus: undefined,
+      dateFrom: '',
+      dateTo: '',
+      limit: 25,
+    };
+    if (key in defaults) {
+      this.query = { ...this.query, [key]: defaults[key] };
+      this.apply();
+    }
   }
   protected page(change: number) {
     void this.router.navigate([], {

@@ -301,31 +301,40 @@
   }
 
   .view-tabs {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
 
     a,
     button {
       display: inline-flex;
       align-items: center;
       min-height: 30px;
-      padding: 0 10px;
-      border: 1px solid var(--line);
+      padding: 0 11px;
+      border: 0;
       border-radius: 6px;
-      background: var(--panel);
+      background: transparent;
       color: var(--muted);
       font: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
+
+      &:hover {
+        color: var(--text);
+        background: var(--hover);
+      }
     }
 
     .active {
-      border-color: color-mix(in srgb, var(--product-rose) 45%, var(--line));
-      background: color-mix(in srgb, var(--product-rose) 10%, var(--panel));
-      color: var(--rose-ink);
+      background: var(--green-soft);
+      color: var(--green-ink);
     }
   }
 }

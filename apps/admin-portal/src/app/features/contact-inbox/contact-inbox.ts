@@ -11,6 +11,12 @@ import type {
 } from '@native-sfu/contracts';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../core/services/admin-api.service';
+import { AdminIcon } from '../../shared/admin-icon';
+import {
+  buildActiveFilterChips,
+  countNonDefaultFilters,
+  type ActiveFilterChip
+} from '../../shared/filter-chips';
 
 type ContactStatusFilter = ContactSubmissionStatus | 'all';
 type ContactCategoryFilter = ContactSubmissionCategory | 'all';
@@ -19,7 +25,7 @@ type ContactPriorityFilter = ContactSubmissionPriority | 'all';
 @Component({
   selector: 'sfu-contact-inbox',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, TitleCasePipe],
+  imports: [DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './contact-inbox.html',
   styleUrl: './contact-inbox.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -79,6 +85,42 @@ export class ContactInbox implements OnInit {
       dateTo: ''
     });
     this.load(1);
+  }
+
+  protected activeChips(): ActiveFilterChip[] {
+    return buildActiveFilterChips(this.filters.getRawValue(), [
+      { key: 'search', label: 'Search' },
+      { key: 'status', label: 'Status', defaultValue: 'all', formatValue: (v) => String(v).replaceAll('_', ' ') },
+      { key: 'category', label: 'Category', defaultValue: 'all', formatValue: (v) => String(v).replaceAll('_', ' ') },
+      { key: 'priority', label: 'Priority', defaultValue: 'all' },
+      { key: 'assignedToUserId', label: 'Assignee' },
+      { key: 'dateFrom', label: 'From' },
+      { key: 'dateTo', label: 'To' }
+    ]);
+  }
+
+  protected advancedFilterCount(): number {
+    return countNonDefaultFilters(this.filters.getRawValue(), [
+      'assignedToUserId',
+      'dateFrom',
+      'dateTo'
+    ]);
+  }
+
+  protected clearFilter(key: string): void {
+    const defaults: Record<string, string> = {
+      status: 'all',
+      category: 'all',
+      priority: 'all',
+      assignedToUserId: '',
+      search: '',
+      dateFrom: '',
+      dateTo: ''
+    };
+    if (key in defaults) {
+      this.filters.patchValue({ [key]: defaults[key] });
+      this.load(1);
+    }
   }
 
   protected select(row: ContactSubmission): void {

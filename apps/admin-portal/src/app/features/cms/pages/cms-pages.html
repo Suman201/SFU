@@ -18,15 +18,32 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Page library</h2>
-      <p>{{ total() }} CMS pages found</p>
+      <span class="table-count-badge">{{ total() }} pages</span>
     </div>
-    <form
-      class="data-table-filters"
-      [formGroup]="filters"
-      (ngSubmit)="applyFilters()"
-    >
+  </div>
+
+  <form
+    class="data-table-filters"
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+  >
+    <label class="filter-field filter-search-label">
+      <span>Search</span>
+      <div class="filter-search-field">
+        <admin-icon name="search" />
+        <input
+          type="search"
+          class="data-table-search"
+          formControlName="search"
+          placeholder="Title, slug, or tags"
+          aria-label="Search CMS pages"
+        />
+      </div>
+    </label>
+    <label class="filter-field">
+      <span>Status</span>
       <select formControlName="status" aria-label="Status">
         @for (status of statusOptions; track status) {
         <option [value]="status">
@@ -34,6 +51,9 @@
         </option>
         }
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Page type</span>
       <select formControlName="pageType" aria-label="Page type">
         @for (type of pageTypes; track type) {
         <option [value]="type">
@@ -42,6 +62,9 @@
         </option>
         }
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Audience</span>
       <select formControlName="audience" aria-label="Audience">
         @for (audience of audiences; track audience) {
         <option [value]="audience">
@@ -49,25 +72,52 @@
         </option>
         }
       </select>
+    </label>
+    <label class="filter-field">
+      <span>Locale</span>
       <input
         type="search"
         formControlName="locale"
-        placeholder="Locale"
+        placeholder="e.g. en"
         aria-label="Locale"
+        style="width: 100px"
       />
-      <input
-        type="search"
-        class="data-table-search"
-        formControlName="search"
-        placeholder="Search title, slug, tags"
-        aria-label="Search CMS pages"
-      />
+    </label>
+    <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
-      <button type="button" class="table-action" (click)="resetFilters()">
+      <button
+        type="button"
+        class="table-action filter-reset"
+        (click)="resetFilters()"
+      >
         Reset
       </button>
-    </form>
+    </div>
+  </form>
+
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
+    <button
+      type="button"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+    >
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
+    </button>
+    }
+    <button
+      type="button"
+      class="active-filters-clear"
+      (click)="resetFilters()"
+    >
+      Clear all
+    </button>
   </div>
+  }
 
   @if (error()) {
   <p class="table-error" role="alert">{{ error() }}</p>

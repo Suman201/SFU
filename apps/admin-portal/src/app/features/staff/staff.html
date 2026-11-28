@@ -119,15 +119,38 @@
   </section>
   }
   <section class="data-table-shell">
-    <form class="data-table-toolbar" (ngSubmit)="loadMembers()">
-      <h2>Administrator accounts</h2>
-      <label
-        >Search staff<input
-          type="search"
-          name="search"
-          [(ngModel)]="search"
-          maxlength="150" /></label
-      ><button class="secondary" type="submit">Search staff</button>
+    <div class="data-table-toolbar">
+      <div class="table-heading-meta">
+        <h2>Administrator accounts</h2>
+        <span class="table-count-badge">{{members().total}} staff</span>
+      </div>
+    </div>
+    <form class="data-table-filters" (ngSubmit)="loadMembers()">
+      <label class="filter-field filter-search-label">
+        <span>Search staff</span>
+        <div class="filter-search-field">
+          <admin-icon name="search" />
+          <input
+            class="data-table-search"
+            type="search"
+            name="search"
+            aria-label="Search staff"
+            placeholder="Name or email"
+            [(ngModel)]="search"
+            maxlength="150"
+          />
+        </div>
+      </label>
+      <div class="filter-actions">
+        <button class="table-action primary" type="submit">Search staff</button>
+        <button
+          class="table-action filter-reset"
+          type="button"
+          (click)="search = ''; loadMembers()"
+        >
+          Reset
+        </button>
+      </div>
     </form>
     <div class="data-table-wrap">
       <table class="data-table">

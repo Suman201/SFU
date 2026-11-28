@@ -140,16 +140,19 @@
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
-    <div>
+    <div class="table-heading-meta">
       <h2>Journal</h2>
-      <p>{{ total() }} entries</p>
+      <span class="table-count-badge">{{ total() }} entries</span>
     </div>
-    <div class="data-table-filters">
+  </div>
+  <div class="data-table-filters">
+    <label class="filter-field">
+      <span>Entry type</span>
       <select name="type" aria-label="Entry type" [ngModel]="type()" (ngModelChange)="setType($event)">
         <option value="all">All entry types</option>
         @for (item of types; track item) { <option [value]="item">{{ entryLabels[item] }}</option> }
       </select>
-    </div>
+    </label>
   </div>
   <div class="data-table-wrap" style="--data-table-min-width: 980px">
     <table class="data-table">

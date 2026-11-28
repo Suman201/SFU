@@ -9,92 +9,156 @@
 </section>
 
 <section class="data-table-shell">
-  <form class="data-table-toolbar library-toolbar" (submit)="submit($event)">
-    <div>
-      <h2>Search</h2>
+  <div class="data-table-toolbar">
+    <div class="table-heading-meta">
+      <h2>Artifact index</h2>
+      <span class="table-count-badge">{{ total() }} results</span>
       <p>
         Admin results use authorized metadata only and exclude private Q&A
         bodies.
       </p>
     </div>
-    <div class="library-search-row">
-      <input
-        type="search"
-        placeholder="Search title, topic, artifact metadata..."
-        [value]="q()"
-        (input)="updateText('q', $event)"
-      />
-      <button class="table-action primary" type="submit" [disabled]="loading()">
-        {{ loading() ? 'Searching...' : 'Search' }}
-      </button>
-      <button class="table-action" type="button" (click)="clearFilters()">
-        Clear
-      </button>
-    </div>
-  </form>
+  </div>
 
-  <div class="data-table-filters library-filters" aria-label="Library filters">
-    <label>
+  <form
+    class="data-table-filters"
+    aria-label="Library filters"
+    (submit)="submit($event)"
+  >
+    <label class="filter-field filter-search-label">
+      <span>Search</span>
+      <div class="filter-search-field">
+        <admin-icon name="search" />
+        <input
+          type="search"
+          class="data-table-search"
+          placeholder="Title, topic, or metadata..."
+          aria-label="Search artifacts"
+          [value]="q()"
+          (input)="updateText('q', $event)"
+        />
+      </div>
+    </label>
+    <label class="filter-field">
       <span>Type</span>
-      <select [value]="artifactType()" (change)="updateArtifactType($event)">
+      <select
+        [value]="artifactType()"
+        aria-label="Artifact type"
+        (change)="updateArtifactType($event)"
+      >
         @for (type of artifactTypes; track type.value) {
         <option [value]="type.value">{{ type.label }}</option>
         }
       </select>
     </label>
-    <label>
-      <span>Teacher</span>
-      <input
-        type="text"
-        placeholder="teacherId"
-        [value]="teacherId()"
-        (input)="updateText('teacherId', $event)"
-      />
-    </label>
-    <label>
-      <span>Course</span>
-      <input
-        type="text"
-        placeholder="courseId"
-        [value]="courseId()"
-        (input)="updateText('courseId', $event)"
-      />
-    </label>
-    <label>
-      <span>Batch</span>
-      <input
-        type="text"
-        placeholder="batchId"
-        [value]="batchId()"
-        (input)="updateText('batchId', $event)"
-      />
-    </label>
-    <label>
-      <span>Status</span>
-      <input
-        type="text"
-        placeholder="published, stopped..."
-        [value]="status()"
-        (input)="updateText('status', $event)"
-      />
-    </label>
-    <label>
+    <label class="filter-field">
       <span>From</span>
       <input
         type="date"
+        aria-label="From date"
         [value]="dateFrom()"
         (input)="updateText('dateFrom', $event)"
       />
     </label>
-    <label>
+    <label class="filter-field">
       <span>To</span>
       <input
         type="date"
+        aria-label="To date"
         [value]="dateTo()"
         (input)="updateText('dateTo', $event)"
       />
     </label>
+
+    <details class="advanced-filters">
+      <summary>
+        <admin-icon name="filter" />
+        <span>More filters</span>
+        @if (advancedFilterCount() > 0) {
+        <span class="filter-badge">{{ advancedFilterCount() }}</span>
+        }
+      </summary>
+      <div class="advanced-filter-fields">
+        <label>
+          <span>Teacher</span>
+          <input
+            type="search"
+            placeholder="Teacher ID"
+            aria-label="Teacher ID"
+            [value]="teacherId()"
+            (input)="updateText('teacherId', $event)"
+          />
+        </label>
+        <label>
+          <span>Course</span>
+          <input
+            type="search"
+            placeholder="Course ID"
+            aria-label="Course ID"
+            [value]="courseId()"
+            (input)="updateText('courseId', $event)"
+          />
+        </label>
+        <label>
+          <span>Batch</span>
+          <input
+            type="search"
+            placeholder="Batch ID"
+            aria-label="Batch ID"
+            [value]="batchId()"
+            (input)="updateText('batchId', $event)"
+          />
+        </label>
+        <label>
+          <span>Status</span>
+          <input
+            type="search"
+            placeholder="published, stopped..."
+            aria-label="Status"
+            [value]="status()"
+            (input)="updateText('status', $event)"
+          />
+        </label>
+      </div>
+    </details>
+
+    <div class="filter-actions">
+      <button class="table-action primary" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Searching...' : 'Search' }}
+      </button>
+      <button
+        class="table-action filter-reset"
+        type="button"
+        (click)="clearFilters()"
+      >
+        Reset
+      </button>
+    </div>
+  </form>
+
+  @if (activeChips().length) {
+  <div class="active-filters-bar" aria-label="Active filters">
+    <span class="active-filters-label">Active:</span>
+    @for (chip of activeChips(); track chip.key) {
+    <button
+      type="button"
+      class="active-filter-chip"
+      (click)="clearFilter(chip.key)"
+      [attr.aria-label]="'Remove ' + chip.label + ' filter'"
+    >
+      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span aria-hidden="true">×</span>
+    </button>
+    }
+    <button
+      type="button"
+      class="active-filters-clear"
+      (click)="clearFilters()"
+    >
+      Clear all
+    </button>
   </div>
+  }
 </section>
 
 @if (error()) {

@@ -13,10 +13,11 @@ import {
   adminOperationError,
 } from '../../core/services/admin-operations-api.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-admin-staff',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AdminIcon],
   templateUrl: './staff.html',
   styleUrl: '../../shared/admin-operations.scss',
 })
