@@ -1563,6 +1563,7 @@ const INSERT_TEMPLATE_OPTIONS: InsertTemplateOption[] = [
   { kind: 'tree', label: 'Tree', description: 'Branching proof or decision layout.' },
   { kind: 'probability-tree', label: 'Probability tree', description: 'Probability branches with p / 1-p labels.' }
 ];
+const CANVAS_FONT_FAMILY = '"Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif';
 const ANGLE_SNAP_OPTIONS = [0, 15, 30, 45, 90];
 const RECENT_COLOR_LIMIT = 8;
 const TOOL_LABELS: Record<WhiteboardTool, string> = {
@@ -6504,9 +6505,31 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.save();
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.lineWidth = element.width;
+    context.lineWidth = Math.max(2, element.width);
     context.strokeStyle = element.strokeColor;
     context.fillStyle = element.fillColor ?? 'transparent';
+    context.shadowColor = 'rgba(15, 23, 42, 0.08)';
+    context.shadowBlur = 8;
+    context.shadowOffsetY = 2;
+
+    if (element.shape === 'arrow') {
+      const { from, to } = element;
+      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+      const headLen = Math.max(13, element.width * 3.2);
+      const shaftEnd = {
+        x: to.x - headLen * 0.72 * Math.cos(angle),
+        y: to.y - headLen * 0.72 * Math.sin(angle)
+      };
+      context.beginPath();
+      context.moveTo(from.x, from.y);
+      context.lineTo(shaftEnd.x, shaftEnd.y);
+      context.stroke();
+      context.fillStyle = element.strokeColor;
+      this.drawArrowHead(context, to, angle, headLen);
+      context.restore();
+      return;
+    }
+
     context.beginPath();
     this.buildShapePath(context, element);
     if (element.fillColor) {
@@ -6515,8 +6538,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.stroke();
 
     if (element.text) {
+      context.shadowColor = 'transparent';
       const fontSize = element.fontSize ?? Math.max(13, Math.min(22, Math.abs(element.to.y - element.from.y) * 0.22));
-      context.font = `600 ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+      context.font = `600 ${fontSize}px ${CANVAS_FONT_FAMILY}`;
       context.fillStyle = element.textColor ?? (element.fillColor && this.isDarkFillColor(element.fillColor) ? '#ffffff' : element.strokeColor);
       context.textAlign = 'center';
       context.textBaseline = 'middle';
@@ -6543,7 +6567,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.drawRoundedBlock(context, bounds, element.fillColor);
     }
     context.fillStyle = element.color;
-    context.font = `${element.fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+    context.font = `600 ${element.fontSize}px ${CANVAS_FONT_FAMILY}`;
     context.textBaseline = 'top';
     const lineHeight = element.fontSize * 1.25;
     for (const [index, line] of element.text.split('\n').entries()) {
@@ -7296,10 +7320,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.moveTo(centerX, bottom);
     context.lineTo(centerX, top);
     context.stroke();
-    this.drawArrowHead(context, { x: right, y: centerY }, 0, 8);
-    this.drawArrowHead(context, { x: centerX, y: top }, -Math.PI / 2, 8);
+    this.drawArrowHead(context, { x: right, y: centerY }, 0, 9);
+    this.drawArrowHead(context, { x: centerX, y: top }, -Math.PI / 2, 9);
     context.lineWidth = 1;
-    context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+    context.font = `700 11.5px ${CANVAS_FONT_FAMILY}`;
     context.textAlign = 'center';
     context.textBaseline = 'top';
     for (let index = -4; index <= 4; index += 1) {
@@ -7358,16 +7382,21 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       context.save();
       context.fillStyle = '#F26076';
       context.strokeStyle = '#ffffff';
-      context.lineWidth = 1.8;
+      context.lineWidth = 2;
       context.beginPath();
-      context.arc(px, py, 5, 0, Math.PI * 2);
+      context.arc(px, py, 5.5, 0, Math.PI * 2);
       context.fill();
       context.stroke();
+      const coordText = `(${pt.x}, ${pt.y})`;
+      context.font = `700 11px ${CANVAS_FONT_FAMILY}`;
+      const pillW = context.measureText(coordText).width + 10;
+      this.roundedRectPath(context, px + 7, py - 20, pillW, 17, 6);
       context.fillStyle = '#F26076';
-      context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+      context.fill();
+      context.fillStyle = '#ffffff';
       context.textAlign = 'left';
-      context.textBaseline = 'bottom';
-      context.fillText(`(${pt.x}, ${pt.y})`, px + 7, py - 4);
+      context.textBaseline = 'middle';
+      context.fillText(coordText, px + 12, py - 11.5);
       context.restore();
     }
     context.restore();
@@ -7385,14 +7414,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.save();
     context.strokeStyle = accent;
     context.fillStyle = accent;
-    context.lineWidth = 2;
+    context.lineWidth = 2.2;
+    context.lineCap = 'round';
     context.beginPath();
     context.moveTo(left, centerY);
     context.lineTo(right, centerY);
     context.stroke();
-    this.drawArrowHead(context, { x: right, y: centerY }, 0, 8);
-    this.drawArrowHead(context, { x: left, y: centerY }, Math.PI, 8);
-    context.font = '700 11.5px Inter, ui-sans-serif, system-ui, sans-serif';
+    this.drawArrowHead(context, { x: right + 3, y: centerY }, 0, 9);
+    this.drawArrowHead(context, { x: left - 3, y: centerY }, Math.PI, 9);
+    context.font = `700 12px ${CANVAS_FONT_FAMILY}`;
     context.textAlign = 'center';
     context.textBaseline = 'top';
     for (let value = min; value <= max; value += 1) {
@@ -7400,7 +7430,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       const isMajor = value === 0 || value % tickStep === 0;
       this.drawAxisTick(context, x, centerY, true, value === 0 ? 20 : isMajor ? 14 : 8);
       if (isMajor) {
-        context.fillText(String(value), x, centerY + 16);
+        context.fillText(String(value), x, centerY + 15);
       }
     }
     if (points.length === 2) {
@@ -7412,17 +7442,23 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       const arcTop = Math.max(bounds.y + 18, centerY - Math.min(46, Math.abs(bx - ax) * 0.35 + 14));
       context.save();
       context.strokeStyle = '#458B73';
-      context.lineWidth = 1.8;
+      context.lineWidth = 2;
       context.setLineDash([4, 3]);
       context.beginPath();
       context.moveTo(ax, centerY - 6);
       context.quadraticCurveTo(midX, arcTop - 16, bx, centerY - 6);
       context.stroke();
       context.setLineDash([]);
+      const pillLabel = `Δ = ${b - a}`;
+      const pillY = (centerY + arcTop) / 2 - 20;
+      context.font = `700 11px ${CANVAS_FONT_FAMILY}`;
+      const pillW = context.measureText(pillLabel).width + 12;
+      this.roundedRectPath(context, midX - pillW / 2, pillY - 10, pillW, 18, 9);
       context.fillStyle = '#458B73';
-      context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
-      context.textBaseline = 'bottom';
-      context.fillText(`Δ = ${b - a}`, midX, (centerY + arcTop) / 2 - 16);
+      context.fill();
+      context.fillStyle = '#ffffff';
+      context.textBaseline = 'middle';
+      context.fillText(pillLabel, midX, pillY - 1);
       context.restore();
     }
     for (const val of points) {
@@ -7431,13 +7467,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       context.save();
       context.fillStyle = '#F26076';
       context.strokeStyle = '#ffffff';
-      context.lineWidth = 2;
+      context.lineWidth = 2.2;
       context.beginPath();
-      context.arc(px, centerY, 6, 0, Math.PI * 2);
+      context.arc(px, centerY, 6.5, 0, Math.PI * 2);
       context.fill();
       context.stroke();
       context.fillStyle = '#F26076';
-      context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+      context.font = `700 11.5px ${CANVAS_FONT_FAMILY}`;
       context.textBaseline = 'bottom';
       context.fillText(String(val), px, centerY - 10);
       context.restore();
@@ -7458,11 +7494,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.drawTemplateCard(context, bounds, fill, accent);
     context.save();
     context.fillStyle = fill;
-    context.globalAlpha = 0.18;
+    context.globalAlpha = 0.14;
     context.fillRect(left, top, width, cellHeight);
     context.globalAlpha = 1;
-    context.strokeStyle = accent;
-    context.lineWidth = 1.4;
+    context.strokeStyle = this.cssVariable('--line-strong', '#cbd5e1');
+    context.lineWidth = 1.25;
     context.beginPath();
     for (let column = 0; column <= columns; column += 1) {
       const x = left + column * cellWidth;
@@ -7476,7 +7512,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     context.stroke();
     context.fillStyle = accent;
-    context.font = '700 11px Inter, ui-sans-serif, system-ui, sans-serif';
+    context.font = `700 11.5px ${CANVAS_FONT_FAMILY}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     for (let column = 0; column < columns; column += 1) {
@@ -7487,42 +7523,63 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   private drawFractionBarsDiagram(context: CanvasRenderingContext2D, bounds: ElementBounds, accent: string, fill: string, labels: string[] = []): void {
     const denominators = [2, 3, 4, 5, 8];
+    const barColors = ['#F26076', '#FF9760', '#F59E0B', '#458B73', '#2563EB'];
     const counts = this.parseFractionBarCounts(labels, denominators);
-    const leftLabel = bounds.x + Math.max(40, bounds.width * 0.12);
-    const barLeft = leftLabel + 14;
-    const barRight = bounds.x + bounds.width - Math.max(24, bounds.width * 0.08);
-    const rowGap = Math.max(28, (bounds.height - 48) / denominators.length);
-    const barHeight = Math.max(16, Math.min(28, rowGap * 0.52));
-    const startY = bounds.y + 26;
+    const leftLabel = bounds.x + Math.max(44, bounds.width * 0.13);
+    const barLeft = leftLabel + 12;
+    const barRight = bounds.x + bounds.width - Math.max(22, bounds.width * 0.07);
+    const barWidth = barRight - barLeft;
+    const rowGap = Math.max(28, (bounds.height - 46) / denominators.length);
+    const barHeight = Math.max(18, Math.min(30, rowGap * 0.56));
+    const startY = bounds.y + 24;
     this.drawTemplateCard(context, bounds, fill, accent);
     context.save();
-    context.strokeStyle = accent;
-    context.fillStyle = accent;
-    context.lineWidth = 1.4;
-    context.font = '700 11.5px Inter, ui-sans-serif, system-ui, sans-serif';
-    context.textAlign = 'right';
-    context.textBaseline = 'middle';
     denominators.forEach((denominator, row) => {
       const y = startY + row * rowGap;
       const labelY = y + barHeight / 2;
       const numerator = counts[row] ?? 1;
-      context.fillStyle = numerator > 0 ? '#F26076' : accent;
+      const rowColor = barColors[row % barColors.length]!;
+
+      context.fillStyle = numerator > 0 ? rowColor : this.cssVariable('--muted', '#64748b');
+      context.font = `700 12px ${CANVAS_FONT_FAMILY}`;
+      context.textAlign = 'right';
+      context.textBaseline = 'middle';
       context.fillText(`${numerator}/${denominator}`, leftLabel, labelY);
-      context.strokeRect(barLeft, y, barRight - barLeft, barHeight);
+
+      // Unshaded bar track
+      context.save();
+      this.roundedRectPath(context, barLeft, y, barWidth, barHeight, 6);
+      context.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      context.fill();
+      context.clip();
+
+      // Shaded vibrant segment
       if (numerator > 0) {
-        context.save();
-        context.globalAlpha = 0.28;
-        context.fillStyle = '#F26076';
-        context.fillRect(barLeft, y, ((barRight - barLeft) / denominator) * numerator, barHeight);
-        context.restore();
+        context.fillStyle = rowColor;
+        context.globalAlpha = 0.88;
+        context.fillRect(barLeft, y, (barWidth / denominator) * numerator, barHeight);
+        context.globalAlpha = 1;
       }
+
+      // Segment dividers
+      context.strokeStyle = this.cssVariable('--panel-elevated', '#ffffff');
+      context.lineWidth = 1.6;
+      context.beginPath();
       for (let index = 1; index < denominator; index += 1) {
-        const x = barLeft + ((barRight - barLeft) / denominator) * index;
-        context.beginPath();
+        const x = barLeft + (barWidth / denominator) * index;
         context.moveTo(x, y);
         context.lineTo(x, y + barHeight);
-        context.stroke();
       }
+      context.stroke();
+      context.restore();
+
+      // Outer rounded border
+      context.strokeStyle = rowColor;
+      context.globalAlpha = 0.65;
+      context.lineWidth = 1.25;
+      this.roundedRectPath(context, barLeft, y, barWidth, barHeight, 6);
+      context.stroke();
+      context.globalAlpha = 1;
     });
     context.restore();
   }
@@ -7746,17 +7803,17 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
   }
 
-  private drawTemplateCard(context: CanvasRenderingContext2D, bounds: ElementBounds, fill: string, accent: string): void {
+  private drawTemplateCard(context: CanvasRenderingContext2D, bounds: ElementBounds, _fill: string, accent: string): void {
     context.save();
-    this.roundedRectPath(context, bounds.x, bounds.y, bounds.width, bounds.height, 12);
-    context.fillStyle = this.cssVariable('--canvas-bg', '#f8fbff');
+    this.roundedRectPath(context, bounds.x, bounds.y, bounds.width, bounds.height, 14);
+    context.shadowColor = 'rgba(15, 23, 42, 0.08)';
+    context.shadowBlur = 18;
+    context.shadowOffsetY = 5;
+    context.fillStyle = this.cssVariable('--panel-elevated', '#ffffff');
     context.fill();
-    context.globalAlpha = 0.12;
-    context.fillStyle = fill;
-    context.fill();
-    context.globalAlpha = 1;
-    context.strokeStyle = accent;
-    context.lineWidth = 1.4;
+    context.shadowColor = 'transparent';
+    context.strokeStyle = this.cssVariable('--line-strong', accent);
+    context.lineWidth = 1.25;
     context.stroke();
     context.restore();
   }
@@ -7852,7 +7909,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   private drawDiagramText(context: CanvasRenderingContext2D, label: string, x: number, y: number, color: string): void {
     context.save();
     context.fillStyle = color;
-    context.font = '800 12px Inter, ui-sans-serif, system-ui, sans-serif';
+    context.font = `700 12.5px ${CANVAS_FONT_FAMILY}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText(label.slice(0, 18), x, y);
