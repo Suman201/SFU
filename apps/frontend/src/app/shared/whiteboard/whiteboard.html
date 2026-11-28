@@ -16,56 +16,35 @@
 
             @if (menuOpen()) {
             <div class="shape-dropdown-overlay" (click)="menuOpen.set(false)"></div>
-            <div class="menu-dropdown">
+            <div class="menu-dropdown" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+              <div class="menu-section-label">History &amp; View</div>
               <button class="menu-item" type="button" [disabled]="readOnly() || !canUndo()" (click)="undo(); menuOpen.set(false)">
-                <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M4 7H15C16.8692 7 17.8039 7 18.5 7.40193C18.9561 7.66523 19.3348 8.04394 19.5981 8.49999C20 9.19615 20 10.1308 20 12C20 13.8692 20 14.8038 19.5981 15.5C19.3348 15.9561 18.9561 16.3348 18.5 16.5981C17.8039 17 16.8692 17 15 17H8.00001M4 7L7 4M4 7L7 10"
-                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
                 <span>Undo</span>
+                <kbd class="menu-kbd">Ctrl+Z</kbd>
               </button>
               <button class="menu-item" type="button" [disabled]="readOnly() || !canRedo()" (click)="redo(); menuOpen.set(false)">
-                <svg width="800px" height="800px" viewBox="-0.5 0 25 25" fill="none">
-                  <path
-                    d="M14 21.4199H9C7.14348 21.4199 5.36302 20.6824 4.05026 19.3696C2.73751 18.0569 2 16.2764 2 14.4199C2 12.5634 2.73751 10.783 4.05026 9.47021C5.36302 8.15746 7.14348 7.41992 9 7.41992H22"
-                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                  <path d="M18 11.4199L22 7.41992L18 3.41992" stroke="currentColor" stroke-width="1.5"
-                    stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
                 <span>Redo</span>
+                <kbd class="menu-kbd">Ctrl+Y</kbd>
               </button>
-              <hr class="menu-divider">
               <button class="menu-item" type="button" (click)="resetView(); menuOpen.set(false)">
-                <span class="menu-icon reset-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                 <span>Reset View ({{ zoomPercent() }})</span>
               </button>
               <button class="menu-item" type="button" (click)="zoomIn(); $event.stopPropagation()">
-                <!-- <span class="menu-icon zoom-in-icon" aria-hidden="true">+</span> -->
-                <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none">
-                  <path opacity="0.15"
-                    d="M10 17C13.866 17 17 13.866 17 10C17 6.13401 13.866 3 10 3C6.13401 3 3 6.13401 3 10C3 13.866 6.13401 17 10 17Z"
-                    fill="currentColor" />
-                  <path
-                    d="M20 20L14.9497 14.9497M14.9497 14.9497C16.2165 13.683 17 11.933 17 10C17 6.13401 13.866 3 10 3C6.13401 3 3 6.13401 3 10C3 13.866 6.13401 17 10 17C11.933 17 13.683 16.2165 14.9497 14.9497ZM7 10H13M10 7V13"
-                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 <span>Zoom In</span>
               </button>
               <button class="menu-item" type="button" (click)="zoomOut(); $event.stopPropagation()">
-                <!-- <span class="menu-icon zoom-out-icon" aria-hidden="true">-</span> -->
-                <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none">
-                  <path opacity="0.15"
-                    d="M10 17C13.866 17 17 13.866 17 10C17 6.13401 13.866 3 10 3C6.13401 3 3 6.13401 3 10C3 13.866 6.13401 17 10 17Z"
-                    fill="currentColor" />
-                  <path
-                    d="M20 20L14.9497 14.9498M14.9497 14.9498C16.2165 13.683 17 11.933 17 10C17 6.13401 13.866 3 10 3C6.13401 3 3 6.13401 3 10C3 13.866 6.13401 17 10 17C11.933 17 13.683 16.2165 14.9497 14.9498ZM7 10H13"
-                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 <span>Zoom Out</span>
               </button>
               <label class="menu-select-row">
-                <span>Angle snap</span>
+                <span class="menu-row-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M3 20 17 6"/><path d="M12 20a9 9 0 0 0-2.6-6.4"/></svg>
+                  Angle snap
+                </span>
                 <select [value]="angleSnapDegrees()" aria-label="Angle snap increment" (change)="setAngleSnapDegrees($event)">
                   @for (option of angleSnapOptions; track option) {
                   <option [value]="option" [selected]="option === angleSnapDegrees()">{{ option === 0 ? 'Off' : option + '°' }}</option>
@@ -73,59 +52,64 @@
                 </select>
               </label>
               <button class="menu-item" type="button" (click)="toggleMeasurements(); $event.stopPropagation()">
-                <span class="menu-icon measure-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
                 <span>{{ showMeasurements() ? 'Hide' : 'Show' }} measurements</span>
               </button>
               @if (allowPresentationMode()) {
               <button class="menu-item" type="button" [disabled]="readOnly()" (click)="enterPresentationMode(); menuOpen.set(false)">
-                <span class="menu-icon presentation-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 <span>Presentation mode</span>
               </button>
               }
               <button class="menu-item" type="button" [disabled]="readOnly()" (click)="openMathTools(); menuOpen.set(false)">
-                <span class="menu-icon math-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4H6l7 8-7 8h12"/></svg>
                 <span>Math tools</span>
               </button>
               @if (allowSubjectTemplates()) {
               <button class="menu-item" type="button" [disabled]="readOnly()" (click)="openSubjectTemplates(); menuOpen.set(false)">
-                <span class="menu-icon subject-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                 <span>Subject templates</span>
               </button>
               }
               <hr class="menu-divider">
+              <div class="menu-section-label">Import &amp; Page</div>
               <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerFileImport(); menuOpen.set(false)">
-                <span class="menu-icon import-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 <span>Import image/PDF object</span>
               </button>
               <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerBackgroundImport(); menuOpen.set(false)">
-                <span class="menu-icon background-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span>{{ activePage().background ? 'Replace' : 'Add' }} page background</span>
               </button>
               <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerPdfPageImport(); menuOpen.set(false)">
-                <span class="menu-icon pdf-icon" aria-hidden="true">PDF</span>
+                <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
                 <span>{{ assetImporting() ? 'Importing PDF...' : 'Import PDF pages' }}</span>
               </button>
               <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerSlideImageImport(); menuOpen.set(false)">
-                <span class="menu-icon slides-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8"/></svg>
                 <span>{{ assetImporting() ? 'Importing slides...' : 'Import slide images' }}</span>
               </button>
-              <p class="menu-help" role="note">PowerPoint files: export as PDF or slide images first, then use an import option above.</p>
+              <p class="menu-help" role="note">Export PowerPoint files as PDF or slide images first.</p>
               <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="fitAssetToPage(); menuOpen.set(false)">
-                <span class="menu-icon fit-menu-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                 <span>Fit asset to page</span>
               </button>
               <button class="menu-item" type="button" [disabled]="!canImportAssets() || !activePage().background || assetImporting()"
                 (click)="resetPageBackground(); menuOpen.set(false)">
-                <span class="menu-icon reset-icon" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 <span>Reset page background</span>
               </button>
               <hr class="menu-divider">
+              <div class="menu-section-label">Export</div>
               <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportPng(); menuOpen.set(false)">
-                <span class="menu-icon png-icon" aria-hidden="true">PNG</span>
+                <span class="menu-file-badge png" aria-hidden="true">PNG</span>
                 <span>Export page PNG</span>
               </button>
               <label class="menu-select-row">
-                <span>PDF export</span>
+                <span class="menu-row-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  PDF mode
+                </span>
                 <select [value]="pdfExportMode()" aria-label="PDF export mode" (change)="setPdfExportMode($event)">
                   @for (option of pdfExportOptions; track option.id) {
                   <option [value]="option.id" [selected]="option.id === pdfExportMode()">{{ option.label }}</option>
@@ -133,16 +117,16 @@
                 </select>
               </label>
               <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportPdf(); menuOpen.set(false)">
-                <span class="menu-icon pdf-icon" aria-hidden="true">PDF</span>
+                <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
                 <span>Export page PDF</span>
               </button>
               <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportAllPagesPdf(); menuOpen.set(false)">
-                <span class="menu-icon pdf-icon" aria-hidden="true">PDF</span>
+                <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
                 <span>Export all pages</span>
               </button>
               <div class="export-pages-panel" aria-label="Select pages to export">
                 <div class="export-pages-panel-head">
-                  <span>Selected pages</span>
+                  <span>Select pages</span>
                   <div>
                     <button type="button" [disabled]="!canExportBoard()" (click)="selectAllExportPages(); $event.stopPropagation()">All</button>
                     <button type="button" [disabled]="!selectedExportPages().length" (click)="clearExportPageSelection(); $event.stopPropagation()">Clear</button>
@@ -167,8 +151,8 @@
                   [disabled]="!canExportSelectedPages()"
                   (click)="exportSelectedPagesPdf(); menuOpen.set(false)"
                 >
-                  <span class="menu-icon pdf-icon" aria-hidden="true">PDF</span>
-                  <span>Export selected pages</span>
+                  <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
+                  <span>Export selected</span>
                 </button>
               </div>
             </div>
@@ -386,7 +370,8 @@
 
               @if (colorMenuOpen()) {
               <div class="shape-dropdown-overlay" (click)="colorMenuOpen.set(false)"></div>
-              <div class="color-dropdown">
+              <div class="color-dropdown" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                <div class="popover-micro-label">Teaching Pens</div>
                 <div class="teaching-color-strip" aria-label="Teaching pen palette">
                   @for (item of teachingColors; track item.value) {
                   <button class="teaching-color-dot" [class.active]="strokeColor() === item.value"
@@ -399,18 +384,21 @@
                   </button>
                   }
                 </div>
-                @for (color of colors; track color) {
-                <button class="color-swatch" [class.active]="strokeColor() === color" [style.background]="color" type="button"
-                  title="Drawing color" [attr.aria-label]="'Drawing color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="selectColor(color)"></button>
-                }
-                @for (color of customRecentColors(); track color) {
-                <button class="color-swatch recent-color" [class.active]="strokeColor() === color" [style.background]="color" type="button"
-                  title="Recent drawing color" [attr.aria-label]="'Recent drawing color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="selectColor(color)"></button>
-                }
-                <label class="custom-color-picker" title="Custom drawing color" aria-label="Custom drawing color">
-                  <input type="color" [value]="strokeColor()" (change)="setCustomStrokeColor($event)" />
-                  <span aria-hidden="true"></span>
-                </label>
+                <div class="popover-micro-label">Ink Palette</div>
+                <div class="color-swatch-grid">
+                  @for (color of colors; track color) {
+                  <button class="color-swatch" [class.active]="strokeColor() === color" [style.background]="color" type="button"
+                    title="Drawing color" [attr.aria-label]="'Drawing color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="selectColor(color)"></button>
+                  }
+                  @for (color of customRecentColors(); track color) {
+                  <button class="color-swatch recent-color" [class.active]="strokeColor() === color" [style.background]="color" type="button"
+                    title="Recent drawing color" [attr.aria-label]="'Recent drawing color ' + color" [attr.aria-pressed]="strokeColor() === color" (click)="selectColor(color)"></button>
+                  }
+                  <label class="custom-color-picker" title="Custom drawing color" aria-label="Custom drawing color">
+                    <input type="color" [value]="strokeColor()" (change)="setCustomStrokeColor($event)" />
+                    <span aria-hidden="true"></span>
+                  </label>
+                </div>
               </div>
               }
             </div>
@@ -436,44 +424,58 @@
 
               @if (brushMenuOpen()) {
               <div class="shape-dropdown-overlay" (click)="brushMenuOpen.set(false)"></div>
-              <div class="brush-dropdown">
+              <div class="brush-dropdown" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
                 @if (activeTool() === 'eraser') {
-                <div class="eraser-mode-grid" aria-label="Eraser mode">
+                <div class="pen-popover-header">
+                  <span class="pen-popover-title">Eraser</span>
+                  <span class="pen-popover-badge">{{ eraserSize() }}px</span>
+                </div>
+                <div class="pen-threshold-segmented" aria-label="Eraser mode">
                   @for (mode of eraserModeOptions; track mode.id) {
                   <button type="button" [class.active]="eraserMode() === mode.id" [title]="mode.description"
                     (click)="selectEraserMode(mode.id)">
-                    <strong>{{ mode.label }}</strong>
-                    <span>{{ mode.description }}</span>
+                    {{ mode.label }}
                   </button>
                   }
                 </div>
-                <div class="brush-presets eraser-presets" aria-label="Eraser sizes">
+                <div class="pen-size-segmented eraser-presets" aria-label="Eraser sizes">
                   @for (size of eraserSizes; track size) {
-                  <button class="brush-size" [class.active]="eraserSize() === size" type="button" title="Eraser size"
+                  <button class="pen-size-btn" [class.active]="eraserSize() === size" type="button" [title]="size + 'px'"
                     [attr.aria-label]="'Eraser size ' + size + ' pixels'" [attr.aria-pressed]="eraserSize() === size" (click)="selectEraserSize(size)">
-                    <span [style.width.px]="size" [style.height.px]="size"></span>
+                    <span class="eraser-size-dot" [style.width.px]="size * 0.45 + 4" [style.height.px]="size * 0.45 + 4"></span>
                   </button>
                   }
                 </div>
-                <div class="brush-slider-row">
-                  <span class="size-label">{{ eraserSize() }}px</span>
-                  <input class="stroke-range" type="range" min="8" max="44" [value]="eraserSize()" aria-label="Eraser size"
+                <label class="pen-slider-row brush-quick-slider">
+                  <span class="slider-label">Size</span>
+                  <input class="stroke-range" type="range" min="8" max="44" step="1" [value]="eraserSize()" aria-label="Eraser size"
+                    [style.--range-frac]="(eraserSize() - 8) / 36"
                     (input)="setEraserSize($event)" />
-                </div>
+                  <span class="slider-value">{{ eraserSize() }}px</span>
+                </label>
                 } @else {
-                <div class="brush-presets" aria-label="Brush sizes">
+                <div class="pen-popover-header">
+                  <span class="pen-popover-title">Brush Size</span>
+                  <span class="pen-popover-badge">
+                    <span class="badge-dot" [style.background]="strokeColor()" [style.opacity]="penOpacity()"></span>
+                    {{ strokeWidth() }}px
+                  </span>
+                </div>
+                <div class="pen-size-segmented" aria-label="Brush sizes">
                   @for (size of brushSizes; track size) {
-                  <button class="brush-size" [class.active]="strokeWidth() === size" type="button" title="Brush size"
+                  <button class="pen-size-btn" [class.active]="strokeWidth() === size" type="button" [title]="size + 'px'"
                     [attr.aria-label]="'Brush size ' + size + ' pixels'" [attr.aria-pressed]="strokeWidth() === size" (click)="selectBrushSize(size)">
-                    <span [style.width.px]="size + 6" [style.height.px]="size + 6"></span>
+                    <span class="pen-size-dot" [style.width.px]="size + 2" [style.height.px]="size + 2"></span>
                   </button>
                   }
                 </div>
-                <div class="brush-slider-row">
-                  <span class="size-label">{{ strokeWidth() }}px</span>
-                  <input class="stroke-range" type="range" min="2" max="14" [value]="strokeWidth()" aria-label="Stroke size"
+                <label class="pen-slider-row brush-quick-slider">
+                  <span class="slider-label">Width</span>
+                  <input class="stroke-range" type="range" min="2" max="14" step="1" [value]="strokeWidth()" aria-label="Stroke size"
+                    [style.--range-frac]="(strokeWidth() - 2) / 12"
                     (input)="setStrokeWidth($event)" />
-                </div>
+                  <span class="slider-value">{{ strokeWidth() }}px</span>
+                </label>
                 }
               </div>
               }
@@ -538,7 +540,7 @@
 
           @if (shapeMenuOpen()) {
           <div class="shape-dropdown-overlay" (click)="shapeMenuOpen.set(false)"></div>
-          <div class="shape-dropdown">
+          <div class="shape-dropdown compact-icon-popover" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
             <button class="icon-button tool-button" [class.active]="activeTool() === 'line'" type="button" title="Line"
               aria-label="Line" [disabled]="!canUseTool('line')" (click)="selectShapeTool('line'); hideTooltip()"
               (mouseenter)="showTooltip($event, 'Line')" (mouseleave)="hideTooltip()">
@@ -578,7 +580,7 @@
 
           @if (diagramMenuOpen()) {
           <div class="shape-dropdown-overlay" (click)="diagramMenuOpen.set(false)"></div>
-          <div class="shape-dropdown diagram-dropdown">
+          <div class="shape-dropdown diagram-dropdown compact-icon-popover" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
             @for (tool of diagramToolOptions; track tool.id) {
             <button class="icon-button tool-button" [class.active]="activeTool() === tool.id" type="button"
               [title]="tool.label" [attr.aria-label]="tool.label" [disabled]="!canUseTool(tool.id)"
@@ -637,19 +639,22 @@
 
           @if (fillColorMenuOpen()) {
           <div class="shape-dropdown-overlay" (click)="fillColorMenuOpen.set(false)"></div>
-          <div class="color-dropdown fill-color-dropdown">
-            @for (color of colors; track color) {
-            <button class="color-swatch" [class.active]="fillColor() === color" [style.background]="color" type="button"
-              title="Fill color" [attr.aria-label]="'Fill color ' + color" [attr.aria-pressed]="fillColor() === color" (click)="selectFillColor(color)"></button>
-            }
-            @for (color of customRecentColors(); track color) {
-            <button class="color-swatch recent-color" [class.active]="fillColor() === color" [style.background]="color" type="button"
-              title="Recent fill color" [attr.aria-label]="'Recent fill color ' + color" [attr.aria-pressed]="fillColor() === color" (click)="selectFillColor(color)"></button>
-            }
-            <label class="custom-color-picker" title="Custom fill color" aria-label="Custom fill color">
-              <input type="color" [value]="fillColor()" (change)="setCustomFillColor($event)" />
-              <span aria-hidden="true"></span>
-            </label>
+          <div class="color-dropdown fill-color-dropdown" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+            <div class="popover-micro-label">Fill Color</div>
+            <div class="color-swatch-grid">
+              @for (color of colors; track color) {
+              <button class="color-swatch" [class.active]="fillColor() === color" [style.background]="color" type="button"
+                title="Fill color" [attr.aria-label]="'Fill color ' + color" [attr.aria-pressed]="fillColor() === color" (click)="selectFillColor(color)"></button>
+              }
+              @for (color of customRecentColors(); track color) {
+              <button class="color-swatch recent-color" [class.active]="fillColor() === color" [style.background]="color" type="button"
+                title="Recent fill color" [attr.aria-label]="'Recent fill color ' + color" [attr.aria-pressed]="fillColor() === color" (click)="selectFillColor(color)"></button>
+              }
+              <label class="custom-color-picker" title="Custom fill color" aria-label="Custom fill color">
+                <input type="color" [value]="fillColor()" (change)="setCustomFillColor($event)" />
+                <span aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
           }
         </div>
@@ -735,7 +740,8 @@
         </div>
         <label class="math-size-control">
           <span>Size</span>
-          <input type="range" min="16" max="72" [value]="mathEquationFontSize()" aria-label="Equation size"
+          <input class="stroke-range" type="range" min="16" max="72" step="1" [value]="mathEquationFontSize()" aria-label="Equation size"
+            [style.--range-frac]="(mathEquationFontSize() - 16) / 56"
             (input)="setMathEquationFontSize($event)" />
           <strong>{{ mathEquationFontSize() }}px</strong>
         </label>
@@ -1185,9 +1191,10 @@
       <!-- Collapsible Page Manager Popover -->
       @if (pageManagerOpen()) {
       <div class="shape-dropdown-overlay" (click)="pageManagerOpen.set(false)"></div>
-      <div class="page-manager-popover" role="dialog" aria-label="Slide Deck">
+      <div class="page-manager-popover" role="dialog" aria-label="Slide Deck"
+        (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
         <div class="page-manager-header">
-          <strong>Slide Deck ({{ pages().length }})</strong>
+          <strong>Slide Deck <span class="slide-count-pill">{{ pages().length }}</span></strong>
           <button type="button" class="close-btn" aria-label="Close slide deck"
             (click)="pageManagerOpen.set(false); slideDeckButton.focus()">&times;</button>
         </div>
@@ -1196,23 +1203,26 @@
             placeholder="Search slides..." (input)="setPageSearchQuery($event)" />
         </div>
         <div class="page-manager-thumbnails">
-          @for (page of filteredPages(); track page.id) {
+          @for (page of filteredPages(); track page.id; let idx = $index) {
           <button class="page-card" type="button" [class.active]="page.id === activePageId()"
             [attr.aria-current]="page.id === activePageId() ? 'page' : null"
             (click)="selectPage(page.id); pageManagerOpen.set(false); slideDeckButton.focus()">
-            <span class="page-card-title">{{ page.title }}</span>
-            <span class="page-card-meta">{{ page.elements.length }} items &bull; {{ page.template || 'grid' }}</span>
+            <div class="page-card-top">
+              <span class="page-card-title">{{ page.title }}</span>
+              <span class="page-card-badge">{{ page.template || 'grid' }}</span>
+            </div>
+            <span class="page-card-meta">{{ page.elements.length }} items</span>
           </button>
           }
         </div>
         @if (canManagePages()) {
         <div class="page-manager-edit-row">
-          <label>Title: <input type="text" aria-label="Rename current board page" [value]="activePage().title" (change)="renameActivePage($event)" /></label>
-          <label>Tags: <input type="text" [value]="activePageTagsText()" placeholder="e.g. algebra, ch1" (change)="updateActivePageTags($event)" /></label>
+          <label><span>Title</span><input type="text" aria-label="Rename current board page" [value]="activePage().title" (change)="renameActivePage($event)" /></label>
+          <label><span>Tags</span><input type="text" [value]="activePageTagsText()" placeholder="e.g. algebra, ch1" (change)="updateActivePageTags($event)" /></label>
         </div>
         <div class="page-manager-footer-actions">
           <button type="button" (click)="duplicateActivePage()">Duplicate Slide</button>
-          <button type="button" class="danger" [disabled]="pages().length <= 1" (click)="removeActivePage()">Delete Slide</button>
+          <button type="button" class="danger" [disabled]="pages().length <= 1" (click)="removeActivePage()">Delete</button>
         </div>
         }
       </div>
