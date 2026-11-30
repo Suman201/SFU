@@ -2802,9 +2802,11 @@ h2 {
     overscroll-behavior-y: contain;
   }
 
-  sfu-whiteboard {
+  .teacher-board-workspace .teacher-board-content > sfu-whiteboard {
+    height: auto;
     min-height: 300px;
     max-height: none;
+    --whiteboard-min-canvas-height: 300px;
   }
 
   .session-sidebar {

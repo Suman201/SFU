@@ -109,9 +109,11 @@ export async function createClassroomHarness(options: { stack?: LocalUiStack; fr
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }).catch(async (error) => { if (!options.stack) await stack.stop(); throw error; });
   const contexts: BrowserContext[] = [];
   const close = async () => {
-    await Promise.all(contexts.map((context) => context.close()));
-    await browser.close();
-    if (!options.stack) await stack.stop();
+    try {
+      await Promise.all(contexts.map((context) => context.close()));
+    } finally {
+      try { await browser.close(); } finally { if (!options.stack) await stack.stop(); }
+    }
   };
   try {
     const fixture = await seedClassroom({enrollStudent:options.enrollStudent ?? true, batchName:options.batchName});
@@ -258,6 +260,7 @@ export async function renameBoardPage(page: Page, title: string) {
   await expect(input).toHaveValue(title);
   await input.press('Tab');
   await deck.getByRole('button', { name: 'Close slide deck', exact: true }).click();
+  await expect(deck).toBeHidden();
   await expect.poll(async () => { const snapshot = await board(page); return snapshot.pages.find((item: any) => item.id === snapshot.activePageId)?.title; }).toBe(title);
 }
 

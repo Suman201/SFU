@@ -25,6 +25,11 @@ for (const file of replacements) {
   }
   matchedFiles += 1;
   let source = fs.readFileSync(file, 'utf8');
+  // Playwright 1.61.1 handles both Array and Set conditions upstream.
+  if (source.includes('new Set(context.conditions).has("import")')) {
+    patchableFiles += 1;
+    continue;
+  }
   const hadBefore = source.includes(before);
   const alreadyPatched = source.includes(after) && source.includes('function conditionIncludes(conditions, value)');
   if (hadBefore || alreadyPatched) {

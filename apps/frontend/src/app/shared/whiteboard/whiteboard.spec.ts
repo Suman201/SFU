@@ -241,9 +241,11 @@ describe('Whiteboard collaboration and classroom controls', () => {
   });
   it('exposes keyboard-focusable shape and diagram option menus', () => {
     const fixture = createBoard();
-    fixture.nativeElement.querySelector('button[aria-label="Insert"]').click();
-    fixture.detectChanges();
     for (const label of ['Shape options', 'Diagram options']) {
+      if (label === 'Diagram options') {
+        fixture.nativeElement.querySelector('button[aria-label="Board tools"]').click();
+        fixture.detectChanges();
+      }
       const button = fixture.nativeElement.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
       expect(button).toBeTruthy();
       expect(button.disabled).toBeFalse();
@@ -416,11 +418,17 @@ describe('Whiteboard collaboration and classroom controls', () => {
     expect(fixture.nativeElement.querySelector('.shape-dropdown-overlay')).toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(trigger);
-    fixture.nativeElement.querySelector('button[aria-label="Insert"]').click(); fixture.detectChanges();
+    const drawer = fixture.nativeElement.querySelector('button[aria-label="Board tools"]') as HTMLButtonElement;
+    drawer.click(); fixture.detectChanges();
     const diagram = fixture.nativeElement.querySelector('button[aria-label="Diagram options"]') as HTMLButtonElement;
     diagram.click(); fixture.detectChanges();
     diagram.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.diagram-dropdown')).toBeNull();
+    expect(document.activeElement).toBe(diagram);
+    expect(drawer.getAttribute('aria-expanded')).toBe('true');
+    diagram.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fixture.detectChanges();
+    expect(drawer.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(drawer);
   });
 
   it('selects all current-page objects with Ctrl/Cmd+A while preserving text editing and read-only restrictions', () => {
@@ -441,6 +449,48 @@ describe('Whiteboard collaboration and classroom controls', () => {
     fixture.componentRef.setInput('readOnly', true); fixture.detectChanges();
     harness(fixture).handleKeyboardShortcut(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }));
     expect((harness(fixture).selectedElementIds as unknown as (() => string[]))()).toEqual([]);
+  });
+
+  it('leaves Enter and Space available to focused toolbar buttons while an object is selected', () => {
+    const fixture = createBoard();
+    harness(fixture).addElement({ id: 'selected-shape', type: 'shape', shape: 'rectangle', strokeColor: '#071c41', fillColor: null, width: 2, from: { x: 10, y: 10 }, to: { x: 80, y: 80 } });
+    harness(fixture).selectedElementIds.set(['selected-shape']);
+    fixture.nativeElement.querySelector('button[aria-label="Board tools"]').click(); fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector('button[aria-label="Diagram options"]') as HTMLButtonElement;
+    trigger.focus();
+    for (const [key, code] of [['Enter', 'Enter'], [' ', 'Space']]) {
+      const event = new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true });
+      trigger.dispatchEvent(event); fixture.detectChanges();
+      expect(event.defaultPrevented).toBeFalse();
+      expect(fixture.nativeElement.querySelector('textarea.text-editor')).toBeNull();
+    }
+    trigger.click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.diagram-dropdown')).toBeTruthy();
+  });
+
+  it('commits text and equations with Ctrl or Cmd Enter through the rendered editor', () => {
+    const fixture = createBoard();
+    const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
+    const bounds = canvas.getBoundingClientRect();
+    spyOn(canvas, 'setPointerCapture');
+    for (const [index, tool] of ['text', 'text', 'equation', 'equation'].entries()) {
+      harness(fixture).selectTool(tool);
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: index + 1, button: 0, buttons: 1, clientX: bounds.left + 120, clientY: bounds.top + 80 }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: index + 1, button: 0 }));
+      fixture.detectChanges();
+      const editor = fixture.nativeElement.querySelector('textarea.text-editor') as HTMLTextAreaElement;
+      editor.value = tool === 'text' ? `Explanation ${index}` : `x^${index}`;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('textarea.text-editor')).toBeTruthy();
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: index % 2 === 0, metaKey: index % 2 === 1, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('textarea.text-editor')).toBeNull();
+      const elements = fixture.componentInstance.exportBoardState().pages[0]!.elements;
+      expect(elements.length).toBe(index + 1);
+      expect(elements.at(-1)!['type']).toBe(tool);
+    }
   });
 
   it('shows board-limit feedback to a drawing student without page-management controls', () => {

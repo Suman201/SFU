@@ -68,3 +68,7 @@ coverage
 /desktop-stage/
 /desktop-stages/
 /desktop-release-bundle/
+
+# Whiteboard regression acceptance evidence.
+/reports/p0-whiteboard/
+/test-results/p0-whiteboard/

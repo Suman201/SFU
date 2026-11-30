@@ -69,13 +69,31 @@ describe('Whiteboard large classroom board acceptance', () => {
     fixture.detectChanges();
     const surface = fixture.nativeElement.querySelector('.whiteboard-surface') as HTMLElement;
     surface.style.width = '960px';
-    surface.style.height = '540px';
     harness(fixture).resizeWhiteboard();
     const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
-    expect(canvas.width).toBeGreaterThanOrEqual(960);
-    expect(canvas.height).toBeGreaterThanOrEqual(540);
+    const bounds = surface.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    expect(bounds.height).toBeGreaterThan(300);
+    expect(canvas.width).toBe(Math.floor(Math.floor(bounds.width) * dpr));
+    expect(canvas.height).toBe(Math.floor(Math.floor(bounds.height) * dpr));
     return fixture;
   }
+
+  it('keeps the bitmap aligned with the visible surface after viewport and toolbar changes', () => {
+    const fixture = createBoard();
+    const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
+    const surface = fixture.nativeElement.querySelector('.whiteboard-surface') as HTMLElement;
+    const before = canvas.height;
+    fixture.nativeElement.style.height = '900px';
+    harness(fixture).resizeWhiteboard();
+    expect(canvas.height).toBeGreaterThan(before);
+    const expanded = canvas.height;
+    fixture.nativeElement.querySelector('button[aria-label="Board tools"]').click(); fixture.detectChanges();
+    harness(fixture).resizeWhiteboard();
+    expect(canvas.height).toBeLessThan(expanded);
+    const bounds = surface.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    expect(canvas.height).toBe(Math.floor(Math.floor(bounds.height) * dpr));
+    expect(bounds.bottom).toBeLessThanOrEqual(fixture.nativeElement.getBoundingClientRect().bottom);
+  });
 
   function imagePage(id: string, size = 200): WhiteboardPage {
     const canvas = document.createElement('canvas');

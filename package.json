@@ -86,6 +86,7 @@
     "test:p0:operations": "node --test tests/operations/launch-readiness.test.cjs && node scripts/p0-operations-drill.cjs",
     "build:p0:classroom": "npm run build -w @native-sfu/frontend -- --configuration development --output-path dist/p0-frontend",
     "test:p0:browser": "node scripts/p0-browser.cjs",
+    "test:p0:whiteboard": "node scripts/p0-browser.cjs --whiteboard",
     "verify:p0:launch": "node scripts/p0-launch-readiness.cjs",
     "test:p0:setup": "node --test tests/operations/payment-indexes.test.cjs",
     "test:p1:browser": "node scripts/p0-browser.cjs --p1",
@@ -115,6 +116,6 @@
   "devDependencies": {
     "@angular/compiler": "22.0.1",
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "^1.61.0"
+    "@playwright/test": "1.61.1"
   }
 }

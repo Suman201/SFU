@@ -2158,6 +2158,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
 
+    if ((event.key === 'Enter' || event.code === 'Space') && event.target instanceof Element && event.target.closest('button, [role="button"], a[href]')) {
+      return;
+    }
+
     const key = event.key.toLowerCase();
     const usesModifier = event.ctrlKey || event.metaKey;
 
@@ -2175,7 +2179,6 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       if (key === 'h') { this.selectTool('pan'); return; }
     }
 
-    if (event.code === 'Space' && event.target instanceof Element && event.target.closest('button')) return;
     if (event.code === 'Space' && !this.isSpacePressed && !this.textDraft()) {
       event.preventDefault();
       this.isSpacePressed = true;
@@ -4056,13 +4059,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
   }
 
-  protected onTextEditorEnter(event: Event | KeyboardEvent): void {
-    const keyEvent = event as KeyboardEvent;
+  protected onTextEditorKeydown(keyEvent: KeyboardEvent): void {
+    if (keyEvent.key !== 'Enter') return;
     if (this.textDraft()?.mode === 'diagram-label' || (!keyEvent.shiftKey && this.textDraft()?.mode === 'shape-text') || (!keyEvent.shiftKey && this.textDraft()?.mode === 'text')) {
-      event.preventDefault();
+      keyEvent.preventDefault();
       this.commitTextDraft();
     } else if (keyEvent.ctrlKey || keyEvent.metaKey) {
-      event.preventDefault();
+      keyEvent.preventDefault();
       this.commitTextDraft();
     }
   }

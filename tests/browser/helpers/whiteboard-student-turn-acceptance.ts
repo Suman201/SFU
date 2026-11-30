@@ -23,6 +23,7 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
     await ensureStudentBoard();
     await expect.poll(() => student.locator('sfu-student-class-session').evaluate((element) => (window as any).ng.getComponent(element).whiteboardPermissionLevel())).toBe(mode);
     if (mode !== 'view_only') await expect(studentBoard.getByRole('button', { name: 'Writing Pen', exact: true })).toBeEnabled();
+    await expect.poll(() => student.locator('sfu-student-class-session').evaluate((element) => (window as any).ng.getComponent(element).whiteboardMemoryLoading())).toBe(false);
     await assertBoardsEqual(teacher, student);
   };
   const point = async (page: Page, x: number, y: number) => {
@@ -35,8 +36,13 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
     await root.getByRole('button', { name: 'Text', exact: true }).click();
     const position = await point(page, x, y); await page.mouse.click(position.x, position.y);
     await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).fill(text);
-    await root.locator('.text-editor-actions').getByRole('button', { name: 'Done', exact: true }).click();
-    await expect.poll(async () => (await active(page)).elements.some((element: any) => element.text === text)).toBe(true);
+    await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).press('ControlOrMeta+Enter');
+    try {
+      await expect.poll(async () => (await active(page)).elements.some((element: any) => element.text === text)).toBe(true);
+    } catch (error) {
+      await writeFile(testInfo.outputPath('student-text-failure.json'), JSON.stringify({ text, teacher: await board(teacher), student: await board(student), body: await page.locator('body').innerText() }, null, 2));
+      throw error;
+    }
   };
   const preserve = async (baseline: any[]) => {
     const elements = await allElements(teacher);
@@ -55,7 +61,7 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       await teacherBoard.getByRole('button', { name: 'Add new blank slide', exact: true }).click();
       await renameBoardPage(teacher, 'Student turn acceptance');
       await teacherBoard.getByRole('button', { name: 'Pen settings', exact: true }).click();
-      await teacherBoard.locator('.pen-style-grid button').filter({ has: teacher.locator('strong', { hasText: /^Solid$/ }) }).click();
+      await teacherBoard.locator('.pen-style-grid').getByRole('button', { name: 'Solid', exact: true }).click();
       await teacherBoard.getByRole('button', { name: 'Pen settings', exact: true }).click();
       await draw(teacher, 0); await assertBoardsEqual(teacher, student);
     });
@@ -110,7 +116,8 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       await expect(studentBoard.getByRole('button', { name: 'Writing Pen', exact: true })).toHaveCount(0);
       const readOnlyElements = await allElements(student); await pointerStroke(student, 1);
       expect(await allElements(student)).toEqual(readOnlyElements);
-      await teacherBoard.locator('.page-tab-list').getByRole('button', { name: 'Student turn acceptance', exact: true }).click();
+      await teacherBoard.getByRole('button', { name: 'Slide Deck & Manager', exact: true }).click();
+      await teacherBoard.locator('.page-manager-thumbnails .page-card').filter({ has: teacher.locator('.page-card-title', { hasText: /^Student turn acceptance$/ }) }).click();
       await expect.poll(async () => (await board(student)).activePageId).toBe(permittedPageId);
       await expect(studentBoard.getByRole('button', { name: 'Writing Pen', exact: true })).toBeEnabled();
       await revoke(); await assertBoardsEqual(teacher, student);

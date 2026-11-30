@@ -1,6 +1,6 @@
 # P0 release readiness
 
-Updated: 26 November 2026. Repository checks and environment acceptance are separate gates. A green local or CI run does not approve a production launch.
+Updated: 30 November 2026. Repository checks and environment acceptance are separate gates. A green local or CI run does not approve a production launch.
 
 | P0 area | Repository work | Evidence still required from the deployment |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ node scripts/admin-ci-services.cjs down
 node scripts/p0-ci-services.cjs up
 npm run test:p0:setup
 npm run test:p0:browser
+npm run test:p0:whiteboard
 node scripts/p0-ci-services.cjs down
 ```
 
@@ -38,6 +39,20 @@ Always run both service helpers' `down` commands after failures. Run browser sui
 Reports are ignored working artifacts under `reports/p0/` and `test-results/p0/`: `learning-journey.json`, actual classroom/Q&A screenshots, a playable recording, `operations.json`, JUnit/HTML reports and failure traces. CI also uploads the existing admin evidence for seven days.
 
 Local verification on 26 November: all 66 backend suites (770 tests), all 231 frontend tests, payment index provisioning and the encrypted restore/monitoring drill passed. All three browser journeys passed together (2.8 minutes): paid classroom, calendar/enrollment/timezones/reminders, and invoice/PDF/local SMTP failure/retry with two backend processes. The classroom evidence includes received whiteboard ink, an actual 7.1-second recording with audio and video, authorized playback, reconnect and private Q&A.
+
+## Whiteboard redesign regression gate
+
+The 30 November pass restores slide insertion before/after the current page in the slide manager and reserves a usable teacher canvas below wrapped phone toolbars. Text and equation editors accept Ctrl/Cmd+Enter, retain Shift+Enter for multiline entry, and leave Enter/Space available for native toolbar button activation when objects are selected. Regression tests exercise the rendered controls, popup focus restoration and canvas bitmap sizing after toolbar/viewport changes.
+
+`npm run test:p0:whiteboard` runs the two existing real classroom acceptance scenarios plus tablet touch acceptance against isolated MongoDB, Redis, the backend and SFU. It covers teacher/student synchronization, permissions, student attempt retention/clearing/PDF download, reconnects, checkpoint and previous-board restore, large boards, wheel pan and cursor zoom, emulated pen pressure and two-finger pinch, drawing/math tools, clipboard, image/PDF imports, export, presentation and phone/tablet controls. It runs in Product and admin CI after paid-learning acceptance. Reports, screenshots and service evidence are kept under `reports/p0-whiteboard/` and `test-results/p0-whiteboard/`.
+
+The test dependency is pinned to Playwright 1.61.1, which includes the [upstream fix for tracing live WebSocket streams](https://github.com/microsoft/playwright/pull/41398). Failure traces remain enabled; the streaming classroom acceptance exercises trace finalization during context teardown.
+
+The decoded-video fixture explicitly selects a known pen width through the UI so media legibility checks remain independent of toolbar defaults. Its received-ink threshold is retained. Classroom fixtures use unique batch names so repeated runs respect the real teacher/name/year uniqueness index.
+
+Pen pressure is Chromium input emulation; palm rejection has component regression coverage. Physical pen pressure, palm rejection, touch gestures and device latency still require actual tablet/stylus acceptance. Theme screenshots preview the actual CSS palettes without changing the saved account preference. Local acceptance does not establish production network or device support.
+
+Local verification on 30 November: 247 frontend tests, 895 backend tests (78 suites), 12 admin unit tests, 76 admin integration checks and 14 Chromium/WebKit admin browser scenarios passed. All three paid-learning/calendar/invoice journeys and all three whiteboard scenarios passed. The whiteboard evidence includes a visible 300 px teacher phone canvas, synchronized phone drawing, emulated pressure samples and two-finger pinch, with trace finalization enabled. Production frontend compilation, public contract drift and release inventory checks also passed.
 
 ## Deployment configuration inventory
 

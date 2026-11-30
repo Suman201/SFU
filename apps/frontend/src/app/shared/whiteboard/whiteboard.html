@@ -999,11 +999,13 @@
         @if (canManagePages()) {
         <div class="page-manager-edit-row">
           <label><span>Title</span><input type="text" aria-label="Rename current board page" [value]="activePage().title" (change)="renameActivePage($event)" /></label>
-          <label><span>Tags</span><input type="text" [value]="activePageTagsText()" placeholder="e.g. algebra, ch1" (change)="updateActivePageTags($event)" /></label>
+          <label><span>Tags</span><input type="text" aria-label="Current board page tags" [value]="activePageTagsText()" placeholder="e.g. algebra, ch1" (change)="updateActivePageTags($event)" /></label>
         </div>
         <div class="page-manager-footer-actions">
-          <button type="button" (click)="duplicateActivePage()">Duplicate Slide</button>
-          <button type="button" class="danger" [disabled]="pages().length <= 1" (click)="removeActivePage()">Delete</button>
+          <button type="button" aria-label="Add blank page before current page" (click)="addPageBefore()">Insert before</button>
+          <button type="button" aria-label="Add blank page after current page" (click)="addPageAfter()">Insert after</button>
+          <button type="button" aria-label="Duplicate current board page" (click)="duplicateActivePage()">Duplicate slide</button>
+          <button type="button" aria-label="Remove current board page" class="danger" [disabled]="pages().length <= 1" (click)="removeActivePage()">Delete slide</button>
         </div>
         }
       </div>
@@ -1039,7 +1041,7 @@
             [style.minHeight.px]="draft.height ?? (draft.mode === 'diagram-label' ? 38 : 42)"
             [attr.aria-label]="draft.mode === 'equation' ? 'Whiteboard equation' : 'Whiteboard text'"
             (input)="updateTextDraft($event)" (keydown.escape)="cancelTextDraft()"
-            (keydown.enter)="onTextEditorEnter($event)"
+            (keydown)="onTextEditorKeydown($event)"
             (blur)="onTextEditorBlur()"></textarea>
           @if (draft.mode === 'equation') {
           <div class="math-snippet-row" aria-label="Equation snippets">

@@ -66,6 +66,10 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
     await step('teacher starts class and the paid student receives real camera frames', async () => {
       await enterTeacherClassroom(teacher, runtimeUrl(stack.frontendBaseUrl, stack.nodeAUrl, '/class-session/teacher') + '&sessionId=' + fixture.sessionId + '&batchId=' + fixture.batchId);
       await enterStudentClassroom(student, runtimeUrl(stack.frontendBaseUrl, stack.nodeAUrl, '/class-session/student') + '&sessionId=' + fixture.sessionId + '&batchId=' + fixture.batchId);
+      // Use a known ink width for decoded-video pixel checks, independently of UI defaults.
+      await teacher.getByRole('button', { name: 'Pen settings', exact: true }).click();
+      await teacher.getByRole('slider', { name: 'Pen width', exact: true }).fill('6');
+      await teacher.getByRole('button', { name: 'Pen settings', exact: true }).click();
       await draw(teacher, 0); await assertBoardsEqual(teacher, student);
       await student.getByRole('button', { name: 'Close whiteboard', exact: true }).click();
       await expect.poll(() => student.locator('video.stage-video').evaluateAll(elements => elements.some(element => { const video = element as HTMLVideoElement; return video.videoWidth > 0 && video.getVideoPlaybackQuality().totalVideoFrames > 0; })), { timeout: 30000 }).toBe(true);

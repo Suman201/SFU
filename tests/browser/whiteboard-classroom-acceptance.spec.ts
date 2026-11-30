@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { runWhiteboardFeatureAcceptance } from './helpers/whiteboard-feature-acceptance';
@@ -9,7 +9,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
   test.setTimeout(900_000);
   test('teacher and student share drawing, history, pages, permissions and persisted restores', async ({ browserName }, testInfo) => {
     test.skip(browserName !== 'chromium', 'Local classroom acceptance uses Chromium fake camera and microphone.');
-    const harness = await createClassroomHarness();
+    const harness = await createClassroomHarness({ batchName: 'Whiteboard acceptance ' + randomUUID() });
     const { stack, fixture, teacherTokens, teacherContext, studentContext, teacher, student, urlFor } = harness;
     const evidence: Array<Record<string, unknown>> = [{ step: 'fixture', backend: harness.stack.nodeAUrl, materialDirectory: harness.stack.materialDirectory }];
     let studentRoomJoins = 0;
@@ -269,7 +269,7 @@ async function step(name: string, body: () => Promise<void>) {
 test('every exposed whiteboard feature works in an actual teacher/student classroom', async ({ browserName }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Classroom acceptance uses Chromium fake camera and microphone.');
   test.setTimeout(900_000);
-  const harness = await createClassroomHarness();
+  const harness = await createClassroomHarness({ batchName: 'Whiteboard acceptance ' + randomUUID() });
   const { teacher, student, urlFor } = harness;
   const evidence: Array<Record<string, unknown>> = [{ step: 'fixture', backend: harness.stack.nodeAUrl, materialDirectory: harness.stack.materialDirectory }];
   for (const [role, page] of [['teacher', teacher], ['student', student]] as const) {
@@ -336,4 +336,38 @@ test('every exposed whiteboard feature works in an actual teacher/student classr
     await writeFile(testInfo.outputPath('feature-runtime-evidence.json'), JSON.stringify(evidence, null, 2));
     await harness.close();
   }
+});
+
+test('tablet touch pinch preserves shared ink and resets through the keyboard', async ({ browserName }, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Native touch input is emulated through Chromium.');
+  const h = await createClassroomHarness({ batchName: 'Tablet acceptance ' + randomUUID(), teacherDevice: { viewport: { width: 1024, height: 768 }, hasTouch: true } });
+  const { teacher, student, urlFor } = h;
+  try {
+    await enterTeacherClassroom(teacher, urlFor('teacher'));
+    await enterStudentClassroom(student, urlFor('student'));
+    await draw(teacher, 0); await assertBoardsEqual(teacher, student);
+    const before = await board(teacher);
+    const canvas = teacher.locator('canvas.whiteboard-canvas');
+    await canvas.scrollIntoViewIfNeeded();
+    const bounds = (await canvas.boundingBox())!;
+    const cdp = await teacher.context().newCDPSession(teacher);
+    try {
+      const points = (spread: number) => [
+        { id: 1, x: bounds.x + 200 - spread, y: bounds.y + 150 },
+        { id: 2, x: bounds.x + 200 + spread, y: bounds.y + 150 },
+      ];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(50) });
+      for (const spread of [60, 70, 80]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(spread) });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await expect.poll(async () => (await board(teacher)).pages[0].view.zoom).toBeGreaterThan(1.5);
+      const zoomed = await board(teacher);
+      expect(zoomed.pages[0].elements).toEqual(before.pages[0].elements);
+      expect((await board(student)).pages[0].elements).toEqual(before.pages[0].elements);
+      await teacher.screenshot({ path: testInfo.outputPath('teacher-tablet-touch-pinch.png'), fullPage: true });
+      await teacher.keyboard.press('ControlOrMeta+0');
+      await expect.poll(async () => (await board(teacher)).pages[0].view).toEqual({ zoom: 1, panX: 0, panY: 0 });
+      await assertBoardsEqual(teacher, student);
+      await writeFile(testInfo.outputPath('tablet-touch-evidence.json'), JSON.stringify({ input: 'Chromium touch emulation', before, zoomed, reset: await board(teacher) }, null, 2));
+    } finally { await cdp.detach(); }
+  } finally { await h.close(); }
 });

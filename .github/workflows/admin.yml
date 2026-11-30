@@ -98,6 +98,8 @@ jobs:
         run: npm run test:p0:setup
       - name: Verify paid learning, media, recording, Q&A, calendar and invoice delivery
         run: npm run test:p0:browser
+      - name: Verify redesigned whiteboard with real teacher and student sessions
+        run: npm run test:p0:whiteboard
       - name: Verify P1 private threads, multi-node isolation, native pipes and bounded recovery
         id: p1_acceptance
         run: npm run test:p1:browser
@@ -134,6 +136,8 @@ jobs:
             test-results/finance/
             reports/p0/
             test-results/p0/
+            reports/p0-whiteboard/
+            test-results/p0-whiteboard/
             reports/p1/
             reports/recovery/
             test-results/recovery/

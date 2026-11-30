@@ -36,16 +36,29 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
     evidence.push({ feature, pages: state.pages.length, objects: state.pages.reduce((n: number, page: any) => n + page.elements.length, 0) });
   };
   const checkTeacherPageTabs = async (context: string) => runStep(`teacher page navigation remains visible ${context}`, async () => {
-    const width = await root.locator('.page-tab-list').evaluate((element) => element.getBoundingClientRect().width);
+    const width = await root.locator('.slide-nav-group').evaluate((element) => element.getBoundingClientRect().width);
     evidence.push({ feature: `teacher page tab viewport ${context}`, width });
     expect(width, 'Page controls and status must leave room to navigate pages').toBeGreaterThanOrEqual(100);
   });
   const button = (name: string) => root.getByRole('button', { name, exact: true });
-  const trayTool = async (tray: 'Insert' | 'Board tools', name: string) => {
-    const trigger = button(tray);
-    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
-    return root.getByRole('group', { name: tray === 'Insert' ? 'Insert objects' : 'Board options', exact: true })
-      .getByRole('button', { name, exact: true });
+  const tool = async (name: string) => {
+    const control = button(name);
+    if (await control.isVisible()) return control;
+    const drawer = button('Board tools');
+    if (await drawer.getAttribute('aria-expanded') !== 'true') await drawer.click();
+    await expect(control).toBeVisible();
+    return control;
+  };
+  const deck = async () => {
+    const dialog = root.getByRole('dialog', { name: 'Slide Deck', exact: true });
+    if (!await dialog.isVisible()) await button('Slide Deck & Manager').click();
+    await expect(dialog).toBeVisible();
+    return dialog;
+  };
+  const pageAction = async (name: string) => {
+    const dialog = await deck(); await dialog.getByRole('button', { name, exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close slide deck', exact: true }).click();
+    await expect(dialog).toBeHidden();
   };
   const closeMath = async () => { if (await button('Close math tools').isVisible()) { await button('Close math tools').click(); await expect(button('Close math tools')).toHaveCount(0); } };
   const menu = async (name: string) => {
@@ -82,7 +95,7 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
     const position = element.points?.[0] ?? element.from ?? element.position ?? { x: 150, y: 130 };
     const origin = await point(0, 0);
     await teacher.mouse.click(origin.x + position.x + 2, origin.y + position.y + 2, { button: 'right' });
-    await root.getByRole('menu', { name: 'Element actions' }).getByRole('menuitem', { name, exact: true }).click();
+    await root.getByRole('menu', { name: 'Element actions' }).getByRole('menuitem').filter({ has: teacher.locator('.item-label', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).click();
     await sync(`context menu: ${name}`);
   };
   try {
@@ -90,8 +103,10 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       const revoke = teacher.getByRole('button', { name: /^Revoke whiteboard control for / });
       if (await revoke.isVisible()) await revoke.click();
       await expect(student.getByRole('button', { name: 'Writing Pen', exact: true })).toHaveCount(0);
-      while ((await board(teacher)).pages.length > 1) { await button('Remove current board page').click(); await sync('remove large-fixture page'); }
-      await (await trayTool('Board tools', 'Clear whiteboard')).click(); await sync('clear remaining fixture page');
+      if (!await student.locator('sfu-whiteboard').isVisible()) await student.locator('.student-whiteboard-button').click();
+      await expect(student.locator('sfu-whiteboard')).toBeVisible();
+      while ((await board(teacher)).pages.length > 1) { await pageAction('Remove current board page'); await sync('remove large-fixture page'); }
+      await (await tool('Clear whiteboard')).click(); await sync('clear remaining fixture page');
       await checkTeacherPageTabs('with normal controls');
     });
     await runStep('read-only student can pan, zoom and reset without changing teacher content', async () => {
@@ -116,14 +131,75 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       expect((await studentActive()).view).toEqual({ zoom: 1, panX: 0, panY: 0 });
       await button('Undo').click(); await sync('student local navigation preserves teacher work');
     });
+    await runStep('infinite canvas wheel pan and cursor zoom preserve drawing coordinates', async () => {
+      await newPage('Acceptance infinite canvas');
+      await button('Writing Pen').click(); await drag(120, 100, 100, 30);
+      const first = (await active()).elements[0];
+      const anchor = await point(240, 160);
+      await teacher.mouse.move(anchor.x, anchor.y); await teacher.mouse.wheel(140, 300);
+      await expect.poll(async () => (await active()).view.panY).toBe(-300);
+      const panned = (await active()).view;
+      expect(panned.panX).toBe(-140); expect((await active()).elements[0]).toEqual(first);
+      await teacher.keyboard.down('Control');
+      try { await teacher.mouse.wheel(0, -100); } finally { await teacher.keyboard.up('Control'); }
+      await expect.poll(async () => (await active()).view.zoom).toBeGreaterThan(1);
+      const view = (await active()).view;
+      expect(Math.abs((240 - view.panX) / view.zoom - (240 - panned.panX))).toBeLessThan(1);
+      expect(Math.abs((160 - view.panY) / view.zoom - (160 - panned.panY))).toBeLessThan(1);
+      await teacher.keyboard.press('ControlOrMeta+0');
+      expect((await active()).view).toEqual({ zoom: 1, panX: 0, panY: 0 });
+      await sync('wheel navigation does not rewrite shared content');
+    });
+    await runStep('emulated pen pressure survives shared synchronization', async () => {
+      await newPage('Acceptance pen pressure');
+      await button('Writing Pen').click();
+      const cdp = await teacher.context().newCDPSession(teacher);
+      let origin = await point(100, 110);
+      await teacher.evaluate(() => {
+        const samples: unknown[] = []; (window as any).__whiteboardPenEvents = samples;
+        for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) document.addEventListener(type, (event) => {
+          const pointer = event as PointerEvent;
+          if (pointer.pointerType === 'pen') samples.push({ type, id: pointer.pointerId, pressure: pointer.pressure, buttons: pointer.buttons, x: pointer.clientX, y: pointer.clientY, target: (pointer.target as Element)?.tagName });
+        }, { passive: true });
+      });
+      const pen = async (type: string, dx: number, pressure: number) => {
+        await cdp.send('Input.dispatchMouseEvent', {
+          type, x: origin.x + dx, y: origin.y, pointerType: 'pen', button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, force: pressure,
+        });
+        await teacher.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+      };
+      try {
+        await pen('mousePressed', 0, 0.2); await pen('mouseMoved', 30, 0.4); await pen('mouseReleased', 30, 0);
+        await button('Pen settings').click();
+        const pressure = root.getByRole('checkbox', { name: 'Pressure', exact: true });
+        await expect(pressure).toBeEnabled(); await pressure.check();
+        await root.getByRole('slider', { name: 'Pen smoothing', exact: true }).fill('0');
+        await button('Pen settings').click();
+        origin = await point(100, 110);
+        const count = (await active()).elements.length;
+        await pen('mousePressed', 50, 0.15);
+        await pen('mouseMoved', 90, 0.8);
+        await pen('mouseMoved', 120, 0.35); await pen('mouseReleased', 120, 0);
+        expect((await active()).elements.length).toBe(count + 1);
+        const points = (await active()).elements.at(-1).points;
+        evidence.push({ feature: 'emulated pen samples', points });
+        expect(points.some((point: any) => point.pressure < 0.25), JSON.stringify(points)).toBe(true);
+        expect(points.some((point: any) => point.pressure > 0.7), JSON.stringify(points)).toBe(true);
+        await sync('pressure samples survive real backend synchronization');
+        await button('Pen settings').click(); await pressure.uncheck(); await button('Pen settings').click();
+      } finally {
+        evidence.push({ feature: 'native emulated pen events', events: await teacher.evaluate(() => (window as any).__whiteboardPenEvents), canvas: await root.locator('canvas').boundingBox(), origin });
+        await cdp.detach();
+      }
+    });
     await runStep('all pen styles, width, opacity, smoothing, color, undo and redo synchronize', async () => {
       await newPage('Acceptance drawing');
       for (const [index, style] of ['Solid', 'Dashed', 'Dotted', 'Marker', 'Pencil', 'Calligraphy'].entries()) {
         await button('Pen settings').click();
-        await root.locator('.pen-style-grid button').filter({ has: teacher.locator('strong', { hasText: new RegExp(`^${style}$`) }) }).click();
+        await root.locator('.pen-style-grid').getByRole('button', { name: style, exact: true }).click();
         await root.getByRole('slider', { name: 'Pen width', exact: true }).fill('6');
-        await root.getByRole('slider', { name: 'Pen opacity', exact: true }).fill('0.75');
-        await root.getByRole('slider', { name: 'Pen smoothing', exact: true }).fill('0.35');
+        await root.getByRole('slider', { name: 'Pen opacity', exact: true }).fill('75');
+        await root.getByRole('slider', { name: 'Pen smoothing', exact: true }).fill('35');
         await button('Pen settings').click();
         await drag(90, 80 + index * 36, 150, 20);
         const ink = (await active()).elements.at(-1);
@@ -132,8 +208,8 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       }
       expect((await active()).elements.length).toBe(6);
       await button('Pen settings').click();
-      await root.getByRole('checkbox', { name: 'Auto close', exact: true }).check();
-      await root.locator('.pen-threshold-row').getByRole('button', { name: 'Loose', exact: true }).click();
+      await root.getByRole('checkbox', { name: 'Auto-close', exact: true }).check();
+      await root.getByLabel('Auto close sensitivity', { exact: true }).getByRole('button', { name: 'Loose', exact: true }).click();
       await button('Pen settings').click();
       const start = await point(350, 310);
       await teacher.mouse.move(start.x, start.y); await teacher.mouse.down();
@@ -141,7 +217,7 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       await teacher.mouse.up();
       expect((await active()).elements.at(-1)).toMatchObject({ closed: true, autoCloseThreshold: 44 });
       await sync('pen auto close');
-      await button('Pen settings').click(); await root.getByRole('checkbox', { name: 'Auto close', exact: true }).uncheck(); await button('Pen settings').click();
+      await button('Pen settings').click(); await root.getByRole('checkbox', { name: 'Auto-close', exact: true }).uncheck(); await button('Pen settings').click();
       await button('Drawing color').click();
       await root.locator('.color-dropdown button.color-swatch').nth(1).click();
       await drag(310, 100); await sync('drawing color');
@@ -154,26 +230,27 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
     await runStep('all eraser modes modify shared strokes', async () => {
       for (const mode of ['Partial', 'Stroke', 'Area']) {
         await newPage(`Acceptance eraser ${mode}`);
-        await button('Pen settings').click(); await root.locator('.pen-style-grid button').filter({ hasText: 'Clean continuous ink' }).click(); await button('Pen settings').click();
+        await button('Pen settings').click(); await root.locator('.pen-style-grid').getByRole('button', { name: 'Solid', exact: true }).click(); await button('Pen settings').click();
         await drag(100, 100, 180, 0); const beforeErase = (await active()).elements;
-        await root.getByRole('button', { name: /^Eraser:/ }).click(); await button('Eraser settings').click();
-        await root.locator('.eraser-mode-grid button').filter({ has: teacher.locator('strong', { hasText: new RegExp(`^${mode}$`) }) }).click();
+        await root.getByRole('button', { name: 'Eraser', exact: true }).click(); await button('Eraser settings').click();
+        await root.getByLabel('Eraser mode', { exact: true }).getByRole('button', { name: mode, exact: true }).click();
         await button('Eraser settings').click(); await drag(190, 90, 0, 30);
         expect((await active()).elements).not.toEqual(beforeErase); await sync(`eraser mode: ${mode}`);
       }
     });
     await runStep('every shape, diagram and geometry tool emits a matching shared object', async () => {
       await newPage('Acceptance shapes');
-      for (const [index, shape] of ['Line', 'Arrow', 'Rectangle', 'Ellipse', 'Star'].entries()) {
-        await (await trayTool('Insert', 'Shape options')).focus(); await teacher.keyboard.press('Enter');
+      for (const [index, shape] of ['Line', 'Arrow', 'Rectangle', 'Rounded Box', 'Ellipse', 'Triangle', 'Diamond', 'Star'].entries()) {
+        await (await tool('Shape options')).focus(); await teacher.keyboard.press('Enter');
         await root.locator('.shape-dropdown:not(.diagram-dropdown)').getByRole('button', { name: shape, exact: true }).click();
         const before = (await active()).elements.length;
         await drag(80 + index * 35, 90 + index * 25, 140, 80);
-        expect((await active()).elements.length).toBe(before + 1); expect((await active()).elements.at(-1).shape).toBe(shape.toLowerCase()); await sync(`shape: ${shape}`);
+        expect((await active()).elements.length).toBe(before + 1); expect((await active()).elements.at(-1).shape).toBe(shape === 'Rounded Box' ? 'rounded-rect' : shape.toLowerCase()); await sync(`shape: ${shape}`);
       }
-      await (await trayTool('Board tools', 'Fill shape')).click(); expect((await active()).elements.at(-1).fillColor).toBeTruthy(); await sync('shape fill');
+      await button('Select and move').click(); const starCenter = await point(395, 305); await teacher.mouse.click(starCenter.x, starCenter.y);
+      await (await tool('Fill shape')).click(); expect((await active()).elements.at(-1).fillColor).toBeTruthy(); await sync('shape fill');
       for (const diagram of ['Venn', 'Nodes', 'Tree', 'Flow', 'Probability']) {
-        await (await trayTool('Insert', 'Diagram options')).focus(); await teacher.keyboard.press('Enter');
+        await (await tool('Diagram options')).focus(); await teacher.keyboard.press('Enter');
         await root.locator('.diagram-dropdown').getByRole('button', { name: diagram, exact: true }).click();
         const before = (await active()).elements.length;
         const start = await point(200, 160); await teacher.mouse.click(start.x, start.y);
@@ -191,18 +268,18 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       }
       await newPage('Acceptance snapping');
       await button('Menu').click(); await root.getByRole('combobox', { name: 'Angle snap increment', exact: true }).selectOption('0'); await teacher.keyboard.press('Escape'); await expect(root.locator('.menu-dropdown')).toHaveCount(0);
-      await (await trayTool('Board tools', 'Snap to grid')).click(); await expect(button('Snap to grid')).toHaveAttribute('aria-pressed', 'true');
-      await (await trayTool('Insert', 'Shape options')).click(); await root.locator('.shape-dropdown:not(.diagram-dropdown)').getByRole('button', { name: 'Rectangle', exact: true }).click();
+      await (await tool('Snap to grid')).click(); await expect(button('Snap to grid')).toHaveAttribute('aria-pressed', 'true');
+      await (await tool('Shape options')).click(); await root.locator('.shape-dropdown:not(.diagram-dropdown)').getByRole('button', { name: 'Rectangle', exact: true }).click();
       await drag(341, 311, 89, 65); const snapped = (await active()).elements.at(-1);
       for (const value of [snapped.from.x, snapped.from.y, snapped.to.x, snapped.to.y]) expect(value % 24).toBeCloseTo(0, 5);
-      await sync('grid snap positions'); await (await trayTool('Board tools', 'Snap to grid')).click();
-      await (await trayTool('Board tools', 'Snap to points')).click(); await expect(button('Snap to points')).toHaveAttribute('aria-pressed', 'true');
-      await (await trayTool('Insert', 'Shape options')).click(); await root.locator('.shape-dropdown:not(.diagram-dropdown)').getByRole('button', { name: 'Line', exact: true }).click();
+      await sync('grid snap positions'); await (await tool('Snap to grid')).click();
+      await (await tool('Snap to points')).click(); await expect(button('Snap to points')).toHaveAttribute('aria-pressed', 'true');
+      await (await tool('Shape options')).click(); await root.locator('.shape-dropdown:not(.diagram-dropdown)').getByRole('button', { name: 'Line', exact: true }).click();
       await drag(snapped.from.x + 4, snapped.from.y + 4, 140, 80);
-      expect((await active()).elements.at(-1).from).toEqual(snapped.from); await sync('point snap positions'); await (await trayTool('Board tools', 'Snap to points')).click();
+      expect((await active()).elements.at(-1).from).toEqual(snapped.from); await sync('point snap positions'); await (await tool('Snap to points')).click();
       await button('Menu').click(); await root.getByRole('combobox', { name: 'Angle snap increment', exact: true }).selectOption('45'); await teacher.keyboard.press('Escape'); await expect(root.locator('.menu-dropdown')).toHaveCount(0);
-      await (await trayTool('Board tools', 'Snap to grid')).click(); await drag(501, 411, 110, 60); const angled = (await active()).elements.at(-1);
-      expect(Math.abs(angled.to.x - angled.from.x)).toBeCloseTo(Math.abs(angled.to.y - angled.from.y), 4); await sync('angle snap'); await (await trayTool('Board tools', 'Snap to grid')).click();
+      await (await tool('Snap to grid')).click(); await drag(501, 411, 110, 60); const angled = (await active()).elements.at(-1);
+      expect(Math.abs(angled.to.x - angled.from.x)).toBeCloseTo(Math.abs(angled.to.y - angled.from.y), 4); await sync('angle snap'); await (await tool('Snap to grid')).click();
       await menu('Hide measurements'); await teacher.keyboard.press('Escape'); await expect(root.locator('.menu-dropdown')).toHaveCount(0);
       await math('Geometry'); await root.locator('.math-tool-grid').getByRole('button', { name: 'Ruler', exact: true }).click(); await closeMath();
       await drag(150, 200, 140, 70); expect((await active()).elements.at(-1).showMeasurement).toBe(false); await sync('measurement visibility');
@@ -212,31 +289,33 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       await newPage('Acceptance text');
       await button('Text').click(); const start = await point(130, 110); await teacher.mouse.click(start.x, start.y);
       await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).fill('Classroom explanation');
-      await root.locator('.text-editor-actions').getByRole('button', { name: 'Done', exact: true }).click();
+      await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).press('ControlOrMeta+Enter');
       await sync('text editor'); expect((await active()).elements[0].text).toBe('Classroom explanation');
-      await context('Edit text/equation');
+      await context('Edit Text');
       await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).fill('Revised classroom explanation');
       await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).press('ControlOrMeta+Enter');
       await sync('text edit keyboard commit');
       for (const alignment of ['center', 'right', 'left']) {
-        await context(`Text align ${alignment}`); expect((await active()).elements[0].align).toBe(alignment);
+        await context(`Align Text ${alignment[0].toUpperCase() + alignment.slice(1)}`); expect((await active()).elements[0].align).toBe(alignment);
       }
-      await context('Edit text/equation'); await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).fill('x^2 + 1');
+      await context('Edit Text'); await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).fill('x^2 + 1');
       await root.getByRole('textbox', { name: 'Whiteboard text', exact: true }).press('ControlOrMeta+Enter');
-      await context('Convert to equation'); expect((await active()).elements[0].type).toBe('equation');
+      await context('Convert to Equation'); expect((await active()).elements[0].type).toBe('equation');
 
     });
     await runStep('equations, snippets and page templates synchronize', async () => {
-      await newPage('Acceptance equation'); await math('Equation');
+      await newPage('Acceptance equation'); await math('Formula');
       await root.locator('.math-equation-input').fill('x^2 + y^2 = r^2');
       await root.getByRole('button', { name: 'Insert equation', exact: true }).click(); await closeMath(); await sync('equation editor');
       expect((await active()).elements[0].type).toBe('equation');
-      await math('Snippets'); await root.locator('.math-snippet-grid button').first().click();
-      await math('Equation'); await expect(root.locator('.math-equation-input')).not.toHaveValue(''); await closeMath();
-      for (const template of ['blank', 'ruled', 'grid', 'graph', 'coordinate', 'number-line', 'geometry', 'table', 'fraction']) {
-        await root.getByRole('combobox', { name: 'Board template', exact: true }).selectOption(template); await sync(`background template: ${template}`);
+      await math('Symbols'); await root.locator('.math-snippet-grid button').first().click();
+      await math('Formula'); await expect(root.locator('.math-equation-input')).not.toHaveValue(''); await closeMath();
+      await math('Canvas');
+      for (const [template, label] of Object.entries({ blank: 'Blank', ruled: 'Ruled notebook', grid: 'Grid', graph: 'Graph paper', coordinate: 'Coordinate axes', 'number-line': 'Number line', geometry: 'Geometry grid', table: 'Table layout', fraction: 'Fraction bars' })) {
+        await root.locator('.math-template-grid').last().getByRole('button').filter({ has: teacher.locator('strong', { hasText: new RegExp(`^${label}$`) }) }).click();
+        expect((await active()).template).toBe(template); await sync(`background template: ${template}`);
       }
-      await math('Templates'); await root.locator('.math-template-grid.compact button').first().click(); await closeMath(); await sync('movable board template');
+      await root.locator('.math-template-grid .interactive-shape-card').first().click(); await closeMath(); await sync('movable board template');
     });
     await runStep('function graph, matrix and table editors synchronize their data', async () => {
       await newPage('Acceptance graph'); await math('Graph');
@@ -259,18 +338,18 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       expect(graph.polar.expression).toBe('2sin(theta)'); expect(graph.scatterPoints).toBe('1,2; 2,4; 3,5');
       expect(graph.stats).toMatchObject({ histogramBins: 3, normalMean: 0, normalStdDev: 1, showRegression: true });
       expect(graph.labels[0].text).toBe('Origin');
-      await context('Edit graph'); await root.getByRole('textbox', { name: 'Graph title', exact: true }).fill('Revised functions');
+      await context('Edit Graph'); await root.getByRole('textbox', { name: 'Graph title', exact: true }).fill('Revised functions');
       await root.locator('.graph-editor-shell').getByRole('button', { name: 'Done', exact: true }).click();
       expect((await active()).elements[0].title).toBe('Revised functions'); await sync('edit graph');
     });
     await runStep('matrix and table creation and editing synchronize', async () => {
       for (const mode of ['Matrix', 'Table']) {
-        await newPage(`Acceptance ${mode}`); await math('Matrices');
+        await newPage(`Acceptance ${mode}`); await math('Tables');
         await root.locator('.matrix-mode-toggle').getByRole('button', { name: mode, exact: true }).click();
         await root.getByRole('textbox', { name: 'Cell 1, 1', exact: true }).fill('42');
         await root.getByRole('button', { name: 'Insert object', exact: true }).click(); await closeMath();
         await sync(`${mode.toLowerCase()} editor`); expect((await active()).elements[0].cells[0][0]).toBe('42');
-        await context('Edit matrix/table'); await root.getByRole('textbox', { name: 'Cell 1, 1', exact: true }).fill('84');
+        await context('Edit Matrix / Table'); await root.getByRole('textbox', { name: 'Cell 1, 1', exact: true }).fill('84');
         await root.getByRole('button', { name: 'Update object', exact: true }).click(); await closeMath();
         expect((await active()).elements[0].cells[0][0]).toBe('84'); await sync(`edit ${mode.toLowerCase()}`);
       }
@@ -292,29 +371,32 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       const beforeSubjectPage = (await board(teacher)).pages.length;
       await root.locator('.subject-template-card').first().getByRole('button', { name: 'New page', exact: true }).click();
       expect((await board(teacher)).pages.length).toBe(beforeSubjectPage + 1); await closeMath(); await sync('subject template new page');
+      await deck();
       await root.getByRole('textbox', { name: 'Current board page tags' }).fill('acceptance, algebra');
       await root.getByRole('textbox', { name: 'Current board page tags' }).press('Tab'); await sync('page tags');
-      await root.getByRole('searchbox', { name: 'Search board pages' }).fill('Acceptance subjects');
-      await expect(root.locator('.page-tab-list button')).toHaveCount(1);
-      await root.getByRole('searchbox', { name: 'Search board pages' }).fill('');
+      await root.getByRole('searchbox', { name: 'Search slides' }).fill('Acceptance subjects');
+      await expect(root.locator('.page-manager-thumbnails .page-card')).toHaveCount(1);
+      await root.getByRole('searchbox', { name: 'Search slides' }).fill('');
+      await root.getByRole('button', { name: 'Close slide deck', exact: true }).click();
+      await expect(root.getByRole('dialog', { name: 'Slide Deck', exact: true })).toBeHidden();
       for (const action of ['Duplicate current board page', 'Add blank page before current page', 'Add blank page after current page']) {
-        const count = (await board(teacher)).pages.length; await button(action).click();
+        const count = (await board(teacher)).pages.length; await pageAction(action);
         expect((await board(teacher)).pages.length).toBe(count + 1); await sync(action);
       }
-      await button('Remove current board page').click(); await sync('remove page');
+      await pageAction('Remove current board page'); await sync('remove page');
       await button('Undo').click(); await sync('restore removed page with undo');
     });
     await runStep('selection context actions, clipboard and pan/zoom work without losing shared objects', async () => {
       await newPage('Acceptance selection');
-      await (await trayTool('Insert', 'Shape options')).click(); await root.locator('.shape-dropdown').getByRole('button', { name: 'Rectangle', exact: true }).click();
+      await (await tool('Shape options')).click(); await root.locator('.shape-dropdown').getByRole('button', { name: 'Rectangle', exact: true }).click();
       await drag(140, 130, 100, 70); await sync('selection fixture');
       await context('Duplicate'); expect((await active()).elements.length).toBe(2);
       await button('Select and move').click();
       const p = await point(150, 145); await teacher.mouse.click(p.x, p.y);
       await teacher.keyboard.press('ControlOrMeta+a');
-      await context('Group'); const grouped = (await active()).elements; expect(grouped[0].groupId).toBeTruthy(); expect(grouped[1].groupId).toBe(grouped[0].groupId);
-      await context('Ungroup'); expect((await active()).elements.every((element: any) => !element.groupId)).toBeTruthy();
-      await context('Transform'); const beforeMove = (await active()).elements;
+      await context('Group Objects'); const grouped = (await active()).elements; expect(grouped[0].groupId).toBeTruthy(); expect(grouped[1].groupId).toBe(grouped[0].groupId);
+      await context('Ungroup Objects'); expect((await active()).elements.every((element: any) => !element.groupId)).toBeTruthy();
+      await context('Transform / Scale'); const beforeMove = (await active()).elements;
       await drag(155, 145, 35, 20); const moved = (await active()).elements;
       expect(moved[0].from).not.toEqual(beforeMove[0].from); expect(moved[1].from).not.toEqual(beforeMove[1].from); await sync('selection drag move');
       await teacher.keyboard.press('ControlOrMeta+a');
@@ -324,19 +406,19 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       expect((await active()).elements).not.toEqual(beforeResize); await sync('selection resize handle');
       await teacher.keyboard.press('ControlOrMeta+a');
       for (const alignment of ['left', 'center', 'right']) {
-        await context(`Align objects ${alignment}`);
+        await context(`Align Objects ${alignment[0].toUpperCase() + alignment.slice(1)}`);
         const positions = (await active()).elements.map((element: any) => alignment === 'left' ? Math.min(element.from.x, element.to.x) : alignment === 'right' ? Math.max(element.from.x, element.to.x) : (element.from.x + element.to.x) / 2);
         expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(0.01);
       }
-      await context('Duplicate'); await teacher.keyboard.press('ControlOrMeta+a'); await context('Distribute vertically');
+      await context('Duplicate'); await teacher.keyboard.press('ControlOrMeta+a'); await context('Distribute Vertically');
       const distributed = (await active()).elements.map((element: any) => ({ top: Math.min(element.from.y, element.to.y), bottom: Math.max(element.from.y, element.to.y) })).sort((a: any, b: any) => a.top - b.top);
       const gaps = distributed.slice(1).map((item: any, index: number) => item.top - distributed[index].bottom);
       expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.01);
-      for (const action of ['Bring to front', 'Send to back', 'Bring forward', 'Send backward', 'Flip horizontal', 'Flip vertical', 'Rotate left', 'Rotate right']) await context(action);
+      for (const action of ['Bring to Front', 'Send to Back', 'Bring Forward', 'Send Backward', 'Flip Horizontal', 'Flip Vertical', 'Rotate Left 90°', 'Rotate Right 90°']) await context(action);
       const beforePaste = (await active()).elements.length;
       await teacher.keyboard.press('ControlOrMeta+c'); await teacher.keyboard.press('ControlOrMeta+v'); await sync('copy and paste');
       expect((await active()).elements.length).toBeGreaterThan(beforePaste); const beforeRemove = (await active()).elements.length;
-      await context('Remove'); expect((await active()).elements.length).toBeLessThan(beforeRemove);
+      await context('Delete'); expect((await active()).elements.length).toBeLessThan(beforeRemove);
       await menu('Zoom In'); expect((await active()).view.zoom).toBeGreaterThan(1);
       await root.locator('.menu-dropdown').getByRole('button', { name: /^Reset View/ }).click();
       expect((await active()).view).toEqual({ zoom: 1, panX: 0, panY: 0 });
@@ -350,7 +432,7 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
     await runStep('image object, page background, slide images and PDF page imports synchronize and export', async () => {
       await newPage('Acceptance imports');
       const image = { name: 'classroom.png', mimeType: 'image/png', buffer: pngFixture() };
-      await (await trayTool('Insert', 'Import image or PDF object')).click(); await root.locator('input[type=file]').setInputFiles(image);
+      await (await tool('Import image or PDF object')).click(); await root.locator('input[type=file]').setInputFiles(image);
       await expect.poll(async () => (await active()).elements.length).toBe(1); await sync('image object import');
       await checkTeacherPageTabs('after import status');
       await runStep('fit selected image', async () => {
@@ -391,7 +473,7 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       await menu('Reset page background'); await sync('remove background');
       await runStep('import a PDF document object', async () => {
         const beforePdfObject = (await active()).elements.length;
-        await (await trayTool('Insert', 'Import image or PDF object')).click();
+        await (await tool('Import image or PDF object')).click();
         await root.locator('input[type=file]').setInputFiles({ name: 'reference.pdf', mimeType: 'application/pdf', buffer: pdfFixture() });
         await expect.poll(async () => (await active()).elements.length).toBe(beforePdfObject + 1); await sync('PDF document object import');
       });
@@ -448,13 +530,35 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       await button('Next page').click(); await sync('presentation next page');
       await button('Exit presentation mode').click();
       await teacher.setViewportSize({ width: 1366, height: 768 });
-      await (await trayTool('Insert', 'Shape options')).focus(); await teacher.keyboard.press('Enter');
+      await (await tool('Shape options')).focus(); await teacher.keyboard.press('Enter');
       await expect(root.getByRole('button', { name: 'Star', exact: true })).toBeVisible();
       await root.getByRole('button', { name: 'Star', exact: true }).click();
-      await math('Matrices'); await root.getByRole('button', { name: 'Insert object', exact: true }).scrollIntoViewIfNeeded();
+      await math('Tables'); await root.getByRole('button', { name: 'Insert object', exact: true }).scrollIntoViewIfNeeded();
       await expect(root.getByRole('button', { name: 'Insert object', exact: true })).toBeInViewport();
       await teacher.screenshot({ path: testInfo.outputPath('features-narrow-math-controls.png'), fullPage: true });
       await closeMath(); await teacher.setViewportSize({ width: 1680, height: 1100 });
+    });
+    await runStep('tablet slide actions fit in both theme palettes', async () => {
+      const originalTheme = await teacher.locator('html').getAttribute('data-theme');
+      await teacher.setViewportSize({ width: 1024, height: 768 });
+      try {
+        await closeMath();
+        const dialog = await deck();
+        for (const theme of ['light', 'dark']) {
+          // Preview the actual CSS palettes without changing the user's saved preference.
+          await teacher.evaluate((value) => { document.documentElement.dataset['theme'] = value; }, theme);
+          for (const name of ['Add blank page before current page', 'Add blank page after current page', 'Duplicate current board page', 'Remove current board page']) {
+            const action = dialog.getByRole('button', { name, exact: true });
+            await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
+          }
+          await teacher.screenshot({ path: testInfo.outputPath(`teacher-tablet-${theme}-slides.png`), fullPage: true });
+        }
+        await dialog.getByRole('button', { name: 'Close slide deck', exact: true }).click();
+        await assertRenderedBoard(teacher, 300);
+      } finally {
+        await teacher.evaluate((value) => { if (value === null) delete document.documentElement.dataset['theme']; else document.documentElement.dataset['theme'] = value; }, originalTheme);
+        await teacher.setViewportSize({ width: 1680, height: 1100 });
+      }
     });
     await runStep('phone portrait keeps basic teacher controls and student page navigation reachable', async () => {
       await teacher.setViewportSize({ width: 390, height: 844 });
@@ -472,10 +576,17 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
         await button('Pen settings').scrollIntoViewIfNeeded(); await expect(button('Pen settings')).toBeInViewport();
         await button('Pen settings').click(); await expect(root.locator('.pen-dropdown')).toBeInViewport();
         await teacher.keyboard.press('Escape'); await expect(root.locator('.menu-dropdown')).toHaveCount(0);
+        await assertRenderedBoard(teacher, 250);
+        await button('Writing Pen').click();
+        const beforePhoneDraw = (await active()).elements.length;
+        await drag(80, 100, 120, 40);
+        expect((await active()).elements.length).toBe(beforePhoneDraw + 1);
+        await sync('teacher phone drawing stays visible and synchronized');
         await assertRenderedBoard(student, 250);
         evidence.push({ feature: 'student phone canvas', bounds: await student.locator('canvas.whiteboard-canvas').boundingBox() });
-        const studentTabs = student.locator('sfu-whiteboard .page-tab-list button');
-        const firstTitle = await studentTabs.first().innerText();
+        await student.getByRole('button', { name: 'Slide Deck & Manager', exact: true }).click();
+        const studentTabs = student.locator('sfu-whiteboard .page-manager-thumbnails .page-card');
+        const firstTitle = await studentTabs.first().locator('.page-card-title').innerText();
         await studentTabs.first().scrollIntoViewIfNeeded(); await studentTabs.first().click();
         await expect.poll(async () => { const state = await board(student); return state.pages.find((page: any) => page.id === state.activePageId)?.title; }).toBe(firstTitle);
         await expect(student.getByRole('button', { name: 'Writing Pen', exact: true })).toHaveCount(0);
@@ -486,13 +597,14 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
         await teacher.screenshot({ path: testInfo.outputPath('teacher-phone-portrait.png'), fullPage: true });
         await student.screenshot({ path: testInfo.outputPath('student-phone-portrait.png'), fullPage: true });
         const teacherState = await board(teacher); const index = teacherState.pages.findIndex((page: any) => page.id === teacherState.activePageId);
+        await student.getByRole('button', { name: 'Slide Deck & Manager', exact: true }).click();
         await studentTabs.nth(index).click();
       } finally {
         await teacher.setViewportSize({ width: 1680, height: 1100 }); await student.setViewportSize({ width: 1680, height: 1100 });
       }
     });
   } finally {
-    evidence.push({ limitations: ['Real stylus pressure and touch/gesture hardware not exercised by a mouse-driven browser.', 'Every preset permutation and visual result across all browsers is not exhaustively tested.'], failures });
+    evidence.push({ limitations: ['Pen pressure uses Chromium input emulation; palm rejection has unit coverage, and physical stylus and touch hardware remain unverified.', 'Every preset permutation and visual result across all browsers is not exhaustively tested.'], failures });
     await writeFile(testInfo.outputPath('whiteboard-feature-evidence.json'), JSON.stringify(evidence, null, 2));
     await testInfo.attach('whiteboard-feature-evidence', { body: JSON.stringify(evidence, null, 2), contentType: 'application/json' });
   }
