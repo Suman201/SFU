@@ -2,6 +2,19 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { StudentEnrollmentsService } from './student-enrollments.service';
 
 describe('StudentEnrollmentsService', () => {
+  it('loads filter names in one scoped roster query and deduplicates students across batches', async () => {
+    const { service, enrollments } = createService();
+    const docs = [enrollmentDoc(), enrollmentDoc({ id: 'second-enrollment', batchId: 'batch-2', status: 'completed' })];
+    const query = { sort: jest.fn().mockReturnValue(queryResult(docs)) };
+    enrollments.find.mockReturnValueOnce(query);
+    const names = await service.listFilterStudents(['batch-1', 'batch-2']);
+    expect(names).toEqual([{ id: 'student-1', label: 'Student One · student.one@example.test' }]);
+    expect(enrollments.find).toHaveBeenCalledWith({ batchId: { $in: ['batch-1', 'batch-2'] }, deletedAt: { $exists: false } });
+    enrollments.find.mockClear();
+    expect(await service.listFilterStudents([])).toEqual([]);
+    expect(enrollments.find).not.toHaveBeenCalled();
+  });
+
   it('checks active enrollment using the dedicated student_enrollments access filter', async () => {
     const { service, enrollments } = createService();
     enrollments.exists.mockResolvedValue({ _id: 'enrollment-1' });

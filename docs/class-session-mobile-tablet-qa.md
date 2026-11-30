@@ -1,14 +1,14 @@
 # Class Session Mobile And Tablet QA
 
-Updated: 2026-06-25
+Updated: 2026-11-30
 
 This note tracks the P0 mobile/tablet hardening pass for live class-session pages.
 
 ## Status
 
-Code hardening has been applied for the teacher and student live class-session layouts. Real screenshot proof is still pending because the current local verification environment does not provide a seeded authenticated live class with teacher and student clients, camera/screen producers, materials, chat threads, and whiteboard share state.
+Teacher/student classroom fixtures now run headlessly against the real backend, MongoDB and Redis. The whiteboard CI gate checks shared drawing, permissions, persistence, responsive layouts and the materials/filter UI. Actual screenshots are written under `reports/p0-whiteboard/`; no mockups are used as browser proof.
 
-No mockups were used as proof.
+The automated coverage below is separate from the remaining physical-device and screen-reader acceptance checks. The full viewport/state matrix remains a regression checklist, not a claim that every combination has been tested.
 
 How to read this document: fully struck-through lines are complete. Unstruck lines remain open.
 
@@ -27,13 +27,30 @@ How to read this document: fully struck-through lines are complete. Unstruck lin
 ## Verification Completed
 
 - ~~Frontend build. Done: `npm run build --workspace @native-sfu/frontend` passed with the repo-supported Node 22 runtime outside the sandbox.~~
-- ~~Focused teacher class-session spec. Done: `npm test --workspace @native-sfu/frontend -- --include=src/app/features/class-session/teacher/class-session.spec.ts` passed with `TOTAL: 9 SUCCESS`.~~
+- ~~Frontend regression suite. Done: `npm run test:p0:frontend` passed with 252 tests, including picker keyboard behavior and search error/cancellation recovery.~~
+- ~~Backend regression suite. Done: `npm run test:p0:backend` passed with 899 tests, including scoped lookup names, roster deduplication and server-generated course IDs.~~
 - ~~Whitespace check. Done: `git diff --check` passed.~~
 
-## Verification Blocked
+## UI Acceptance Coverage
 
-- Focused chat spec: `npm test --workspace @native-sfu/frontend -- --include=src/app/features/class-session/session-chat/session-chat.spec.ts` currently connects ChromeHeadless and then hits a Karma ping timeout before executing specs.
-- Real screenshot proof: pending until a seeded authenticated live class can be opened for both teacher and student clients.
+`tests/browser/whiteboard-ui-acceptance.spec.ts` covers:
+
+- Searchable named course, batch and student controls, including keyboard selection, cancellation and empty results.
+- Real filter request IDs, teacher-owned course isolation, and absence of roster data in student filter responses.
+- New named-course creation with a server-generated ID and selection of that course for the next batch.
+- Account appearance preferences saved on the server: app dark with OS light, and app light with OS dark.
+- Classroom material labels, contrast, keyboard file upload, 44px action targets, Refresh visibility and scroll access at tablet/phone sizes.
+- Automated WCAG A/AA checks for the analytics filters and material panel, including expanded and empty picker states.
+
+Evidence: `reports/p0-whiteboard/ui-evidence/` contains named analytics, course picker, tablet dark materials, phone dark materials and phone light materials screenshots. The existing classroom feature matrix also captures real teacher/student whiteboards and phone layouts in `reports/p0-whiteboard/feature-matrix-evidence/`.
+
+The materials panel uses the app theme tokens, keeps uploads keyboard-focusable, names link/archive controls, and scrolls compact content rather than hiding actions.
+
+## Manual Acceptance Remaining
+
+- Physical iPad/Android pen pressure, palm rejection and device-specific gestures.
+- VoiceOver/TalkBack/NVDA journeys and announcement quality; automated accessibility checks do not replace these.
+- Viewport/state combinations below that are not covered by the automated screenshots.
 
 ## Viewport Matrix To Prove In Browser
 
@@ -90,13 +107,18 @@ Teacher:
 
 ## Verification Commands
 
-Run after future changes:
+Use Node 22 and Docker for the isolated browser fixture:
 
-- `npm run build --workspace @native-sfu/frontend`
-- `npm test --workspace @native-sfu/frontend -- --include=src/app/features/class-session/teacher/class-session.spec.ts`
-- `npm test --workspace @native-sfu/frontend -- --include=src/app/features/class-session/session-chat/session-chat.spec.ts`
-- `git diff --check`
+```sh
+npm run build -w @native-sfu/backend
+npm run build:p0:classroom
+npm run test:p0:frontend
+node scripts/p0-ci-services.cjs up
+npm run test:p0:whiteboard
+node scripts/p0-ci-services.cjs down
+npm run build -w @native-sfu/frontend
+npm run contracts:check
+git diff --check
+```
 
-## Screenshot Blocker
-
-The existing Playwright suite is focused on staging/network browser proof and does not include local authenticated class-session visual fixtures. Before marking this P0 item complete, add or run a real seeded browser session that can open teacher and student live classrooms and capture the matrix above.
+`npm run test:p0:whiteboard -- --grep 'named filters'` runs just the materials/filter/course UI acceptance. The full whiteboard command runs this journey alongside the real teacher/student whiteboard scenarios and is included in Product/admin CI.

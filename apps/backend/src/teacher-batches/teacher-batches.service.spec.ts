@@ -28,6 +28,18 @@ describe('TeacherBatchesService', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it('assigns a server course ID for a named course and preserves selected existing IDs', async () => {
+    for (const courseId of [undefined, 'existing-course']) {
+      const { service, batches } = harnessWith({});
+      batches.create.mockResolvedValue([batchDoc()]);
+      await service.create('teacher-1', { name: 'Morning', courseName: ' Calculus ', courseId, year: 2026, maxCapacity: 30, schedule: [{ dayOfWeek: 'MONDAY', startTime: '10:00' }] });
+      const created = batches.create.mock.calls[0][0][0];
+      expect(created.courseName).toBe('Calculus');
+      if (courseId) expect(created.courseId).toBe(courseId);
+      else expect(created.courseId).toMatch(/^[0-9a-f]{8}-[0-9a-f-]{27}$/);
+    }
+  });
+
   it('rejects duplicate weekdays in a batch schedule', async () => {
     const service = serviceWith({ batchExists: false });
 

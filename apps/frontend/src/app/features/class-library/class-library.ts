@@ -1,16 +1,20 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ClassLibraryArtifactType, ClassLibrarySearchQuery, ClassLibrarySearchResult } from '@native-sfu/contracts';
 import { AuthService } from '../../core/services/auth.service';
 import { ClassSessionService } from '../class-session/class-session.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, Subscription } from 'rxjs';
+import { SearchSelect } from '../../shared/search-select/search-select';
+import type { ClassLibraryFilterOptions } from '@native-sfu/contracts';
 import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
 
 @Component({
   selector: 'sfu-class-library',
   standalone: true,
-  imports: [DatePipe, Footer, Header, RouterLink, TitleCasePipe],
+  imports: [DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -18,6 +22,11 @@ import { Header } from '../../shared/header/header';
 export class ClassLibrary implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly classSessions = inject(ClassSessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private searchRequest?: Subscription;
+  protected readonly filterOptions = signal<ClassLibraryFilterOptions>({ courses: [], batches: [] });
+  protected readonly filtersLoading = signal(false);
+  protected readonly filterError = signal('');
 
   protected readonly q = signal('');
   protected readonly artifactType = signal<ClassLibraryArtifactType | 'all'>('all');
@@ -42,11 +51,34 @@ export class ClassLibrary implements OnInit {
     { value: 'announcement', label: 'Announcements' },
     { value: 'qna', label: 'Q&A status' }
   ];
+  protected readonly statuses = computed(() => {
+    const byType: Record<ClassLibraryArtifactType, string[]> = {
+      session: ['completed'], recording: ['starting', 'recording', 'stopping', 'stopped', 'failed'],
+      material: ['published', 'draft'], whiteboard: ['published', 'draft'],
+      assignment: ['published', 'archived'], announcement: ['live', 'post_class'], qna: ['answered', 'unanswered']
+    };
+    const type = this.artifactType();
+    return [...new Set(type === 'all' ? Object.values(byType).flat() : byType[type])].map((id) => ({
+      id, label: id === 'post_class' ? 'Post-class' : id.charAt(0).toUpperCase() + id.slice(1)
+    }));
+  });
   protected readonly role = computed(() => this.auth.role() ?? 'student');
   protected readonly dashboardLink = computed(() => (this.role() === 'teacher' ? '/teacher/dashboard' : '/student/dashboard'));
 
   ngOnInit(): void {
+    this.loadFilterOptions();
     this.search();
+  }
+
+  protected loadFilterOptions(): void {
+    this.filtersLoading.set(true);
+    this.filterError.set('');
+    this.classSessions.getClassLibraryFilterOptions(false).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.filtersLoading.set(false))
+    ).subscribe({
+      next: (options) => this.filterOptions.set(options),
+      error: () => this.filterError.set('Names could not be loaded. You can retry or search without filters.')
+    });
   }
 
   protected submit(event?: Event): void {
@@ -84,7 +116,7 @@ export class ClassLibrary implements OnInit {
   }
 
   protected updateText(field: 'q' | 'courseId' | 'batchId' | 'status' | 'dateFrom' | 'dateTo', event: Event): void {
-    const value = event.target instanceof HTMLInputElement ? event.target.value : '';
+    const value = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement ? event.target.value : '';
     switch (field) {
       case 'q':
         this.q.set(value);
@@ -110,6 +142,7 @@ export class ClassLibrary implements OnInit {
   protected updateArtifactType(event: Event): void {
     const value = event.target instanceof HTMLSelectElement ? event.target.value : 'all';
     this.artifactType.set(value as ClassLibraryArtifactType | 'all');
+    if (!this.statuses().some((option) => option.id === this.status())) this.status.set('');
   }
 
   protected typeLabel(type: ClassLibraryArtifactType): string {
@@ -135,9 +168,12 @@ export class ClassLibrary implements OnInit {
   }
 
   private search(): void {
+    this.searchRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.classSessions.searchClassLibrary(this.query()).subscribe({
+    this.searchRequest = this.classSessions.searchClassLibrary(this.query()).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))
+    ).subscribe({
       next: (response) => {
         this.results.set(response.items);
         this.total.set(response.total);
@@ -146,8 +182,7 @@ export class ClassLibrary implements OnInit {
         this.results.set([]);
         this.total.set(0);
         this.error.set(this.classSessions.errorMessage(error));
-      },
-      complete: () => this.loading.set(false)
+      }
     });
   }
 

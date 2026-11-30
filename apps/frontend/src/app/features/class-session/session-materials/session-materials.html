@@ -33,26 +33,26 @@
         <input type="file" multiple [attr.accept]="acceptTypes()" (change)="uploadFiles($event)" [disabled]="uploading() || !canUpload()" />
         <span>{{ uploading() ? 'Uploading...' : 'Upload files' }}</span>
       </label>
-      <button type="button" class="secondary-button" [disabled]="!canUpload()" (click)="linkOpen.set(!linkOpen())">Add link</button>
+      <button type="button" class="secondary-button" [disabled]="!canUpload()" [attr.aria-expanded]="linkOpen()" (click)="linkOpen.set(!linkOpen())">Add link</button>
       <small>Max {{ maxFileSizeMb() }} MB</small>
     </div>
 
     @if (linkOpen() && canUpload()) {
       <div class="link-form">
-        <input type="text" placeholder="Title" [value]="linkTitle()" (input)="linkTitle.set(inputValue($event))" />
-        <input type="url" placeholder="https://example.com/resource" [value]="linkUrl()" (input)="linkUrl.set(inputValue($event))" />
+        <label>Link title<input type="text" placeholder="Title" [value]="linkTitle()" (input)="linkTitle.set(inputValue($event))" /></label>
+        <label>Link URL<input type="url" placeholder="https://example.com/resource" [value]="linkUrl()" (input)="linkUrl.set(inputValue($event))" /></label>
         <button type="button" (click)="attachLink()" [disabled]="uploading()">Attach</button>
       </div>
     }
   }
 
   @if (error()) {
-    <p class="material-error">{{ error() }}</p>
+    <p class="material-error" role="alert">{{ error() }}</p>
   }
 
   <div class="materials-list">
     @if (loading()) {
-      <p class="material-state">Loading materials...</p>
+      <p class="material-state" role="status">Loading materials...</p>
     } @else if (!materialsEnabled()) {
       <p class="material-state">Materials are disabled.</p>
     } @else if (!sortedMaterials().length) {
@@ -78,7 +78,7 @@
               } @else {
                 <button type="button" class="primary" (click)="share(material)" [disabled]="pendingMaterialId() === material.materialId || !live()">Share</button>
               }
-              <button type="button" class="danger" title="Archive material" (click)="archiveMaterial(material)" [disabled]="pendingMaterialId() === material.materialId">x</button>
+              <button type="button" class="danger" title="Archive material" [attr.aria-label]="'Archive ' + material.title" (click)="archiveMaterial(material)" [disabled]="pendingMaterialId() === material.materialId">x</button>
             }
             <button type="button" (click)="download(material)" [disabled]="pendingMaterialId() === material.materialId || (!canDownload() && material.source !== 'link')">
               {{ material.source === 'link' ? 'Open' : 'Save' }}

@@ -32,6 +32,27 @@ describe('ClassLibraryService', () => {
     tokenId: 'token-admin'
   };
 
+  it('scopes named filter options to owned courses and requests only the owned roster', async () => {
+    const { service, studentEnrollments } = createService();
+    expect(await service.filterOptions(teacher, true)).toEqual({
+      courses: [{ id: 'course-1', label: 'Calculus' }],
+      batches: [{ id: 'batch-1', label: 'Calculus 101', courseId: 'course-1' }],
+      students: [{ id: 'student-1', label: 'Student One' }]
+    });
+    expect(studentEnrollments.listFilterStudents).toHaveBeenCalledWith(['batch-1']);
+    expect((await service.filterOptions(otherTeacher, true)).batches).toEqual([]);
+  });
+
+  it('includes student history batch names without revealing any roster, even when explicitly requested', async () => {
+    const { service, studentEnrollments } = createService();
+    studentEnrollments.listStudentClassHistoryBatchIds.mockResolvedValue(['batch-1']);
+    const options = await service.filterOptions(student, true);
+    expect(options.courses).toEqual([{ id: 'course-1', label: 'Calculus' }]);
+    expect(options.batches.map((batch) => batch.id)).toEqual(['batch-1']);
+    expect(options.students).toBeUndefined();
+    expect(studentEnrollments.listFilterStudents).not.toHaveBeenCalled();
+  });
+
   it('lets students search only authorized published class artifacts without private Q&A bodies', async () => {
     const { service, studentEnrollments } = createService();
     studentEnrollments.listStudentClassHistoryBatchIds.mockResolvedValue(['batch-1']);
@@ -251,7 +272,8 @@ describe('ClassLibraryService', () => {
       })
     ]);
     const studentEnrollments = {
-      listStudentClassHistoryBatchIds: jest.fn()
+      listStudentClassHistoryBatchIds: jest.fn(),
+      listFilterStudents: jest.fn(async (ids: string[]) => ids.includes('batch-1') ? [{ id: 'student-1', label: 'Student One' }] : [])
     };
     const service = new ClassLibraryService(
       batches as never,

@@ -393,6 +393,19 @@ export class StudentEnrollmentsService {
     return this.transitionEnrollment(enrollmentId, status, actorUserId);
   }
 
+  /** Caller must scope batch IDs to records they own before requesting roster names. */
+  async listFilterStudents(batchIds: string[]): Promise<Array<{ id: string; label: string }>> {
+    if (!batchIds.length) return [];
+    const docs = await this.enrollments.find({ batchId: { $in: batchIds }, deletedAt: { $exists: false } })
+      .sort({ studentName: 1, studentEmail: 1 }).exec();
+    const students = new Map<string, { id: string; label: string }>();
+    for (const doc of docs) {
+      const student = this.toRosterItem(doc);
+      students.set(student.userId, { id: student.userId, label: student.email ? `${student.displayName} · ${student.email}` : student.displayName });
+    }
+    return [...students.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }
+
   async listBatchRoster(batchId: string, options: { includeInactive?: boolean } = {}): Promise<StudentEnrollmentRosterItem[]> {
     const filter: Record<string, unknown> = {
       batchId,

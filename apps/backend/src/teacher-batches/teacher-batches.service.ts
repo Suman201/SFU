@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BookingCalendarService } from '../bookings/booking-calendar.service';
 import { batchMoneyFields, batchPriceWrite } from './batch-money';
 import { CLASSROOM_POLICY_PRESETS, validTimeZone } from '@native-sfu/contracts';
@@ -80,7 +81,7 @@ export class TeacherBatchesService {
         [
           {
             name: dto.name.trim(),
-            courseId: this.optionalTrim(dto.courseId),
+            courseId: this.optionalTrim(dto.courseId) ?? (this.optionalTrim(dto.courseName) ? randomUUID() : undefined),
             courseName: this.optionalTrim(dto.courseName),
             teacherId,
             scheduleTimezone: dto.scheduleTimezone ?? 'UTC',

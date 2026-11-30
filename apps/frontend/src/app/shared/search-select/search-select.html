@@ -1,0 +1,20 @@
+<label [for]="controlId">{{ label() }}</label>
+<div class="picker">
+  <input #control [id]="controlId" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
+    [attr.aria-expanded]="open()" [attr.aria-controls]="controlId + '-list'"
+    [attr.aria-activedescendant]="open() && active() >= 0 ? controlId + '-option-' + active() : null"
+    [disabled]="disabled()" [placeholder]="emptyLabel()" [value]="open() ? query() : selectedLabel()"
+    (click)="show()" (input)="search($event)" (keydown)="keydown($event)" (blur)="close()" />
+  <button type="button" tabindex="-1" [disabled]="disabled()" [attr.aria-label]="'Show ' + label().toLowerCase() + ' choices'"
+    (pointerdown)="$event.preventDefault()" (click)="toggle()">▾</button>
+  @if (open()) {
+    <div class="choices" role="listbox" [id]="controlId + '-list'" [attr.aria-label]="label() + ' choices'">
+      @for (option of choices(); track option.id; let i = $index) {
+        <div role="option" [id]="controlId + '-option-' + i" [attr.aria-selected]="option.id === value()"
+          [class.active]="active() === i" (pointerdown)="$event.preventDefault()" (click)="select(option)">
+          {{ option.label }}
+        </div>
+      } @empty { <div role="option" aria-disabled="true" aria-selected="false">No matching names</div> }
+    </div>
+  }
+</div>

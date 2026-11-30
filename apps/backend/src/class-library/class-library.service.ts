@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { ClassLibraryArtifactType, ClassLibrarySearchQuery, ClassLibrarySearchResponse, ClassLibrarySearchResult } from '@native-sfu/contracts';
+import type { ClassLibraryArtifactType, ClassLibraryFilterOptions, ClassLibrarySearchQuery, ClassLibrarySearchResponse, ClassLibrarySearchResult } from '@native-sfu/contracts';
 import { Model } from 'mongoose';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import {
@@ -50,6 +50,25 @@ export class ClassLibraryService {
     private readonly postClassThreadStates: Model<ClassSessionPostClassThreadStateMongoDocument>,
     private readonly studentEnrollments: StudentEnrollmentsService
   ) {}
+
+  async filterOptions(user: AuthenticatedUser, includeStudents = false): Promise<ClassLibraryFilterOptions> {
+    const audience = this.audienceFor(user);
+    const batches = await this.accessibleBatches(user, this.normalizeQuery({}), audience);
+    const courses = new Map<string, { id: string; label: string }>();
+    for (const batch of batches) {
+      if (batch.courseId) courses.set(batch.courseId, { id: batch.courseId, label: batch.courseName?.trim() || `Course for ${batch.name}` });
+    }
+    return {
+      courses: [...courses.values()].map((course) => ({
+        ...course,
+        label: [...courses.values()].filter((other) => other.label === course.label).length > 1
+          ? `${course.label} · ${batches.find((batch) => batch.courseId === course.id)?.name}` : course.label
+      })).sort((a, b) => a.label.localeCompare(b.label)),
+      batches: batches.map((batch) => ({ id: batch.id, label: batch.name, ...(batch.courseId ? { courseId: batch.courseId } : {}) }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+      ...(includeStudents && audience === 'teacher' ? { students: await this.studentEnrollments.listFilterStudents(batches.map((batch) => batch.id)) } : {})
+    };
+  }
 
   async search(query: ClassLibrarySearchQuery, user: AuthenticatedUser, options: { adminOnly?: boolean } = {}): Promise<ClassLibrarySearchResponse> {
     if (options.adminOnly && !this.isAdmin(user)) {

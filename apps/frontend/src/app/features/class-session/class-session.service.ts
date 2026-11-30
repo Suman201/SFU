@@ -12,6 +12,7 @@ import type {
   AssignmentSubmission,
   AssignmentSubmissionListResponse,
   ClassSessionMaterial,
+  ClassLibraryFilterOptions,
   ClassLibrarySearchQuery,
   ClassLibrarySearchResponse,
   ClassSessionPostClassThreadWorkflow,
@@ -155,6 +156,12 @@ export class ClassSessionService {
       url.searchParams.set('batchId', options.batchId);
     }
     return this.http.get(url.toString(), { responseType: 'blob' });
+  }
+
+  getClassLibraryFilterOptions(includeStudents = false): Observable<ClassLibraryFilterOptions> {
+    return this.http.get<ClassLibraryFilterOptions | ApiEnvelope<ClassLibraryFilterOptions>>(
+      `${API_BASE_URL}/class-library/filter-options${includeStudents ? '?includeStudents=true' : ''}`
+    ).pipe(map((response) => this.unwrapResponse(response)));
   }
 
   searchClassLibrary(query: ClassLibrarySearchQuery = {}): Observable<ClassLibrarySearchResponse> {

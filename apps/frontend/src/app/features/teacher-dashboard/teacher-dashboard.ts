@@ -1,5 +1,6 @@
 import { isDialogBackdropClick } from '../../shared/confirm-dialog/dialog-backdrop';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { SearchSelect } from '../../shared/search-select/search-select';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
@@ -53,7 +54,7 @@ interface NextBatchAction {
 @Component({
   selector: 'sfu-teacher-dashboard',
   standalone: true,
-  imports: [Footer, FormsModule, Header, RouterLink],
+  imports: [Footer, FormsModule, Header, RouterLink, SearchSelect],
   templateUrl: './teacher-dashboard.html',
   styleUrl: './teacher-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -120,6 +121,30 @@ export class TeacherDashboard {
   );
   protected readonly batchTimezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
   protected readonly batchModel = signal<BatchFormModel>(this.initialBatchModel());
+  protected readonly newCourse = signal(false);
+  protected readonly courseOptions = computed(() => {
+    const courses = new Map<string, { id: string; label: string }>();
+    for (const batch of this.batches()) {
+      if (batch.courseId) courses.set(batch.courseId, { id: batch.courseId, label: batch.courseName || `Course for ${batch.name}` });
+    }
+    return [...courses.values()].map((course) => ({
+      ...course,
+      label: [...courses.values()].filter((other) => other.label === course.label).length > 1
+        ? `${course.label} · ${this.batches().find((batch) => batch.courseId === course.id)?.name}` : course.label
+    })).sort((a, b) => a.label.localeCompare(b.label));
+  });
+
+  protected selectCourse(id: string): void {
+    const batch = this.batches().find((batch) => batch.courseId === id);
+    this.batchModel.update((model) => ({ ...model, courseId: id, courseName: batch?.courseName ?? '' }));
+    this.newCourse.set(false);
+  }
+
+  protected startNewCourse(): void {
+    this.selectCourse('');
+    this.newCourse.set(true);
+  }
+
   protected readonly selectedSchedule = computed(() => this.scheduleFromModel(this.batchModel()));
   protected readonly schedulePreview = computed(() => this.previewSchedule(this.batchModel()).slice(0, 12));
   protected readonly dateRangeLabel = computed(() => {
@@ -146,6 +171,7 @@ export class TeacherDashboard {
     this.dashboard.createBatch(payload).subscribe({
       next: async (batch) => {
         this.batchModel.set(this.initialBatchModel());
+        this.newCourse.set(false);
         this.formSubmitted.set(false);
         this.createDrawer()?.nativeElement.close();
         await this.router.navigate(['/teacher/dashboard/batches', batch.id]);

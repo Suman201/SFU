@@ -16,32 +16,34 @@
         <p>Results only include artifacts you are allowed to access.</p>
       </div>
       <div class="library-search-row">
-        <input type="search" placeholder="Search title, topic, artifact metadata..." [value]="q()" (input)="updateText('q', $event)" />
+        <input type="search" aria-label="Search learning artifacts" placeholder="Search title, topic, artifact metadata..." [value]="q()" (input)="updateText('q', $event)" />
         <button class="table-action primary" type="submit" [disabled]="loading()">{{ loading() ? 'Searching...' : 'Search' }}</button>
         <button class="table-action" type="button" (click)="clearFilters()">Clear</button>
       </div>
     </form>
 
+    @if (filterError()) {
+      <p class="filter-error" role="alert">{{ filterError() }} <button type="button" class="table-action" (click)="loadFilterOptions()">Retry names</button></p>
+    }
     <div class="data-table-filters library-filters" aria-label="Library filters">
       <label>
         <span>Type</span>
-        <select [value]="artifactType()" (change)="updateArtifactType($event)">
+        <select aria-label="Type" [value]="artifactType()" (change)="updateArtifactType($event)">
           @for (type of artifactTypes; track type.value) {
             <option [value]="type.value">{{ type.label }}</option>
           }
         </select>
       </label>
-      <label>
-        <span>Course</span>
-        <input type="text" placeholder="courseId" [value]="courseId()" (input)="updateText('courseId', $event)" />
-      </label>
-      <label>
-        <span>Batch</span>
-        <input type="text" placeholder="batchId" [value]="batchId()" (input)="updateText('batchId', $event)" />
-      </label>
+      <sfu-search-select label="Course" emptyLabel="All courses" [options]="filterOptions().courses ?? []"
+        [value]="courseId()" (valueChange)="courseId.set($event)" [disabled]="filtersLoading()" />
+      <sfu-search-select label="Batch" emptyLabel="All batches" [options]="filterOptions().batches ?? []"
+        [value]="batchId()" (valueChange)="batchId.set($event)" [disabled]="filtersLoading()" />
       <label>
         <span>Status</span>
-        <input type="text" placeholder="published, stopped..." [value]="status()" (input)="updateText('status', $event)" />
+        <select aria-label="Status" [value]="status()" (change)="updateText('status', $event)">
+          <option value="">All statuses</option>
+          @for (option of statuses(); track option.id) { <option [value]="option.id">{{ option.label }}</option> }
+        </select>
       </label>
       <label>
         <span>From</span>

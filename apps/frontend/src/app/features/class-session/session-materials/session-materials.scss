@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .materials-panel {
@@ -10,20 +10,20 @@
   padding: 0.85rem;
   border: 1px solid rgba(69, 139, 115, 0.18);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--surface, #ffffff) 92%, #458b73 8%);
+  background: color-mix(in srgb, var(--panel, #ffffff) 92%, #458b73 8%);
   color: var(--text, #17211d);
   box-shadow: 0 14px 32px rgba(18, 30, 27, 0.08);
 }
 
 .materials-panel.compact {
   max-height: min(42dvh, 340px);
-  overflow: hidden;
+  overflow: auto;
 }
 
 :host-context(.student-materials-drawer) .materials-panel {
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 :host-context(.student-materials-drawer) .materials-list {
@@ -41,6 +41,7 @@
 }
 
 .materials-header {
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
 }
@@ -56,7 +57,7 @@
 }
 
 .eyebrow {
-  color: #458b73;
+  color: var(--success-ink, #326c57);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0;
@@ -67,13 +68,13 @@ button,
 .upload-button {
   border: 1px solid rgba(69, 139, 115, 0.2);
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--control-bg, #ffffff);
   color: inherit;
   cursor: pointer;
   font: inherit;
   font-size: 0.76rem;
   font-weight: 800;
-  min-height: 2rem;
+  min-height: 44px;
   padding: 0.42rem 0.65rem;
 }
 
@@ -84,7 +85,9 @@ button:disabled,
 }
 
 .icon-button {
-  min-width: 2rem;
+  width: auto;
+  min-width: 44px;
+  flex-shrink: 0;
   padding-inline: 0.5rem;
 }
 
@@ -106,6 +109,8 @@ button:disabled,
   display: block;
 }
 
+.shared-card > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
 .shared-card strong,
 .material-copy strong {
   font-size: 0.82rem;
@@ -115,7 +120,7 @@ button:disabled,
 .shared-card small,
 .material-copy small,
 .empty-share span {
-  color: color-mix(in srgb, currentColor 62%, transparent);
+  color: var(--muted, #5d6c64);
   font-size: 0.72rem;
 }
 
@@ -135,13 +140,26 @@ button:disabled,
 }
 
 .upload-button {
+  position: relative;
   background: #f26076;
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-accent, #2c1420);
 }
 
 .upload-button input {
-  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+.upload-button:focus-within {
+  outline: 2px solid var(--accent-strong, #c83368);
+  outline-offset: 2px;
 }
 
 .secondary-button {
@@ -158,7 +176,7 @@ button:disabled,
   width: 100%;
   border: 1px solid rgba(69, 139, 115, 0.22);
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--control-bg, #ffffff);
   color: inherit;
   font: inherit;
   font-size: 0.78rem;
@@ -169,15 +187,15 @@ button:disabled,
 .link-form button,
 .material-actions .primary {
   background: #f26076;
-  border-color: #f26076;
-  color: #ffffff;
+  border-color: var(--accent-strong, #c83368);
+  color: var(--on-accent, #2c1420);
 }
 
 .material-error {
   margin: 0;
   border-radius: 7px;
   background: rgba(242, 96, 118, 0.12);
-  color: #a83245;
+  color: var(--danger, #b94141);
   font-size: 0.74rem;
   font-weight: 700;
   padding: 0.55rem 0.65rem;
@@ -186,6 +204,7 @@ button:disabled,
 .materials-list {
   display: grid;
   gap: 0.45rem;
+  min-height: 0;
   max-height: min(22rem, 34dvh);
   overflow: auto;
   padding-right: 0.15rem;
@@ -193,7 +212,7 @@ button:disabled,
 
 .material-state {
   margin: 0;
-  color: color-mix(in srgb, currentColor 58%, transparent);
+  color: var(--muted, #5d6c64);
   font-size: 0.78rem;
   padding: 0.45rem 0;
 }
@@ -203,7 +222,7 @@ button:disabled,
   gap: 0.55rem;
   border: 1px solid rgba(69, 139, 115, 0.16);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--panel-elevated, #ffffff);
   padding: 0.55rem;
 }
 
@@ -228,14 +247,14 @@ button:disabled,
   flex: 0 0 auto;
   border-radius: 7px;
   background: rgba(69, 139, 115, 0.12);
-  color: #458b73;
+  color: var(--success-ink, #326c57);
   font-size: 0.66rem;
   font-weight: 900;
 }
 
 .file-icon.shared {
   background: rgba(242, 96, 118, 0.14);
-  color: #f26076;
+  color: var(--accent-strong, #c83368);
 }
 
 .material-copy {
@@ -252,43 +271,24 @@ button:disabled,
 }
 
 .material-actions button {
-  min-height: 1.85rem;
+  min-height: 44px;
   padding: 0.32rem 0.52rem;
 }
 
 .material-actions .danger {
   border-color: rgba(242, 96, 118, 0.32);
-  color: #f26076;
-  min-width: 1.85rem;
+  color: var(--accent-strong, #c83368);
+  min-width: 44px;
   padding-inline: 0.45rem;
 }
 
 .shared-pill {
   border-radius: 999px;
   background: rgba(255, 151, 96, 0.18);
-  color: #a95122;
+  color: var(--live-ink, #a2451e);
   font-size: 0.67rem;
   font-weight: 900;
   padding: 0.28rem 0.5rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  .materials-panel {
-    background: color-mix(in srgb, #13211d 90%, #458b73 10%);
-    color: #eef7f2;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
-  }
-
-  button,
-  .material-row,
-  .shared-card,
-  .link-form input {
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  .material-error {
-    color: #ffbac4;
-  }
 }
 
 @media (max-width: 700px) {
@@ -307,15 +307,6 @@ button:disabled,
   }
 }
 
-@media (pointer: coarse) {
-  button,
-  .upload-button,
-  .material-actions button {
-    min-height: 2.5rem;
-  }
-
-  .icon-button,
-  .material-actions .danger {
-    min-width: 2.5rem;
-  }
-}
+.link-form label { display: grid; gap: .25rem; color: var(--muted); font-size: .75rem; }
+.link-form input { box-sizing: border-box; color: var(--text); }
+.link-form input::placeholder { color: var(--muted); opacity: 1; }

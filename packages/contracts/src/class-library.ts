@@ -49,3 +49,11 @@ export interface ClassLibrarySearchResponse {
   total: number;
   query: ClassLibrarySearchQuery;
 }
+
+/** Names for authorized filters, independent of search pagination and active filters. */
+export interface ClassLibraryFilterOptions {
+  courses: Array<{ id: string; label: string }>;
+  batches: Array<{ id: string; label: string; courseId?: string }>;
+  /** Included only on an explicit teacher request; never returned to students. */
+  students?: Array<{ id: string; label: string }>;
+}

@@ -368,14 +368,18 @@
           Batch name
           <input [ngModel]="batchModel().name" (ngModelChange)="updateModel('name', $event)" name="name" autocomplete="off" />
         </label>
-        <label>
-          Course
-          <input [ngModel]="batchModel().courseName" (ngModelChange)="updateModel('courseName', $event)" name="courseName" autocomplete="off" placeholder="Optional until course catalog is connected" />
-        </label>
-        <label>
-          Course ID
-          <input [ngModel]="batchModel().courseId" (ngModelChange)="updateModel('courseId', $event)" name="courseId" autocomplete="off" placeholder="Optional course UUID" />
-        </label>
+        <div class="course-field">
+          @if (newCourse()) {
+            <label>New course name
+              <input [ngModel]="batchModel().courseName" (ngModelChange)="updateModel('courseName', $event)" name="courseName" maxlength="120" autocomplete="off" required />
+            </label>
+            <button type="button" class="table-action" (click)="selectCourse('')">Choose an existing course</button>
+          } @else {
+            <sfu-search-select label="Course" emptyLabel="No course (optional)" [options]="courseOptions()"
+              [value]="batchModel().courseId" (valueChange)="selectCourse($event)" [disabled]="loading() || saving()" />
+            <button type="button" class="table-action" (click)="startNewCourse()">New course</button>
+          }
+        </div>
         <label>
           Year
           <input type="number" min="2000" max="2100" [ngModel]="batchModel().year" (ngModelChange)="updateModel('year', +$event)" name="year" />

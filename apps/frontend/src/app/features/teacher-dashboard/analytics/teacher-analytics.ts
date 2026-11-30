@@ -1,5 +1,5 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
   TeacherAnalyticsBatchSummary,
@@ -8,6 +8,10 @@ import type {
   TeacherAnalyticsRiskIndicator
 } from '@native-sfu/contracts';
 import { ClassSessionService } from '../../class-session/class-session.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, Subscription } from 'rxjs';
+import { SearchSelect } from '../../../shared/search-select/search-select';
+import type { ClassLibraryFilterOptions } from '@native-sfu/contracts';
 import { Footer } from '../../../shared/footer/footer';
 import { Header } from '../../../shared/header/header';
 
@@ -20,13 +24,18 @@ interface AnalyticsMetric {
 @Component({
   selector: 'sfu-teacher-analytics',
   standalone: true,
-  imports: [DatePipe, Footer, Header, RouterLink, TitleCasePipe],
+  imports: [DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './teacher-analytics.html',
   styleUrl: './teacher-analytics.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TeacherAnalytics implements OnInit {
   private readonly classSessions = inject(ClassSessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private searchRequest?: Subscription;
+  protected readonly filterOptions = signal<ClassLibraryFilterOptions>({ courses: [], batches: [] });
+  protected readonly filtersLoading = signal(false);
+  protected readonly filterError = signal('');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -65,6 +74,7 @@ export class TeacherAnalytics implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadFilterOptions();
     const params = this.route.snapshot.queryParamMap;
     this.batchId.set(params.get('batchId') ?? '');
     this.courseId.set(params.get('courseId') ?? '');
@@ -72,6 +82,17 @@ export class TeacherAnalytics implements OnInit {
     this.dateFrom.set(params.get('dateFrom') ?? '');
     this.dateTo.set(params.get('dateTo') ?? '');
     this.load();
+  }
+
+  protected loadFilterOptions(): void {
+    this.filtersLoading.set(true);
+    this.filterError.set('');
+    this.classSessions.getClassLibraryFilterOptions(true).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.filtersLoading.set(false))
+    ).subscribe({
+      next: (options) => this.filterOptions.set(options),
+      error: () => this.filterError.set('Names could not be loaded. You can retry or search without filters.')
+    });
   }
 
   protected submit(event?: Event): void {
@@ -127,15 +148,17 @@ export class TeacherAnalytics implements OnInit {
   }
 
   private load(): void {
+    this.searchRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.classSessions.getTeacherAnalytics(this.query()).subscribe({
+    this.searchRequest = this.classSessions.getTeacherAnalytics(this.query()).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))
+    ).subscribe({
       next: (response) => this.analytics.set(response),
       error: (error) => {
         this.analytics.set(null);
         this.error.set(this.classSessions.errorMessage(error));
-      },
-      complete: () => this.loading.set(false)
+      }
     });
   }
 
