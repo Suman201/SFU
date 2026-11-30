@@ -52,7 +52,9 @@ The decoded-video fixture explicitly selects a known pen width through the UI so
 
 Pen pressure is Chromium input emulation; palm rejection has component regression coverage. Physical pen pressure, palm rejection, touch gestures and device latency still require actual tablet/stylus acceptance. Theme screenshots preview the actual CSS palettes without changing the saved account preference. Local acceptance does not establish production network or device support.
 
-Local verification on 30 November: 247 frontend tests, 895 backend tests (78 suites), 12 admin unit tests, 76 admin integration checks and 14 Chromium/WebKit admin browser scenarios passed. All three paid-learning/calendar/invoice journeys and all three whiteboard scenarios passed. The whiteboard evidence includes a visible 300 px teacher phone canvas, synchronized phone drawing, emulated pressure samples and two-finger pinch, with trace finalization enabled. Production frontend compilation, public contract drift and release inventory checks also passed.
+The admin build resolves shared recovery-form router imports to its own Angular router instance, with a fallback for hoisted installations. This keeps the public recovery routes and their login links attached to the existing admin providers. A focused route test covers unauthenticated rendering; real recovery acceptance covers student, teacher, admin and social-only accounts in Chromium, Firefox and WebKit.
+
+Local verification on 30 November: 247 frontend tests, 895 backend tests (78 suites), 13 admin unit tests, 76 admin integration checks and 14 Chromium/WebKit admin browser scenarios passed. All three paid-learning/calendar/invoice journeys and all three whiteboard scenarios passed. All three browser recovery journeys also passed. The whiteboard evidence includes a visible 300 px teacher phone canvas, synchronized phone drawing, emulated pressure samples and two-finger pinch, with trace finalization enabled. Production frontend compilation, public contract drift and release inventory checks also passed.
 
 ## Deployment configuration inventory
 

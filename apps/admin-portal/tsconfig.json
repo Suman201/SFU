@@ -10,6 +10,10 @@
       ],
       "@sapiovian/error-ui": [
         "../frontend/src/app/shared/error-center/index.ts"
+      ],
+      "@angular/router": [
+        "./node_modules/@angular/router",
+        "../../node_modules/@angular/router"
       ]
     },
     "useDefineForClassFields": false,
