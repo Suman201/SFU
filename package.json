@@ -114,8 +114,13 @@
     "test:desktop:hosting": "node --test tests/operations/desktop-distribution.test.cjs"
   },
   "devDependencies": {
-    "@angular/compiler": "22.0.1",
+    "@angular/compiler": "22.3.0",
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.61.1"
+    "@playwright/test": "1.61.1",
+    "@angular-devkit/core": "22.3.0",
+    "@babel/core": "7.29.0",
+    "chokidar": "6.0.0",
+    "babel-plugin-polyfill-corejs3": "0.13.0",
+    "@babel/helper-define-polyfill-provider": "0.6.8"
   }
 }

@@ -23,6 +23,14 @@ The shell, dashboard, authentication and public reference pages have their own b
 
 The small shared `AdminIcon` component renders the portal's line icons from typed local SVG paths. There is no new icon or UI framework dependency.
 
+## Angular toolchain
+
+The website, admin portal and desktop renderer use Angular 22.3.0 with Node 22.22.3 and TypeScript 6.0.x. Backend/library TypeScript tooling remains on its existing supported version.
+
+The root Babel 7 core and polyfill pins keep npm's shared dependency layout compatible with the existing Jest tooling. Angular's Babel 8 packages resolve within the Angular workspaces. The root Angular DevKit 22 and Chokidar 6 keep the Angular CLI watcher peers aligned while Nest's older CLI dependencies remain scoped separately. Keep these compatibility pins together when updating the build tools.
+
+After dependency changes, run `npm ci` and `npm ls --all` before the builds and regression suites. The admin router path mappings also keep shared website recovery forms on the admin application's router instance.
+
 ## Validation
 
 Build the portal before running browser checks:
