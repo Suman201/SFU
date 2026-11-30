@@ -1,3 +1,5 @@
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
+import { AdminLookupService } from '../../../core/services/admin-lookup.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -18,12 +20,13 @@ type AuditStatusFilter = AdminAuditLogStatus | 'all';
 @Component({
   selector: 'sfu-admin-audit-logs-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './audit-logs-list.html',
   styleUrl: './audit-logs-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class AuditLogsList implements OnInit {
+  protected readonly lookup = inject(AdminLookupService);
   protected readonly auth = inject(AuthService);
   private readonly api = inject(AdminApiService);
   private readonly formBuilder = inject(FormBuilder);

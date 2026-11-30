@@ -3,7 +3,7 @@
   "declarations": {
     "account.d.ts": "9340e79f7295899e35a328d6c044b7ad494a3e3f57cc7eb5c0080b6215c5d120",
     "admin-operations.d.ts": "8ed6ea153a9a188b4b864c7bbfd0410adb7c921f8d3448dc62d463eaaed10a2b",
-    "admin.d.ts": "98b02c14a0da09504e7c214ea1733bae1ff51d3d83ac1e37a286859410f13204",
+    "admin.d.ts": "22a99f9181c35f13f09a7cf5ea3e4b8dd7e7bdb7c10ba6e6a3878de1bf6c84f8",
     "assessment-tasks.d.ts": "a19c373ec6772367bd4ce42e859be4235fb1e9c7c1fb5c620859fdbd0d0732b2",
     "assignments.d.ts": "12608e44fe3880f1fde9836663b597d305dfbd1cdc34fa3951497c473b1e41a5",
     "billing.d.ts": "64161ccf1a94e2988186d5e150a441693b3775114d6367d398c836a9ebdd48e5",

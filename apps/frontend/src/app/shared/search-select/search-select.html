@@ -1,7 +1,7 @@
 <label [for]="controlId">{{ label() }}</label>
 <div class="picker">
   <input #control [id]="controlId" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
-    [attr.aria-expanded]="open()" [attr.aria-controls]="controlId + '-list'"
+    [attr.aria-expanded]="open()" [attr.aria-busy]="loading()" [attr.aria-controls]="controlId + '-list'"
     [attr.aria-activedescendant]="open() && active() >= 0 ? controlId + '-option-' + active() : null"
     [disabled]="disabled()" [placeholder]="emptyLabel()" [value]="open() ? query() : selectedLabel()"
     (click)="show()" (input)="search($event)" (keydown)="keydown($event)" (blur)="close()" />
@@ -14,7 +14,7 @@
           [class.active]="active() === i" (pointerdown)="$event.preventDefault()" (click)="select(option)">
           {{ option.label }}
         </div>
-      } @empty { <div role="option" aria-disabled="true" aria-selected="false">No matching names</div> }
+      } @empty { <div role="option" aria-disabled="true" aria-selected="false">{{ loading() ? 'Loading names…' : 'No matching names' }}</div> }
     </div>
   }
 </div>

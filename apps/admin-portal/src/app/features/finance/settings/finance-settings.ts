@@ -16,6 +16,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { FinanceApi, financeError } from '../../../core/services/finance-api.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { FinanceTabs } from '../finance-tabs';
 
 interface OverrideRow {
@@ -27,7 +28,7 @@ interface OverrideRow {
 @Component({
   selector: 'sfu-finance-settings',
   standalone: true,
-  imports: [FormsModule, FinanceTabs],
+  imports: [FormsModule, FinanceTabs, AdminRecordPicker],
   templateUrl: './finance-settings.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -139,7 +140,7 @@ export class FinanceSettingsPage implements OnInit {
     const teacherOverrides = [];
     for (const row of this.overrides()) {
       const bps = this.percentToBps(row.percent);
-      if (!row.teacherId.trim() || bps === null) return this.error.set('Each override needs a teacher ID and a valid percentage.');
+      if (!row.teacherId.trim() || bps === null) return this.error.set('Each override needs a selected teacher and a valid percentage.');
       teacherOverrides.push({ teacherId: row.teacherId.trim(), commissionBps: bps });
     }
     if (commissionBps !== current.commissionBps) {

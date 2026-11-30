@@ -43,27 +43,12 @@
           <span>Details</span>
           <textarea rows="6" formControlName="message" placeholder="Describe the issue. Do not paste passwords, private chat, or payment details."></textarea>
         </label>
-        <div class="context-grid">
-          <label>
-            <span>Batch ID</span>
-            <input type="text" formControlName="batchId" placeholder="Optional" />
-          </label>
-          <label>
-            <span>Session ID</span>
-            <input type="text" formControlName="sessionId" placeholder="Optional" />
-          </label>
-          <label>
-            <span>Room ID</span>
-            <input type="text" formControlName="roomId" placeholder="Optional" />
-          </label>
-          <label>
-            <span>Recording ID</span>
-            <input type="text" formControlName="recordingId" placeholder="Optional" />
-          </label>
-        </div>
+        <sfu-search-select label="Related class" emptyLabel="General support" [options]="classes()" [value]="form.controls.batchId.value" (valueChange)="chooseClass($event)" />
+        @if (attachedContext()) { <p class="context-note">The lesson or recording you opened this request from is attached. Choosing another class will replace those details.</p> }
+        @if (contextError()) { <p class="context-note" role="status">{{ contextError() }}</p> }
         <label class="diagnostics-toggle">
           <input type="checkbox" formControlName="includeDiagnostics" />
-          <span>Include safe browser and route diagnostics</span>
+          <span>Include browser details to help investigate</span>
         </label>
         <button class="button primary" type="submit" [disabled]="saving()">
           {{ saving() ? 'Submitting...' : 'Submit request' }}

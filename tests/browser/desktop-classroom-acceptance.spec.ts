@@ -133,7 +133,7 @@ test.describe('Desktop classroom with the real backend', () => {
         await assertBoardsEqual(teacher, student);
       });
       await step('teacher starts real composed video and audio recording from the classroom', async () => {
-        await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+        await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
         await teacher.getByRole('menuitem', { name: 'Start Recording', exact: true }).click();
         await teacher.getByRole('button', { name: 'Start recording', exact: true }).click();
         await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).lessonRecorder.activeId()), { timeout: 30_000 }).not.toBe('');
@@ -197,7 +197,7 @@ test.describe('Desktop classroom with the real backend', () => {
         await expect.poll(async () => (await api(teacherToken, `/desktop/recordings/${recordingId}/upload`)).chunkCount, { timeout: 30_000 }).toBeGreaterThan(0);
       });
       await step('stopping the recording creates playable indexed WebM on the real backend', async () => {
-        await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+        await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
         await teacher.getByRole('menuitem', { name: 'Stop Recording', exact: true }).click();
         const stopDialog = teacher.locator('.teacher-confirm-modal[open]');
         if (await stopDialog.isVisible()) await stopDialog.locator('.confirm-primary').click();
@@ -213,7 +213,7 @@ test.describe('Desktop classroom with the real backend', () => {
       });
       await step('publication restricts playback and notes to authorized students', async () => {
         const notPublished = await fetch(`${stack.nodeAUrl}/api/v1/desktop/recordings/${recordingId}/playback`, { headers: { authorization: `Bearer ${studentToken}` } }); expect(notPublished.status).toBe(404);
-        await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+        await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
         await teacher.getByRole('menuitem', { name: 'End for everyone', exact: true }).click();
         await teacher.getByRole('button', { name: 'End session', exact: true }).click();
         await expect(teacher.getByRole('heading', { name: 'Upcoming classes', exact: true })).toBeVisible({ timeout: 40_000 });

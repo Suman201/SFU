@@ -75,7 +75,7 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
       await expect.poll(() => student.locator('video.stage-video').evaluateAll(elements => elements.some(element => { const video = element as HTMLVideoElement; return video.videoWidth > 0 && video.getVideoPlaybackQuality().totalVideoFrames > 0; })), { timeout: 30000 }).toBe(true);
     });
     await step('static shared whiteboard delivers decoded SFU video', async () => {
-      await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+      await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
       await teacher.getByRole('menuitem', { name: 'Share whiteboard', exact: true }).click();
       await expect.poll(() => student.locator('sfu-student-class-session').evaluate(element => { const c = (window as any).ng.getComponent(element); const video = element.querySelector('video.stage-video') as HTMLVideoElement; return c.stageProducer()?.kind === 'screen' && video?.srcObject === c.stageStream() && video?.videoWidth > 0 && video.getVideoPlaybackQuality().totalVideoFrames > 0; }), { timeout: 30000 }).toBe(true);
       // Decoded frames must contain the existing navy ink, not an initial blank frame.
@@ -133,7 +133,7 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
     });
     const recordingStart = Date.now();
     await step('actual recording and student reconnect preserve the lesson', async () => {
-      await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+      await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
       await teacher.getByRole('menuitem', { name: 'Start Recording', exact: true }).click();
       await teacher.getByRole('button', { name: 'Start recording', exact: true }).click();
       await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate(element => (window as any).ng.getComponent(element).lessonRecorder.activeId()), { timeout: 30000 }).not.toBe('');
@@ -142,7 +142,7 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
       await takeOffline(student, studentContext, 'student'); await draw(teacher, 1);
       await studentContext.setOffline(false); await waitJoined(student, 'student'); await assertBoardsEqual(teacher, student);
       await expect.poll(() => Date.now() - recordingStart, { timeout: 15000 }).toBeGreaterThan(7000);
-      await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+      await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
       await teacher.getByRole('menuitem', { name: 'Stop Recording', exact: true }).click();
       const dialog = teacher.locator('.teacher-confirm-modal[open]'); if (await dialog.isVisible()) await dialog.locator('.confirm-primary').click();
       await expect.poll(async () => (await api(teacherToken, '/desktop/recordings')).items.find((item: any) => item.recordingId === recordingId)?.status, { timeout: 120000 }).toBe('available');
@@ -154,7 +154,7 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
       evidence.recording = { durationSeconds: Number(media.format.duration), bytes: Number(media.format.size), streams: media.streams.map((stream: any) => stream.codec_type) };
     });
     await step('ending class publishes authorized recording playback', async () => {
-      await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+      await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
       await teacher.getByRole('menuitem', { name: 'End for everyone', exact: true }).click();
       await teacher.getByRole('button', { name: 'End session', exact: true }).click();
       await expect.poll(async () => (await api(teacherToken, '/class-sessions/' + fixture.sessionId + '?batchId=' + fixture.batchId)).status).toBe('completed');

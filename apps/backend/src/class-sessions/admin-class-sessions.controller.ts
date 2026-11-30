@@ -16,6 +16,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { ClassSessionsService } from './class-sessions.service';
 
 interface AdminClassSessionReportQueryParams {
+  search?: string;
   status?: AdminClassSessionReportQuery['status'];
   teacherId?: string;
   batchId?: string;
@@ -108,6 +109,7 @@ export class AdminClassSessionsController {
     const page = query.page ? Number(query.page) : undefined;
     const limit = query.limit ? Number(query.limit) : undefined;
     return {
+      search: query.search,
       ...(query.status ? { status: query.status } : {}),
       ...(query.teacherId ? { teacherId: query.teacherId } : {}),
       ...(query.batchId ? { batchId: query.batchId } : {}),

@@ -2256,3 +2256,7 @@ sfu-session-chat {
     bottom: calc(var(--student-live-controls-height, 184px) + 24px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
   }
 }
+
+/* Secondary classroom text remains legible on a phone and in both themes. */
+.class-session-shell .eyebrow { color: var(--success-ink); font-size: 12px; line-height: 1.4; }
+.student-media-status, .network-warning, .media-message { font-size: 13px; line-height: 1.45; }

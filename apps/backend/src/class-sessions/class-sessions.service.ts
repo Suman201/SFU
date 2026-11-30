@@ -3923,6 +3923,12 @@ export class ClassSessionsService {
           : '__none__'
         : { $in: batchIds.length ? batchIds : ['__none__'] };
     }
+    const search = query.search?.trim().slice(0, 120);
+    if (search) {
+      const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const matchingBatches = await this.batches.find({ deletedAt: { $exists: false }, $or: [{ name: regex }, { courseName: regex }] }).select('_id').exec();
+      filters.$or = [{ title: regex }, { batchId: { $in: matchingBatches.map(batch => batch.id) } }];
+    }
     const scheduledAt: Record<string, Date> = {};
     if (query.dateFrom?.trim()) {
       scheduledAt.$gte = this.parseAdminDate(query.dateFrom, 'dateFrom');

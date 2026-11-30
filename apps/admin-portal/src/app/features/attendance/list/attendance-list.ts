@@ -1,3 +1,4 @@
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -30,7 +31,7 @@ type AttendanceTab = 'sessions' | 'students';
 @Component({
   selector: 'sfu-admin-attendance-list',
   standalone: true,
-  imports: [DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './attendance-list.html',
   styleUrl: './attendance-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -74,7 +75,7 @@ export class AttendanceList implements OnInit {
 
   ngOnInit(): void {
     this.readQueryParams();
-    this.lookup.loadCourseTeacherBatchLookups();
+
     this.load(this.page());
   }
 

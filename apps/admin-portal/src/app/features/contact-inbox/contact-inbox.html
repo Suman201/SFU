@@ -81,14 +81,7 @@
           }
         </summary>
         <div class="advanced-filter-fields">
-          <label
-            ><span>Assignee</span
-            ><input
-              type="search"
-              formControlName="assignedToUserId"
-              placeholder="Assignee ID"
-              aria-label="Assignee ID"
-          /></label>
+          <admin-record-picker formControlName="assignedToUserId" label="Assigned staff" kind="staff" emptyLabel="All assigned staff" />
           <label
             ><span>From date</span
             ><input
@@ -128,7 +121,7 @@
         (click)="clearFilter(chip.key)"
         [attr.aria-label]="'Remove ' + chip.label + ' filter'"
       >
-        <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+        <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
         <span aria-hidden="true">×</span>
       </button>
       }
@@ -356,7 +349,7 @@
         <textarea
           rows="4"
           formControlName="message"
-          placeholder="This reply is stored even if SMTP is disabled."
+          placeholder="Write your reply. Delivery status will appear after sending."
         ></textarea>
       </label>
       @if (auth.can('admin:support:write')) {<button

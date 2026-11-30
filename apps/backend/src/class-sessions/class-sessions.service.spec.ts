@@ -1846,6 +1846,24 @@ describe('ClassSessionsService', () => {
     });
   });
 
+  it('searches lesson and class names literally while retaining course, teacher and status filters', async () => {
+    const { service, classSessions, batches } = createService();
+    batches.find
+      .mockReturnValueOnce({ select: () => execResult([{ id: 'course-batch' }]) })
+      .mockReturnValueOnce({ select: () => execResult([{ id: 'matching-name' }]) });
+    classSessions.find.mockReturnValueOnce(sessionFindResult([])).mockReturnValueOnce(execResult([]));
+    classSessions.countDocuments.mockReturnValue(execResult(0));
+    await service.listAdminClassSessionReports({ search: ' Algebra (A+B).* ', courseId: 'course', teacherId: 'teacher', status: 'completed', page: 2, limit: 20 }, admin());
+    const filter = classSessions.find.mock.calls[0][0] as any;
+    expect(filter.batchId).toEqual({ $in: ['course-batch'] });
+    expect(filter.teacherId).toBe('teacher');
+    expect(filter.status).toBe('completed');
+    expect(filter.$or[1]).toEqual({ batchId: { $in: ['matching-name'] } });
+    expect(filter.$or[0].title.test('Algebra (A+B).*')).toBe(true);
+    expect(filter.$or[0].title.test('Algebra AAABanything')).toBe(false);
+    expect(batches.find.mock.calls[1][0].$or[0].name.source).toBe(filter.$or[0].title.source);
+  });
+
   it('rejects admin reports for non-admin users', async () => {
     const { service, classSessions } = createService();
 

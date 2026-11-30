@@ -57,15 +57,7 @@
         <option value="profile_badge">Profile badge</option>
       </select>
     </label>
-    <label class="filter-field">
-      <span>Teacher</span>
-      <input
-        type="search"
-        formControlName="teacherId"
-        placeholder="Teacher ID"
-        aria-label="Teacher ID"
-      />
-    </label>
+    <admin-record-picker formControlName="teacherId" label="Teacher" kind="teacher" emptyLabel="All teachers" />
     <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
       <button
@@ -88,7 +80,7 @@
       (click)="clearFilter(chip.key)"
       [attr.aria-label]="'Remove ' + chip.label + ' filter'"
     >
-      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
       <span aria-hidden="true">×</span>
     </button>
     }

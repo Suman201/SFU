@@ -82,3 +82,6 @@
     background: color-mix(in srgb, var(--product-rose) 12%, transparent);
   }
 }
+
+.course-choice { display: grid; gap: .5rem; min-width: 0; }
+.course-choice label { display: grid; gap: .35rem; font-size: 13px; color: var(--muted); }

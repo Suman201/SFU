@@ -1,3 +1,5 @@
+import { AdminLookupService } from '../../core/services/admin-lookup.service';
+import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { formatMoneyWithCode, PROMOTION_CURRENCY, promotionPaymentLabel, promotionStatusLabel } from '@native-sfu/contracts';
@@ -23,13 +25,14 @@ type PromotionAction = 'approve' | 'pause' | 'cancel' | 'reject';
 @Component({
   selector: 'sfu-admin-teacher-promotions',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './teacher-promotions.html',
   styleUrl: './teacher-promotions.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TeacherPromotions implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly lookup = inject(AdminLookupService);
   private readonly api = inject(AdminApiService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);

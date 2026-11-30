@@ -70,6 +70,29 @@ test('named filters, course creation and classroom materials work with keyboard,
       await search;
       await expect(student.getByRole('combobox', { name: 'Course', exact: true })).toHaveValue('UI Calculus');
     });
+    await test.step('student help uses class names and keeps linked lesson context', async () => {
+      await navigate(student, `/student/support?batchId=${fixture.batchId}&sessionId=${fixture.sessionId}`);
+      await expect(student.getByRole('combobox', { name: 'Related class', exact: true })).toHaveValue(/^UI classroom /);
+      await expect(student.getByText('The lesson or recording you opened this request from is attached.', { exact: false })).toBeVisible();
+      for (const label of ['Batch ID', 'Session ID', 'Room ID', 'Recording ID']) await expect(student.getByLabel(label, { exact: true })).toHaveCount(0);
+      await student.getByLabel('Subject', { exact: true }).fill('Help with this lesson');
+      await student.getByLabel('Details', { exact: true }).fill('Please help me find the notes for this lesson.');
+      const created = student.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/support/requests'));
+      await student.getByRole('button', { name: 'Submit request', exact: true }).click();
+      const response = await created; expect(response.ok()).toBe(true);
+      expect(response.request().postDataJSON()).toMatchObject({ batchId: fixture.batchId, sessionId: fixture.sessionId });
+      const related = student.getByRole('combobox', { name: 'Related class', exact: true });
+      await related.click(); await related.press('ArrowDown'); await related.press('Enter');
+      await expect(related).toHaveValue('');
+      await expect(student.getByText('The lesson or recording you opened this request from is attached.', { exact: false })).toHaveCount(0);
+      await student.getByLabel('Subject', { exact: true }).fill('General account question');
+      await student.getByLabel('Details', { exact: true }).fill('Please help me update my account details.');
+      const cleared = student.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/support/requests'));
+      await student.getByRole('button', { name: 'Submit request', exact: true }).click();
+      const general = await cleared; expect(general.ok()).toBe(true);
+      const data = general.request().postDataJSON();
+      for (const key of ['batchId', 'sessionId', 'roomId', 'recordingId']) expect(data[key]).toBeUndefined();
+    });
     await test.step('create a named course and choose it for a subsequent batch', async () => {
       await navigate(teacher, '/teacher/dashboard');
       await teacher.getByRole('button', { name: 'Create a class group', exact: true }).first().click();
@@ -108,6 +131,14 @@ test('named filters, course creation and classroom materials work with keyboard,
       await materials.getByRole('button', { name: 'Attach', exact: true }).click();
       await expect(materials.getByRole('button', { name: 'Archive Accessible lesson notes' })).toHaveCount(1);
       await audit('sfu-session-materials');
+      await expect(teacher.getByRole('button', { name: 'Open class actions', exact: true })).toBeVisible();
+      const savedBoards = teacher.locator('.board-history-tools summary');
+      await savedBoards.focus(); await savedBoards.press('Enter');
+      await expect(teacher.getByRole('button', { name: 'Checkpoints', exact: true })).toBeVisible();
+      await expect(teacher.getByRole('button', { name: 'Previous boards', exact: true })).toBeVisible();
+      await savedBoards.press('Enter');
+      await expect(teacher.getByRole('button', { name: 'Checkpoints', exact: true })).toBeHidden();
+      await audit('.whiteboard-memory-panel');
       const upload = materials.locator('input[type=file]');
       await upload.focus(); await expect(upload).toBeFocused();
       const chooser = teacher.waitForEvent('filechooser');

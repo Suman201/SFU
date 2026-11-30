@@ -1,3 +1,4 @@
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { SUPPORTED_CURRENCIES, CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
 import { DatePipe } from '@angular/common';
@@ -28,7 +29,7 @@ type BatchStatusFilter = AdminBatchStatus | 'all';
 @Component({
   selector: 'sfu-admin-batches-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './batches-list.html',
   styleUrl: './batches-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -59,6 +60,7 @@ export class BatchesList implements OnInit {
   protected readonly limit = signal(25);
   protected readonly total = signal(0);
   protected readonly showCreate = signal(false);
+  protected readonly newCourse = signal(false);
 
   protected readonly filters = this.formBuilder.nonNullable.group({
     status: ['all' as BatchStatusFilter],
@@ -88,8 +90,8 @@ export class BatchesList implements OnInit {
       if (this.createForm.controls.feeCurrency.pristine) this.createForm.controls.feeCurrency.setValue(catalogue.defaultCurrency);
     }, error: () => undefined });
     this.readQueryParams();
-    this.lookup.loadCourses();
-    this.lookup.loadTeachers();
+
+
     this.load(this.page());
   }
 
@@ -143,6 +145,13 @@ export class BatchesList implements OnInit {
     this.showCreate.update((value) => !value);
     this.error.set('');
     this.success.set('');
+  }
+
+  protected toggleNewCourse(): void {
+    this.newCourse.update(value => !value);
+    this.createForm.patchValue({ courseId: this.newCourse() ? crypto.randomUUID() : '', courseName: '' });
+    this.createForm.controls.courseName.setValidators(this.newCourse() ? [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)] : [Validators.maxLength(120)]);
+    this.createForm.controls.courseName.updateValueAndValidity();
   }
 
   protected createBatch(): void {

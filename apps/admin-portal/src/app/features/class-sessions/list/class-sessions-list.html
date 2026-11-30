@@ -66,28 +66,6 @@
       <input type="date" formControlName="dateTo" aria-label="Date to" />
     </label>
 
-    <datalist id="session-course-options">
-      @for (option of lookup.courses(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-    <datalist id="session-batch-options">
-      @for (option of lookup.batches(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-    <datalist id="session-teacher-options">
-      @for (option of lookup.teachers(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-
     <details class="advanced-filters">
       <summary>
         <admin-icon name="filter" />
@@ -97,33 +75,9 @@
         }
       </summary>
       <div class="advanced-filter-fields">
-        <label
-          ><span>Course</span
-          ><input
-            type="search"
-            formControlName="courseId"
-            list="session-course-options"
-            placeholder="Course name or ID"
-            aria-label="Course ID"
-        /></label>
-        <label
-          ><span>Batch</span
-          ><input
-            type="search"
-            formControlName="batchId"
-            list="session-batch-options"
-            placeholder="Batch name or ID"
-            aria-label="Batch ID"
-        /></label>
-        <label
-          ><span>Teacher</span
-          ><input
-            type="search"
-            formControlName="teacherId"
-            list="session-teacher-options"
-            placeholder="Teacher name or ID"
-            aria-label="Teacher ID"
-        /></label>
+        <admin-record-picker formControlName="courseId" label="Course" kind="course" emptyLabel="All courses" />
+        <admin-record-picker formControlName="batchId" label="Class group" kind="batch" emptyLabel="All class groups" />
+        <admin-record-picker formControlName="teacherId" label="Teacher" kind="teacher" emptyLabel="All teachers" />
       </div>
     </details>
 
@@ -149,7 +103,7 @@
       (click)="clearFilter(chip.key)"
       [attr.aria-label]="'Remove ' + chip.label + ' filter'"
     >
-      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
       <span aria-hidden="true">×</span>
     </button>
     }

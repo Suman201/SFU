@@ -1179,7 +1179,7 @@
         } @else if (reportLoading() && !sessionReport()) {
           <div class="empty-state compact">
             <h3>Building report</h3>
-            <p>Combining attendance, artifacts, activity, assignments, and Q&A status.</p>
+            <p>Attendance, class resources, participation, assignments and questions in one place.</p>
           </div>
         } @else if (sessionReport(); as report) {
           <div class="report-summary-grid">
@@ -1194,7 +1194,7 @@
               <small>{{ report.attendance.reconnects }} reconnects</small>
             </article>
             <article>
-              <span>Artifacts</span>
+              <span>Resources</span>
               <strong>{{ report.artifacts.recordings.length + report.artifacts.materials.length + (report.artifacts.whiteboard.available ? 1 : 0) }}</strong>
               <small>{{ report.artifacts.recordings.length }} recordings · {{ report.artifacts.materials.length }} materials</small>
             </article>
@@ -1219,7 +1219,7 @@
             </article>
 
             <article class="report-card">
-              <h3>Class artifacts</h3>
+              <h3>Class resources</h3>
               <dl>
                 <div><dt>Recordings</dt><dd>{{ report.artifacts.recordings.length }}</dd></div>
                 <div><dt>Materials</dt><dd>{{ report.artifacts.materials.length }}</dd></div>

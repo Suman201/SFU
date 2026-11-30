@@ -113,12 +113,12 @@
             [class.attention]="mediaError() || networkWarning()"
             [attr.aria-expanded]="mediaMenuOpen()"
             aria-controls="teacher-media-actions"
-            title="Media controls"
-            aria-label="Open media controls"
+            title="Class actions"
+            aria-label="Open class actions"
             aria-haspopup="menu"
             (click)="$event.stopPropagation(); toggleMediaMenu()"
           >
-            <span aria-hidden="true"></span>
+            <span class="class-actions-label">Class actions</span><span class="class-actions-dots" aria-hidden="true"></span>
           </button>
         </div>
       </div>
@@ -135,7 +135,7 @@
       >
         <span class="media-dot" aria-hidden="true"></span>
         <strong>{{ mediaStatusLabel() }}</strong>
-        <span>Network {{ webrtc.networkScore() }}/5</span>
+        <span [title]="'Connection quality: ' + webrtc.networkScore() + '/5'">{{ webrtc.networkScore() >= 4 ? 'Connection good' : webrtc.networkScore() >= 2 ? 'Connection fair' : 'Checking connection' }}</span>
         <span>{{ recordingStatusLabel() }}</span>
       </button>
 
@@ -317,10 +317,10 @@
         />
       }
 
-      <section class="whiteboard-memory-panel" aria-label="Whiteboard memory">
+      <section class="whiteboard-memory-panel" aria-label="Saved whiteboard">
         <div class="whiteboard-memory-head">
           <div>
-            <p class="eyebrow">Board memory</p>
+            <p class="eyebrow">Saved whiteboard</p>
             <strong>{{ whiteboardMemoryStatusLabel() }}</strong>
             <span>{{ whiteboardMemorySummaryLabel() }}</span>
           </div>
@@ -330,8 +330,13 @@
           <button type="button" [disabled]="whiteboardMemoryBusy() || !sessionLive()" (click)="saveWhiteboardCheckpoint()">
             {{ whiteboardMemoryBusy() ? 'Working' : 'Save checkpoint' }}
           </button>
-          <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadWhiteboardVersions()">Checkpoints</button>
-          <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadPreviousWhiteboards()">Previous boards</button>
+          <details class="board-history-tools">
+            <summary>Saved boards</summary>
+            <div class="board-history-actions">
+              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadWhiteboardVersions()">Checkpoints</button>
+              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadPreviousWhiteboards()">Previous boards</button>
+            </div>
+          </details>
         </div>
         @if (whiteboardMemoryNotice()) {
           <p class="whiteboard-memory-note">{{ whiteboardMemoryNotice() }}</p>

@@ -349,7 +349,7 @@ test('global discovery and teacher/student UI work with the real backend', async
         'Unable to open assignment',
         'assignment-error',
       ],
-      ['/class-library', 'Search learning artifacts', 'library'],
+      ['/class-library', 'Find class resources', 'library'],
       ['/calendar', 'Class calendar.', 'calendar'],
     ]);
     checks.push(

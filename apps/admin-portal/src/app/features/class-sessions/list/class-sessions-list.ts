@@ -1,3 +1,4 @@
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -24,7 +25,7 @@ type SessionStatusFilter = AdminClassSessionStatus | 'all';
 @Component({
   selector: 'sfu-admin-class-sessions-list',
   standalone: true,
-  imports: [DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './class-sessions-list.html',
   styleUrl: './class-sessions-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -53,7 +54,7 @@ export class ClassSessionsList implements OnInit {
   });
 
   ngOnInit(): void {
-    this.lookup.loadCourseTeacherBatchLookups();
+
     this.load();
   }
 

@@ -70,30 +70,9 @@
           }
         </summary>
         <div class="advanced-filter-fields">
-          <label
-            ><span>Batch</span
-            ><input
-              type="search"
-              formControlName="batchId"
-              placeholder="Batch ID"
-              aria-label="Batch ID"
-          /></label>
-          <label
-            ><span>Session</span
-            ><input
-              type="search"
-              formControlName="sessionId"
-              placeholder="Session ID"
-              aria-label="Session ID"
-          /></label>
-          <label
-            ><span>Requester</span
-            ><input
-              type="search"
-              formControlName="studentId"
-              placeholder="Requester ID"
-              aria-label="Requester ID"
-          /></label>
+          <admin-record-picker formControlName="batchId" label="Class group" kind="batch" emptyLabel="All class groups" />
+          <admin-record-picker formControlName="sessionId" label="Lesson" kind="session" emptyLabel="All lessons" />
+          <admin-record-picker formControlName="studentId" label="Requester" kind="user" emptyLabel="All requesters" />
         </div>
       </details>
 
@@ -119,7 +98,7 @@
         (click)="clearFilter(chip.key)"
         [attr.aria-label]="'Remove ' + chip.label + ' filter'"
       >
-        <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+        <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
         <span aria-hidden="true">×</span>
       </button>
       }

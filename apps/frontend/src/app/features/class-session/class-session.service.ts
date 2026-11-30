@@ -1,4 +1,5 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { QUIET_ERROR } from '@sapiovian/error-ui';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   ChatAttachment,
@@ -608,7 +609,8 @@ export class ClassSessionService {
     return this.http
       .put<WhiteboardMemoryState | ApiEnvelope<WhiteboardMemoryState>>(
         `${API_BASE_URL}/class-sessions/${encodeURIComponent(sessionId)}/whiteboard`,
-        request
+        request,
+        { context: new HttpContext().set(QUIET_ERROR, request.reason === 'autosave') }
       )
       .pipe(map((response) => this.unwrapResponse(response)));
   }

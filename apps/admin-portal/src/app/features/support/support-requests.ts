@@ -1,3 +1,5 @@
+import { AdminLookupService } from '../../core/services/admin-lookup.service';
+import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -19,13 +21,14 @@ type SupportIssueFilter = SupportIssueType | 'all';
 @Component({
   selector: 'sfu-admin-support-requests',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './support-requests.html',
   styleUrl: './support-requests.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class SupportRequests {
   protected readonly auth = inject(AuthService);
+  protected readonly lookup = inject(AdminLookupService);
   private readonly api = inject(AdminApiService);
   private readonly formBuilder = inject(FormBuilder);
 

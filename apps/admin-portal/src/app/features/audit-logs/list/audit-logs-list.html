@@ -72,14 +72,7 @@
             placeholder="Action name"
             aria-label="Action"
         /></label>
-        <label
-          ><span>Actor</span
-          ><input
-            type="search"
-            formControlName="actorId"
-            placeholder="Actor ID"
-            aria-label="Actor ID"
-        /></label>
+        <admin-record-picker formControlName="actorId" label="Person" kind="user" emptyLabel="All people" />
         <label
           ><span>Resource type</span
           ><input
@@ -135,7 +128,7 @@
       (click)="clearFilter(chip.key)"
       [attr.aria-label]="'Remove ' + chip.label + ' filter'"
     >
-      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
       <span aria-hidden="true">×</span>
     </button>
     }

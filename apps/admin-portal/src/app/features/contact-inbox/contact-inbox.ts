@@ -1,3 +1,5 @@
+import { AdminLookupService } from '../../core/services/admin-lookup.service';
+import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -25,13 +27,14 @@ type ContactPriorityFilter = ContactSubmissionPriority | 'all';
 @Component({
   selector: 'sfu-contact-inbox',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './contact-inbox.html',
   styleUrl: './contact-inbox.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ContactInbox implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly lookup = inject(AdminLookupService);
   private readonly api = inject(AdminApiService);
   private readonly formBuilder = inject(FormBuilder);
 

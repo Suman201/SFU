@@ -1,9 +1,9 @@
 <section class="library-head">
   <div>
     <p class="eyebrow">Class library</p>
-    <h1>Artifact search</h1>
+    <h1>Class resources</h1>
     <p>
-      Search safe metadata across completed class-session learning artifacts.
+      Find lessons, recordings, notes and assignments from completed classes.
     </p>
   </div>
 </section>
@@ -11,7 +11,7 @@
 <section class="data-table-shell">
   <div class="data-table-toolbar">
     <div class="table-heading-meta">
-      <h2>Artifact index</h2>
+      <h2>Class resources</h2>
       <span class="table-count-badge">{{ total() }} results</span>
       <p>
         Admin results use authorized metadata only and exclude private Q&A
@@ -33,7 +33,7 @@
           type="search"
           class="data-table-search"
           placeholder="Title, topic, or metadata..."
-          aria-label="Search artifacts"
+          aria-label="Search class resources"
           [value]="q()"
           (input)="updateText('q', $event)"
         />
@@ -43,7 +43,7 @@
       <span>Type</span>
       <select
         [value]="artifactType()"
-        aria-label="Artifact type"
+        aria-label="Resource type"
         (change)="updateArtifactType($event)"
       >
         @for (type of artifactTypes; track type.value) {
@@ -79,36 +79,9 @@
         }
       </summary>
       <div class="advanced-filter-fields">
-        <label>
-          <span>Teacher</span>
-          <input
-            type="search"
-            placeholder="Teacher ID"
-            aria-label="Teacher ID"
-            [value]="teacherId()"
-            (input)="updateText('teacherId', $event)"
-          />
-        </label>
-        <label>
-          <span>Course</span>
-          <input
-            type="search"
-            placeholder="Course ID"
-            aria-label="Course ID"
-            [value]="courseId()"
-            (input)="updateText('courseId', $event)"
-          />
-        </label>
-        <label>
-          <span>Batch</span>
-          <input
-            type="search"
-            placeholder="Batch ID"
-            aria-label="Batch ID"
-            [value]="batchId()"
-            (input)="updateText('batchId', $event)"
-          />
-        </label>
+        <admin-record-picker [value]="teacherId()" (valueChange)="updateText('teacherId', $event)" label="Teacher" kind="teacher" emptyLabel="All teachers" />
+        <admin-record-picker [value]="courseId()" (valueChange)="updateText('courseId', $event)" label="Course" kind="course" emptyLabel="All courses" />
+        <admin-record-picker [value]="batchId()" (valueChange)="updateText('batchId', $event)" label="Class group" kind="batch" emptyLabel="All class groups" />
         <label>
           <span>Status</span>
           <input
@@ -146,7 +119,7 @@
       (click)="clearFilter(chip.key)"
       [attr.aria-label]="'Remove ' + chip.label + ' filter'"
     >
-      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
       <span aria-hidden="true">×</span>
     </button>
     }
@@ -227,5 +200,5 @@
   </footer>
 </section>
 } @else {
-<section class="detail-state">No artifacts matched the current search.</section>
+<section class="detail-state">No class resources match these filters. Try another name or clear the filters.</section>
 }

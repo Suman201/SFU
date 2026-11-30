@@ -62,3 +62,29 @@ describe('SearchSelect', () => {
     expect(input.value).toBe('Advanced calculus');
   });
 });
+
+@Component({ standalone: true, imports: [SearchSelect], template: '<sfu-search-select label="Teacher" [remote]="true" [options]="options()" [value]="value()" (queryChange)="query.set($event)" (valueChange)="value.set($event)" />' })
+class RemoteHost {
+  readonly value = signal('previous');
+  readonly query = signal('');
+  readonly options = signal([{ id: 'previous', label: 'Previous teacher' }]);
+}
+
+describe('remote name search', () => {
+  it('keeps the query open as server results arrive and never submits typed names as IDs', async () => {
+    const fixture = TestBed.createComponent(RemoteHost);
+    await fixture.whenStable();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+    input.value = 'Avery'; input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.query()).toBe('Avery');
+    fixture.componentInstance.options.set([{ id: 'teacher-72', label: 'Avery Lane' }]);
+    await fixture.whenStable();
+    expect(input.value).toBe('Avery');
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.componentInstance.value()).toBe('previous');
+    for (const key of ['ArrowDown', 'Enter']) { input.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true })); await fixture.whenStable(); }
+    expect(fixture.componentInstance.value()).toBe('teacher-72');
+    expect(input.value).toBe('Avery Lane');
+  });
+});

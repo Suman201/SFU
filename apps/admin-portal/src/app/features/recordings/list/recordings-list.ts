@@ -1,3 +1,4 @@
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -25,7 +26,7 @@ type RecordingStatusFilter = AdminRecordingStatus | 'all';
 @Component({
   selector: 'sfu-admin-recordings-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './recordings-list.html',
   styleUrl: './recordings-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -62,7 +63,7 @@ export class RecordingsList implements OnInit {
 
   ngOnInit(): void {
     this.readQueryParams();
-    this.lookup.loadCourseTeacherBatchLookups();
+
     this.load(this.page());
   }
 

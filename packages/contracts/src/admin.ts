@@ -47,6 +47,7 @@ export interface AdminClassSessionReportResponse {
 }
 
 export interface AdminClassSessionReportQuery {
+  search?: string;
   status?: AdminClassSessionStatus | 'all';
   teacherId?: string;
   batchId?: string;

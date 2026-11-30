@@ -3,8 +3,8 @@
   <section class="library-hero">
     <div>
       <p class="eyebrow">Class library</p>
-      <h1>Search learning artifacts</h1>
-      <p>Find authorized sessions, notes, materials, recordings, assignments, announcements, and Q&A status.</p>
+      <h1>Find class resources</h1>
+      <p>Find your lessons, notes, recordings, assignments, announcements and questions.</p>
     </div>
     <a class="button" [routerLink]="dashboardLink()">Dashboard</a>
   </section>
@@ -13,10 +13,10 @@
     <form class="data-table-toolbar library-toolbar" (submit)="submit($event)">
       <div>
         <h2>Search</h2>
-        <p>Results only include artifacts you are allowed to access.</p>
+        <p>Search the classes and resources you have access to.</p>
       </div>
       <div class="library-search-row">
-        <input type="search" aria-label="Search learning artifacts" placeholder="Search title, topic, artifact metadata..." [value]="q()" (input)="updateText('q', $event)" />
+        <input type="search" aria-label="Find class resources" placeholder="Search by lesson title, topic or resource name…" [value]="q()" (input)="updateText('q', $event)" />
         <button class="table-action primary" type="submit" [disabled]="loading()">{{ loading() ? 'Searching...' : 'Search' }}</button>
         <button class="table-action" type="button" (click)="clearFilters()">Clear</button>
       </div>
@@ -61,7 +61,7 @@
   } @else if (loading() && !results().length) {
     <section class="library-state">
       <h2>Searching library</h2>
-      <p>Checking your authorized class artifacts.</p>
+      <p>Looking through your class resources.</p>
     </section>
   } @else if (results().length) {
     <section class="data-table-shell">
@@ -110,7 +110,7 @@
     </section>
   } @else {
     <section class="library-state">
-      <h2>No artifacts found</h2>
+      <h2>No resources found</h2>
       <p>Try a different keyword or clear filters. You will only see classes and assets you are authorized to open.</p>
     </section>
   }

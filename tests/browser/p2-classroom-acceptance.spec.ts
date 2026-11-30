@@ -60,7 +60,7 @@ test('classroom presets enforce server permissions and accessible English/Hindi 
     await waitJoined(teacher, 'teacher');
     expect(await teacher.locator('sfu-teacher-class-session').evaluate(el => (window as any).ng.getComponent(el).store.room().settings.locked)).toBe(true);
     const roomId = (await classroomState(teacher, 'teacher')).roomId;
-    const mediaButton = teacher.getByRole('button', { name: 'Open media controls', exact: true });
+    const mediaButton = teacher.getByRole('button', { name: 'Open class actions', exact: true });
     await mediaButton.click(); await teacher.getByRole('menuitem', { name: 'Unlock class', exact: true }).click();
     await student.setViewportSize({ width: 390, height: 844 });
     await student.goto(h.urlFor('student'));

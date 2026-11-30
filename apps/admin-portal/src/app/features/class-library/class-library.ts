@@ -1,3 +1,5 @@
+import { AdminLookupService } from '../../core/services/admin-lookup.service';
+import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -14,13 +16,14 @@ import {
 @Component({
   selector: 'sfu-admin-class-library',
   standalone: true,
-  imports: [DatePipe, RouterLink, TitleCasePipe, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, RouterLink, TitleCasePipe, AdminIcon],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class AdminClassLibrary implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly lookup = inject(AdminLookupService);
   private readonly api = inject(AdminApiService);
 
   protected readonly q = signal('');
@@ -38,7 +41,7 @@ export class AdminClassLibrary implements OnInit {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly artifactTypes: Array<{ value: ClassLibraryArtifactType | 'all'; label: string }> = [
-    { value: 'all', label: 'All artifacts' },
+    { value: 'all', label: 'All resources' },
     { value: 'session', label: 'Sessions' },
     { value: 'recording', label: 'Recordings' },
     { value: 'material', label: 'Materials' },
@@ -155,8 +158,8 @@ export class AdminClassLibrary implements OnInit {
     this.search();
   }
 
-  protected updateText(field: 'q' | 'courseId' | 'batchId' | 'teacherId' | 'status' | 'dateFrom' | 'dateTo', event: Event): void {
-    const value = event.target instanceof HTMLInputElement ? event.target.value : '';
+  protected updateText(field: 'q' | 'courseId' | 'batchId' | 'teacherId' | 'status' | 'dateFrom' | 'dateTo', event: Event | string): void {
+    const value = typeof event === 'string' ? event : event.target instanceof HTMLInputElement ? event.target.value : '';
     switch (field) {
       case 'q':
         this.q.set(value);
@@ -182,8 +185,8 @@ export class AdminClassLibrary implements OnInit {
     }
   }
 
-  protected updateArtifactType(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : 'all';
+  protected updateArtifactType(event: Event | string): void {
+    const value = typeof event === 'string' ? event : event.target instanceof HTMLSelectElement ? event.target.value : 'all';
     this.artifactType.set(value as ClassLibraryArtifactType | 'all');
   }
 

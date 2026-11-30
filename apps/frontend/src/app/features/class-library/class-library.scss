@@ -52,8 +52,8 @@
 .button,
 .table-action.primary {
   border-color: transparent;
-  color: #fff;
-  background: #f26076;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .library-search {
@@ -203,3 +203,5 @@
 }
 
 .filter-error { padding: .7rem 1rem; color: var(--danger); }
+
+.library-hero .button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 700; }

@@ -398,7 +398,7 @@ test('classroom dialogs honor both themes and Enter cancels when Cancel has focu
       await expect(link).toBeHidden();
 
       await teacher
-        .getByRole('button', { name: 'Open media controls', exact: true })
+        .getByRole('button', { name: 'Open class actions', exact: true })
         .click();
       await teacher
         .getByRole('menuitem', { name: 'End for everyone', exact: true })

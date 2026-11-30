@@ -2729,6 +2729,15 @@ export class TeacherClassSession implements OnInit, OnDestroy {
         if (reason !== 'autosave') this.whiteboardMemoryNotice.set('Board memory saved.');
         return state;
       } catch (error) {
+        const current = this.whiteboardMemoryState();
+        // A contiguous student command can arrive while the snapshot request is in flight.
+        // Defer background compaction until queued commands finish; unknown writes still require recovery.
+        if (reason === 'autosave' && (error as { status?: number })?.status === 409 &&
+          !this.whiteboardSaveConflict() && current && (current.lastOperationSeq ?? 0) > guard.expectedLastOperationSeq &&
+          current.snapshotVersion > guard.expectedSnapshotVersion && revision !== this.whiteboardEditRevision) {
+          this.scheduleWhiteboardAutosave();
+          return null;
+        }
         this.whiteboardMemorySaveState.set('failed');
         if ((error as { status?: number })?.status === 409) {
           this.whiteboardSaveConflict.set(true);

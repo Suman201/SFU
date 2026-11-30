@@ -1,3 +1,4 @@
+import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -25,7 +26,7 @@ type EnrollmentStatusFilter = AdminEnrollmentStatus | 'all';
 @Component({
   selector: 'sfu-admin-enrollments-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './enrollments-list.html',
   styleUrl: './enrollments-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -64,8 +65,8 @@ export class EnrollmentsList implements OnInit {
   });
 
   ngOnInit(): void {
-    this.lookup.loadCourseTeacherBatchLookups();
-    this.lookup.loadStudents();
+
+
     this.load();
   }
 

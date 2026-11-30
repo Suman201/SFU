@@ -32,7 +32,7 @@ const smokeRoutes = [
   { path: '/teacher-promotions', heading: 'Profile promotions' },
   { path: '/audit-logs', heading: 'Audit logs' },
   { path: '/audit-logs/audit-smoke', heading: 'admin.login' },
-  { path: '/class-library', heading: 'Artifact search' }
+  { path: '/class-library', heading: 'Class resources' }
 ];
 
 let server: Server;

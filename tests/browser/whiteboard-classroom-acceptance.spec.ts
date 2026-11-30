@@ -162,6 +162,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
         await teacher!.getByRole('button', { name: 'Save checkpoint', exact: true }).click();
         await expect(teacher!.locator('[aria-label="Saved whiteboard checkpoints"] button').first()).toBeVisible({ timeout: 20_000 });
         const saved = await board(teacher!);
+        if (!await teacher!.locator('.board-history-tools').evaluate(element => element.hasAttribute('open'))) await teacher!.getByText('Saved boards', { exact: true }).click();
         await teacher!.getByRole('button', { name: 'Checkpoints', exact: true }).click();
         const checkpoint = teacher!.locator('[aria-label="Saved whiteboard checkpoints"] button').first();
         await expect(checkpoint).toBeVisible();
@@ -183,6 +184,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
         const headers = { authorization: `Bearer ${teacherTokens.accessToken}`, 'content-type': 'application/json' };
         const seed = await fetch(`${stack.nodeAUrl}/api/v1/class-sessions/${fixture.previousSessionId}/whiteboard`, { method: 'PUT', headers, body: JSON.stringify({ batchId: fixture.batchId, snapshot: source, expectedSnapshotVersion: 0, expectedLastOperationSeq: 0 }) });
         expect(seed.ok, await seed.text()).toBeTruthy();
+        if (!await teacher!.locator('.board-history-tools').evaluate(element => element.hasAttribute('open'))) await teacher!.getByText('Saved boards', { exact: true }).click();
         await teacher.getByRole('button', { name: 'Previous boards', exact: true }).click();
         await teacher.locator('[aria-label="Previous session boards"]').getByRole('button', { name: /Previous classroom fixture/ }).click();
         await expect.poll(() => board(teacher), { timeout: 20_000 }).toEqual(source);
@@ -294,7 +296,7 @@ test('every exposed whiteboard feature works in an actual teacher/student classr
         await step('whiteboard video sharing produces remote frames and stops through the UI', async () => {
           await draw(teacher, 0);
           await assertBoardsEqual(teacher, student);
-          await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+          await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
           await teacher.getByRole('menuitem', { name: 'Share whiteboard', exact: true }).click();
           await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).whiteboardSharing()), { timeout: 20_000 }).toBe(true);
           await expect.poll(() => student.locator('sfu-student-class-session').evaluate((element) => (window as any).ng.getComponent(element).hasScreenShare()), { timeout: 20_000 }).toBe(true);
@@ -311,7 +313,7 @@ test('every exposed whiteboard feature works in an actual teacher/student classr
       }
       finally {
         if (await teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).whiteboardSharing())) {
-          if (!await teacher.getByRole('menu', { name: 'Teacher media actions' }).isVisible()) await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+          if (!await teacher.getByRole('menu', { name: 'Teacher media actions' }).isVisible()) await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
           await teacher.getByRole('menuitem', { name: 'Stop whiteboard', exact: true }).click();
           await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).whiteboardSharing())).toBe(false);
         }

@@ -199,6 +199,25 @@ describe('Whiteboard session synchronization', () => {
     expect(request.expectedLastOperationSeq).toBe(1);
   });
 
+  it('defers a conflicting autosave only after contiguous remote commands have reached the visible board', async () => {
+    const target = teacher();
+    const response = new Subject<any>();
+    target.classSessions.saveWhiteboardMemory.and.returnValue(response);
+    target.scheduleWhiteboardAutosave = jasmine.createSpy('reschedule');
+    const saving = target.saveWhiteboardMemory();
+    await Promise.resolve();
+    target.applyRemoteWhiteboardCommand({ ...event(1), participantId: 'student' });
+    target.scheduleWhiteboardAutosave.calls.reset();
+    response.error({ status: 409 });
+    expect(await saving).toBeNull();
+    expect(target.whiteboardSaveConflict()).toBeFalse();
+    expect(target.scheduleWhiteboardAutosave).toHaveBeenCalledTimes(1);
+    expect(target.whiteboard.exportBoardState().pages[0].elements[0].id).toBe('stroke-1');
+    target.classSessions.saveWhiteboardMemory.and.callFake((_id: string, request: any) => of({ ...state(), snapshotVersion: 2, lastOperationSeq: 1, snapshot: request.snapshot }));
+    await target.saveWhiteboardMemory();
+    expect(target.classSessions.saveWhiteboardMemory.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ expectedLastOperationSeq: 1, expectedSnapshotVersion: 1 }));
+  });
+
   it('preserves the local board and blocks blind full-save retries after a conflict', async () => {
     const target = teacher();
     target.classSessions.saveWhiteboardMemory.and.returnValue(throwError(() => ({ status: 409 })));

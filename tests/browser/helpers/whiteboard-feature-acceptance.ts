@@ -491,7 +491,7 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       });
     });
     await runStep('Attach board notes uploads a PDF and shares it to student materials', async () => {
-      await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+      await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
       const [uploaded, shared] = await Promise.all([
         teacher.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/materials/upload')).then(async (response) => {
           expect(response.ok(), `Notes upload HTTP ${response.status()}: ${await response.text()}`).toBeTruthy(); return response;

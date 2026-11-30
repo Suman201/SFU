@@ -7,12 +7,13 @@ import { finalize, firstValueFrom } from 'rxjs';
 import { SupportApi } from '../../../core/services/support-api.service';
 import { Footer } from '../../../shared/footer/footer';
 import { Header } from '../../../shared/header/header';
+import { SearchSelect, type SearchSelectOption } from '../../../shared/search-select/search-select';
 import { ClassSessionService } from '../../class-session/class-session.service';
 
 @Component({
   selector: 'sfu-student-support',
   standalone: true,
-  imports: [DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, Footer, Header, ReactiveFormsModule, RouterLink, SearchSelect],
   templateUrl: './student-support.html',
   styleUrl: './student-support.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -31,6 +32,9 @@ export class StudentSupport implements OnInit {
   protected readonly success = signal('');
   protected readonly requests = signal<SupportRequest[]>([]);
   protected readonly total = signal(0);
+  protected readonly classes = signal<SearchSelectOption[]>([]);
+  protected readonly contextError = signal('');
+  protected readonly attachedContext = signal(false);
 
   protected readonly form = this.formBuilder.nonNullable.group({
     issueType: ['class_issue' as SupportIssueType, Validators.required],
@@ -53,7 +57,18 @@ export class StudentSupport implements OnInit {
       roomId: params.get('roomId') ?? '',
       recordingId: params.get('recordingId') ?? ''
     });
+    this.attachedContext.set(Boolean(params.get('sessionId') || params.get('roomId') || params.get('recordingId')));
+    this.classSessions.getClassLibraryFilterOptions().subscribe({
+      next: options => this.classes.set(options.batches),
+      error: () => this.contextError.set('Class names could not be loaded. You can still describe the class in your message.')
+    });
     this.loadRequests();
+  }
+
+  protected chooseClass(batchId: string): void {
+    if (batchId && batchId === this.form.controls.batchId.value) return;
+    this.form.patchValue({ batchId, sessionId: '', roomId: '', recordingId: '' });
+    this.attachedContext.set(false);
   }
 
   protected submit(): void {

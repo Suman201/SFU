@@ -33,7 +33,7 @@ test('real classroom camera and static whiteboard sharing deliver remote frames'
       await expect.poll(async () => (await frames()).some((video) => video.width > 0 && video.frames > 0), { timeout: 20_000 }).toBe(true);
     } catch { failures.push('Teacher camera did not deliver a decoded frame.'); }
     await snapshot('camera-stage');
-    await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+    await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
     await teacher.getByRole('menuitem', { name: 'Share whiteboard', exact: true }).click();
     await expect.poll(() => student.locator('sfu-student-class-session').evaluate((element) => (window as any).ng.getComponent(element).hasScreenShare()), { timeout: 20_000 }).toBe(true);
     try {
@@ -57,7 +57,7 @@ test('real classroom camera and static whiteboard sharing deliver remote frames'
       catch { failures.push('Rejoining student did not receive the unchanged shared board.'); }
       await snapshot('rejoined-student-static-whiteboard');
     }
-    await teacher.getByRole('button', { name: 'Open media controls', exact: true }).click();
+    await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
     await teacher.getByRole('menuitem', { name: 'Stop whiteboard', exact: true }).click();
     await expect.poll(() => student.locator('sfu-student-class-session').evaluate((element) => (window as any).ng.getComponent(element).hasScreenShare())).toBe(false);
     expect(failures, JSON.stringify(failures)).toEqual([]);

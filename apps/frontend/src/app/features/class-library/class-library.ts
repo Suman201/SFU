@@ -42,7 +42,7 @@ export class ClassLibrary implements OnInit {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly artifactTypes: Array<{ value: ClassLibraryArtifactType | 'all'; label: string }> = [
-    { value: 'all', label: 'All artifacts' },
+    { value: 'all', label: 'All resources' },
     { value: 'session', label: 'Sessions' },
     { value: 'recording', label: 'Recordings' },
     { value: 'material', label: 'Materials' },

@@ -3,8 +3,8 @@
   <section class="analytics-hero">
     <div>
       <p class="eyebrow">Teacher analytics</p>
-      <h1>Batch learning signals</h1>
-      <p>Deterministic attendance, assignment, participation, recording, and material signals for batches you own.</p>
+      <h1>Learning overview</h1>
+      <p>See attendance, assignment progress, participation and resource use across your classes.</p>
     </div>
     <div class="hero-actions">
       <a class="button" routerLink="/teacher/dashboard">Dashboard</a>
@@ -16,7 +16,7 @@
     <form class="data-table-toolbar filter-toolbar" (submit)="submit($event)">
       <div>
         <h2>Filters</h2>
-        <p>Leave fields empty to summarize all owned batches in the default recent range.</p>
+        <p>Choose a class, course or student, or leave the filters empty to see your recent classes.</p>
       </div>
       <div class="filter-actions">
         <button class="table-action primary" type="submit" [disabled]="loading()">{{ loading() ? 'Loading...' : 'Apply' }}</button>
@@ -49,7 +49,7 @@
   } @else if (loading() && !analytics()) {
     <section class="analytics-state">
       <h2>Loading analytics</h2>
-      <p>Reading source records for your owned batches.</p>
+      <p>Loading progress from your classes.</p>
     </section>
   } @else if (analytics(); as data) {
     <section class="metric-grid" aria-label="Teacher analytics summary">
@@ -150,7 +150,7 @@
         } @else {
           <div class="empty-state compact">
             <h3>No weak-area signals</h3>
-            <p>No deterministic review recommendations were detected for the selected range.</p>
+            <p>No learning concerns were found for this period.</p>
           </div>
         }
       </article>
@@ -241,7 +241,7 @@
   } @else {
     <section class="analytics-state">
       <h2>No analytics loaded</h2>
-      <p>Apply filters to load deterministic batch signals.</p>
+      <p>Choose your filters to view class progress.</p>
     </section>
   }
 </main>

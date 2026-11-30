@@ -265,18 +265,12 @@
         <span>Batch name</span>
         <input type="text" formControlName="name" />
       </label>
-      <label>
-        <span>Course ID</span>
-        <input type="text" formControlName="courseId" />
-      </label>
+      <admin-record-picker formControlName="courseId" label="Course" kind="course" emptyLabel="Choose a course" (optionChange)="form.controls.courseName.setValue($event?.label ?? '')" />
       <label>
         <span>Course name</span>
         <input type="text" formControlName="courseName" />
       </label>
-      <label>
-        <span>Teacher ID</span>
-        <input type="text" formControlName="teacherId" />
-      </label>
+      <admin-record-picker formControlName="teacherId" label="Teacher" kind="teacher" emptyLabel="Choose a teacher" />
       <label>
         <span>Year</span>
         <input type="number" formControlName="year" />

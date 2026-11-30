@@ -23,7 +23,7 @@ describe('permission-scoped admin lookups', () => {
     api = jasmine.createSpyObj('AdminApiService', [
       'listUsers',
       'listCourses',
-      'listBatches',
+      'listBatches', 'listClassSessions', 'getUser', 'getCourse', 'getBatch', 'getClassSession',
     ]);
     api.listUsers.and.returnValue(of({ items: [] } as any));
     api.listCourses.and.returnValue(of({ items: [] } as any));
@@ -49,6 +49,28 @@ describe('permission-scoped admin lookups', () => {
     service.loadStudents();
     expect(api.listCourses).toHaveBeenCalled();
     expect(api.listBatches).toHaveBeenCalled();
+    expect(api.listUsers).not.toHaveBeenCalled();
+  });
+  it('searches the server directory by name rather than limiting selections to the first cached page', () => {
+    account('staff', ['admin:users:read']);
+    api.listUsers.and.returnValue(of({ items: [{ id: 'teacher-72', name: 'Avery Lane', email: 'avery@example.test' }] } as any));
+    let found: any[] = [];
+    service.search('teacher', '  Avery  ').subscribe(options => found = options);
+    expect(api.listUsers).toHaveBeenCalledWith({ search: 'Avery', page: 1, limit: 20, role: 'teacher', status: 'all', sort: 'name_asc' });
+    expect(found[0].id).toBe('teacher-72');
+    expect(service.filterLabel({ key: 'teacherId', value: 'teacher-72' })).toBe('Avery Lane');
+  });
+  it('rejects late remote names after a scope change, including selected-record resolution', () => {
+    account('first', ['admin:users:read']);
+    const pending = new Subject<any>();
+    api.getUser.and.returnValue(pending);
+    let resolved: any = 'pending';
+    service.resolve('teacher', 'private').subscribe(option => resolved = option);
+    account('second', ['admin:teaching:read']);
+    pending.next({ id: 'private', name: 'Private name', email: 'private@example.test', roles: ['TEACHER'] });
+    expect(resolved).toBeNull();
+    expect(service.filterLabel({ key: 'teacherId', value: 'private' })).toBe('Selected teacher');
+    service.search('teacher', 'Private').subscribe(options => expect(options).toEqual([]));
     expect(api.listUsers).not.toHaveBeenCalled();
   });
   it('clears private options when permissions are revoked and reloads when access returns', () => {

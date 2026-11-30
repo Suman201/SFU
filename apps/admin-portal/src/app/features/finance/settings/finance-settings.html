@@ -83,11 +83,11 @@
       <p>Optional negotiated rates. Teachers without an override use the platform commission.</p>
       @for (row of overrides(); track $index; let i = $index) {
         <div class="form-grid">
-          <label class="field">
-            Teacher ID
-            <input [name]="'teacher-' + i" [ngModel]="row.teacherId" (ngModelChange)="updateOverride(i, { teacherId: $event })" placeholder="User ID" />
-            @if (row.teacherName) { <small>{{ row.teacherName }}</small> }
-          </label>
+          @if (superAdmin()) {
+            <admin-record-picker label="Teacher" kind="teacher" emptyLabel="Choose a teacher" [disabled]="saving()" [value]="row.teacherId" (valueChange)="updateOverride(i, { teacherId: $event, teacherName: undefined })" />
+          } @else {
+            <div class="field"><span>Teacher</span><strong>{{ row.teacherName || 'Teacher unavailable' }}</strong></div>
+          }
           <label class="field">
             Commission (%)
             <input [name]="'percent-' + i" inputmode="decimal" [ngModel]="row.percent" (ngModelChange)="updateOverride(i, { percent: $event })" />

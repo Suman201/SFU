@@ -40,26 +40,13 @@
     <p class="eyebrow">New enrollment</p>
     <h2 id="create-enrollment-title">Add a student to a batch</h2>
     <p>
-      Search by name, then keep the selected ID so enrollment authorization
-      remains exact.
+      Choose the student and class group to enroll them in.
     </p>
   </div>
   @if (auth.can('admin:teaching:write')) {
   <form [formGroup]="createForm" (ngSubmit)="createEnrollment()">
-    <input
-      type="search"
-      formControlName="studentId"
-      list="enrollment-create-student-options"
-      placeholder="Student name or ID"
-      aria-label="Student ID"
-    />
-    <input
-      type="search"
-      formControlName="batchId"
-      list="enrollment-create-batch-options"
-      placeholder="Batch name or ID"
-      aria-label="Batch ID"
-    />
+    <admin-record-picker formControlName="studentId" label="Student" kind="student" emptyLabel="Choose a student" />
+    <admin-record-picker formControlName="batchId" label="Class group" kind="batch" emptyLabel="Choose a class group" />
     <select formControlName="status" aria-label="Initial status">
       <option value="active">Active</option>
       <option value="pending">Pending</option>
@@ -72,20 +59,6 @@
     >
       {{ saving() ? 'Adding...' : 'Add' }}</button
     >}
-    <datalist id="enrollment-create-student-options">
-      @for (option of lookup.students(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-    <datalist id="enrollment-create-batch-options">
-      @for (option of lookup.batches(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
   </form>
   }
 </section>
@@ -129,28 +102,6 @@
       </select>
     </label>
 
-    <datalist id="enrollment-course-options">
-      @for (option of lookup.courses(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-    <datalist id="enrollment-batch-options">
-      @for (option of lookup.batches(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-    <datalist id="enrollment-student-options">
-      @for (option of lookup.students(); track option.id) {
-      <option [value]="option.id">
-        {{ option.label }} - {{ option.sublabel }}
-      </option>
-      }
-    </datalist>
-
     <details class="advanced-filters">
       <summary>
         <admin-icon name="filter" />
@@ -160,33 +111,9 @@
         }
       </summary>
       <div class="advanced-filter-fields">
-        <label
-          ><span>Student</span
-          ><input
-            type="search"
-            formControlName="studentId"
-            list="enrollment-student-options"
-            placeholder="Student name or ID"
-            aria-label="Student ID"
-        /></label>
-        <label
-          ><span>Course</span
-          ><input
-            type="search"
-            formControlName="courseId"
-            list="enrollment-course-options"
-            placeholder="Course name or ID"
-            aria-label="Course ID"
-        /></label>
-        <label
-          ><span>Batch</span
-          ><input
-            type="search"
-            formControlName="batchId"
-            list="enrollment-batch-options"
-            placeholder="Batch name or ID"
-            aria-label="Batch ID"
-        /></label>
+        <admin-record-picker formControlName="studentId" label="Student" kind="student" emptyLabel="All students" />
+        <admin-record-picker formControlName="courseId" label="Course" kind="course" emptyLabel="All courses" />
+        <admin-record-picker formControlName="batchId" label="Class group" kind="batch" emptyLabel="All class groups" />
       </div>
     </details>
 
@@ -212,7 +139,7 @@
       (click)="clearFilter(chip.key)"
       [attr.aria-label]="'Remove ' + chip.label + ' filter'"
     >
-      <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
+      <span>{{ chip.label }}: <strong>{{ lookup.filterLabel(chip) }}</strong></span>
       <span aria-hidden="true">×</span>
     </button>
     }
