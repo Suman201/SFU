@@ -42,6 +42,20 @@ Screenshots for this pass are under `reports/product-usability`. The classroom U
 
 [Web Whiteboard](https://webwhiteboard.com/) was reviewed as a reference on 1 December 2026. Its public guide documents a left toolbar, pen presets, sticky notes, text, shapes and direct export. The interactive site redirected the headless review to Miro's sign-up screen, so a full interactive comparison was not possible in that session. The SFU whiteboard's drawing, contextual tools, exports, saved lessons and classroom permissions remain covered by the existing real-classroom acceptance checks.
 
+## Expanded whiteboard shape library
+
+The built-in **Shapes** library contains 54 choices in Basic, Lines & arrows, Callouts, Flowchart and Brackets. Search includes familiar aliases such as oval, process, decision and storage. The library supports keyboard navigation, phone layouts and desktop drag-and-drop. Clicking the board places a shape at a useful default size and selects it for editing; dragging sizes a shape and keeps the drawing tool active. Square and circle choices work without a keyboard modifier.
+
+Selection controls provide shape replacement, text editing, fill and border colors, solid/dashed/dotted borders, width, opacity and rounded-box corner radius. Replacement preserves the object ID, dimensions and text. Labels wrap and fit inside shapes; oversized labels display an ellipsis while keeping their full editable text. Asymmetric shapes retain their orientation through rotation and flipping.
+
+Straight, elbow and curved connectors attach to the blue points on objects and follow their movement or resizing. **Select** exposes connector properties, including **Detach ends** for manual repositioning. Copying a diagram or duplicating a page remaps its connector targets to the copied objects. Copying a connector without its targets leaves a detached line at the copied position.
+
+Existing shape IDs and saved color values are preserved. Default neutral ink adapts to light or dark paper during rendering, while other palette colors retain their values. Theme changes repaint the canvas immediately. The shared web/desktop component uses the same path definitions for shape icons, canvas outlines and PDF vectors. Transparent content and non-Latin shape labels use a complete raster page when needed to preserve compositing and font rendering.
+
+`npm run test:p0:whiteboard` includes a real shared-lesson shape journey: search, placement, styling, inline label synchronization, replacement, attached movement, undo/redo, drag-and-drop, PDF downloads, checkpoint save and reload. The frontend suite covers connector copying, detachment, permissions, rotation, long labels and all 54 vector definitions. `npm run test:account:browser` checks the production gallery and shape inspector in Chromium, Firefox and WebKit, and the gallery at native Chromium 200% zoom.
+
+Screenshots and PDF checks are saved under `reports/p0-whiteboard/shape-evidence` and `reports/product-usability/shape-gallery`.
+
 ## Manual acceptance still required
 
 These checks require a human using real hardware and assistive technology. Browser viewport emulation and accessibility scans do not complete them.

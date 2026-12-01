@@ -7,6 +7,7 @@ const { startBookingStack } = require('./helpers/booking-stack.cjs');
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function audit(page: Page, selector = 'main') {
+  await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined))); });
   const result = await new AxeBuilder({ page }).include(selector).withTags(tags).analyze();
   expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => ({ target: node.target, detail: node.failureSummary })) }))).toEqual([]);
 }
@@ -160,11 +161,70 @@ test('native 200% Chromium zoom preserves account, profile, billing and whiteboa
       expect(zoom.ratio).toBeCloseTo(2, 1); expect(zoom.scale).toBe(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
       if (route === '/account/settings') { await namedZone(page, 'Paris'); await page.getByRole('button', { name: 'Save account details', exact: true }).focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('status')).toContainText('Account details saved'); }
-      if (route === '/whiteboard') { const tools = page.getByRole('button', { name: 'Board tools', exact: true }); await tools.focus(); await page.keyboard.press('Enter'); await expect(tools).toHaveAttribute('aria-expanded', 'true'); await page.keyboard.press('Enter'); }
+      if (route === '/whiteboard') {
+        const tools = page.getByRole('button', { name: 'Board tools', exact: true }); await tools.focus(); await page.keyboard.press('Enter'); await expect(tools).toHaveAttribute('aria-expanded', 'true'); await page.keyboard.press('Enter');
+        await page.getByRole('button',{name:'Shape options',exact:true}).click();
+        const library=page.getByRole('dialog',{name:'Shape library',exact:true});
+        await expect(library).toBeVisible(); const bounds=(await library.boundingBox())!;
+        const viewport=await page.evaluate(() => ({width:innerWidth,height:innerHeight}));
+        expect(bounds.x+bounds.width).toBeLessThanOrEqual(viewport.width+1); expect(bounds.y+bounds.height).toBeLessThanOrEqual(viewport.height+1);
+        await library.getByRole('searchbox',{name:'Search shapes',exact:true}).fill('Circle');
+        await library.getByRole('button',{name:'Circle',exact:true}).click();
+      }
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: path.join(folder, route.slice(1).replaceAll('/', '-') + '-' + theme + '-200-percent.png'), fullPage: true, animations: 'disabled' });
     }
     }
     await info.attach('Native zoom evidence', { body: folder, contentType: 'text/plain' });
   } finally { await context?.close(); await web.stop(); await stack.stop(); await rm(directory, { recursive: true, force: true }); }
+});
+
+test('searchable shape library and click-to-place geometry work with keyboard in both themes', async ({browser,request},info) => {
+  const stack=await startBookingStack();
+  const web=await startBuiltUiTestServer(stack.origin,path.resolve('apps/frontend/dist/frontend/browser'));
+  const contexts:BrowserContext[]=[];
+  const folder=path.resolve('reports/product-usability/shape-gallery',info.project.name); await mkdir(folder,{recursive:true});
+  try {
+    const response=await request.post(stack.origin+'/api/v1/auth/login',{data:{email:stack.users.teacher.email,password:stack.password}});
+    expect(response.ok()).toBe(true); const body=await response.json(), token=(body.data??body).accessToken;
+    for(const theme of ['light','dark']) {
+      expect((await request.patch(stack.origin+'/api/v1/account/preferences',{headers:{authorization:'Bearer '+token},data:{theme}})).ok()).toBe(true);
+      const context=await browser.newContext({viewport:{width:1366,height:1000}}); contexts.push(context);
+      await context.addInitScript(access => sessionStorage.setItem('native-sfu.auth.accessToken',access),token);
+      const page=await context.newPage(); await page.goto(web.origin+'/whiteboard');
+      await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+      await expect.poll(async () => {
+        const brightness=await page.locator('canvas.whiteboard-canvas').evaluate((element:HTMLCanvasElement) => {
+          const pixel=element.getContext('2d')!.getImageData(5,5,1,1).data; return (pixel[0]!+pixel[1]!+pixel[2]!)/3;
+        }); return theme === 'light' ? brightness>200 : brightness<80;
+      }).toBe(true);
+      const trigger=page.getByRole('button',{name:'Shape options',exact:true}); await trigger.focus(); await trigger.press('Enter');
+      const library=page.getByRole('dialog',{name:'Shape library',exact:true}); await expect(library).toBeVisible();
+      await expect(library.getByRole('group',{name:'Available shapes',exact:true}).getByRole('button')).toHaveCount(54);
+      for(const width of [1366,390]) {
+        await page.setViewportSize({width,height:1000});
+        const bounds=(await library.boundingBox())!; expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+        await audit(page,'.shape-library-panel');
+        await page.screenshot({path:path.join(folder,`library-${theme}-${width}.png`),fullPage:true});
+      }
+      await library.getByRole('button',{name:'Brackets',exact:true}).click();
+      const first=library.getByRole('button',{name:'Left square bracket',exact:true}); await first.focus(); await first.press('ArrowRight');
+      await expect(library.getByRole('button',{name:'Right square bracket',exact:true})).toBeFocused();
+      await page.keyboard.press('Escape'); await expect(trigger).toBeFocused();
+      await trigger.press('Enter'); await library.getByRole('button',{name:'All',exact:true}).click();
+      await library.getByRole('searchbox',{name:'Search shapes',exact:true}).fill('Circle');
+      await library.getByRole('button',{name:'Circle',exact:true}).click();
+      const canvas=page.locator('canvas.whiteboard-canvas'); const bounds=(await canvas.boundingBox())!;
+      await page.mouse.click(bounds.x+65,bounds.y+65);
+      const properties=page.getByRole('region',{name:'Shape properties',exact:true}); await expect(properties).toContainText('Circle');
+      const ink=await canvas.evaluate((element:HTMLCanvasElement) => {
+        const ratio=element.width/element.clientWidth, pixel=element.getContext('2d')!.getImageData(Math.round(125*ratio),Math.round(65*ratio),1,1).data;
+        return (pixel[0]!+pixel[1]!+pixel[2]!)/3;
+      });
+      expect(theme === 'dark' ? ink>150 : ink<120).toBe(true);
+
+      await properties.getByRole('combobox',{name:'Shape border style',exact:true}).selectOption('dotted'); await audit(page,'.shape-properties');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    }
+  } finally { for(const context of contexts) await context.close(); await web.stop(); await stack.stop(); }
 });

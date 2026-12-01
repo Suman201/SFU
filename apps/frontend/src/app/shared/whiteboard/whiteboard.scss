@@ -5078,3 +5078,50 @@ h1 {
   }
 }
 
+
+/* Searchable, keyboard-accessible shape library shared by web and desktop. */
+.whiteboard-toolbar .shape-dropdown.modern-shapes-popover.shape-library-panel {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: min(420px, calc(100vw - 24px));
+  max-width: min(420px, calc(100vw - 24px));
+  max-height: min(600px, calc(100dvh - 24px));
+  left: clamp(12px, var(--menu-x, 12px), calc(100vw - min(420px, 100vw - 24px) - 12px));
+  top: clamp(12px, var(--menu-y, 90px), calc(100dvh - min(600px, 100dvh - 24px)));
+  padding: 14px;
+  gap: 10px;
+  box-sizing: border-box;
+  color: var(--text);
+  background: var(--panel-elevated);
+}
+.shape-library-panel .shapes-header { display: flex; justify-content: space-between; gap: 12px; padding: 0; }
+.shape-library-panel .shapes-header strong { font-size: 16px; }
+.shape-library-panel p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.shape-library-close { flex: 0 0 44px; min-width: 44px; min-height: 44px; border: 1px solid var(--line-soft); border-radius: 9px; color: var(--text); background: var(--control-bg); font-size: 24px; }
+.shape-library-search { display: grid; gap: 5px; font-size: 12px; font-weight: 700; }
+.shape-library-search input { width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 9px; font: inherit; color: var(--text); background: var(--control-bg); }
+.shape-library-categories { display: flex; flex-wrap: wrap; gap: 6px; }
+.shape-library-categories button, .shape-properties button { min-width: 44px; min-height: 44px; padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--control-bg); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.shape-library-categories button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent-strong); color: var(--text); font-weight: 700; }
+.shape-library-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; overflow-y: auto; min-height: 75px; padding: 3px; }
+.shape-library-grid .shape-tile-btn { min-height: 78px; height: auto; padding: 7px 3px; gap: 5px; color: var(--text); background: var(--control-bg); }
+.shape-library-grid .shape-tile-btn svg { width: 27px; height: 27px; flex: 0 0 27px; }
+.shape-library-grid .shape-tile-btn span { max-width: 100%; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; word-break: normal; hyphens: auto; }
+.shape-library-grid .shape-tile-btn[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent-strong); color: var(--text); font-weight: 700; }
+.shape-library-panel :is(button,input):focus-visible, .shape-properties :is(button,input,select):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.shape-library-empty { grid-column: 1 / -1; padding: 16px; }
+.shape-properties { position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 36; width: min(720px,calc(100% - 24px)); max-height: 45%; overflow: auto; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel-elevated); color: var(--text); box-shadow: 0 6px 24px #0002; box-sizing: border-box; }
+.shape-properties-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; font-size: 13px; }
+.shape-properties-heading strong { margin-right: auto; }
+.shape-properties-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.shape-properties-fields label { display: grid; gap: 5px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.shape-properties-fields input, .shape-properties-fields select { min-height: 44px; width: 80px; max-width: 100%; padding: 5px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--control-bg); color: var(--text); font: inherit; }
+.shape-properties-fields select { width: 100px; }
+.shape-properties-fields input[type=color] { width: 50px; }
+.shape-properties-fields .shape-opacity input { width: 110px; padding: 0; }
+.whiteboard-canvas:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+@media(max-width:600px) { .shape-properties { bottom: 66px; max-height: 46%; } }
+
+@media(max-width:420px) { .shape-library-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }

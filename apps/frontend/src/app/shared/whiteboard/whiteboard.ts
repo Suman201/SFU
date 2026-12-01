@@ -1,3 +1,4 @@
+import { SHAPE_LIBRARY, SHAPE_CATEGORIES, defaultShapeSize, isShapeId, isConnector, isLinearShape, isFillableShapeId, shapeIcon, shapeLabel, shapePath, shapePdfPath, traceShapePath, type ShapeId, type ShapeCategory, type ShapeBorder, type ShapeBinding } from './shape-library';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
@@ -17,6 +18,7 @@ import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs' with { loader: 'file' };
 
 export type WhiteboardTool =
+  | WhiteboardShapeTool
   | 'select'
   | 'pen'
   | 'eraser'
@@ -56,7 +58,7 @@ export type WhiteboardTool =
   | 'fraction-bars'
   | 'laser'
   | 'pan';
-export type WhiteboardShapeTool = 'line' | 'arrow' | 'rectangle' | 'rounded-rect' | 'ellipse' | 'triangle' | 'diamond' | 'star';
+export type WhiteboardShapeTool = ShapeId;
 export type WhiteboardGeometryTool =
   | 'segment'
   | 'ruler'
@@ -120,6 +122,12 @@ export interface WhiteboardStrokeElement extends WhiteboardElementBase {
 export interface WhiteboardShapeElement extends WhiteboardElementBase {
   type: 'shape';
   shape: WhiteboardShapeTool;
+  borderStyle?: ShapeBorder;
+  opacity?: number;
+  cornerRadius?: number;
+  orientation?: [number, number, number, number];
+  fromBinding?: ShapeBinding;
+  toBinding?: ShapeBinding;
   strokeColor: string;
   fillColor: string | null;
   width: number;
@@ -129,6 +137,8 @@ export interface WhiteboardShapeElement extends WhiteboardElementBase {
   textColor?: string;
   fontSize?: number;
 }
+
+interface ShapeLabelLayout { lines: string[]; fontSize: number; x: number; y: number; width: number; lineHeight: number; }
 
 export interface WhiteboardTextElement extends WhiteboardElementBase {
   type: 'text';
@@ -1666,6 +1676,7 @@ const CANVAS_FONT_FAMILY = '"Plus Jakarta Sans", "Inter", ui-sans-serif, system-
 const ANGLE_SNAP_OPTIONS = [0, 15, 30, 45, 90];
 const RECENT_COLOR_LIMIT = 8;
 const TOOL_LABELS: Record<WhiteboardTool, string> = {
+  ...Object.fromEntries(SHAPE_LIBRARY.map(shape => [shape.id, shape.label])) as Record<WhiteboardShapeTool, string>,
   select: 'Select',
   pen: 'Pen',
   eraser: 'Erase',
@@ -1746,6 +1757,25 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly activeGeometryTool = signal<WhiteboardGeometryTool>('segment');
   protected readonly activeDiagramTool = signal<WhiteboardDiagramTool>('venn');
   protected readonly shapeMenuOpen = signal(false);
+  protected readonly shapeCategories = SHAPE_CATEGORIES;
+  protected readonly shapeSearch = signal('');
+  protected readonly shapeCategory = signal<ShapeCategory | 'All'>('All');
+  protected readonly shapeReplaceMode = signal(false);
+  protected readonly shapeBorder = signal<ShapeBorder>('solid');
+  protected readonly shapeOpacity = signal(1);
+  protected readonly shapeIcon = shapeIcon;
+  protected readonly shapeLabel = shapeLabel;
+  protected readonly isLinearShape = isLinearShape;
+  protected readonly fillableShape = isFillableShapeId;
+  protected readonly shapeLibrary = SHAPE_LIBRARY;
+  protected readonly filteredShapes = computed(() => {
+    const query = this.shapeSearch().trim().toLowerCase();
+    return SHAPE_LIBRARY.filter(shape => (this.shapeCategory() === 'All' || (shape.category === this.shapeCategory() || (this.shapeCategory() === 'Flowchart' && ['rectangle','diamond','parallelogram'].includes(shape.id)))) &&
+      `${shape.label} ${shape.keywords} ${shape.category}`.toLowerCase().includes(query));
+  });
+  protected readonly selectedShapes = computed(() => this.elements.filter((element): element is WhiteboardShapeElement =>
+    element.type === 'shape' && this.selectedElementIds().includes(element.id)));
+
   protected readonly geometryMenuOpen = signal(false);
   protected readonly diagramMenuOpen = signal(false);
   protected readonly colorMenuOpen = signal(false);
@@ -2010,6 +2040,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   private transformStart: TransformStart | null = null;
   private pendingCommands: WhiteboardCommand[] = [];
   private resizeObserver?: ResizeObserver;
+  private themeObserver?: MutationObserver;
+  private boardPaperColor = '#ffffff';
+  private shapeLabelCache = new WeakMap<WhiteboardShapeElement, ShapeLabelLayout>();
   private resizeFrame = 0;
   private pointerRenderFrame: number | null = null;
   private imageCache = new Map<string, HTMLImageElement>();
@@ -2032,7 +2065,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   private set elements(elements: WhiteboardElement[]) {
     const activePageId = this.activePageId();
-    this.pages.update((pages) => pages.map((page) => (page.id === activePageId ? { ...page, elements } : page)));
+    this.pages.update((pages) => pages.map((page) => (page.id === activePageId ? { ...page, elements: this.resolveConnectorBindings(elements) } : page)));
   }
 
   ngAfterViewInit(): void {
@@ -2040,6 +2073,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.activeTool.set('pan');
     }
     this.setupWhiteboard();
+    this.themeObserver = new MutationObserver(() => this.schedulePointerRender());
+    this.themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     const initialState = this.initialState();
     if (initialState) {
       this.importBoardState(initialState);
@@ -2050,6 +2085,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.closeMathTools();
     this.stopMediaCapture();
     this.resizeObserver?.disconnect();
+    this.themeObserver?.disconnect();
     if (this.resizeFrame) {
       window.cancelAnimationFrame(this.resizeFrame);
     }
@@ -2391,7 +2427,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
         template: page.template ?? DEFAULT_TEMPLATE_ID,
         view: { ...(page.view ?? DEFAULT_PAGE_VIEW) },
         background: page.background ? (structuredClone(page.background) as unknown as Record<string, unknown>) : null,
-        elements: page.elements.map((element) => structuredClone(element) as unknown as Record<string, unknown>)
+        elements: this.resolveConnectorBindings(page.elements).map((element) => structuredClone(element) as unknown as Record<string, unknown>)
       }))
     };
   }
@@ -2458,6 +2494,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private applyCommandToPages(pages: WhiteboardPage[], command: WhiteboardCommand): WhiteboardPage[] {
+    const current = pages.map(page => ({ ...page, elements: this.resolveConnectorBindings(page.elements) }));
+    return this.applyUnboundCommandToPages(current, command).map(page => ({ ...page, elements: this.resolveConnectorBindings(page.elements) }));
+  }
+
+  private applyUnboundCommandToPages(pages: WhiteboardPage[], command: WhiteboardCommand): WhiteboardPage[] {
     if (command.type === 'page-select') {
       return pages;
     }
@@ -2617,9 +2658,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
   }
 
+  protected canOpenShapeLibrary(): boolean { return SHAPE_LIBRARY.some(shape => this.canUseTool(shape.id)); }
+
   protected toggleShapeMenu(event: MouseEvent): void {
     this.anchorToolMenu(event);
     this.penMenuOpen.set(false);
+    this.shapeReplaceMode.set(false);
     this.shapeMenuOpen.update((open) => !open);
   }
 
@@ -2627,10 +2671,233 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!this.canUseTool(tool)) {
       return;
     }
+    if (this.shapeReplaceMode()) {
+      this.updateSelectedShapes(element => ({ ...element, shape: tool, fillColor: isFillableShapeId(tool) ? element.fillColor : null,
+        fromBinding: isConnector(tool) ? element.fromBinding : undefined, toBinding: isConnector(tool) ? element.toBinding : undefined }));
+      this.shapeMenuOpen.set(false);
+      this.shapeReplaceMode.set(false);
+      return;
+    }
     this.activeShapeTool.set(tool);
     this.activeTool.set(tool);
     this.shapeMenuOpen.set(false);
     this.selectedElementIds.set([]);
+  }
+
+  protected closeShapeLibrary(event?: Event): void {
+    event?.preventDefault(); event?.stopPropagation();
+    this.shapeMenuOpen.set(false);
+    this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane')?.querySelector<HTMLButtonElement>('button[aria-label="Shape options"]')?.focus();
+  }
+
+  protected openShapeReplacement(event: MouseEvent): void {
+    if (!this.canUseTool('select') || !this.selectedShapes().length) return;
+    this.anchorToolMenu(event);
+    this.shapeReplaceMode.set(true);
+    this.shapeMenuOpen.set(true);
+  }
+
+  protected chooseLibraryShape(shape: ShapeId, event: MouseEvent): void {
+    this.selectShapeTool(shape);
+    if (!event.detail) this.whiteboardCanvas?.nativeElement.focus();
+  }
+
+  protected navigateShapeLibrary(event: KeyboardEvent): void {
+    if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+    const target = event.target as HTMLElement;
+    const grid = target.closest('.shape-library-grid'); if (!grid) return;
+    const buttons = [...grid.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    const index = buttons.indexOf(target as HTMLButtonElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' ? -columns : columns;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length-1 : Math.max(0,Math.min(buttons.length-1,index+offset));
+    buttons[next]?.focus();
+  }
+
+  protected startShapeDrag(event: DragEvent, shape: ShapeId): void {
+    if (!this.canUseTool(shape) || !event.dataTransfer || this.shapeReplaceMode()) { event.preventDefault(); return; }
+    event.dataTransfer.setData('application/x-sfu-shape', shape);
+    event.dataTransfer.effectAllowed = 'copy';
+  }
+
+  private insertLibraryShape(shape: ShapeId, point: WhiteboardPoint, centered = false): void {
+    if (!this.canUseTool(shape)) return;
+    const size = defaultShapeSize(shape);
+    const from = { x: point.x - (centered ? size.width/2 : 0), y: point.y - (centered ? size.height/2 : 0) };
+    const element = { ...this.createShapeElement(from,{x:from.x+size.width,y:from.y+size.height},shape), id:this.createElementId() };
+    this.pushHistory(); this.addElement(element);
+    if (this.canUseTool('select')) { this.activeTool.set('select'); this.setSelection([element.id]); }
+    this.render();
+  }
+
+  protected styleSelectedShapes(property: 'borderStyle' | 'opacity' | 'width' | 'cornerRadius', event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (property === 'borderStyle') {
+      if (!['solid','dashed','dotted'].includes(value)) return;
+      this.shapeBorder.set(value as ShapeBorder);
+      this.updateSelectedShapes(element => ({...element, borderStyle:value as ShapeBorder}));
+      return;
+    }
+    const number = Number(value);
+    if (!Number.isFinite(number)) return;
+    if (property === 'opacity') {
+      const opacity = this.clampNumber(number/100,0.1,1); this.shapeOpacity.set(opacity);
+      this.updateSelectedShapes(element => ({...element,opacity}));
+    } else if (property === 'width') {
+      const width = this.clampNumber(number,1,20); this.strokeWidth.set(width);
+      this.updateSelectedShapes(element => ({...element,width}));
+    } else this.updateSelectedShapes(element => ({...element,cornerRadius:this.clampNumber(number,0,100)}));
+  }
+
+  private updateSelectedShapes(change: (shape: WhiteboardShapeElement) => WhiteboardShapeElement): void {
+    if (!this.canUseTool('select')) return;
+    const ids = new Set(this.selectedShapes().map(shape => shape.id));
+    const changed: string[] = [];
+    const next = this.elements.map(element => {
+      if (element.type !== 'shape' || !ids.has(element.id)) return element;
+      const updated = change(element);
+      if (JSON.stringify(updated) !== JSON.stringify(element)) changed.push(element.id);
+      return updated;
+    });
+    if (!changed.length) return;
+    this.pushHistory(); this.elements = next;
+    for (const element of this.elements.filter(item => changed.includes(item.id))) this.emitElementUpsert(element);
+    this.render();
+  }
+
+  private canBindConnector(element: WhiteboardElement): boolean {
+    return element.type === 'shape' ? isFillableShapeId(element.shape) : !['stroke','geometry'].includes(element.type);
+  }
+
+  private shapeAnchor(element: WhiteboardElement, side: ShapeBinding['side']): WhiteboardPoint {
+    const bounds = this.boundsForElement(element);
+    return side === 'top' ? {x:bounds.x+bounds.width/2,y:bounds.y} : side === 'bottom' ? {x:bounds.x+bounds.width/2,y:bounds.y+bounds.height} :
+      side === 'left' ? {x:bounds.x,y:bounds.y+bounds.height/2} : {x:bounds.x+bounds.width,y:bounds.y+bounds.height/2};
+  }
+
+  private bindingNear(point: WhiteboardPoint, towards: WhiteboardPoint): ShapeBinding | undefined {
+    const sides: ShapeBinding['side'][] = ['top','right','bottom','left'];
+    let nearest: {binding:ShapeBinding;distance:number} | undefined;
+    for (const element of [...this.elements].reverse()) {
+      if (!this.canBindConnector(element)) continue;
+      const inside = this.rectContainsPoint(this.boundsForElement(element),point);
+      for (const side of sides) {
+        const anchor = this.shapeAnchor(element,side);
+        const distance = this.distance(anchor,inside ? towards : point);
+        if ((inside || distance <= 20/this.zoom()) && (!nearest || distance < nearest.distance)) nearest = {binding:{elementId:element.id,side},distance};
+      }
+      if (inside && nearest) break;
+    }
+    return nearest?.binding;
+  }
+
+  private connectorBindings(from: WhiteboardPoint, to: WhiteboardPoint): {fromBinding?:ShapeBinding;toBinding?:ShapeBinding} {
+    const fromBinding = this.bindingNear(from,to), toBinding = this.bindingNear(to,from);
+    return {fromBinding, toBinding:toBinding?.elementId === fromBinding?.elementId ? undefined : toBinding};
+  }
+
+  private resolveConnectorShape(element: WhiteboardShapeElement, elements: WhiteboardElement[]): WhiteboardShapeElement {
+    if (!isConnector(element.shape) || (!element.fromBinding && !element.toBinding)) return element;
+    const resolve = (binding: ShapeBinding | undefined, fallback: WhiteboardPoint) => {
+      const target = binding && elements.find(item => item.id === binding.elementId && item.id !== element.id && this.canBindConnector(item));
+      return target && binding ? this.shapeAnchor(target,binding.side) : fallback;
+    };
+    const from = resolve(element.fromBinding,element.from), to = resolve(element.toBinding,element.to);
+    if (from.x === element.from.x && from.y === element.from.y && to.x === element.to.x && to.y === element.to.y) return element;
+    return {...element,from,to};
+  }
+
+  private resolveConnectorBindings(elements: WhiteboardElement[]): WhiteboardElement[] {
+    return elements.map(element => element.type === 'shape' ? this.resolveConnectorShape(element,elements) : element);
+  }
+
+  private drawConnectorAnchors(): void {
+    const context = this.context; if (!context) return;
+    context.save(); context.fillStyle = '#ffffff'; context.strokeStyle = this.cssVariable('--info','#2563eb'); context.lineWidth = 1.5/this.zoom();
+    for (const element of this.elements.filter(item => this.canBindConnector(item)).slice(-200)) {
+      for (const side of ['top','right','bottom','left'] as const) {
+        const point = this.shapeAnchor(element,side); context.beginPath(); context.arc(point.x,point.y,4/this.zoom(),0,Math.PI*2); context.fill(); context.stroke();
+      }
+    }
+    context.restore();
+  }
+
+  private shapeLineSegments(element: WhiteboardShapeElement): [WhiteboardPoint,WhiteboardPoint][] {
+    const segments: [WhiteboardPoint,WhiteboardPoint][] = [];
+    let current = element.from;
+    for (const command of shapePath(element.shape,element.from,element.to)) {
+      const v = command.values;
+      if (command.op === 'M') current = {x:v[0]!,y:v[1]!};
+      else if (command.op === 'L') { const next = {x:v[0]!,y:v[1]!}; segments.push([current,next]); current = next; }
+      else if (command.op === 'C') {
+        const start = current;
+        for (let i=1;i<=20;i++) {
+          const t=i/20, u=1-t;
+          const next = {x:u*u*u*start.x+3*u*u*t*v[0]!+3*u*t*t*v[2]!+t*t*t*v[4]!, y:u*u*u*start.y+3*u*u*t*v[1]!+3*u*t*t*v[3]!+t*t*t*v[5]!};
+          segments.push([current,next]); current=next;
+        }
+      }
+    }
+    return segments;
+  }
+
+  private connectorTangents(element: WhiteboardShapeElement): {start:number;end:number} {
+    const segments = this.shapeLineSegments(element).filter(([a,b]) => this.distance(a,b)>0.01);
+    const first = segments[0] ?? [element.from,element.to], last = segments.at(-1) ?? first;
+    return {start:Math.atan2(first[0].y-first[1].y,first[0].x-first[1].x), end:Math.atan2(last[1].y-last[0].y,last[1].x-last[0].x)};
+  }
+
+  private shapeLabelLayout(element: WhiteboardShapeElement): ShapeLabelLayout {
+    const cached=this.shapeLabelCache.get(element); if(cached) return cached;
+    const bounds=this.boundsForElement(element), callout=['speech-bubble','thought-bubble','callout'].includes(element.shape);
+    const triangular=element.shape==='triangle' || element.shape==='merge', diamond=element.shape==='diamond';
+    const width=Math.max(20,bounds.width*(triangular || diamond ? .52 : .76));
+    const height=Math.max(16,bounds.height*(triangular ? .42 : diamond ? .5 : callout ? .65 : .78));
+    const wrap=(fontSize:number):string[] => {
+      const lines:string[]=[];
+      for(const paragraph of (element.text ?? '').slice(0,4096).split('\n')) {
+        const words:string[]=[];
+        for(const word of paragraph.split(/\s+/)) {
+          let part='';
+          for(const char of word) {
+            if(part && this.pdfMeasureText(part+char,fontSize)>width){words.push(part);part=char;} else part+=char;
+          }
+          words.push(part);
+        }
+        let line='';
+        for(const word of words) {
+          const candidate=line ? line+' '+word : word;
+          if(line && this.pdfMeasureText(candidate,fontSize)>width){lines.push(line);line=word;} else line=candidate;
+        }
+        lines.push(line);
+      }
+      return lines;
+    };
+    let fontSize=element.fontSize ?? Math.max(13,Math.min(22,bounds.height*.22)), lines=wrap(fontSize);
+    while(fontSize>10 && lines.length*fontSize*1.3>height){fontSize--;lines=wrap(fontSize);}
+    const count=Math.max(1,Math.floor(height/(fontSize*1.3)));
+    if(lines.length>count){lines=lines.slice(0,count);let last=lines[count-1]!;while(last && this.pdfMeasureText(last+'...',fontSize)>width)last=last.slice(0,-1);lines[count-1]=last+'...';}
+    const matrix=element.orientation ?? [1,0,0,1], offset=callout ? -.12 : element.shape==='triangle' ? .15 : element.shape==='merge' ? -.15 : 0;
+    const result={lines,fontSize,x:element.from.x+(.5+matrix[2]*offset)*(element.to.x-element.from.x),
+      y:element.from.y+(.5+matrix[3]*offset)*(element.to.y-element.from.y),width,lineHeight:fontSize*1.3};
+    this.shapeLabelCache.set(element,result); return result;
+  }
+
+  protected detachSelectedConnectors(): void {
+    this.updateSelectedShapes(element => isConnector(element.shape) ? {...element,fromBinding:undefined,toBinding:undefined} : element);
+  }
+
+  private drawShapeLabel(context: CanvasRenderingContext2D, element: WhiteboardShapeElement): void {
+    if (!element.text) return;
+    const layout = this.shapeLabelLayout(element);
+    context.shadowColor='transparent'; context.setLineDash([]);
+    context.font=`600 ${layout.fontSize}px ${CANVAS_FONT_FAMILY}`;
+    context.fillStyle=this.boardInkColor(element.textColor ?? (element.fillColor && this.isDarkFillColor(element.fillColor) ? '#ffffff' : element.strokeColor),element.fillColor);
+    context.textAlign='center'; context.textBaseline='middle';
+    const start=layout.y-(layout.lines.length-1)*layout.lineHeight/2;
+    layout.lines.forEach((line,index) => context.fillText(line,layout.x,start+index*layout.lineHeight,layout.width));
   }
 
   protected toggleGeometryMenu(event: MouseEvent): void {
@@ -2784,7 +3051,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     event.stopPropagation();
     if (!(event.currentTarget instanceof HTMLElement)) return;
     const bounds = event.currentTarget.getBoundingClientRect();
-    const toolbar = event.currentTarget.closest<HTMLElement>('.whiteboard-toolbar');
+    const toolbar = event.currentTarget.closest<HTMLElement>('.whiteboard-toolbar') ?? this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane')?.querySelector<HTMLElement>('.whiteboard-toolbar');
     toolbar?.style.setProperty('--menu-x', Math.round(bounds.left) + 'px');
     toolbar?.style.setProperty('--menu-y', Math.round(bounds.bottom + 5) + 'px');
   }
@@ -2899,7 +3166,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected onBoardDragOver(event: DragEvent): void {
-    if (this.readOnly() || !event.dataTransfer?.types.includes('application/x-sfu-math')) {
+    if (this.readOnly() || !event.dataTransfer?.types.some(type => type === 'application/x-sfu-math' || type === 'application/x-sfu-shape')) {
       return;
     }
     event.preventDefault();
@@ -2921,6 +3188,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected onBoardDrop(event: DragEvent): void {
     this.boardDragOver.set(false);
     if (this.readOnly()) {
+      return;
+    }
+    const shape = event.dataTransfer?.getData('application/x-sfu-shape');
+    if (shape && isShapeId(shape) && this.canUseTool(shape)) {
+      const bounds = this.whiteboardCanvas?.nativeElement.getBoundingClientRect();
+      if (!bounds || event.clientX<bounds.left || event.clientX>bounds.right || event.clientY<bounds.top || event.clientY>bounds.bottom) return;
+      event.preventDefault();
+      this.insertLibraryShape(shape, this.snapPoint(this.getCanvasPointFromClient(event.clientX, event.clientY)), true);
+      this.shapeMenuOpen.set(false);
       return;
     }
     const rawPayload = event.dataTransfer?.getData('application/x-sfu-math');
@@ -3925,6 +4201,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   private createHybridPdfPages(pages: WhiteboardPage[], width: number, height: number): PdfImagePage[] {
     try {
       return pages.map((page) => {
+        // Rasterize the whole page when transparency or non-Latin labels need exact compositing/font rendering.
+        if (page.elements.some(element => (element.type === 'stroke' && this.strokeOpacity(element)<1) || (element.type === 'shape' && ((element.opacity ?? 1)<1 || /[^\x20-\x7e\n]/.test(element.text ?? ''))))) {
+          return {jpegDataUrl:this.renderPageImage(page.id,'image/jpeg',0.95),width,height};
+        }
+        page = {...page,elements:this.resolveConnectorBindings(page.elements)};
         const rasterElements = page.elements.filter((element) => !this.canRenderElementAsPdfVector(element));
         return {
           jpegDataUrl: this.renderPageImage(page.id, 'image/jpeg', 0.9, rasterElements),
@@ -3958,41 +4239,21 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
 
+    if (this.readOnly()) return;
     if (draft.mode === 'diagram-label' && draft.elementId && draft.labelIndex !== undefined) {
-      this.pushHistory();
-      this.elements = this.elements.map((item) => {
-        if (item.id === draft.elementId && item.type === 'diagram') {
-          const nextLabels = [...(item.labels ?? [])];
-          nextLabels[draft.labelIndex!] = text;
-          const updated: WhiteboardDiagramElement = { ...item, labels: nextLabels };
-          this.emitElementUpsert(updated);
-          return updated;
-        }
-        return item;
-      });
-      this.textDraft.set(null);
-      this.render();
-      return;
+      const current = this.elements.find(item => item.id === draft.elementId);
+      if (current?.type !== 'diagram') return;
+      const labels = [...(current.labels ?? [])]; labels[draft.labelIndex] = text;
+      const updated: WhiteboardDiagramElement = {...current,labels};
+      this.pushHistory(); this.elements = this.elements.map(item => item.id === updated.id ? updated : item);
+      this.emitElementUpsert(updated); this.textDraft.set(null); this.render(); return;
     }
-
     if (draft.mode === 'shape-text' && draft.elementId) {
-      this.pushHistory();
-      this.elements = this.elements.map((item) => {
-        if (item.id === draft.elementId && item.type === 'shape') {
-          const updated: WhiteboardShapeElement = {
-            ...item,
-            text,
-            textColor: this.strokeColor(),
-            fontSize: this.fontSize()
-          };
-          this.emitElementUpsert(updated);
-          return updated;
-        }
-        return item;
-      });
-      this.textDraft.set(null);
-      this.render();
-      return;
+      const current = this.elements.find(item => item.id === draft.elementId);
+      if (current?.type !== 'shape') return;
+      const updated: WhiteboardShapeElement = {...current,text,textColor:this.strokeColor(),fontSize:this.fontSize()};
+      this.pushHistory(); this.elements = this.elements.map(item => item.id === updated.id ? updated : item);
+      this.emitElementUpsert(updated); this.textDraft.set(null); this.render(); return;
     }
 
     if (!text) {
@@ -4731,17 +4992,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     this.pushHistory();
     const groupId = selectedIds.length > 1 ? this.createElementId() : undefined;
-    const duplicates = this.elements
-      .filter((element) => selectedIds.includes(element.id))
-      .map((element) => {
-        const duplicate = this.cloneElement(element);
-        duplicate.id = this.createElementId();
-        if (groupId) {
-          duplicate.groupId = groupId;
-        }
-        this.translateElement(duplicate, 24, 24);
-        return duplicate;
-      });
+    const duplicates = this.cloneElementsForPaste(this.elements.filter(element => selectedIds.includes(element.id)),24)
+      .map(element => groupId ? {...element,groupId} : element);
     this.elements = [...this.elements, ...duplicates];
     this.setSelection(duplicates.map((element) => element.id));
     this.closeContextMenu();
@@ -5150,10 +5402,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     event.preventDefault();
     let nextPoint = this.snapPoint(point, this.shapeStart ?? undefined);
     if (this.previewElement.type === 'shape' && this.shapeStart) {
-      if (event.shiftKey) {
+      if (event.shiftKey || this.previewElement.shape === 'square' || this.previewElement.shape === 'circle-shape') {
         const dx = nextPoint.x - this.shapeStart.x;
         const dy = nextPoint.y - this.shapeStart.y;
         if (
+          !isLinearShape(this.previewElement.shape) ||
           this.previewElement.shape === 'rectangle' ||
           this.previewElement.shape === 'rounded-rect' ||
           this.previewElement.shape === 'ellipse' ||
@@ -5166,7 +5419,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
             x: this.shapeStart.x + Math.sign(dx || 1) * maxDist,
             y: this.shapeStart.y + Math.sign(dy || 1) * maxDist
           };
-        } else if (this.previewElement.shape === 'line' || this.previewElement.shape === 'arrow') {
+        } else if (isLinearShape(this.previewElement.shape)) {
           const angle = Math.atan2(dy, dx);
           const snapAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
           const len = Math.hypot(dx, dy);
@@ -5246,6 +5499,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private finishBoardAction(commitPreview: boolean): void {
+    const placedWithClick = commitPreview && this.previewElement?.type === 'shape' && this.isTinyElement(this.previewElement);
+    if (placedWithClick && this.previewElement?.type === 'shape') {
+      const size = defaultShapeSize(this.previewElement.shape);
+      this.previewElement = this.createShapeElement(this.previewElement.from,
+        { x: this.previewElement.from.x + size.width, y: this.previewElement.from.y + size.height }, this.previewElement.shape);
+    }
     const clickCandidate = this.selectClickCandidate;
     this.selectClickCandidate = null;
     if (this.selectionMarquee()) {
@@ -5257,7 +5516,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     } else if (commitPreview && this.previewElement && !this.isTinyElement(this.previewElement)) {
       this.previewElement = this.finalizePreviewElement(this.previewElement);
       this.pushHistory();
-      this.addElement(this.previewElement, this.activePageId(), false);
+      const created = this.previewElement;
+      this.addElement(created, this.activePageId(), false);
+      if (created.type === 'shape' && placedWithClick && this.canUseTool('select')) {
+        this.activeTool.set('select');
+        this.setSelection([created.id]);
+      }
     }
 
     this.drawing = false;
@@ -5372,6 +5636,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.drawAutoClosePreview(this.previewElement);
     }
     if (includeOverlays) {
+      if (isShapeId(this.activeTool()) && isConnector(this.activeTool() as ShapeId)) this.drawConnectorAnchors();
       this.drawAlignmentGuides();
       this.drawSnapIndicator();
       this.drawSelection();
@@ -5396,7 +5661,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const width = canvas.clientWidth || canvas.width;
     const height = canvas.clientHeight || canvas.height;
     context.save();
-    context.fillStyle = this.cssVariable('--canvas-bg', '#f8fbff');
+    this.boardPaperColor = this.cssVariable('--canvas-bg', '#f8fbff');
+    context.fillStyle = this.boardPaperColor;
     context.fillRect(0, 0, width, height);
 
     const zoom = Math.max(0.1, this.zoom());
@@ -6619,14 +6885,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
     const style = this.strokePenStyle(element);
+    const inkColor = this.boardInkColor(element.color,element.fillColor);
     const opacity = this.strokeOpacity(element);
     const width = this.strokeRenderWidth(element);
     context.save();
     context.lineCap = 'round';
     context.lineJoin = 'round';
     context.lineWidth = width;
-    context.strokeStyle = element.color;
-    context.fillStyle = element.color;
+    context.strokeStyle = inkColor;
+    context.fillStyle = inkColor;
     context.globalAlpha = opacity;
     this.configureStrokeDash(context, style, width);
     if (element.points.length === 1) {
@@ -6800,33 +7067,36 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!context) {
       return;
     }
+    element = this.resolveConnectorShape(element, this.elements);
+    const inkColor = this.boardInkColor(element.strokeColor,element.fillColor);
     context.save();
+    context.globalAlpha = this.clampNumber(element.opacity ?? 1, 0.1, 1);
+    context.setLineDash(element.borderStyle === 'dashed' ? [element.width*4,element.width*2] : element.borderStyle === 'dotted' ? [1,element.width*2.5] : []);
     context.lineCap = 'round';
     context.lineJoin = 'round';
     context.lineWidth = Math.max(2, element.width);
-    context.strokeStyle = element.strokeColor;
+    context.strokeStyle = inkColor;
     context.fillStyle = element.fillColor ?? 'transparent';
     context.shadowColor = 'rgba(15, 23, 42, 0.08)';
     context.shadowBlur = 8;
     context.shadowOffsetY = 2;
 
-    if (element.shape === 'arrow') {
-      const { from, to } = element;
-      const angle = Math.atan2(to.y - from.y, to.x - from.x);
-      const headLen = Math.max(13, element.width * 3.2);
-      const shaftEnd = {
-        x: to.x - headLen * 0.72 * Math.cos(angle),
-        y: to.y - headLen * 0.72 * Math.sin(angle)
-      };
+    if (isLinearShape(element.shape)) {
       context.beginPath();
-      context.moveTo(from.x, from.y);
-      context.lineTo(shaftEnd.x, shaftEnd.y);
+      this.buildShapePath(context, element);
       context.stroke();
-      context.fillStyle = element.strokeColor;
-      this.drawArrowHead(context, to, angle, headLen);
+      context.setLineDash([]);
+      if (element.shape !== 'line') {
+        const { end, start } = this.connectorTangents(element);
+        context.fillStyle = inkColor;
+        this.drawArrowHead(context, element.to, end, Math.max(13,element.width*3.2));
+        if (element.shape === 'double-arrow') this.drawArrowHead(context, element.from, start, Math.max(13,element.width*3.2));
+      }
+      this.drawShapeLabel(context, element);
       context.restore();
       return;
     }
+
 
     context.beginPath();
     this.buildShapePath(context, element);
@@ -6835,22 +7105,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     context.stroke();
 
-    if (element.text) {
-      context.shadowColor = 'transparent';
-      const fontSize = element.fontSize ?? Math.max(13, Math.min(22, Math.abs(element.to.y - element.from.y) * 0.22));
-      context.font = `600 ${fontSize}px ${CANVAS_FONT_FAMILY}`;
-      context.fillStyle = element.textColor ?? (element.fillColor && this.isDarkFillColor(element.fillColor) ? '#ffffff' : element.strokeColor);
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      const centerX = (element.from.x + element.to.x) / 2;
-      const centerY = (element.from.y + element.to.y) / 2;
-      const lines = element.text.split('\n');
-      const lineHeight = fontSize * 1.3;
-      const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
-      for (let i = 0; i < lines.length; i++) {
-        context.fillText(lines[i]!, centerX, startY + i * lineHeight);
-      }
-    }
+    this.drawShapeLabel(context, element);
     context.restore();
   }
 
@@ -9494,54 +9749,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private buildShapePath(context: CanvasRenderingContext2D, element: WhiteboardShapeElement): void {
-    const { from, to } = element;
-    if (element.shape === 'line') {
-      context.moveTo(from.x, from.y);
-      context.lineTo(to.x, to.y);
-      return;
-    }
-    if (element.shape === 'arrow') {
-      this.buildArrowPath(context, from, to);
-      return;
-    }
-    if (element.shape === 'rectangle') {
-      context.rect(from.x, from.y, to.x - from.x, to.y - from.y);
-      return;
-    }
-    if (element.shape === 'rounded-rect') {
-      const rx = Math.min(from.x, to.x);
-      const ry = Math.min(from.y, to.y);
-      const rw = Math.abs(to.x - from.x);
-      const rh = Math.abs(to.y - from.y);
-      const radius = Math.min(18, rw * 0.2, rh * 0.2);
-      this.roundedRectPath(context, rx, ry, rw, rh, radius);
-      return;
-    }
-    if (element.shape === 'triangle') {
-      const midX = (from.x + to.x) / 2;
-      context.moveTo(midX, from.y);
-      context.lineTo(to.x, to.y);
-      context.lineTo(from.x, to.y);
-      context.closePath();
-      return;
-    }
-    if (element.shape === 'diamond') {
-      const midX = (from.x + to.x) / 2;
-      const midY = (from.y + to.y) / 2;
-      context.moveTo(midX, from.y);
-      context.lineTo(to.x, midY);
-      context.lineTo(midX, to.y);
-      context.lineTo(from.x, midY);
-      context.closePath();
-      return;
-    }
-    if (element.shape === 'ellipse') {
-      const radiusX = Math.max(1, Math.abs(to.x - from.x) / 2);
-      const radiusY = Math.max(1, Math.abs(to.y - from.y) / 2);
-      context.ellipse(from.x + (to.x - from.x) / 2, from.y + (to.y - from.y) / 2, radiusX, radiusY, 0, 0, Math.PI * 2);
-      return;
-    }
-    this.buildStarPath(context, from, to);
+    traceShapePath(context, shapePath(element.shape, element.from, element.to, element.cornerRadius, element.orientation));
   }
 
   private buildArrowPath(context: CanvasRenderingContext2D, from: WhiteboardPoint, to: WhiteboardPoint): void {
@@ -9593,11 +9801,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       id: this.previewElement?.id ?? this.createElementId(),
       type: 'shape',
       shape,
+      borderStyle: this.shapeBorder(),
+      opacity: this.shapeOpacity(),
       strokeColor: this.strokeColor(),
       fillColor: this.fillEnabled() && this.isFillableShape(shape) ? this.fillColor() : null,
       width: this.strokeWidth(),
       from,
-      to
+      to,
+      ...(isConnector(shape) ? this.connectorBindings(from, to) : {})
     };
   }
 
@@ -10284,17 +10495,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private cloneElementsForPageDuplicate(elements: WhiteboardElement[]): WhiteboardElement[] {
-    const groupMap = new Map<string, string>();
-    return elements.map((element) => {
-      const next = this.cloneElement(element);
-      next.id = this.createElementId();
-      if (next.groupId) {
-        const groupId = groupMap.get(next.groupId) ?? this.createElementId();
-        groupMap.set(next.groupId, groupId);
-        next.groupId = groupId;
-      }
-      return next;
-    });
+    return this.cloneElementsForPaste(elements,0);
   }
 
   private uniquePageTitle(title: string): string {
@@ -10456,8 +10657,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   private shapeContainsPoint(element: WhiteboardShapeElement, point: WhiteboardPoint): boolean {
     const tolerance = Math.max(10, element.width + 6);
-    if (element.shape === 'line' || element.shape === 'arrow') {
-      return this.distanceToSegment(point, element.from, element.to) <= tolerance;
+    if (isLinearShape(element.shape)) {
+      element = this.resolveConnectorShape(element, this.elements);
+      return this.shapeLineSegments(element).some(([from,to]) => this.distanceToSegment(point, from, to) <= tolerance);
     }
     return this.rectContainsPoint(this.expandBounds(this.boundsForElement(element), tolerance), point);
   }
@@ -10522,17 +10724,21 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private cloneElementsForPaste(elements: WhiteboardElement[], offset: number): WhiteboardElement[] {
-    const groupMap = new Map<string, string>();
-    return elements.map((element) => {
+    const groupMap = new Map<string,string>();
+    const idMap = new Map(elements.map(element => [element.id,this.createElementId()]));
+    return elements.map(element => {
       const next = this.cloneElement(element);
-      next.id = this.createElementId();
+      next.id = idMap.get(element.id)!;
       if (next.groupId) {
-        const groupId = groupMap.get(next.groupId) ?? this.createElementId();
-        groupMap.set(next.groupId, groupId);
-        next.groupId = groupId;
+        const group = groupMap.get(next.groupId) ?? this.createElementId(); groupMap.set(next.groupId,group); next.groupId=group;
       }
-      this.translateElement(next, offset, offset);
-      return next;
+      if (next.type === 'shape') {
+        for (const end of ['fromBinding','toBinding'] as const) {
+          const binding = next[end], target = binding && idMap.get(binding.elementId);
+          next[end] = binding && target ? {...binding,elementId:target} : undefined;
+        }
+      }
+      return this.translateElement(next,offset,offset);
     });
   }
 
@@ -11128,8 +11334,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return next;
     }
     if (next.type === 'shape') {
-      next.from = rotatePoint(next.from);
-      next.to = rotatePoint(next.to);
+      const from = rotatePoint(next.from), to = rotatePoint(next.to);
+      if (isLinearShape(next.shape)) { next.from=from; next.to=to; return next; }
+      const matrix=next.orientation ?? [1,0,0,1];
+      const sx=Math.sign(next.to.x-next.from.x)||1, sy=Math.sign(next.to.y-next.from.y)||1;
+      const [a,b,c,d]=[matrix[0]*sx,matrix[1]*sy,matrix[2]*sx,matrix[3]*sy];
+      next.orientation=direction === 'right' ? [-b,a,-d,c] : [b,-a,d,-c];
+      next.from={x:Math.min(from.x,to.x),y:Math.min(from.y,to.y)};
+      next.to={x:Math.max(from.x,to.x),y:Math.max(from.y,to.y)};
       return next;
     }
     if (next.type === 'geometry') {
@@ -11355,7 +11567,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       }
       if (element.type === 'shape') {
         targets.push(element.from, element.to, this.midpoint(element.from, element.to));
-        if (element.shape !== 'line' && element.shape !== 'arrow') {
+        if (!isLinearShape(element.shape)) {
           addBoundsTargets(this.boundsForElement(element));
         }
         continue;
@@ -11634,23 +11846,18 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     return structuredClone(element);
   }
 
+  /** Neutral default ink follows the paper theme; other palette colors and stored values stay intact. */
+  private boardInkColor(color: string, fillColor?: string | null): string {
+    if (color.toLowerCase() !== '#071c41') return color;
+    return this.isDarkFillColor(fillColor ?? this.boardPaperColor) ? '#f1f5f9' : color;
+  }
+
   private cssVariable(name: string, fallback: string): string {
     const value = getComputedStyle(this.whiteboardSurface?.nativeElement ?? document.documentElement).getPropertyValue(name).trim();
     return value || fallback;
   }
 
-  protected isShapeTool(tool: WhiteboardTool): boolean {
-    return (
-      tool === 'line' ||
-      tool === 'arrow' ||
-      tool === 'rectangle' ||
-      tool === 'rounded-rect' ||
-      tool === 'ellipse' ||
-      tool === 'triangle' ||
-      tool === 'diamond' ||
-      tool === 'star'
-    );
-  }
+  protected isShapeTool(tool: WhiteboardTool): tool is WhiteboardShapeTool { return isShapeId(tool); }
 
   protected isGeometryTool(tool: WhiteboardTool): tool is WhiteboardGeometryTool {
     return (
@@ -11683,16 +11890,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     );
   }
 
-  private isFillableShape(shape: WhiteboardShapeTool): boolean {
-    return (
-      shape === 'rectangle' ||
-      shape === 'rounded-rect' ||
-      shape === 'ellipse' ||
-      shape === 'triangle' ||
-      shape === 'diamond' ||
-      shape === 'star'
-    );
-  }
+  private isFillableShape(shape: WhiteboardShapeTool): boolean { return isFillableShapeId(shape); }
 
   private strokeFillPath(element: WhiteboardStrokeElement): StrokeFillPath | null {
     if (element.closed === false) {
@@ -11933,17 +12131,18 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!element.points.length) {
       return '';
     }
+    const inkColor = this.boardInkColor(element.color,element.fillColor);
     const style = this.strokePenStyle(element);
     const width = this.strokeRenderWidth(element);
     const opacity = this.strokeOpacity(element);
-    const commands: string[] = ['q', '1 J 1 j', this.pdfStrokeDash(style, width), `${this.pdfNumber(width)} w`, this.pdfStrokeColor(element.color, opacity)];
+    const commands: string[] = ['q', '1 J 1 j', this.pdfStrokeDash(style, width), `${this.pdfNumber(width)} w`, this.pdfStrokeColor(inkColor, opacity)];
     const fillPath = element.fillColor ? this.strokeFillPath(element) : null;
     if (element.fillColor && fillPath?.points.length) {
       commands.push(this.pdfFillColor(element.fillColor, opacity), this.pdfPolylinePath(fillPath.points, pageHeight, true), 'f*');
     }
     if (element.points.length === 1) {
       const point = element.points[0]!;
-      commands.push(this.pdfFillColor(element.color, opacity), this.pdfCirclePath(point.x, point.y, Math.max(1, width / 2), pageHeight), 'f');
+      commands.push(this.pdfFillColor(inkColor, opacity), this.pdfCirclePath(point.x, point.y, Math.max(1, width / 2), pageHeight), 'f');
     } else {
       commands.push(this.pdfPolylinePath(element.points, pageHeight, false), 'S');
     }
@@ -11962,38 +12161,24 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private pdfShapeElement(element: WhiteboardShapeElement, pageHeight: number): string {
-    if (element.shape === 'line') {
-      return [
-        'q',
-        '1 J 1 j',
-        `${this.pdfNumber(element.width)} w`,
-        this.pdfStrokeColor(element.strokeColor),
-        this.pdfPolylinePath([element.from, element.to], pageHeight, false),
-        'S',
-        'Q'
-      ].join('\n');
+    const inkColor = this.boardInkColor(element.strokeColor,element.fillColor);
+    const commands = ['q','1 J 1 j',`${this.pdfNumber(element.width)} w`,this.pdfStrokeColor(inkColor),
+      this.pdfStrokeDash(element.borderStyle ?? 'solid',element.width)];
+    const fill = isFillableShapeId(element.shape) ? element.fillColor : null;
+    if (fill) commands.push(this.pdfFillColor(fill));
+    commands.push(this.pdfShapePath(element,pageHeight),fill ? 'B' : 'S','[] 0 d');
+    if (isLinearShape(element.shape) && element.shape !== 'line') {
+      const tangent = this.connectorTangents(element);
+      const head = (point:WhiteboardPoint,angle:number) => this.pdfArrowHeadPath({x:point.x-Math.cos(angle)*40,y:point.y-Math.sin(angle)*40},point,pageHeight);
+      commands.push(this.pdfFillColor(inkColor),head(element.to,tangent.end),'f');
+      if (element.shape === 'double-arrow') commands.push(head(element.from,tangent.start),'f');
     }
-    if (element.shape === 'arrow') {
-      return [
-        'q',
-        '1 J 1 j',
-        `${this.pdfNumber(element.width)} w`,
-        this.pdfStrokeColor(element.strokeColor),
-        this.pdfPolylinePath([element.from, element.to], pageHeight, false),
-        'S',
-        this.pdfFillColor(element.strokeColor),
-        this.pdfArrowHeadPath(element.from, element.to, pageHeight),
-        'f',
-        'Q'
-      ].join('\n');
+    if (element.text) {
+      const layout = this.shapeLabelLayout(element), start=layout.y-(layout.lines.length-1)*layout.lineHeight/2-layout.fontSize*.5;
+      const color=this.boardInkColor(element.textColor ?? (element.fillColor && this.isDarkFillColor(element.fillColor) ? '#ffffff' : inkColor),element.fillColor);
+      layout.lines.forEach((line,index) => commands.push(this.pdfText(line,layout.x-this.pdfMeasureText(line,layout.fontSize)/2,start+index*layout.lineHeight,layout.fontSize,color,pageHeight,true)));
     }
-    const commands = ['q', '1 J 1 j', `${this.pdfNumber(element.width)} w`, this.pdfStrokeColor(element.strokeColor)];
-    if (element.fillColor) {
-      commands.push(this.pdfFillColor(element.fillColor));
-    }
-    commands.push(this.pdfShapePath(element, pageHeight));
-    commands.push(element.fillColor ? 'B' : 'S', 'Q');
-    return commands.join('\n');
+    commands.push('Q'); return commands.join('\n');
   }
 
   private pdfTextElement(element: WhiteboardTextElement, pageHeight: number): string {
@@ -12100,18 +12285,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private pdfShapePath(element: WhiteboardShapeElement, pageHeight: number): string {
-    if (element.shape === 'line') {
-      return this.pdfPolylinePath([element.from, element.to], pageHeight, false);
-    }
-    if (element.shape === 'rectangle') {
-      const bounds = this.boundsForElement(element);
-      return this.pdfRectPath(bounds.x, bounds.y, bounds.width, bounds.height, pageHeight);
-    }
-    if (element.shape === 'ellipse') {
-      const bounds = this.boundsForElement(element);
-      return this.pdfEllipsePath(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, bounds.width / 2, bounds.height / 2, pageHeight);
-    }
-    return this.pdfPolylinePath(this.starVertices(element.from, element.to), pageHeight, true);
+    return shapePdfPath(shapePath(element.shape, element.from, element.to, element.cornerRadius, element.orientation), pageHeight);
   }
 
   private starVertices(from: WhiteboardPoint, to: WhiteboardPoint): WhiteboardPoint[] {

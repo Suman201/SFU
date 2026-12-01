@@ -653,69 +653,42 @@
     <ng-template #tplShapes>
       <div class="shape-group-container">
         <button class="icon-button tool-button" type="button" title="Shape options" aria-label="Shape options"
-          [attr.aria-expanded]="shapeMenuOpen()" [class.active]="isShapeTool(activeTool())" [disabled]="!canUseTool(activeShapeTool())"
+          [attr.aria-expanded]="shapeMenuOpen()" [class.active]="isShapeTool(activeTool())" [disabled]="!canOpenShapeLibrary()"
           (mouseenter)="showTooltip($event, 'More Shapes')" (mouseleave)="hideTooltip()"
           (click)="toggleShapeMenu($event); hideTooltip()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2"/><circle cx="16" cy="16" r="5"/></svg>
           <span class="tool-caption">Shapes</span>
         </button>
-        @if (shapeMenuOpen()) {
-        <div class="shape-dropdown-overlay" (click)="shapeMenuOpen.set(false)"></div>
-        <div class="shape-dropdown modern-shapes-popover" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
-          <div class="pen-popover-header shapes-header">
-            <span class="pen-popover-title">Shapes</span>
-            <button type="button" class="shape-fill-pill" [class.active]="fillEnabled()"
-              (click)="toggleFill()" title="Toggle shape fill color">
-              <span class="fill-swatch" [style.background]="fillEnabled() ? fillColor() : 'transparent'"></span>
-              <span>{{ fillEnabled() ? 'Fill On' : 'No Fill' }}</span>
-            </button>
-          </div>
-          <div class="shapes-grid-4x2" role="group" aria-label="Shapes">
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'line'" type="button" title="Line"
-              aria-label="Line" [disabled]="!canUseTool('line')" (click)="selectShapeTool('line'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/></svg>
-              <span>Line</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'arrow'" type="button" title="Arrow (A)"
-              aria-label="Arrow" [disabled]="!canUseTool('arrow')" (click)="selectShapeTool('arrow'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              <span>Arrow</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'rectangle'" type="button" title="Rectangle (R)"
-              aria-label="Rectangle" [disabled]="!canUseTool('rectangle')" (click)="selectShapeTool('rectangle'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16"/></svg>
-              <span>Box</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'rounded-rect'" type="button" title="Rounded Rectangle"
-              aria-label="Rounded Box" [disabled]="!canUseTool('rounded-rect')" (click)="selectShapeTool('rounded-rect'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/></svg>
-              <span>Rounded</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'ellipse'" type="button" title="Ellipse (O / C)"
-              aria-label="Ellipse" [disabled]="!canUseTool('ellipse')" (click)="selectShapeTool('ellipse'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/></svg>
-              <span>Circle</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'triangle'" type="button" title="Triangle"
-              aria-label="Triangle" [disabled]="!canUseTool('triangle')" (click)="selectShapeTool('triangle'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 4 21 19 3 19"/></svg>
-              <span>Triangle</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'diamond'" type="button" title="Diamond"
-              aria-label="Diamond" [disabled]="!canUseTool('diamond')" (click)="selectShapeTool('diamond'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 3 21 12 12 21 3 12"/></svg>
-              <span>Diamond</span>
-            </button>
-            <button class="shape-tile-btn" [class.active]="activeTool() === 'star'" type="button" title="Star"
-              aria-label="Star" [disabled]="!canUseTool('star')" (click)="selectShapeTool('star'); hideTooltip()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <span>Star</span>
-            </button>
-          </div>
-        </div>
-        }
       </div>
     </ng-template>
+        @if (shapeMenuOpen()) {
+        <div class="shape-dropdown-overlay" (click)="shapeMenuOpen.set(false)" (dragover)="onBoardDragOver($event)" (drop)="onBoardDrop($event)"></div>
+        <div class="shape-dropdown modern-shapes-popover shape-library-panel" role="dialog" aria-modal="false" aria-labelledby="shape-library-title"
+          (keydown.escape)="closeShapeLibrary($event)" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+          <div class="shapes-header">
+            <div><strong id="shape-library-title">{{shapeReplaceMode() ? 'Change shape' : 'Shape library'}}</strong><p>{{shapeReplaceMode() ? 'Keep the text, size and style.' : 'Click to place and edit, or drag to keep drawing.'}}</p></div>
+            <button type="button" class="shape-library-close" aria-label="Close shape library" (click)="closeShapeLibrary($event)">×</button>
+          </div>
+          <label class="shape-library-search">Search shapes<input type="search" [value]="shapeSearch()" (input)="shapeSearch.set($any($event.target).value)" placeholder="Try hexagon, speech or database" /></label>
+          <div class="shape-library-categories" role="group" aria-label="Shape categories">
+            <button type="button" [attr.aria-pressed]="shapeCategory() === 'All'" (click)="shapeCategory.set('All')">All</button>
+            @for(category of shapeCategories; track category){<button type="button" [attr.aria-pressed]="shapeCategory() === category" (click)="shapeCategory.set(category)">{{category}}</button>}
+          </div>
+          <p class="shape-library-count" role="status">{{filteredShapes().length}} {{filteredShapes().length === 1 ? 'shape' : 'shapes'}}</p>
+          <div class="shape-library-grid" role="group" aria-label="Available shapes" (keydown)="navigateShapeLibrary($event)">
+            @for(shape of filteredShapes(); track shape.id){
+              <button class="shape-tile-btn" type="button" [title]="shape.label" [attr.aria-label]="shape.label"
+                [attr.aria-pressed]="activeShapeTool() === shape.id" [disabled]="!canUseTool(shape.id)" [draggable]="!shapeReplaceMode()"
+                (dragstart)="startShapeDrag($event,shape.id)" (click)="chooseLibraryShape(shape.id,$event)">
+                <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="shapeIcon(shape.id)" /></svg>
+                <span>{{shape.label}}</span>
+              </button>
+            } @empty {<p class="shape-library-empty">No shapes found. Try another name or choose All.</p>}
+          </div>
+          <p class="shape-library-hint">Connectors attach to the blue points and follow shapes when they move.</p>
+        </div>
+        }
+
     <ng-template #tplDiagrams>
       <div class="shape-group-container diagram-group-container">
         <button class="icon-button tool-button" type="button" title="Diagram options" aria-label="Diagram options"
@@ -1021,7 +994,7 @@
       aria-label="Whiteboard drawing area" (click)="closeContextMenu()"
       (dragover)="onBoardDragOver($event)" (dragleave)="onBoardDragLeave($event)" (drop)="onBoardDrop($event)"
       (contextmenu)="openContextMenu($event)">
-      <canvas #whiteboardCanvas class="whiteboard-canvas" [attr.aria-label]="readOnly() ? 'Read-only class whiteboard' : 'Writable class whiteboard'"
+      <canvas #whiteboardCanvas class="whiteboard-canvas" tabindex="0" [attr.aria-label]="readOnly() ? 'Read-only class whiteboard' : 'Writable class whiteboard'"
         (pointerdown)="startDrawing($event)" (pointermove)="draw($event)" (pointerup)="stopDrawing($event)"
         (pointercancel)="stopDrawing($event)" (lostpointercapture)="stopDrawing($event)" (pointerleave)="leaveDrawingSurface()"></canvas>
       <div class="board-stage" [style.transform]="boardTransform()">
@@ -1303,6 +1276,26 @@
           <button type="button" class="primary-pill" (click)="editSelectedDiagramLabels()">Edit Labels</button>
         }
       </div>
+      }
+
+      @if (selectedShapes()[0]; as shape) {
+      @if (canUseTool('select')) {
+      <section class="shape-properties" aria-label="Shape properties" (pointerdown)="$event.stopPropagation()" (wheel)="$event.stopPropagation()">
+        <div class="shape-properties-heading"><strong>{{selectedShapes().length === 1 ? shapeLabel(shape.shape) : selectedShapes().length + ' shapes'}}</strong><button type="button" (click)="openShapeReplacement($event)">Change shape</button>@if(selectedShapes().length === 1){<button type="button" (click)="editSelectedShapeText()">Edit text</button>}
+          @if(shape.fromBinding || shape.toBinding){<button type="button" (click)="detachSelectedConnectors()">Detach ends</button>}</div>
+        <div class="shape-properties-fields">
+          <label>Border color<input type="color" aria-label="Shape border color" [value]="shape.strokeColor" (change)="setCustomStrokeColor($event)" /></label>
+          @if (fillableShape(shape.shape)) {
+          <label>Fill color<input type="color" aria-label="Shape fill color" [value]="shape.fillColor || fillColor()" (change)="setCustomFillColor($event)" /></label>
+          <button type="button" [attr.aria-pressed]="!!shape.fillColor" (click)="toggleFill()">{{shape.fillColor ? 'Remove fill' : 'Add fill'}}</button>
+          }
+          <label>Border style<select aria-label="Shape border style" [value]="shape.borderStyle || 'solid'" (change)="styleSelectedShapes('borderStyle',$event)"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
+          <label>Width<input type="number" aria-label="Shape border width" min="1" max="20" [value]="shape.width" (change)="styleSelectedShapes('width',$event)" /></label>
+          <label class="shape-opacity">Opacity {{(shape.opacity ?? 1)*100}}%<input type="range" aria-label="Shape opacity" min="10" max="100" step="10" [value]="(shape.opacity ?? 1)*100" (change)="styleSelectedShapes('opacity',$event)" /></label>
+          @if(shape.shape === 'rounded-rect'){<label>Corner radius<input type="number" aria-label="Shape corner radius" min="0" max="100" [value]="shape.cornerRadius ?? 18" (change)="styleSelectedShapes('cornerRadius',$event)" /></label>}
+        </div>
+      </section>
+      }
       }
 
       @if (contextMenu(); as menu) {
