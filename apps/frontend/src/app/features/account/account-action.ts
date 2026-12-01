@@ -10,10 +10,10 @@ import { Footer } from '../../shared/footer/footer';
 @Component({ standalone: true, imports: [RouterLink, Header, Footer], selector: 'sfu-account-action', template: `
 <sfu-header /><main class="pay-shell site-page account-shell"><section class="panel-card action-panel">
 <p class="eyebrow">Account security</p><h1>{{ linking ? 'Connect sign-in method' : 'Confirm email address' }}</h1>
-@if (!done() && !error()) { <p>{{ linking ? 'Connect this provider to the account and device where you started this request.' : 'Confirm this email address for your Sapiovian account. If your sign-in email changes, existing devices will be signed out.' }}</p> }
+@if (!done() && !error()) { <p>{{ linking ? 'Add the Google or Apple account you chose as a sign-in method for this account.' : 'Confirm this email address for your Sapiovian account. If your sign-in email changes, existing devices will be signed out.' }}</p> }
 @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
 @if (done()) { <p class="notice success" role="status">{{ message() }}</p> }
-@if (!done() && token) { <button class="action-button" type="button" [disabled]="busy()" (click)="finish()">{{ busy() ? 'Confirming…' : linking ? 'Connect provider' : 'Confirm email address' }}</button> }
+@if (!done() && token) { <button class="action-button" type="button" [disabled]="busy()" (click)="finish()">{{ busy() ? 'Confirming…' : linking ? 'Connect sign-in method' : 'Confirm email address' }}</button> }
 @if (done() && !linking && changed()) { @if (otherAccount()) { <p>You are signed in to a different account.</p><button class="table-action" type="button" (click)="signInAgain()">Sign out and sign in to the updated account</button> } @else { <a [routerLink]="loginPath()">Sign in to your account</a> } }
 <a routerLink="/account/settings">Return to account settings</a>
 </section></main><sfu-footer />`, styleUrls: ['../payments/payment-pages.scss', './account.scss'], styles: '.action-panel{max-width:640px;width:100%;margin-inline:auto;box-sizing:border-box}.action-panel h1{font-size:28px;margin:0;color:var(--text)}' })

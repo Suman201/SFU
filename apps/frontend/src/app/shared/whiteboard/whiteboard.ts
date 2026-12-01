@@ -2129,6 +2129,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   protected handleKeyboardShortcut(event: KeyboardEvent): void {
+    // A focused chat history owns its navigation keys and must not edit the board.
+    if (event.target instanceof Element && event.target.closest('[role="log"]')) return;
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('dialog[open]'))) {
       return;
     }

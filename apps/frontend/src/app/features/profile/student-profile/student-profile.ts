@@ -1,3 +1,5 @@
+import { SearchSelect } from '../../../shared/search-select/search-select';
+import { formatOptions, formatExample, timeZoneOptions, timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ProfileSettings, ProfileThemePreference, ProfileUser, UpdateMyProfileRequest, UpdateMySettingsRequest } from '@native-sfu/contracts';
@@ -52,12 +54,16 @@ const EMPTY_SETTINGS_FORM: ProfileSettingsForm = {
 @Component({
   selector: 'sfu-student-profile',
   standalone: true,
-  imports: [Footer, Header, RouterLink],
+  imports: [SearchSelect, Footer, Header, RouterLink],
   templateUrl: './student-profile.html',
   styleUrl: './student-profile.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class StudentProfile implements OnInit {
+  protected readonly formatOptions = formatOptions;
+  protected readonly formatExample = formatExample;
+  protected readonly timeZoneOptions = timeZoneOptions;
+  protected readonly timeZoneLabel = timeZoneLabel;
   private readonly profiles = inject(ProfileService);
   private readonly theme = inject(ThemeService);
 

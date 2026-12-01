@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { PromotionTrackingDirective } from '../../../shared/promotions/promotion-tracking';
 import { TeachingAreasSummary } from '../../../shared/teaching-areas/teaching-areas-summary';
 import type { TeachingCatalogSnapshot } from '@native-sfu/contracts';
@@ -55,6 +56,7 @@ const PROFILE_TABS: TeacherProfileTabItem[] = [
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicTeacherProfile implements OnInit {
+  protected readonly timeZoneLabel = timeZoneLabel;
   private readonly destroyRef = inject(DestroyRef);
   private profileRequest?: Subscription;
   private readonly route = inject(ActivatedRoute);

@@ -194,7 +194,7 @@
   display: inline-block;
   width: 18px;
   height: 16px;
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 
 .chat-icon::before {
@@ -270,7 +270,7 @@
 }
 
 .chat-header p {
-  color: var(--accent);
+  color: var(--accent-strong);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0;
@@ -335,9 +335,9 @@
   height: 18px;
   place-items: center;
   border-radius: 999px;
-  background: #f26076;
-  color: #fff;
-  font-size: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
   font-style: normal;
   font-weight: 900;
 }
@@ -345,13 +345,13 @@
 .mode-button.active {
   border-color: color-mix(in srgb, #458b73 46%, transparent);
   background: color-mix(in srgb, #458b73 15%, transparent);
-  color: #458b73;
+  color: var(--success-ink);
 }
 
 .mode-button.broadcast.active {
   border-color: color-mix(in srgb, #ff9760 50%, transparent);
   background: color-mix(in srgb, #ff9760 16%, transparent);
-  color: #c75e2d;
+  color: var(--warning);
 }
 
 .thread-list {
@@ -380,8 +380,8 @@
   place-items: center;
   border-radius: 999px;
   background: color-mix(in srgb, #458b73 18%, transparent);
-  color: #458b73;
-  font-size: 10px;
+  color: var(--success-ink);
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -404,7 +404,7 @@
   overflow: hidden;
   max-width: 92px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -425,7 +425,7 @@
 .thread-button.active {
   border-color: color-mix(in srgb, #f26076 48%, transparent);
   background: color-mix(in srgb, #f26076 13%, transparent);
-  color: #f26076;
+  color: var(--accent-strong);
 }
 
 .thread-empty {
@@ -485,9 +485,9 @@
 
 .message.announcement .message-meta strong::after {
   margin-left: 6px;
-  color: #c75e2d;
+  color: var(--warning);
   content: 'Announcement';
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -569,21 +569,21 @@
   display: inline-grid;
   place-items: center;
   background: color-mix(in srgb, #458b73 14%, var(--panel-soft));
-  color: #458b73;
+  color: var(--success-ink);
 }
 
 .message-attachment.pdf .attachment-icon {
   background: color-mix(in srgb, #f26076 12%, var(--panel-soft));
-  color: #f26076;
+  color: var(--accent-strong);
 }
 
 .message-attachment.link .attachment-icon {
   background: color-mix(in srgb, #ff9760 14%, var(--panel-soft));
-  color: #c75e2d;
+  color: var(--warning);
 }
 
 .attachment-icon::before {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   content: 'FILE';
 }
@@ -617,7 +617,7 @@
 
 .attachment-copy small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -627,12 +627,12 @@
   justify-content: flex-end;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
 }
 
 .message-status.failed {
-  color: #f26076;
+  color: var(--accent-strong);
 }
 
 .message-status button {
@@ -640,8 +640,8 @@
   padding: 0 8px;
   border-color: color-mix(in srgb, #f26076 45%, transparent);
   background: color-mix(in srgb, #f26076 12%, transparent);
-  color: #f26076;
-  font-size: 11px;
+  color: var(--accent-strong);
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -705,13 +705,13 @@
 }
 
 .pending-attachment strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 
 .pending-attachment small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -722,7 +722,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #f26076;
+  color: var(--accent-strong);
   font-size: 16px;
   line-height: 1;
 }
@@ -764,13 +764,13 @@
   padding: 0;
   border-color: color-mix(in srgb, #458b73 30%, var(--line-soft));
   background: color-mix(in srgb, #458b73 10%, var(--panel-elevated));
-  color: #458b73;
+  color: var(--success-ink);
 }
 
 .link-button {
   border-color: color-mix(in srgb, #ff9760 34%, var(--line-soft));
   background: color-mix(in srgb, #ff9760 10%, var(--panel-elevated));
-  color: #c75e2d;
+  color: var(--warning);
 }
 
 .attach-button:disabled,
@@ -1023,3 +1023,14 @@
     min-width: 44px;
   }
 }
+
+/* Message metadata and actions remain legible in both themes and when zoomed. */
+.mode-button.active, .thread-button.active { color: var(--success-ink); }
+.mode-button.broadcast.active { color: var(--warning); }
+.thread-button > span:first-child { color: var(--success-ink); }
+.message-status.failed, .message-status button { color: var(--danger); }
+.message-status button { min-height: 44px; }
+.mode-button, .thread-button { min-height: 44px; }
+.message-bubble { overflow-wrap: anywhere; }
+
+.message-list:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }

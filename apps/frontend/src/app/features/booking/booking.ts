@@ -1,3 +1,4 @@
+import { countryOptions, timeZoneOptions, timeZoneLabel } from '../../shared/preferences/preference-options';
 import {
   Component,
   ChangeDetectorRef,
@@ -32,6 +33,9 @@ import { Footer } from '../../shared/footer/footer';
   styleUrl: './booking.scss',
 })
 export class Booking {
+  protected readonly countryOptions = countryOptions;
+  protected readonly timeZoneOptions = timeZoneOptions;
+  protected readonly timeZoneLabel = timeZoneLabel;
   private readonly billingApi = inject(BillingApi);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private billingOwner: string | null = null;
@@ -52,18 +56,6 @@ export class Booking {
   protected readonly timezone = signal(
     Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
   );
-  protected readonly timezones = [
-    ...new Set([
-      this.timezone(),
-      'UTC',
-      'Europe/London',
-      'Europe/Paris',
-      'America/New_York',
-      'Asia/Kolkata',
-      'Asia/Singapore',
-      'Australia/Sydney',
-    ]),
-  ];
   protected billingName = '';
   protected billingAddress = '';
   protected billingCountry = '';

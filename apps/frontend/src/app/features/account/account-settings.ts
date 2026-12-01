@@ -1,3 +1,6 @@
+import { TableScroll } from '../../shared/table-scroll/table-scroll';
+import { SearchSelect } from '../../shared/search-select/search-select';
+import { formatOptions, formatExample, timeZoneOptions } from '../../shared/preferences/preference-options';
 import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { isDesktopSession } from '../../core/services/desktop-bridge';
 import { FormsModule } from '@angular/forms';
@@ -14,8 +17,11 @@ import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 
-@Component({ standalone: true, selector: 'sfu-account-settings', imports: [FormsModule, RouterLink, Header, Footer], templateUrl: './account-settings.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
+@Component({ standalone: true, selector: 'sfu-account-settings', imports: [TableScroll, SearchSelect, FormsModule, RouterLink, Header, Footer], templateUrl: './account-settings.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
 export class AccountSettings implements OnInit {
+  protected readonly formatOptions = formatOptions;
+  protected readonly formatExample = formatExample;
+  protected readonly timeZoneOptions = timeZoneOptions;
   private readonly api = inject(AccountApi);
   protected readonly auth = inject(AuthService);
   protected readonly currency = inject(CurrencyService);
@@ -77,7 +83,8 @@ export class AccountSettings implements OnInit {
   }
   protected async changePassword(): Promise<void> {
     if (this.newPassword !== this.confirmPassword) { this.error.set('The new passwords must match.'); return; }
-    if (this.newPassword.length < 10 || new TextEncoder().encode(this.newPassword).length > 72) { this.error.set('Use at least 10 characters and at most 72 UTF-8 bytes for your new password.'); return; }
+    if (this.newPassword.length < 10) { this.error.set('Use at least 10 characters for your new password.'); return; }
+    if (new TextEncoder().encode(this.newPassword).length > 72) { this.error.set('Your password is too long. Try fewer characters, especially if you use emoji or accented letters.'); return; }
     if (!await this.confirm.confirm({ title: 'Change your password?', message: 'All signed-in devices, including this one, will be signed out. You can sign in again with your new password.', confirmLabel: 'Change password and sign out', variant: 'warning' })) return;
     await this.run('password', async () => { try { await firstValueFrom(this.api.password(this.currentPassword, this.newPassword)); this.signOut('Your password was changed. Sign in with your new password.'); } finally { this.currentPassword = ''; this.newPassword = ''; this.confirmPassword = ''; } }, '');
   }

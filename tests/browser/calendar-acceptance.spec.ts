@@ -408,13 +408,14 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
     await studentPage.reload();
     await studentPage.getByLabel('Choose month').fill(newDay.slice(0, 7));
     await studentPage
-      .getByLabel('Timezone', { exact: true })
-      .fill('Asia/Kolkata');
+      .getByRole('combobox', { name: 'Time zone', exact: true })
+      .fill('Kolkata');
+    await studentPage.getByRole('option', { name: /^Kolkata —/ }).click();
     await studentPage
-      .getByRole('button', { name: 'Save timezone', exact: true })
+      .getByRole('button', { name: 'Save time zone', exact: true })
       .click();
     await expect(studentPage.locator('.timezone-bar')).toContainText(
-      'Asia/Kolkata',
+      'Kolkata',
     );
 
     await studentPage.locator(`[data-class-id="${item.id}"]`).first().click();

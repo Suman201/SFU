@@ -1,3 +1,5 @@
+import { SearchSelect } from '../../../shared/search-select/search-select';
+import { formatOptions, formatExample, timeZoneOptions, timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { formatMoneyWithCode, isCurrencyCode } from '@native-sfu/contracts';
 import { TutorVerification } from '../../../shared/tutor-verification/tutor-verification';
 import { TeachingAreasEditor } from '../../../shared/teaching-areas/teaching-areas-editor';
@@ -375,6 +377,7 @@ const EMPTY_PROMOTION_FORM: PromotionForm = {
   selector: 'sfu-teacher-profile',
   standalone: true,
   imports: [
+    SearchSelect,
     DatePipe,
     Footer,
     Header,
@@ -388,6 +391,10 @@ const EMPTY_PROMOTION_FORM: PromotionForm = {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class TeacherProfile implements OnInit {
+  protected readonly formatOptions = formatOptions;
+  protected readonly formatExample = formatExample;
+  protected readonly timeZoneOptions = timeZoneOptions;
+  protected readonly timeZoneLabel = timeZoneLabel;
   private readonly profiles = inject(ProfileService);
   private readonly theme = inject(ThemeService);
 
@@ -500,9 +507,6 @@ export class TeacherProfile implements OnInit {
     this.countryName(a).localeCompare(this.countryName(b)),
   );
   protected readonly levels = TEACHING_LEVELS;
-  protected readonly timezones = [
-    ...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')]),
-  ];
   protected readonly editorStep = signal('about');
   protected readonly videoMethod = signal<'upload' | 'link'>('upload');
   protected readonly editorSteps = [

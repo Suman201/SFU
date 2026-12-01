@@ -584,18 +584,7 @@
               (input)="updateForm('location', inputValue($event))"
             />
           </label>
-          <label>
-            <span>Timezone</span>
-            <select
-              [value]="form().timezone"
-              (change)="updateForm('timezone', selectValue($event))"
-            >
-              <option value="">Choose a time zone</option>
-              @for(zone of timezones;track zone){
-              <option [value]="zone">{{zone}}</option>
-              }
-            </select>
-          </label>
+          <sfu-search-select label="Time zone" emptyLabel="Choose a time zone" [options]="timeZoneOptions(form().timezone)" [value]="form().timezone" (valueChange)="updateForm('timezone', $event)" />
           <label class="wide">
             <span>Bio</span>
             <textarea
@@ -1228,7 +1217,7 @@
     <header class="edit-header">
       <div>
         <p class="eyebrow">Settings</p>
-        <h2>Workspace preferences</h2>
+        <h2>Your preferences</h2>
       </div>
       <button
         class="primary-link button-link"
@@ -1242,22 +1231,22 @@
 
     <div class="form-grid settings-grid">
       <label>
-        <span>Theme</span>
+        <span>Appearance</span>
         <select
           [value]="settingsForm().theme"
           (change)="updateSettingsForm('theme', themeValue($event))"
         >
-          <option value="system">System</option>
+          <option value="system">Use device setting</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
       </label>
       <label>
-        <span>Locale</span>
-        <input
-          [value]="settingsForm().locale"
-          (input)="updateSettingsForm('locale', inputValue($event))"
-        />
+        <span id="teacher-format-label">Date and number format</span>
+        <select aria-labelledby="teacher-format-label" aria-describedby="teacher-format-example" [value]="settingsForm().locale" (change)="updateSettingsForm('locale', selectValue($event))">
+          @for(option of formatOptions(settingsForm().locale); track option.id){<option [value]="option.id">{{option.label}}</option>}
+        </select>
+        <small id="teacher-format-example" class="format-example">Example: {{formatExample(settingsForm().locale)}}</small>
       </label>
 
       <div class="settings-group">
@@ -1303,8 +1292,7 @@
           <span>Recording ready</span>
         </label>
         <p class="settings-note">
-          Preferences save to your account. Email or browser delivery depends on
-          the enabled backend provider for this environment.
+          Choose the updates you want to receive. You can change these preferences at any time.
         </p>
       </div>
 
@@ -2136,8 +2124,8 @@
         <strong>{{ profile.phone || 'Not set' }}</strong>
         <span>Availability</span>
         <strong>{{ profile.availability || 'Not set' }}</strong>
-        <span>Timezone</span>
-        <strong>{{ profile.timezone || 'Not set' }}</strong>
+        <span>Time zone</span>
+        <strong>{{ timeZoneLabel(profile.timezone) }}</strong>
       </div>
     </article>
   </section>
@@ -2149,14 +2137,14 @@
     <header class="tab-panel-header">
       <div>
         <p class="eyebrow">Profile details</p>
-        <h2>Backend-driven profile data</h2>
+        <h2>Qualifications and experience</h2>
       </div>
       <nav class="profile-tabs" aria-label="Teacher profile sections">
         @for (tab of tabs; track tab.id) {
         <button
           type="button"
           [class.is-active]="activeTab() === tab.id"
-          [attr.aria-selected]="activeTab() === tab.id"
+          [attr.aria-pressed]="activeTab() === tab.id"
           (click)="selectTab(tab.id)"
         >
           <span>{{ tab.label }}</span>

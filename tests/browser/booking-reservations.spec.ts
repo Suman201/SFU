@@ -78,8 +78,8 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
       page.getByRole('complementary', { name: 'Booking summary' }),
     ).toContainText('€60.00 EUR');
     await page
-      .getByRole('combobox', { name: 'Your timezone' })
-      .selectOption('Asia/Kolkata');
+      .getByRole('combobox', { name: 'Your time zone' })
+      .selectOption({ label: 'Kolkata — India Standard Time' });
     await page.locator('.slot-grid button').first().click();
     await page
       .getByRole('textbox', { name: 'Billing name', exact: true })
@@ -88,8 +88,8 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
       .getByRole('textbox', { name: 'Billing address', exact: true })
       .fill('123 Synthetic Street\nLondon');
     await page
-      .getByRole('textbox', { name: 'Country code', exact: true })
-      .fill('GB');
+      .getByRole('combobox', { name: 'Billing country', exact: true })
+      .selectOption({ label: 'United Kingdom' });
     await mkdir(folder, { recursive: true });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({

@@ -53,6 +53,7 @@
             type="button"
             class="mode-button"
             [class.active]="chatMode() === 'private'"
+            [attr.aria-pressed]="chatMode() === 'private'"
             [disabled]="!privateChatEnabled()"
             [title]="privateChatEnabled() ? 'Private student chat' : 'Private chat is disabled for this class'"
             (click)="chatMode.set('private')"
@@ -63,6 +64,7 @@
             type="button"
             class="mode-button broadcast"
             [class.active]="chatMode() === 'broadcast'"
+            [attr.aria-pressed]="chatMode() === 'broadcast'"
             [disabled]="!broadcastChatEnabled()"
             [title]="broadcastChatEnabled() ? 'Broadcast to all students' : 'Broadcast chat is disabled for this class'"
             (click)="selectBroadcast()"
@@ -84,6 +86,7 @@
                   type="button"
                   class="thread-button"
                   [class.active]="selectedThreadParticipantId() === participant.id"
+                  [attr.aria-pressed]="selectedThreadParticipantId() === participant.id"
                   [disabled]="!privateChatEnabled()"
                   (click)="selectPrivateThread(participant.id)"
                 >
@@ -103,7 +106,7 @@
         }
       }
 
-      <div class="message-list" aria-live="polite">
+      <div class="message-list" role="log" aria-label="Class messages" tabindex="0" aria-live="polite" aria-relevant="additions text">
         @if (loadingHistory() && !visibleMessages().length) {
           <div class="chat-state">Loading messages</div>
         } @else if (!visibleMessages().length) {

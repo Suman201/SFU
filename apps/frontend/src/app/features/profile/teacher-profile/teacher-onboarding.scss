@@ -34,7 +34,7 @@
   box-shadow: none;
 }
 .identity-copy .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.7px;
   color: var(--muted);
   margin: 0 0 9px;
@@ -75,7 +75,7 @@
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .profile-sections {
@@ -97,7 +97,7 @@
   cursor: pointer;
 }
 .profile-sections button.active {
-  border-bottom-color: var(--brand-green);
+  border-bottom-color: var(--success-ink);
   color: var(--text);
   font-weight: 700;
 }
@@ -124,7 +124,7 @@
   align-items: center;
   margin: 0 10px 22px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.4px;
   font-weight: 700;
 }
@@ -150,7 +150,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .editor-steps button > span {
@@ -160,7 +160,7 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   flex-shrink: 0;
 }
@@ -182,7 +182,7 @@
 .sidebar-note svg {
   width: 25px;
   height: 25px;
-  color: var(--brand-green);
+  color: var(--success-ink);
   display: block;
   margin-bottom: 14px;
 }
@@ -192,7 +192,7 @@
   display: block;
 }
 .sidebar-note p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--muted);
   margin: 8px 0 14px;
@@ -201,7 +201,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   text-transform: capitalize;
   color: var(--muted);
 }
@@ -222,7 +222,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 30px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.2px;
   color: var(--muted);
   text-transform: uppercase;
@@ -231,7 +231,7 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 5px 10px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.3px;
   text-transform: capitalize;
 }
@@ -278,7 +278,7 @@
 .form-grid input:focus,
 .form-grid textarea:focus,
 .form-grid select:focus {
-  border-color: var(--brand-green);
+  border-color: var(--success-ink);
   outline: 2px solid color-mix(in srgb, var(--brand-green) 13%, transparent);
 }
 .record-editor,
@@ -323,7 +323,7 @@
   border-radius: 6px;
   padding: 8px 11px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text);
   background: var(--panel);
   cursor: pointer;
@@ -404,12 +404,12 @@
   margin-top: 12px;
 }
 .help-text {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--muted);
 }
 .section-kicker {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1.5px;
   color: var(--muted);
@@ -422,7 +422,7 @@
   margin: 14px 0;
 }
 .video-heading h2 > span {
-  color: var(--brand-green);
+  color: var(--success-ink);
 }
 .video-heading > p {
   font-size: 13px;
@@ -457,7 +457,7 @@
   border: 0;
   border-radius: 6px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   padding: 8px 12px;
   cursor: pointer;
 }
@@ -501,7 +501,7 @@
   color: #fff;
 }
 .video-stage > p {
-  font-size: 11px;
+  font-size: 12px;
   color: #b7cec3;
   line-height: 1.6;
   margin: 0 0 16px;
@@ -516,7 +516,7 @@
   background: #e8f0d7;
   color: #183c30;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -528,7 +528,7 @@
   position: absolute;
   bottom: 12px;
   left: 15px;
-  font-size: 7px;
+  font-size: 12px;
   letter-spacing: 1.2px;
   color: #9cb8ac;
 }
@@ -538,7 +538,7 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
   padding: 12px 0;
 }
@@ -570,7 +570,7 @@
   align-items: flex-start;
   gap: 7px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   margin: 14px 0 0;
 }
@@ -584,9 +584,9 @@
   padding-top: 63px;
 }
 .guidance-label {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 1.4px;
-  color: var(--brand-green);
+  color: var(--success-ink);
   font-weight: 700;
 }
 .video-guidance h3 {
@@ -607,17 +607,17 @@
   gap: 12px;
 }
 .video-guidance li > span {
-  color: var(--brand-green);
-  font-size: 10px;
+  color: var(--success-ink);
+  font-size: 12px;
   padding-top: 2px;
   font-variant-numeric: tabular-nums;
 }
 .video-guidance strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .video-guidance li p {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.75;
   margin: 5px 0 0;
@@ -632,11 +632,11 @@
 .recording-note svg {
   width: 20px;
   height: 20px;
-  color: var(--brand-green);
+  color: var(--success-ink);
   flex-shrink: 0;
 }
 .recording-note p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--muted);
   margin: 0;
@@ -652,7 +652,7 @@
 }
 .link-icon {
   font-size: 25px;
-  color: var(--brand-green);
+  color: var(--success-ink);
 }
 .video-link-card h3 {
   font-size: 21px;
@@ -667,7 +667,7 @@
 }
 .video-link-card small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .video-link-card a {
   color: var(--accent-strong);
@@ -698,7 +698,7 @@
   box-shadow: none;
 }
 .editor-actions .help-text {
-  font-size: 10px;
+  font-size: 12px;
 }
 .application-panel {
   border: 0;
@@ -843,7 +843,7 @@
     padding: 22px 20px 0;
   }
   .workspace-topline {
-    font-size: 8px;
+    font-size: 12px;
     margin-bottom: 22px;
   }
   .video-heading h2 {
@@ -867,7 +867,7 @@
     gap: 16px;
   }
   .video-guidance li p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .video-guidance strong {
     font-size: 12px;
@@ -899,7 +899,7 @@
     grid-column: auto;
   }
   .section-kicker {
-    font-size: 8px;
+    font-size: 12px;
     letter-spacing: 1px;
   }
 }
@@ -912,7 +912,7 @@
 }
 .video-guidance li p,
 .recording-note p {
-  font-size: 11px;
+  font-size: 12px;
 }
 .sidebar-note p {
   font-size: 12px;
@@ -920,3 +920,6 @@
 .video-methods button {
   font-size: 12px;
 }
+
+.format-example { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.form-grid > sfu-search-select { min-width: 0; }

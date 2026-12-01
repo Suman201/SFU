@@ -1,3 +1,4 @@
+import { timeZoneOptions } from '../../shared/preferences/preference-options';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -25,6 +26,7 @@ import { Footer } from '../../shared/footer/footer';
   styleUrl: './booking.scss',
 })
 export class TeacherBookings {
+  protected readonly timeZoneOptions = timeZoneOptions;
   private readonly api = inject(BookingsApi);
   private readonly destroy = inject(DestroyRef);
   protected readonly money = inject(CurrencyService);

@@ -168,7 +168,7 @@
   border: 1px solid rgb(242 96 118 / 0.34);
   border-radius: var(--radius);
   background: rgb(242 96 118 / 0.1);
-  color: #9f2338;
+  color: var(--danger);
   padding: 12px 14px;
   font-weight: 650;
 }
@@ -176,7 +176,7 @@
 .form-alert.success {
   border-color: rgb(69 139 115 / 0.36);
   background: rgb(69 139 115 / 0.12);
-  color: #28624f;
+  color: var(--success-ink);
 }
 
 .form-grid {
@@ -357,3 +357,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+.format-example { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.form-grid > sfu-search-select { min-width: 0; }

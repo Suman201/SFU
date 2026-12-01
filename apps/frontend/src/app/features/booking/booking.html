@@ -50,12 +50,12 @@
         <div class="section-heading">
           <h2>Choose an available time</h2>
           <label class="compact"
-            >Your timezone<select
+            >Your time zone<select
               [ngModel]="timezone()"
               (ngModelChange)="timezone.set($event)"
             >
-              @for(zone of timezones; track zone){
-              <option [value]="zone">{{zone}}</option>
+              @for(zone of timeZoneOptions(timezone()); track zone.id){
+              <option [value]="zone.id">{{zone.label}}</option>
               }
             </select></label
           >
@@ -118,16 +118,10 @@
               rows="3"
             ></textarea>
           </label>
-          <label
-            >Country code<input
-              name="billingCountry"
-              [(ngModel)]="billingCountry"
-              autocomplete="country"
-              required
-              pattern="[A-Za-z]{2}"
-              maxlength="2"
-              placeholder="GB"
-          /></label>
+          <label>Billing country<select name="billingCountry" [(ngModel)]="billingCountry" autocomplete="billing country" required>
+            <option value="" disabled>Choose a country</option>
+            @for (option of countryOptions(billingCountry); track option.id) { <option [value]="option.id">{{ option.label }}</option> }
+          </select></label>
           <label
             >Tax / VAT number <small>Optional</small
             ><input name="billingVat" [(ngModel)]="billingVat" maxlength="50"
@@ -161,7 +155,7 @@
       <h2>{{batch()?.title || offer()?.title || 'Choose a lesson'}}</h2>
       <p>{{batch()?.teacherName || catalogue()?.teacher?.name}}</p>
       @if(selectedSlot()){
-      <p>{{format(selectedSlot()!.startsAt)}}<small>{{timezone()}}</small></p>
+      <p>{{format(selectedSlot()!.startsAt)}}<small>{{timeZoneLabel(timezone())}}</small></p>
       } @if(price(); as value){
       <div class="total">
         <span>Total including tax</span

@@ -1,3 +1,5 @@
+import { SearchSelect } from '../../shared/search-select/search-select';
+import { timeZoneOptions, timeZoneLabel } from '../../shared/preferences/preference-options';
 import { WtsCalendarAngularComponent } from '@wts-calendar/angular';
 import { listModule } from '@wts-calendar/core/list';
 import { timeGridModule } from '@wts-calendar/core/time-grid';
@@ -35,12 +37,14 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-calendar',
   standalone: true,
-  imports: [FormsModule, RouterLink, Header, Footer, WtsCalendarAngularComponent],
+  imports: [SearchSelect, FormsModule, RouterLink, Header, Footer, WtsCalendarAngularComponent],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ClassCalendar {
+  protected readonly timeZoneOptions = timeZoneOptions;
+  protected readonly timeZoneLabel = timeZoneLabel;
   protected readonly api = inject(CalendarApi);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -146,36 +150,6 @@ export class ClassCalendar {
             : item.title,
     })),
   );
-  protected readonly zones = [
-    ...new Set([
-      this.zone(),
-      'UTC',
-      'Europe/London',
-      'Europe/Dublin',
-      'Europe/Paris',
-      'Europe/Berlin',
-      'Europe/Madrid',
-      'Europe/Rome',
-      'Europe/Amsterdam',
-      'Europe/Brussels',
-      'Europe/Lisbon',
-      'Europe/Warsaw',
-      'Europe/Prague',
-      'Europe/Vienna',
-      'Europe/Athens',
-      'Europe/Helsinki',
-      'Europe/Stockholm',
-      'Europe/Copenhagen',
-      'Europe/Oslo',
-      'Europe/Bucharest',
-      'Europe/Zurich',
-      'Europe/Kyiv',
-      'Europe/Istanbul',
-      'Asia/Kolkata',
-      'America/New_York',
-      'America/Los_Angeles',
-    ]),
-  ].sort();
   protected readonly dates = computed(() => {
     const first = new Date(
       `${this.anchor().slice(0, this.view() === 'month' ? 7 : 10)}${this.view() === 'month' ? '-01' : ''}T00:00:00Z`,
@@ -395,18 +369,18 @@ export class ClassCalendar {
   }
   protected setZone() {
     if (!validTimeZone(this.zoneInput)) {
-      this.error.set('Enter a valid timezone, for example Europe/Paris.');
+      this.error.set('Choose a time zone from the list.');
       return;
     }
     this.api.saveZone(this.zoneInput).subscribe({
       next: () => {
         this.zone.set(this.zoneInput);
         this.message.set(
-          'Timezone saved for your calendar and future class notices.',
+          'Time zone saved for your calendar and future class notices.',
         );
         this.refresh();
       },
-      error: () => this.error.set('Timezone could not be saved. Try again.'),
+      error: () => this.error.set('Your time zone could not be saved. Try again.'),
     });
   }
   protected dateLabel(day: string, style: 'month' | 'short' | 'full' = 'full') {

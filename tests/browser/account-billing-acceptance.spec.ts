@@ -36,10 +36,11 @@ test('account settings change preferences and verified credentials, and revoke d
     await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toBeVisible();
     await page.getByLabel('Display name', { exact: true }).fill('Account learner');
     await page.getByLabel('Phone', { exact: true }).fill('+441234567890');
-    await page.getByLabel('Time zone', { exact: true }).fill('Europe/Paris');
+    await page.getByRole('combobox', { name: 'Time zone', exact: true }).fill('Paris');
+    await page.getByRole('option', { name: /^Paris —/ }).click();
     await page.getByRole('button', { name: 'Save account details', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Account details saved');
-    await page.getByLabel('Date and number locale', { exact: true }).fill('fr-FR');
+    await page.getByRole('combobox', { name: 'Date and number format', exact: true }).selectOption({ label: 'United Kingdom (English)' });
     await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Preferences saved');
     await page.getByLabel('Chat messages', { exact: true }).uncheck();
@@ -62,7 +63,7 @@ test('account settings change preferences and verified credentials, and revoke d
     await page.getByLabel('Current password for sign-in methods', { exact: true }).fill(stack.password);
     await page.getByRole('button', { name: 'Connect Google', exact: true }).click();
     await expect(page).toHaveURL(web.origin + '/account/link-provider');
-    await page.getByRole('button', { name: 'Connect provider', exact: true }).click();
+    await page.getByRole('button', { name: 'Connect sign-in method', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Sign-in method connected');
     await page.getByRole('link', { name: 'Return to account settings', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Disconnect Google', exact: true })).toBeVisible();
@@ -147,7 +148,7 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
     await expect(page.getByRole('heading', { name: 'Billing centre', exact: true })).toBeVisible();
     await page.getByLabel('Billing name', { exact: true }).fill('Saved Billing Company');
     await page.getByLabel('Billing address', { exact: true }).fill('999 Saved Defaults Street');
-    await page.getByLabel('Billing country (2-letter code)', { exact: true }).fill('GB');
+    await page.getByRole('combobox', { name: 'Billing country', exact: true }).selectOption({ label: 'United Kingdom' });
     await page.getByRole('button', { name: 'Save billing details', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Billing details saved');
     await page.reload(); await expect(page.getByLabel('Billing name', { exact: true })).toHaveValue('Saved Billing Company');
@@ -159,7 +160,7 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
     await expect(page.getByRole('region', { name: 'All-time payment totals' })).toContainText('¥121');
     const receipt = page.waitForEvent('download'); await page.getByRole('row').filter({ hasText: 'Billing receipt class' }).getByRole('button', { name: 'Receipt PDF', exact: true }).click(); expect((await receipt).suggestedFilename()).toMatch(/^receipt-/);
     await euroRow.getByRole('button', { name: 'Refund details', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Refund history' })).toContainText('Confirmed');
+    await expect(page.getByRole('region', { name: 'Refund history', exact: true })).toContainText('Confirmed');
     const credit = page.waitForEvent('download'); await page.getByRole('button', { name: /^Credit note PDF/ }).click(); expect((await credit).suggestedFilename()).toMatch(/^credit-note-/);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'billing-centre-desktop.png'), fullPage: true });
     for (const width of [768, 390]) {
@@ -235,10 +236,10 @@ test('promotion billing shares owned history, totals, invoices and refunds with 
     await page.goto(web.origin + '/account/billing');
     await api('admin', 'POST', 'admin/promotion-commerce/orders/' + yen.id + '/refund', { requestId: randomUUID(), reason: 'Unified billing browser refund.' });
     await page.getByRole('button', { name: 'Refresh history', exact: true }).click(); await expect(yenRow).toContainText('Refund in progress');
-    await yenRow.getByRole('button', { name: 'Refund details', exact: true }).click(); await expect(page.getByRole('region', { name: 'Refund history' })).toContainText('queued'); await expect(page.getByRole('button', { name: /^View credit note/ })).toHaveCount(0);
+    await yenRow.getByRole('button', { name: 'Refund details', exact: true }).click(); await expect(page.getByRole('region', { name: 'Refund history', exact: true })).toContainText('Requested'); await expect(page.getByRole('button', { name: /^View credit note/ })).toHaveCount(0);
     await fixture.commerce.tick();
     await page.getByRole('button', { name: 'Refresh history', exact: true }).click(); await expect(yenRow).toContainText('Refunded');
-    await yenRow.getByRole('button', { name: 'Refund details', exact: true }).click(); await expect(page.getByRole('region', { name: 'Refund history' })).toContainText('Confirmed');
+    await yenRow.getByRole('button', { name: 'Refund details', exact: true }).click(); await expect(page.getByRole('region', { name: 'Refund history', exact: true })).toContainText('Confirmed');
     await page.getByRole('button', { name: /^View credit note/ }).click(); await expect(page).toHaveURL('https://pay.stripe.com/credit/in_' + yen.id + '.pdf');
     await page.goto(web.origin + '/account/billing'); await yenRow.getByRole('button', { name: 'Refund details', exact: true }).click();
     for (const theme of ['light', 'dark']) {

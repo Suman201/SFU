@@ -86,7 +86,7 @@ jobs:
         run: npm run test:desktop:distribution:browser
       - name: Verify English support, CMS media and paid promotions
         run: npm run test:expansion:browser
-      - name: Verify account settings and customer billing in all browsers
+      - name: Verify account settings, reservations and billing in all browsers
         run: npm run test:account:browser
       - name: Build classroom acceptance frontend
         run: npm run build:p0:classroom
@@ -131,6 +131,7 @@ jobs:
             reports/expansion/
             test-results/expansion/
             reports/account/
+            reports/product-usability/
             test-results/account/
             reports/finance/
             test-results/finance/

@@ -80,11 +80,9 @@
               step="300"
               required /></label
           ><label
-            >Timezone<input
-              name="timezone"
-              [ngModel]="timezone()"
-              (ngModelChange)="timezone.set($event)"
-              required /></label
+            >Time zone<select name="timezone" [ngModel]="timezone()" (ngModelChange)="timezone.set($event)" required>
+              @for (zone of timeZoneOptions(timezone()); track zone.id) { <option [value]="zone.id">{{zone.label}}</option> }
+            </select></label
           >@if(instants().length>1){<label class="wide"
             >This clock time occurs twice. Choose its UTC offset<select
               name="chosenInstant"

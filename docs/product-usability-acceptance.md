@@ -28,6 +28,20 @@ Historical filters include inactive records; the existing server authorization a
 
 Screenshots are written to `reports/admin-ci/name-picker-evidence` and `reports/p0-whiteboard/ui-evidence` by the acceptance suites.
 
+## Content and preference consistency
+
+Profiles, account settings, checkout and billing use plain English labels. Billing country selections show worldwide country names and submit the existing country codes. Account and profile formatting controls show English regional names and examples; older saved formatting preferences remain selectable. Time-zone pickers show city and time-zone names while retaining the original IANA identifiers, including aliases.
+
+Small text in profile, booking and chat styles is at least 12 CSS pixels. Chat states use theme-aware contrast colors. Chat history and billing tables have labelled keyboard focus. Focused account and billing tables support horizontal arrow-key scrolling across browsers. Student profile updates and errors are announced as status and alert messages. Chat-history navigation keys do not activate whiteboard tools.
+
+`npm run test:account:browser` also covers reservations, hosted checkout handoff, invoices, refunds, the profile and teacher-directory screens, named regional preferences, invalid empty-country submissions, keyboard table scrolling and both theme palettes at desktop and phone widths. Its Chromium-only native zoom test changes the browser's own Page zoom setting to 200% in a temporary profile, verifies the viewport zoom ratio, and checks account, billing, student profile and whiteboard controls in both themes. These checks run in the existing product CI workflow.
+
+Screenshots for this pass are under `reports/product-usability`. The classroom UI check includes an actual teacher/student chat exchange and keyboard focus in its message history.
+
+## Whiteboard reference
+
+[Web Whiteboard](https://webwhiteboard.com/) was reviewed as a reference on 1 December 2026. Its public guide documents a left toolbar, pen presets, sticky notes, text, shapes and direct export. The interactive site redirected the headless review to Miro's sign-up screen, so a full interactive comparison was not possible in that session. The SFU whiteboard's drawing, contextual tools, exports, saved lessons and classroom permissions remain covered by the existing real-classroom acceptance checks.
+
 ## Manual acceptance still required
 
 These checks require a human using real hardware and assistive technology. Browser viewport emulation and accessibility scans do not complete them.
@@ -35,4 +49,4 @@ These checks require a human using real hardware and assistive technology. Brows
 - iPhone Safari and Android Chrome: join a lesson, draw or pan, rotate the device, open class actions and verify that the on-screen keyboard leaves the current task usable.
 - A physical tablet with a pen: write, erase, pinch zoom, change pages and restore a checkpoint; confirm palm rejection and text readability.
 - VoiceOver on Safari and NVDA on Chrome or Edge: find controls by name, search and select a named record, open and close Saved boards, complete a support request and hear validation/loading feedback without losing focus.
-- At 200% browser zoom: complete the same tasks in both themes and confirm that controls remain reachable without page-wide horizontal scrolling.
+- Firefox and Safari native 200% zoom: repeat the tasks in both themes. Native Chromium zoom and responsive reflow already have automated coverage.

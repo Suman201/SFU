@@ -4,7 +4,7 @@ import path from 'node:path';
 import mongoose from 'mongoose';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createClassroomHarness, enterTeacherClassroom, login, waitJoined } from './helpers/whiteboard-classroom';
+import { createClassroomHarness, enterTeacherClassroom, enterStudentClassroom, board, login, waitJoined } from './helpers/whiteboard-classroom';
 import { runtimeUrl } from './helpers/local-ui-stack';
 
 // Real HTTP/database fixture; no API or component mocks.
@@ -124,6 +124,18 @@ test('named filters, course creation and classroom materials work with keyboard,
       await teacher.emulateMedia({ colorScheme: 'light' });
       await enterTeacherClassroom(teacher, harness.urlFor('teacher'));
       const materials = teacher.locator('sfu-session-materials');
+      await enterStudentClassroom(student, harness.urlFor('student'));
+      const chat = teacher.locator('sfu-session-chat');
+      await chat.locator('.thread-button').first().click();
+      await expect(chat.getByRole('button', { name: 'Private', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await chat.getByRole('textbox', { name: 'Send message', exact: true }).fill('Your class notes are ready.');
+      await chat.getByRole('button', { name: 'Send message', exact: true }).click();
+      const studentChat = student.locator('sfu-session-chat');
+      if (await studentChat.locator('.session-chat.collapsed').count()) await studentChat.locator('.chat-toggle').click();
+      await expect(studentChat.getByText('Your class notes are ready.', { exact: true })).toBeVisible();
+      await audit('sfu-session-chat');
+      const textSizes = await chat.locator('.chat-header p, .thread-button small, .message-meta, .message-status').evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).fontSize)));
+      expect(textSizes.every(size => size >= 12)).toBe(true);
       await expect(teacher.locator('html')).toHaveAttribute('data-theme', 'dark');
       await materials.getByRole('button', { name: 'Add link', exact: true }).click();
       await materials.getByLabel('Link title', { exact: true }).fill('Accessible lesson notes');
@@ -169,6 +181,11 @@ test('named filters, course creation and classroom materials work with keyboard,
       await expect(materials.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
       await expect(materials.getByRole('button', { name: 'Archive keyboard notes' })).toHaveCount(1);
       await audit('sfu-session-materials');
+      const history = teacher.getByRole('log', { name: 'Class messages', exact: true });
+      const beforeHistoryKeys = await board(teacher);
+      await history.focus(); await expect(history).toBeFocused(); await history.press('End'); await history.press('n'); await history.press('ArrowDown');
+      expect(await board(teacher)).toEqual(beforeHistoryKeys);
+      await audit('sfu-session-chat');
       await teacher.screenshot({ path: path.join(evidence, 'materials-phone-light.png'), fullPage: true });
     });
     await testInfo.attach('UI evidence directory', { body: evidence, contentType: 'text/plain' });

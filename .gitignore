@@ -72,3 +72,6 @@ coverage
 # Whiteboard regression acceptance evidence.
 /reports/p0-whiteboard/
 /test-results/p0-whiteboard/
+
+# Product readability and native browser zoom evidence.
+/reports/product-usability/

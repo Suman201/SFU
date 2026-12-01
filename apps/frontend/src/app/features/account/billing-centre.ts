@@ -1,3 +1,5 @@
+import { TableScroll } from '../../shared/table-scroll/table-scroll';
+import { countryOptions } from '../../shared/preferences/preference-options';
 import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,8 +13,9 @@ import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 const STATUS: Record<BillingPurchaseStatus, string> = { paid: 'Paid', partially_refunded: 'Partially refunded', refunded: 'Refunded', refund_pending: 'Refund in progress', awaiting_payment: 'Awaiting payment', processing: 'Processing', cancelled: 'Cancelled', expired: 'Expired', failed: 'Failed', review: 'Needs review' };
-@Component({ standalone: true, selector: 'sfu-billing-centre', imports: [FormsModule, RouterLink, Header, Footer], templateUrl: './billing-centre.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
+@Component({ standalone: true, selector: 'sfu-billing-centre', imports: [TableScroll, FormsModule, RouterLink, Header, Footer], templateUrl: './billing-centre.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
 export class BillingCentre implements OnInit {
+  protected readonly countryOptions = countryOptions;
   private readonly api = inject(BillingApi); protected readonly auth = inject(AuthService); private readonly confirm = inject(ConfirmDialogService);
   protected readonly profile = signal<CustomerBillingProfile | null>(null); protected readonly history = signal<BillingHistory | null>(null);
   protected readonly selected = signal<BillingPurchase | null>(null); protected readonly refunds = signal<BillingRefundPage | null>(null);
@@ -20,6 +23,10 @@ export class BillingCentre implements OnInit {
   protected name = ''; protected address = ''; protected countryCode = ''; protected vatNumber = '';
   protected filter = 'all'; protected selectedCurrency = ''; protected search = '';
   protected source: BillingSource | '' = '';
+  protected refundStatus(status: string): string {
+    const labels: Record<string, string> = { succeeded: 'Confirmed', queued: 'Requested', processing: 'Processing', retry: 'Retrying', pending: 'Pending', manual_review: 'Under review', failed: 'Failed', cancelled: 'Cancelled', rejected: 'Declined' };
+    return labels[status] ?? status.replaceAll('_', ' ').replace(/^./, value => value.toUpperCase());
+  }
   private requestVersion = 0; private refundVersion = 0;
   constructor() { effect(() => { if (!this.auth.user()) { this.requestVersion++; this.refundVersion++; this.profile.set(null); this.history.set(null); this.refunds.set(null); this.selected.set(null); this.name = ''; this.address = ''; this.countryCode = ''; this.vatNumber = ''; } }); }
   ngOnInit(): void { void this.reloadProfile(); void this.loadHistory(1); }

@@ -229,7 +229,7 @@ h3 {
   border: 1px solid rgb(242 96 118 / 0.34);
   border-radius: var(--radius);
   background: rgb(242 96 118 / 0.1);
-  color: #9f2338;
+  color: var(--danger);
   padding: 12px 14px;
   font-weight: 650;
 }
@@ -237,7 +237,7 @@ h3 {
 .form-alert.success {
   border-color: rgb(69 139 115 / 0.36);
   background: rgb(69 139 115 / 0.12);
-  color: #28624f;
+  color: var(--success-ink);
 }
 
 .edit-panel {
@@ -418,7 +418,7 @@ h3 {
 }
 
 .promotion-form .placement-option:has(input:checked) {
-  border-color: var(--brand-green);
+  border-color: var(--success-ink);
   background: var(--brand-green-soft);
 }
 
@@ -432,7 +432,7 @@ h3 {
   height: 18px;
   margin: 0;
   padding: 0;
-  accent-color: var(--brand-green);
+  accent-color: var(--success-ink);
 }
 
 .placement-copy,
@@ -591,7 +591,7 @@ h3 {
 .content-card .danger-action {
   border-color: rgb(242 96 118 / 0.34);
   background: rgb(242 96 118 / 0.1);
-  color: #f26076;
+  color: var(--accent-strong);
 }
 
 .content-card-main p {

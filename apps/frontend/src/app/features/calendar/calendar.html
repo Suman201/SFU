@@ -78,7 +78,7 @@
       <div class="timezone-bar">
         <span
           ><span class="timezone-dot"></span> Times in
-          <strong>{{zone()}}</strong></span
+          <strong>{{timeZoneLabel(zone())}}</strong></span
         ><button type="button" (click)="refresh()" [disabled]="loading()">
           {{loading()?'Loading…':'Refresh'}}
         </button>
@@ -126,7 +126,7 @@
           <dt>Teacher</dt>
           <dd>{{item.teacherName}}</dd>
           <dt>Timezone</dt>
-          <dd>{{zone()}}</dd>
+          <dd>{{timeZoneLabel(zone())}}</dd>
         </dl>
         @if(item.originalScheduledAt&&item.rescheduledAt){
         <p class="changed">
@@ -229,21 +229,13 @@
       }
       <section class="detail-card timezone-settings">
         <span class="eyebrow">MAKE IT YOUR TIME</span>
-        <h2>Calendar timezone</h2>
+        <h2>Calendar time zone</h2>
         <p>
-          Class times adjust automatically. Your saved timezone is also used for
+          Class times adjust automatically. Your saved time zone is also used for
           new class emails.
         </p>
-        <label for="calendar-zone">Timezone</label
-        ><input
-          id="calendar-zone"
-          list="calendar-zones"
-          [(ngModel)]="zoneInput"
-        /><datalist id="calendar-zones">
-          @for(zone of zones;track zone){
-          <option [value]="zone"></option>
-          }</datalist
-        ><button type="button" (click)="setZone()">Save timezone</button>
+        <sfu-search-select label="Time zone" emptyLabel="Choose a time zone" [options]="timeZoneOptions(zoneInput)" [value]="zoneInput" (valueChange)="zoneInput = $event" />
+        <button type="button" (click)="setZone()">Save time zone</button>
       </section>
     </aside>
   </div>
@@ -278,7 +270,7 @@
       Enrolled students will receive the updated time.'}}
     </p>
     @if(edit()==='reschedule'){<label for="new-time"
-      >New date and time · {{zone()}}</label
+      >New date and time · {{timeZoneLabel(zone())}}</label
     ><input
       id="new-time"
       type="datetime-local"
@@ -288,7 +280,7 @@
       (ngModelChange)="chosenInstant=''"
     />@if(!choices().length){
     <p class="error">
-      This clock time does not exist in this timezone. Choose another time.
+      This clock time does not exist in this time zone. Choose another time.
     </p>
     }@if(choices().length>1){<label for="clock-offset"
       >This time occurs twice. Choose an occurrence</label

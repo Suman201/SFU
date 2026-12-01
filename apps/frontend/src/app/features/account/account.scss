@@ -27,3 +27,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .account-shell .data-table-toolbar p { margin:4px 0 0; color:var(--muted); font-size:13px; }
 
 .account-shell .data-pill.info { color: var(--text); }
+
+.format-example { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.account-tabs a, .action-button, input:not([type=checkbox]), select { min-height: 44px; }
