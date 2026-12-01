@@ -1,13 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import type { CmsPage, CmsPageBlock } from '@native-sfu/contracts';
 import { CmsService } from '../../core/services/cms.service';
+import { PublicPageMetadata } from '../content/public-page-metadata';
 import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
 
@@ -15,11 +18,14 @@ import { Header } from '../../shared/header/header';
   selector: 'sfu-landing',
   standalone: true,
   imports: [Footer, Header, RouterLink],
+  providers: [PublicPageMetadata],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Landing implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly metadata = inject(PublicPageMetadata);
   private readonly cms = inject(CmsService);
   private readonly router = inject(Router);
   protected readonly cmsHome = signal<CmsPage | null>(null);
@@ -27,16 +33,27 @@ export class Landing implements OnInit {
   protected readonly steps = [
     {
       title: 'Choose a teacher',
-      body: 'Search by subject or language. Read profiles and check the classes each teacher offers.',
+      body: 'Start with a subject and your learning goal. Compare teaching background, languages, lesson format and any published demo. Check the duration and available schedule to find a useful match.',
     },
     {
-      title: 'Join a class',
-      body: 'Enroll in an available class, then join it from your dashboard when it starts.',
+      title: 'Book and prepare',
+      body: 'Review the lesson, time zone and final price before booking or enrolling. Complete payment when required and check your confirmation. Bring your questions and test your microphone and camera before class.',
     },
     {
       title: 'Keep learning',
-      body: 'Find assignments, shared materials and published recordings alongside your classes.',
+      body: 'Join the live lesson from your dashboard. Afterward, return to shared resources and assigned work, or ask a private question linked to the class. Recordings are available when your teacher records and publishes them.',
     },
+  ];
+  protected readonly learningGoals = [
+    { title: 'Understand a difficult topic', body: 'Bring a concept or example you cannot yet explain. Work through the reasoning with a teacher and check your understanding with a new problem.' },
+    { title: 'Prepare for an assessment', body: 'Identify the topics you need to revise, practice the steps and use your mistakes to decide what needs more attention.' },
+    { title: 'Practice a skill', body: 'Make time for conversation, problem-solving or another skill you want to develop. Look for a teacher whose lessons match your starting level.' },
+    { title: 'Build a learning routine', body: 'Choose a schedule you can maintain, keep track of assigned work and use follow-up questions to resolve difficulties before the next lesson.' },
+  ];
+  protected readonly bookingChecks = [
+    { title: 'A lesson that fits', body: 'Read the intended level, teaching language and lesson description. Compare individual sessions with classes that follow a shared schedule.' },
+    { title: 'A time you can attend', body: 'Check the date, time zone and duration. Keep your account time zone accurate when learning with a teacher in another region.' },
+    { title: 'A clear purchase', body: 'Review the final amount, payment currency and applicable cancellation terms. Keep your order details and check the confirmed booking status.' },
   ];
   protected readonly faqs = [
     {
@@ -55,14 +72,23 @@ export class Landing implements OnInit {
         'When your teacher records and publishes a class, you can revisit it along with the materials they share. Recording availability depends on the class and your access.',
     },
     {
+      question: 'Can I ask my teacher a question after class?',
+      answer: 'Yes. Open the completed lesson and use “Ask the teacher”. Describe the example or step you need help with and what you have already tried, then return to the private thread for replies.',
+    },
+    {
+      question: 'Where can I see lesson prices and billing documents?',
+      answer: 'Check the teacher’s published offer and the final checkout amount before paying. After a purchase, sign in and open Account → Billing for supported payment history and available invoices or refund information.',
+    },
+    {
       question: 'How can I teach on Sapiovian?',
       answer:
         'Contact our team to learn about teacher access. If you already have a teacher account, sign in to set up your profile, manage classes and start teaching.',
     },
   ];
   ngOnInit(): void {
-    this.cms.getPublishedPage('home', 'en', true).subscribe({
-      next: (page) => this.cmsHome.set(page),
+    this.updateMetadata();
+    this.cms.getPublishedPage('home', 'en', true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => { this.cmsHome.set(page); this.updateMetadata(); },
       error: () => this.cmsHome.set(null),
     });
   }
@@ -83,8 +109,14 @@ export class Landing implements OnInit {
   protected heroLead(): string {
     return (
       this.cmsHome()?.summary ||
-      'Explore teachers and join live online classes. Learn with a shared whiteboard, and return to your class materials whenever you need them.'
+      'Explore teachers and join live online classes. Learn with a shared whiteboard, and continue with the resources your teacher shares.'
     );
+  }
+  private updateMetadata(): void {
+    this.metadata.set(this.cmsHome()?.seo?.metaTitle || 'Live online lessons with teachers', this.cmsHome()?.seo?.metaDescription || this.heroLead());
+  }
+  protected internalUrl(url: string) {
+    return url.startsWith('/') ? this.router.parseUrl(url) : null;
   }
   protected homeSections(): CmsPageBlock[] {
     return this.cmsHome()?.sections ?? [];

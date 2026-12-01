@@ -41,14 +41,16 @@
   </section>
   <div class="feature-strip" aria-label="Classroom features">
     <span>Live video classes</span><span>Collaborative whiteboard</span
-    ><span>Recordings and materials</span>
+    ><span>Class resources and follow-up</span>
   </div>
   <section
     class="how-section section"
     id="how-it-works"
     aria-labelledby="how-title"
   >
+    <p class="eyebrow">Your learning journey</p>
     <h2 id="how-title">How classes work</h2>
+    <p class="section-intro">A clear path from choosing a teacher to building on what you learned. Available lessons and schedules depend on the teachers currently offering them.</p>
     <div class="steps">
       @for (step of steps; track step.title; let i = $index) {
       <article>
@@ -58,6 +60,15 @@
       </article>
       }
     </div>
+  </section>
+  <section class="goals-section section" aria-labelledby="goals-title">
+    <p class="eyebrow">Start with your goal</p>
+    <h2 id="goals-title">What would you like to move forward?</h2>
+    <p class="section-intro">You do not need a perfect study plan to begin. A specific question, a topic to revise or a skill to practice gives your teacher a useful starting point.</p>
+    <div class="goal-grid">
+      @for (goal of learningGoals; track goal.title) { <article><h3>{{ goal.title }}</h3><p>{{ goal.body }}</p></article> }
+    </div>
+    <a class="text-link" routerLink="/how-it-works">Read the complete learning guide →</a>
   </section>
   <section class="classroom-section section" aria-labelledby="classroom-title">
     <figure class="classroom-preview">
@@ -76,8 +87,7 @@
     <div class="classroom-copy">
       <h2 id="classroom-title">Work through it together.</h2>
       <p>
-        Explain a problem, draw a diagram or ask your teacher a question while
-        you’re in class.
+        See the reasoning, not just the answer. Your teacher can explain a problem, draw a connected diagram, annotate material or work through an equation while you ask questions.
       </p>
       <dl>
         <div>
@@ -95,7 +105,23 @@
           </dd>
         </div>
       </dl>
+      <a class="text-link" routerLink="/classroom">Explore the classroom tools →</a>
     </div>
+  </section>
+  <section class="booking-section section" aria-labelledby="booking-title">
+    <p class="eyebrow">Before you book</p>
+    <h2 id="booking-title">Know what you are choosing.</h2>
+    <p class="section-intro">Look beyond the first profile or displayed price. These checks help you choose a lesson you can attend and understand what you are buying.</p>
+    <div class="check-grid">
+      @for (check of bookingChecks; track check.title) { <article><h3>{{ check.title }}</h3><p>{{ check.body }}</p></article> }
+    </div>
+    <a class="text-link" routerLink="/pricing">Understand pricing, payments and billing →</a>
+  </section>
+  <section class="after-section section" aria-labelledby="after-title">
+    <div><p class="eyebrow">After the session</p><h2 id="after-title">Keep the next question connected to the class.</h2></div>
+    <div><p>The live call is one part of learning. Open completed classes for the lesson recap, revisit available resources and work on the tasks your teacher has assigned.</p>
+    <p>If you are stuck, open the completed lesson and use “Ask the teacher” to send a private question. Include the example and the step you tried so your teacher can respond with context. Recordings appear when your teacher publishes them and your account has access.</p>
+    <a class="text-link" routerLink="/help" fragment="after-class-help">Find materials and ask a follow-up question →</a></div>
   </section>
   @if (homeSections().length || cmsHome()?.bodyMarkdown) {
   <section class="cms-home section" aria-label="More from Sapiovian">
@@ -112,7 +138,7 @@
       }@for (link of section.links ?? []; track link.url) {
       <a
         class="text-link"
-        [routerLink]="link.url.startsWith('/') ? link.url : null"
+        [routerLink]="internalUrl(link.url)"
         [href]="link.url.startsWith('/') ? null : link.url"
         >{{ link.label }} <span aria-hidden="true">↗</span></a
       >
@@ -130,20 +156,19 @@
       <p class="eyebrow">For teachers</p>
       <h2 id="teacher-title">Teach on Sapiovian</h2>
       <p>
-        Set up your profile, organize class groups and teach online. Manage
-        schedules, assignments and recordings from your teaching dashboard.
+        Present your experience, organize your availability and teach with a shared whiteboard. Keep class resources, private student questions and eligible earnings information connected to your teaching workspace. Contact the team to learn about teacher access and the terms that apply.
       </p>
     </div>
     <div class="teacher-actions">
-      <a class="solid-link" routerLink="/contact-us"
-        >Contact us about teaching</a
+      <a class="solid-link" routerLink="/for-teachers"
+        >Explore teaching on Sapiovian</a
       ><a class="text-link" routerLink="/teacher/login">Teacher login</a>
     </div>
   </section>
   <section class="faq-section section" aria-labelledby="faq-title">
     <div>
       <h2 id="faq-title">Before your first class</h2>
-      <a class="text-link" routerLink="/help">Visit the help center</a>
+      <a class="text-link" routerLink="/faq">Browse all questions</a>
     </div>
     <div class="faq-list">
       @for (faq of faqs; track faq.question) {
