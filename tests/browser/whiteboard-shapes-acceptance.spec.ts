@@ -98,7 +98,8 @@ test('expanded shape library, attached connectors and exports work in a shared l
     const transparent=teacher.waitForEvent('download'); await root.getByRole('button',{name:'Menu',exact:true}).click(); await root.getByRole('button',{name:'Export page PDF',exact:true}).click();
     await (await transparent).saveAs(path.join(folder,'shape-library-transparent.pdf'));
     await canvas.focus(); await teacher.keyboard.press('ControlOrMeta+a');
-    await properties.getByRole('slider',{name:'Shape opacity',exact:true}).focus(); await teacher.keyboard.press('End'); await teacher.keyboard.press('Tab');
+    // Ensure a real range-value change even when the first selected shape is already fully opaque.
+    await properties.getByRole('slider',{name:'Shape opacity',exact:true}).focus(); await teacher.keyboard.press('Home'); await teacher.keyboard.press('End'); await teacher.keyboard.press('Tab');
     await expect.poll(async () => (await shapes()).every((shape:any) => shape.opacity===1)).toBe(true);
     const download=teacher.waitForEvent('download'); await root.getByRole('button',{name:'Menu',exact:true}).click(); await root.getByRole('button',{name:'Export page PDF',exact:true}).click();
     const file=await download; await file.saveAs(path.join(folder,'shape-library.pdf')); const bytes=await readFile(path.join(folder,'shape-library.pdf')); expect(bytes.subarray(0,5).toString()).toBe('%PDF-'); expect(bytes.toString('latin1')).toContain('(Share');
