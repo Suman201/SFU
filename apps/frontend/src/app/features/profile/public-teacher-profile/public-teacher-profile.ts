@@ -1,3 +1,4 @@
+import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { PromotionTrackingDirective } from '../../../shared/promotions/promotion-tracking';
 import { TeachingAreasSummary } from '../../../shared/teaching-areas/teaching-areas-summary';
@@ -20,18 +21,15 @@ import type {
   PublicTeacherProfile as PublicTeacherProfileData,
   TeacherPublicContentItem,
 } from '@native-sfu/contracts';
+import { BookingsApi } from '../../../core/services/bookings-api.service';
+import type { BookingCatalogue } from '@native-sfu/contracts';
 import { ProfileService } from '../../../core/services/profile.service';
 import { Footer } from '../../../shared/footer/footer';
 import { CurrencyService } from '../../../core/services/currency.service';
 import { Header } from '../../../shared/header/header';
 
 type TeacherProfileTab =
-  | 'gallery'
-  | 'demos'
-  | 'credentials'
-  | 'experience'
-  | 'links'
-  | 'batches';
+  'gallery' | 'demos' | 'credentials' | 'experience' | 'links' | 'batches';
 
 interface TeacherProfileTabItem {
   id: TeacherProfileTab;
@@ -50,7 +48,14 @@ const PROFILE_TABS: TeacherProfileTabItem[] = [
 @Component({
   selector: 'sfu-public-teacher-profile',
   standalone: true,
-  imports: [PromotionTrackingDirective, Footer, Header, RouterLink, TeachingAreasSummary],
+  imports: [
+    UiIcon,
+    PromotionTrackingDirective,
+    Footer,
+    Header,
+    RouterLink,
+    TeachingAreasSummary,
+  ],
   templateUrl: './public-teacher-profile.html',
   styleUrl: './public-teacher-profile.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -59,6 +64,22 @@ export class PublicTeacherProfile implements OnInit {
   protected readonly timeZoneLabel = timeZoneLabel;
   private readonly destroyRef = inject(DestroyRef);
   private profileRequest?: Subscription;
+  private bookingRequest?: Subscription;
+  private readonly bookings = inject(BookingsApi);
+  protected readonly booking = signal<BookingCatalogue | null>(null);
+  protected readonly bookingLoading = signal(false);
+  protected readonly bookingError = signal(false);
+  protected readonly failedAvatar = signal('');
+  protected readonly failedCover = signal('');
+  protected readonly nextLesson = computed(() => {
+    const catalogue = this.booking();
+    if (!catalogue || catalogue.bookingsAvailable === false) return null;
+    for (const slot of catalogue.slots) {
+      const offer = catalogue.offers.find((offer) => offer.id === slot.offerId);
+      if (offer) return { offer, slot };
+    }
+    return null;
+  });
   private readonly route = inject(ActivatedRoute);
   private readonly profiles = inject(ProfileService);
   private readonly paramMap = toSignal(this.route.paramMap, {
@@ -99,20 +120,6 @@ export class PublicTeacherProfile implements OnInit {
         tab.id === 'batches' || (teacher && this.tabCount(teacher, tab.id) > 0),
     );
   });
-  protected readonly totalCapacity = computed(
-    () =>
-      this.teacher()?.batches.reduce(
-        (total, batch) => total + (batch.capacity ?? 0),
-        0,
-      ) ?? 0,
-  );
-  protected readonly totalEnrolled = computed(
-    () =>
-      this.teacher()?.batches.reduce(
-        (total, batch) => total + (batch.enrolledCount ?? 0),
-        0,
-      ) ?? 0,
-  );
 
   ngOnInit(): void {
     this.profiles
@@ -125,7 +132,10 @@ export class PublicTeacherProfile implements OnInit {
         this.activeTab.set('batches');
         this.loadTeacher();
       });
-    this.destroyRef.onDestroy(() => this.profileRequest?.unsubscribe());
+    this.destroyRef.onDestroy(() => {
+      this.profileRequest?.unsubscribe();
+      this.bookingRequest?.unsubscribe();
+    });
   }
 
   protected loadTeacher(): void {
@@ -135,16 +145,38 @@ export class PublicTeacherProfile implements OnInit {
       return;
     }
     this.profileRequest?.unsubscribe();
+    this.bookingRequest?.unsubscribe();
+    this.booking.set(null);
+    this.bookingError.set(false);
     this.loading.set(true);
     this.error.set('');
     this.profileRequest = this.profiles
       .getPublicTeacherProfile(teacherId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (profile) => this.teacher.set(profile),
+        next: (profile) => {
+          this.teacher.set(profile);
+          this.loadLessons();
+        },
         error: (error) => {
           this.teacher.set(null);
           this.error.set(this.profiles.errorMessage(error));
+        },
+      });
+  }
+
+  protected loadLessons(): void {
+    this.bookingRequest?.unsubscribe();
+    this.bookingLoading.set(true);
+    this.bookingError.set(false);
+    this.bookingRequest = this.bookings
+      .catalogue(this.teacherId(), true)
+      .pipe(finalize(() => this.bookingLoading.set(false)))
+      .subscribe({
+        next: (catalogue) => this.booking.set(catalogue),
+        error: () => {
+          this.booking.set(null);
+          this.bookingError.set(true);
         },
       });
   }
@@ -174,7 +206,7 @@ export class PublicTeacherProfile implements OnInit {
   }
 
   protected profileImage(teacher: PublicTeacherProfileData): string {
-    if (teacher.avatarUrl) {
+    if (teacher.avatarUrl && this.failedAvatar() !== teacher.avatarUrl) {
       return this.profiles.resolveMediaUrl(teacher.avatarUrl);
     }
     return this.initialsImage(teacher.displayName, 320, 320);
@@ -209,7 +241,11 @@ export class PublicTeacherProfile implements OnInit {
 
   protected readonly money = inject(CurrencyService);
 
-  protected feeLabel(value: import("@native-sfu/contracts").BatchMoneyFields & { feeAmount?: number | null }): string {
+  protected feeLabel(
+    value: import('@native-sfu/contracts').BatchMoneyFields & {
+      feeAmount?: number | null;
+    },
+  ): string {
     return this.money.batch(value);
   }
 

@@ -51,6 +51,9 @@ export class BookingsPublicController {
   @Get('configuration') configuration() {
     return this.bookings.configuration();
   }
+  @Get('previews') previews(@Query('teacherIds') ids = '') {
+    return this.bookings.previews(typeof ids === 'string' ? ids : '');
+  }
   @Get('teachers/:teacherId/catalogue') catalogue(
     @Param('teacherId') id: string,
   ) {

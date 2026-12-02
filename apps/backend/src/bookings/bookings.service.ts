@@ -23,6 +23,7 @@ import {
   type BookingInvoiceSource,
   type LessonOffer,
   type LessonSlot,
+  type TeacherBookingPreview,
 } from '@native-sfu/contracts';
 import { planClassSessions } from '../class-sessions/class-session-planner';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
@@ -143,6 +144,62 @@ export class BookingsService {
       );
     return teacher;
   }
+  async previews(rawIds: string): Promise<TeacherBookingPreview[]> {
+    if (rawIds.length > 512) throw new BadRequestException('Too many teacher IDs.');
+    const ids = [...new Set(rawIds.split(',').map(id => id.trim()).filter(Boolean))];
+    if (!ids.length || ids.length > 12 || ids.some(id => !/^[a-f0-9]{24}$/i.test(id))) {
+      throw new BadRequestException('Provide between 1 and 12 valid teacher IDs.');
+    }
+    if (!this.enabled) return [];
+    const teachers = await this.users.find({
+      _id: { $in: ids },
+      roles: 'TEACHER',
+      status: 'active',
+      disabled: { $ne: true },
+      deletedAt: { $exists: false },
+      publicProfileEnabled: true,
+      tutorReviewStatus: 'approved',
+    }).select('_id').lean();
+    const teacherIds = teachers.map(teacher => String(teacher._id));
+    if (!teacherIds.length) return [];
+    const offers = await this.offers.find({
+      teacherId: { $in: teacherIds },
+      'value.active': true,
+    }).select('_id teacherId value').lean();
+    const byId = new Map(offers.map(offer => [offer._id, offer]));
+    const slots = offers.length ? await this.slots.aggregate<{ _id: string; offerId: string; startsAt: Date }>([
+      { $match: {
+        teacherId: { $in: teacherIds },
+        offerId: { $in: offers.map(offer => offer._id) },
+        status: 'open',
+        startsAt: {
+          $gte: new Date(Date.now() + 3600000),
+          $lte: new Date(Date.now() + 180 * 86400000),
+        },
+      } },
+      { $sort: { startsAt: 1, _id: 1 } },
+      { $group: { _id: '$teacherId', offerId: { $first: '$offerId' }, startsAt: { $first: '$startsAt' } } },
+    ]) : [];
+    const nextSlots = new Map(slots.map(slot => [slot._id, slot]));
+    return teacherIds.map(teacherId => {
+      const slot = nextSlots.get(teacherId);
+      const offer = slot && byId.get(slot.offerId);
+      return {
+        teacherId,
+        paymentsAvailable: this.gateway.enabled,
+        ...(slot && offer && offer.teacherId === teacherId ? {
+          nextLesson: {
+            offerId: offer._id,
+            title: offer.value.title,
+            durationMinutes: offer.value.durationMinutes,
+            price: offer.value.price,
+            startsAt: slot.startsAt.toISOString(),
+          },
+        } : {}),
+      };
+    });
+  }
+
   async catalogue(teacherId: string): Promise<BookingCatalogue> {
     const teacher = await this.teacher(teacherId);
     const offers = await this.offers
@@ -171,6 +228,7 @@ export class BookingsService {
       },
       offers: offers.map((o) => ({ id: o._id, ...o.value })),
       slots: slots.map((s) => this.slotView(s)),
+      bookingsAvailable: this.enabled,
       paymentsAvailable: this.enabled && this.gateway.enabled,
       cancellationNoticeHours: this.noticeHours,
     };
@@ -387,6 +445,7 @@ export class BookingsService {
         0,
         batch.maxCapacity - enrolled - (batch.paymentReservedCount ?? 0),
       ),
+      bookingsAvailable: this.enabled,
       paymentsAvailable: this.enabled && this.gateway.enabled,
       cancellationNoticeHours: this.noticeHours,
     };

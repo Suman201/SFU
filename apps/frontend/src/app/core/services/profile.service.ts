@@ -1,3 +1,4 @@
+import { QUIET_ERROR } from '@sapiovian/error-ui';
 import type {
   TeachingCatalogSnapshot,
   TutorApplication,
@@ -5,7 +6,7 @@ import type {
   TutorVerificationDocument,
   TutorVerificationKind,
 } from '@native-sfu/contracts';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import type {
   CreateTeacherPublicContentRequest,
@@ -191,13 +192,13 @@ export class ProfileService {
   }
 
   listPublicTeachers(
-    query: PublicTeacherListQuery = {},
+    query: PublicTeacherListQuery = {}, quiet = false,
   ): Observable<PublicTeacherListResponse> {
     const params = this.publicTeacherListParams(query);
     return this.http
       .get<
         PublicTeacherListResponse | ApiEnvelope<PublicTeacherListResponse>
-      >(`${API_BASE_URL}/teachers`, { params })
+      >(`${API_BASE_URL}/teachers`, { params, context: new HttpContext().set(QUIET_ERROR, quiet) })
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 

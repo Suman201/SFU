@@ -8,6 +8,7 @@ import type {
   BookingOrderRequest,
   LessonOffer,
   LessonSlot,
+  TeacherBookingPreview,
 } from '@native-sfu/contracts';
 import { QUIET_ERROR } from '@sapiovian/error-ui';
 import { API_BASE_URL } from './app-environment';
@@ -41,11 +42,16 @@ export class BookingsApi {
       ? (body as Envelope<T>).data
       : (body as T);
   }
-  catalogue(id: string) {
+  previews(ids: string[]) {
+    return this.http.get<TeacherBookingPreview[] | Envelope<TeacherBookingPreview[]>>(`${this.root}/previews`, {
+      params: { teacherIds: ids.slice(0, 12).join(',') }, context: new HttpContext().set(QUIET_ERROR, true),
+    }).pipe(map(body => this.unwrap(body)));
+  }
+  catalogue(id: string, quiet = false) {
     return this.http
       .get<
         BookingCatalogue | Envelope<BookingCatalogue>
-      >(`${this.root}/teachers/${encodeURIComponent(id)}/catalogue`)
+      >(`${this.root}/teachers/${encodeURIComponent(id)}/catalogue`, { context: new HttpContext().set(QUIET_ERROR, quiet) })
       .pipe(map((body) => this.unwrap(body)));
   }
   batch(id: string) {

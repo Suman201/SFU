@@ -1,3 +1,4 @@
+import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,7 +14,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-booking-order',
   standalone: true,
-  imports: [FormsModule, RouterLink, Header, Footer],
+  imports: [UiIcon, FormsModule, RouterLink, Header, Footer],
   templateUrl: './booking-order.html',
   styleUrl: './booking.scss',
 })

@@ -1,3 +1,4 @@
+import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +10,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import type { CmsPage, CmsPageBlock } from '@native-sfu/contracts';
+import { ProfileService } from '../../core/services/profile.service';
+import { BookingsApi } from '../../core/services/bookings-api.service';
+import { TeacherCard } from '../../shared/teacher-card/teacher-card';
+import type {
+  PublicTeacherListItem,
+  TeacherBookingPreview,
+} from '@native-sfu/contracts';
 import { CmsService } from '../../core/services/cms.service';
 import { RESOURCE_INDEX, resourceUrl } from '../content/resource-index';
 import { PublicPageMetadata } from '../content/public-page-metadata';
@@ -18,7 +26,7 @@ import { Header } from '../../shared/header/header';
 @Component({
   selector: 'sfu-landing',
   standalone: true,
-  imports: [Footer, Header, RouterLink],
+  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard],
   providers: [PublicPageMetadata],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
@@ -27,6 +35,15 @@ import { Header } from '../../shared/header/header';
 export class Landing implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly metadata = inject(PublicPageMetadata);
+  private readonly profiles = inject(ProfileService);
+  private readonly bookings = inject(BookingsApi);
+  protected readonly teachers = signal<PublicTeacherListItem[]>([]);
+  protected readonly previews = signal<Record<string, TeacherBookingPreview>>(
+    {},
+  );
+  protected readonly teachersLoading = signal(true);
+  protected readonly teachersError = signal(false);
+  protected readonly topics = ['Mathematics', 'Languages', 'Science', 'Coding'];
   private readonly cms = inject(CmsService);
   private readonly router = inject(Router);
   protected readonly cmsHome = signal<CmsPage | null>(null);
@@ -45,26 +62,14 @@ export class Landing implements OnInit {
       body: 'Join the live lesson from your dashboard. Afterward, return to shared resources and assigned work, or ask a private question linked to the class. Recordings are available when your teacher records and publishes them.',
     },
   ];
-  protected readonly subjectPaths = RESOURCE_INDEX.filter(item => ['learning-mathematics-online', 'language-conversation-practice', 'learning-coding-online', 'plan-your-exam-revision'].includes(item.slug));
-  protected readonly featuredResources = RESOURCE_INDEX.filter(item => ['choose-an-online-teacher', 'prepare-for-your-first-lesson', 'plan-your-first-online-class'].includes(item.slug));
+  protected readonly featuredResources = RESOURCE_INDEX.filter((item) =>
+    [
+      'learning-mathematics-online',
+      'prepare-for-your-first-lesson',
+      'plan-your-first-online-class',
+    ].includes(item.slug),
+  );
   protected readonly resourceUrl = resourceUrl;
-  protected readonly exampleSteps = [
-    { title: 'Start with the question', body: 'What does one half plus one quarter look like when both describe the same whole?' },
-    { title: 'Connect the diagram and equation', body: 'One half is two quarters. Adding another quarter gives 2/4 + 1/4 = 3/4.' },
-    { title: 'Try a related example', body: 'Work through 2/3 + 1/6. Explain why 2/3 becomes 4/6 before adding the parts.' },
-    { title: 'Keep a useful next step', body: 'Try a fresh example independently and bring back the exact step that needs more explanation.' },
-  ];
-  protected readonly learningGoals = [
-    { title: 'Understand a difficult topic', body: 'Bring a concept or example you cannot yet explain. Work through the reasoning with a teacher and check your understanding with a new problem.' },
-    { title: 'Prepare for an assessment', body: 'Identify the topics you need to revise, practice the steps and use your mistakes to decide what needs more attention.' },
-    { title: 'Practice a skill', body: 'Make time for conversation, problem-solving or another skill you want to develop. Look for a teacher whose lessons match your starting level.' },
-    { title: 'Build a learning routine', body: 'Choose a schedule you can maintain, keep track of assigned work and use follow-up questions to resolve difficulties before the next lesson.' },
-  ];
-  protected readonly bookingChecks = [
-    { title: 'A lesson that fits', body: 'Read the intended level, teaching language and lesson description. Compare individual sessions with classes that follow a shared schedule.' },
-    { title: 'A time you can attend', body: 'Check the date, time zone and duration. Keep your account time zone accurate when learning with a teacher in another region.' },
-    { title: 'A clear purchase', body: 'Review the final amount, payment currency and applicable cancellation terms. Keep your order details and check the confirmed booking status.' },
-  ];
   protected readonly faqs = [
     {
       question: 'How do I find the right teacher?',
@@ -83,11 +88,13 @@ export class Landing implements OnInit {
     },
     {
       question: 'Can I ask my teacher a question after class?',
-      answer: 'Yes. Open the completed lesson and use “Ask the teacher”. Describe the example or step you need help with and what you have already tried, then return to the private thread for replies.',
+      answer:
+        'Yes. Open the completed lesson and use “Ask the teacher”. Describe the example or step you need help with and what you have already tried, then return to the private thread for replies.',
     },
     {
       question: 'Where can I see lesson prices and billing documents?',
-      answer: 'Check the teacher’s published offer and the final checkout amount before paying. After a purchase, sign in and open Account → Billing for supported payment history and available invoices or refund information.',
+      answer:
+        'Check the teacher’s published offer and the final checkout amount before paying. After a purchase, sign in and open Account → Billing for supported payment history and available invoices or refund information.',
     },
     {
       question: 'How can I teach on Sapiovian?',
@@ -97,10 +104,49 @@ export class Landing implements OnInit {
   ];
   ngOnInit(): void {
     this.updateMetadata();
-    this.cms.getPublishedPage('home', 'en', true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (page) => { this.cmsHome.set(page); this.updateMetadata(); },
-      error: () => this.cmsHome.set(null),
-    });
+    this.loadTeachers();
+    this.cms
+      .getPublishedPage('home', 'en', true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.cmsHome.set(page);
+          this.updateMetadata();
+        },
+        error: () => this.cmsHome.set(null),
+      });
+  }
+  protected loadTeachers(): void {
+    this.teachersLoading.set(true);
+    this.teachersError.set(false);
+    this.profiles
+      .listPublicTeachers({ limit: 12 }, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          // Home previews use organic profiles; paid marketplace placements keep their own surface.
+          const teachers = response.teachers
+            .filter((teacher) => !teacher.promoted)
+            .slice(0, 3);
+          this.teachers.set(teachers);
+          this.teachersLoading.set(false);
+          if (teachers.length)
+            this.bookings
+              .previews(teachers.map((teacher) => teacher.teacherId))
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: (rows) =>
+                  this.previews.set(
+                    Object.fromEntries(rows.map((row) => [row.teacherId, row])),
+                  ),
+                error: () => undefined,
+              });
+        },
+        error: () => {
+          this.teachersLoading.set(false);
+          this.teachersError.set(true);
+        },
+      });
   }
   protected updateSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
@@ -123,7 +169,10 @@ export class Landing implements OnInit {
     );
   }
   private updateMetadata(): void {
-    this.metadata.set(this.cmsHome()?.seo?.metaTitle || 'Live online lessons with teachers', this.cmsHome()?.seo?.metaDescription || this.heroLead());
+    this.metadata.set(
+      this.cmsHome()?.seo?.metaTitle || 'Live online lessons with teachers',
+      this.cmsHome()?.seo?.metaDescription || this.heroLead(),
+    );
   }
   protected internalUrl(url: string) {
     return url.startsWith('/') ? this.router.parseUrl(url) : null;

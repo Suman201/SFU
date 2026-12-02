@@ -1,217 +1,215 @@
 <sfu-header />
-<main class="marketplace-shell site-page" id="main-content">
-  <section class="page-heading">
-    <h1>{{ marketplaceTitle() }}</h1>
-    <p>{{ marketplaceSummary() }}</p>
-  </section>
+<main class="marketplace-shell site-page discovery-page" id="main-content">
+  <header class="page-heading">
+    <div>
+      <p class="ui-kicker">The teacher directory</p>
+      <h1>{{marketplaceTitle()}}</h1>
+      <p>{{marketplaceSummary()}}</p>
+    </div>
+    <a class="selection-guide" routerLink="/resources/choose-an-online-teacher"
+      >Choosing a teacher? Read the guide <sfu-ui-icon name="external"
+    /></a>
+  </header>
   <form
     class="filter-panel"
     (submit)="applyFilters($event)"
     aria-label="Teacher filters"
+    (keydown.escape)="closeFilters(filterToggle)"
   >
-    <label class="search-field"
-      ><span>What would you like to learn?</span
-      ><input
-        type="search"
-        name="q"
-        maxlength="160"
-        [value]="filters().q"
-        (input)="updateFilter('q', inputValue($event))"
-        placeholder="Subject, skill or teacher’s name"
-    /></label>
-    <label><span>Teaching language</span><select aria-label="Teaching language" name="languageId" [value]="filters().languageId" (change)="updateFilter('languageId',selectValue($event))"><option value="">Any language</option>@for(language of catalog().languages||[];track language.id){<option [value]="language.id">{{language.name}}</option>}</select></label>
-    <label
-      ><span>Availability</span
-      ><select
-        name="availability"
-        [value]="filters().availability"
-        (change)="updateFilter('availability', selectValue($event))"
+    <div class="search-row">
+      <label class="search-field"
+        ><span>What would you like to learn?</span
+        ><input
+          type="search"
+          name="q"
+          maxlength="160"
+          [value]="filters().q"
+          (input)="updateFilter('q', inputValue($event))"
+          placeholder="Subject, skill or teacher’s name" /></label
+      ><button
+        #filterToggle
+        class="ui-button filter-toggle"
+        type="button"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="teacher-filter-options"
+        (click)="filtersOpen.set(!filtersOpen())"
       >
-        <option value="">Any availability</option>
-        <option value="open">Classes open for enrollment</option>
-        <option value="morning">Morning</option>
-        <option value="evening">Evening</option>
-        <option value="weekend">Weekend</option>
-      </select></label
+        Filters
+        <sfu-ui-icon [name]="filtersOpen() ? 'close' : 'filter'" /></button
+      ><button
+        class="ui-button primary search-button"
+        type="submit"
+        [disabled]="loading()"
+      >
+        {{loading() ? 'Searching…' : 'Find teachers'}}
+        <sfu-ui-icon name="arrow-right" />
+      </button>
+    </div>
+    <div
+      class="filter-options"
+      id="teacher-filter-options"
+      [class.open]="filtersOpen()"
     >
-    <button class="search-button" type="submit" [disabled]="loading()">
-      {{ loading() ? 'Searching…' : 'Find teachers' }}
-      <span aria-hidden="true">↗</span>
-    </button>
-    <details class="more-filters">
-      <summary>More filters</summary>
-      <div>
-        <label
-          ><span>Specific skill</span
-          ><input
-            name="skill"
-            maxlength="160"
-            [value]="filters().skill"
-            (input)="updateFilter('skill', inputValue($event))"
-            placeholder="e.g. conversational English" /></label
-        ><label
-          ><span>Category</span
-          ><select
-            aria-label="Category" name="categoryId"
-            [value]="filters().categoryId"
-            (change)="updateFilter('categoryId',selectValue($event))"
-          >
-            <option value="">All categories</option>
-            @for(category of catalog().categories;track category.id){
-            <option [value]="category.id">{{categoryName(category.id)}}</option>
-            }
-          </select></label
-        ><label
-          ><span>Subject</span
-          ><select
-            aria-label="Subject" name="subjectId"
-            [value]="filters().subjectId"
-            (change)="updateFilter('subjectId',selectValue($event))"
-          >
-            <option value="">All subjects</option>
-            @for(subject of catalogueSubjects();track subject.id){
-            <option [value]="subject.id">{{subject.name}}</option>
-            }
-          </select></label
+      <label
+        ><span>Teaching language</span
+        ><select
+          aria-label="Teaching language"
+          name="languageId"
+          [value]="filters().languageId"
+          (change)="updateFilter('languageId',selectValue($event))"
         >
-        <label><span>Academic level</span><select aria-label="Academic level" name="levelId" [value]="filters().levelId" (change)="updateFilter('levelId',selectValue($event))"><option value="">Any academic level</option>@for(level of catalog().levels||[];track level.id){<option [value]="level.id">{{level.name}}</option>}</select></label>
-      </div>
-    </details>
-    @if (hasFilters()) {
+          <option value="">Any language</option>
+          @for(language of catalog().languages||[];track language.id){
+          <option [value]="language.id">{{language.name}}</option>
+          }
+        </select></label
+      >
+      <label
+        ><span>Availability</span
+        ><select
+          name="availability"
+          [value]="filters().availability"
+          (change)="updateFilter('availability',selectValue($event))"
+        >
+          <option value="">Any availability</option>
+          <option value="open">Classes open for enrollment</option>
+          <option value="morning">Morning</option>
+          <option value="evening">Evening</option>
+          <option value="weekend">Weekend</option>
+        </select></label
+      >
+      <details class="more-filters">
+        <summary>More filters</summary>
+        <div>
+          <label
+            ><span>Specific skill</span
+            ><input
+              name="skill"
+              maxlength="160"
+              [value]="filters().skill"
+              (input)="updateFilter('skill',inputValue($event))"
+              placeholder="e.g. conversational English"
+          /></label>
+          <label
+            ><span>Category</span
+            ><select
+              aria-label="Category"
+              name="categoryId"
+              [value]="filters().categoryId"
+              (change)="updateFilter('categoryId',selectValue($event))"
+            >
+              <option value="">All categories</option>
+              @for(category of catalog().categories;track category.id){
+              <option [value]="category.id">
+                {{categoryName(category.id)}}
+              </option>
+              }
+            </select></label
+          >
+          <label
+            ><span>Subject</span
+            ><select
+              aria-label="Subject"
+              name="subjectId"
+              [value]="filters().subjectId"
+              (change)="updateFilter('subjectId',selectValue($event))"
+            >
+              <option value="">All subjects</option>
+              @for(subject of catalogueSubjects();track subject.id){
+              <option [value]="subject.id">{{subject.name}}</option>
+              }
+            </select></label
+          >
+          <label
+            ><span>Academic level</span
+            ><select
+              aria-label="Academic level"
+              name="levelId"
+              [value]="filters().levelId"
+              (change)="updateFilter('levelId',selectValue($event))"
+            >
+              <option value="">Any academic level</option>
+              @for(level of catalog().levels||[];track level.id){
+              <option [value]="level.id">{{level.name}}</option>
+              }
+            </select></label
+          >
+        </div>
+      </details>
+    </div>
+    @if(hasFilters()) {
     <button class="clear-filters" type="button" (click)="resetFilters()">
       Clear filters
     </button>
     }
   </form>
   <div class="results-heading" aria-live="polite">
-    <span
-      >{{ loading() ? 'Finding your next teacher…' : error() ? 'Search
-      temporarily unavailable' : total() + (total() === 1 ? ' teacher found' : '
-      teachers found') }}</span
-    ><small>Class times are shown in your local time.</small>
+    <strong
+      >{{loading() ? 'Finding teachers…' : error() ? 'Search temporarily
+      unavailable' : total() + (total() === 1 ? ' teacher found' : ' teachers
+      found')}}</strong
+    ><span>Lesson times are shown in your device’s time zone.</span>
   </div>
-  @if (error()) {
-  <div class="error-state" role="alert">
-    <div>
-      <strong>Unable to load teachers</strong>
-      <p>{{ error() }}</p>
-    </div>
-    <button type="button" (click)="retry()">Try again</button>
-  </div>
+  @if(error()) {
+  <section class="ui-state" role="alert">
+    <h2>We couldn’t load the directory.</h2>
+    <p>{{error()}}</p>
+    <button class="ui-button" type="button" (click)="retry()">Try again</button>
+  </section>
   }
   <section
     class="teacher-grid"
     aria-label="Teachers"
     [attr.aria-busy]="loading()"
   >
-    @if (loading()) { @for (item of [1,2,3,4]; track item) {
-    <div class="teacher-skeleton" aria-hidden="true">
-      <div></div>
-      <span></span><span></span><span></span>
+    @if(loading()) { @for(item of [1,2,3,4,5,6];track item){
+    <div class="ui-skeleton" aria-hidden="true"></div>
+    } } @else { @for(teacher of teachers();track teacher.teacherId){
+    @if(featuredCount() && $first){
+    <div class="placement-heading">
+      <h2>Featured teachers</h2>
+      <p>Sponsored placements are labeled on each profile.</p>
     </div>
-    } } @else if (hasResults() && !error()) { @for (teacher of teachers(); track
-    teacher.teacherId) {
-    @if (featuredCount() && $first) {
-    <h2 class="placement-heading">Featured teachers</h2>
-    } @else if (featuredCount() && $index === featuredCount()) {
+    } @else if(featuredCount() && $index===featuredCount()){
     <h2 class="placement-heading">More teachers</h2>
     }
-    <article class="teacher-card" data-promotion-event="profile_click" [sfuPromotionTracking]="teacher.promotionTracking" [class.featured-card]="teacher.promotionPlacement === 'marketplace_featured'"
-      [class.single-featured]="$first && featuredCount() === 1">
-      <div class="teacher-intro">
-        <img
-          [src]="profileImage(teacher)"
-          [alt]="teacher.displayName"
-          loading="lazy"
-          width="92"
-          height="106"
-          (error)="imageFailed(teacher.teacherId)"
-        />
-        <div>
-          <div class="teacher-card-labels">
-            @if (teacher.promoted) {
-            <span class="promotion-badge"
-              >Sponsored · {{ teacher.promotionLabel || 'Promoted' }}</span
-            >
-            }@if (teacher.location) {
-            <span class="location">{{ teacher.location }}</span> }
-          </div>
-          <h2>
-            <a [routerLink]="['/teachers', teacher.teacherId]"
-              >{{ teacher.displayName }}</a
-            >
-          </h2>
-          <p class="headline">
-            {{ teacher.headline || 'Explore this teacher’s background and
-            classes.' }}
-          </p>
-        </div>
-      </div>
-      @if (subjectNames(teacher).length || teacher.skills.length) {
-      <div class="pill-list">
-        @for (skill of (subjectNames(teacher).length ? subjectNames(teacher) : teacher.skills).slice(0, 3); track skill) {
-        <span>{{ skill }}</span> }
-      </div>
-      }
-      <dl class="teacher-details">
-        @if (teacher.languages.length) {
-        <div>
-          <dt>Teaches in</dt>
-          <dd>{{ teacher.languages.join(', ') }}</dd>
-        </div>
-        }@if (teacher.availability) {
-        <div>
-          <dt>Availability</dt>
-          <dd>{{ teacher.availability }}</dd>
-        </div>
-        }@if (teacher.highlightedCredential?.title) {
-        <div>
-          <dt>Background</dt>
-          <dd>{{ teacher.highlightedCredential?.title }}</dd>
-        </div>
-        }
-      </dl>
-      <footer>
-        <div>
-          <strong>{{ batchLabel(teacher) }}</strong>@if
-          (teacher.nextPublicBatchStartAt) {
-          <small>Next: {{ formatStart(teacher.nextPublicBatchStartAt) }}</small>
-          }@else if (teacher.demoClassCount) {
-          <small
-            >{{ teacher.demoClassCount }} demo {{ teacher.demoClassCount === 1 ?
-            'lesson' : 'lessons' }} to explore</small
-          >
-          }
-        </div>
-        <a [routerLink]="['/teachers', teacher.teacherId]"
-          >View profile <span aria-hidden="true">↗</span></a
-        >
-      </footer>
-    </article>
-    } } @else if (!error()) {
-    <div class="empty-state">
-      <span aria-hidden="true">⌕</span>
+    <sfu-teacher-card
+      [teacher]="teacher"
+      [preview]="previews()[teacher.teacherId]"
+      [subjects]="subjectNames(teacher)"
+    />
+    } @empty { @if(!error()){
+    <div class="ui-state empty-state">
       <h2>
-        {{ hasFilters() ? 'No teachers match this search' : 'No teachers
-        available yet' }}
+        {{hasFilters() ? 'No teachers match this search' : 'Teacher profiles are
+        on their way.'}}
       </h2>
       <p>
-        {{ hasFilters() ? 'Try a broader subject or remove a filter to discover
-        more teachers.' : 'Teacher profiles will appear here as they become
-        available. Check back soon.' }}
+        {{hasFilters() ? 'Try a broader subject or remove a filter to explore
+        more teachers.' : 'Published profiles will appear here as teachers
+        become available.'}}
       </p>
-      @if (hasFilters()) {
-      <button type="button" (click)="resetFilters()">
-        Explore all teachers
-      </button>
-      }
+      @if(hasFilters()){<button
+        class="ui-button"
+        type="button"
+        (click)="resetFilters()"
+      >
+        Explore all teachers</button
+      >}<a routerLink="/resources/choose-an-online-teacher"
+        >Read our guide to choosing a teacher</a
+      >
     </div>
-    }
+    } } }
   </section>
-  @if (hasMore() && !loading() && !error()) {
+  @if(hasMore() && !loading() && !error()){
   <div class="load-more-row">
-    <button type="button" [disabled]="loadingMore()" (click)="loadMore()">
-      {{ loadingMore() ? 'Loading more teachers…' : 'Show more teachers' }}
+    <button
+      class="ui-button"
+      type="button"
+      [disabled]="loadingMore()"
+      (click)="loadMore()"
+    >
+      {{loadingMore() ? 'Loading more teachers…' : 'Show more teachers'}}
     </button>
   </div>
   }

@@ -32,11 +32,24 @@ export interface LessonSlot {
   orderId?: string;
 }
 export interface BookingCatalogue {
+  bookingsAvailable?: boolean;
   teacher: { id: string; name: string; headline: string; timezone: string };
   offers: LessonOffer[];
   slots: LessonSlot[];
   paymentsAvailable: boolean;
   cancellationNoticeHours: number;
+}
+/** Read-only discovery hint; booking checkout always revalidates the current offer and slot. */
+export interface TeacherBookingPreview {
+  teacherId: string;
+  paymentsAvailable: boolean;
+  nextLesson?: {
+    offerId: string;
+    title: string;
+    durationMinutes: number;
+    price: Money;
+    startsAt: string;
+  };
 }
 export interface BookingRefund {
   retryOfRefundId?: string;
@@ -103,6 +116,7 @@ export interface BookingInvoiceSource {
   paidAt: Date;
 }
 export interface BookingBatchCatalogue {
+  bookingsAvailable?: boolean;
   id: string;
   title: string;
   teacherId: string;

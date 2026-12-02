@@ -1,55 +1,78 @@
 <sfu-header />
-<main class="public-teacher-shell site-page" [sfuPromotionTracking]="teacher()?.promotionTracking">
-  <a class="back-link" routerLink="/teachers">Back to teachers</a>
-
-  @if (loading()) {
-  <section class="empty-state not-found">
+<main
+  class="public-teacher-shell site-page discovery-page"
+  id="main-content"
+  [sfuPromotionTracking]="teacher()?.promotionTracking"
+>
+  <a class="back-link" routerLink="/teachers"
+    ><sfu-ui-icon name="arrow-left" /> Back to teachers</a
+  >
+  @if(loading()) {
+  <section class="ui-state" role="status">
     <h1>Loading teacher</h1>
-    <p>Fetching the published teacher profile.</p>
+    <p>Preparing the published profile and lesson options.</p>
   </section>
-  } @else if (teacher(); as teacher) { @if (teacher.coverImageUrl) {
-  <section class="teacher-cover">
+  } @else if(teacher(); as teacher) {
+  <header class="profile-heading">
     <img
-      [src]="coverImage(teacher)"
-      [alt]="teacher.displayName + ' cover image'"
+      class="profile-image"
+      [src]="profileImage(teacher)"
+      [alt]="teacher.displayName + ' profile image'"
+      width="120"
+      height="136"
+      (error)="failedAvatar.set(teacher.avatarUrl || '')"
     />
-  </section>
-  }
-
-  <section class="teacher-overview">
-    <div class="teacher-story">
-      <section class="teacher-identity-panel">
-        <img
-          class="profile-image"
-          [src]="profileImage(teacher)"
-          [alt]="teacher.displayName+' profile image'"
-        />
-        <div class="identity-copy">
-          <p class="eyebrow">MEET YOUR TEACHER</p>
-          <div class="profile-name">
-            <h1>{{teacher.displayName}}</h1>
-            @if (teacher.hasPromotionBadge) {
-            <span class="profile-promotion-badge">Sponsored profile</span>
-            }
-          </div>
-          <p>{{teacher.location || 'Online lessons'}}</p>
-        </div>
-      </section>
-      <h2 class="teaching-headline">{{teacher.headline}}</h2>
-      <div class="pill-list">
-        @for(subject of subjectNames(teacher.teacherSubjectIds);track
-        subject){<span>{{subject}}</span>}
+    <div>
+      <p class="ui-kicker">Meet your teacher</p>
+      <div class="profile-name">
+        <h1>{{teacher.displayName}}</h1>
+        @if(teacher.hasPromotionBadge){<span class="profile-promotion-badge"
+          >Sponsored profile</span
+        >}
       </div>
-      <sfu-teaching-areas-summary [catalog]="catalog()" [areas]="teacher.teachingAreas||[]" />
-      <article class="about-panel">
+      @if(teacher.headline){
+      <p class="teaching-headline">{{teacher.headline}}</p>
+      }
+      <div class="identity-meta">
+        @if(teacher.location){<span>{{teacher.location}}</span>}@if(teacher.languages.length){<span
+          >Teaches in {{teacher.languages.join(', ')}}</span
+        >}
+      </div>
+    </div>
+  </header>
+  <div class="profile-layout">
+    <div class="profile-main">
+      @if(teacher.coverImageUrl && failedCover() !== teacher.coverImageUrl){
+      <figure class="teacher-cover">
+        <img
+          [src]="coverImage(teacher)"
+          [alt]="teacher.displayName + ' teaching cover'"
+          loading="lazy"
+          (error)="failedCover.set(teacher.coverImageUrl || '')"
+        />
+      </figure>
+      } @if(subjectNames(teacher.teacherSubjectIds).length ||
+      teacher.skills.length){
+      <ul class="pill-list" aria-label="Teaching subjects">
+        @for(subject of (subjectNames(teacher.teacherSubjectIds).length ?
+        subjectNames(teacher.teacherSubjectIds) : teacher.skills);track
+        subject){
+        <li>{{subject}}</li>
+        }
+      </ul>
+      }
+      <sfu-teaching-areas-summary
+        [catalog]="catalog()"
+        [areas]="teacher.teachingAreas||[]"
+      />
+      @if(teacher.bio?.trim()){
+      <section class="about-panel">
         <h2>A little about me</h2>
         <p>{{teacher.bio}}</p>
-      </article>
+      </section>
+      } @if(teacher.learnerAgeGroups?.length || teacher.teachingLevels?.length
+      || curriculumNames(teacher.curriculumIds).length){
       <dl class="teaching-facts">
-        <div>
-          <dt>I teach in</dt>
-          <dd>{{teacher.languages.join(', ')}}</dd>
-        </div>
         @if(teacher.learnerAgeGroups?.length){
         <div>
           <dt>Who I teach</dt>
@@ -67,251 +90,290 @@
         </div>
         }
       </dl>
-      @if(teacher.skills.length){
-      <div class="pill-list subtle">
-        @for(skill of teacher.skills;track skill){<span>{{skill}}</span>}
-      </div>
+      } @if(teacher.introVideoUploaded || teacher.introVideoUrl){
+      <section class="intro-section">
+        <h2>Meet {{teacher.displayName}}</h2>
+        <div class="public-video-stage">
+          @if(teacher.introVideoUploaded){<video
+            [src]="introVideoUrl(teacher.id)"
+            controls
+            playsinline
+            preload="metadata"
+            aria-label="Tutor introduction video"
+          ></video
+          >}@else{<a
+            [href]="teacher.introVideoUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="external-intro"
+            >Watch my introduction <sfu-ui-icon name="external" /></a
+          >}
+        </div>
+      </section>
       }
+      <section class="profile-panel tab-panel" id="profile-content">
+        <header class="tab-panel-header">
+          <div>
+            <p class="eyebrow">Profile details</p>
+            <h2>Classes and background</h2>
+          </div>
+          <nav class="profile-tabs" aria-label="Teacher profile sections">
+            @for (tab of visibleTabs(); track tab.id) {
+            <button
+              type="button"
+              [class.is-active]="activeTab() === tab.id"
+              [attr.aria-pressed]="activeTab() === tab.id"
+              (click)="selectTab(tab.id)"
+            >
+              <span>{{ tab.label }}</span>
+              <strong>{{ tabCount(teacher, tab.id) }}</strong>
+            </button>
+            }
+          </nav>
+        </header>
+
+        <div class="tab-content">
+          @switch (activeTab()) { @case ('gallery') { @if
+          (teacher.gallery.length) {
+          <div class="gallery-grid">
+            @for (item of teacher.gallery; track item.contentId) {
+            <article class="gallery-card">
+              <div class="gallery-visual">
+                <span>{{ contentIcon(item) }}</span>
+              </div>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.description || item.mediaType }}</p>
+              <div class="pill-list subtle">
+                @for (tag of item.tags; track tag) {
+                <span>{{ tag }}</span>
+                }
+              </div>
+              @if (publicContentUrl(item)) {
+              <a
+                class="content-link"
+                [href]="publicContentUrl(item)"
+                target="_blank"
+                rel="noopener"
+                >Open</a
+              >
+              }
+            </article>
+            }
+          </div>
+          } @else {
+          <div class="empty-state">
+            <h3>No gallery items</h3>
+            <p>This teacher has not published gallery items yet.</p>
+          </div>
+          } } @case ('demos') { @if (teacher.demoClasses.length) {
+          <div class="review-grid">
+            @for (item of teacher.demoClasses; track item.contentId) {
+            <article class="review-card">
+              <header>
+                <span>{{ item.mediaType }}</span>
+                @if (publicContentUrl(item)) {
+                <a
+                  data-promotion-event="demo_open"
+                  class="content-link"
+                  [href]="publicContentUrl(item)"
+                  target="_blank"
+                  rel="noopener"
+                  >Open demo</a
+                >
+                }
+              </header>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.description || 'Published sample class' }}</p>
+              <div class="pill-list subtle">
+                @for (topic of item.topics; track topic) {
+                <span>{{ topic }}</span>
+                }
+              </div>
+            </article>
+            }
+          </div>
+          } @else {
+          <div class="empty-state">
+            <h3>No demo classes</h3>
+            <p>This teacher has not published sample classes yet.</p>
+          </div>
+          } } @case ('credentials') {
+          <div class="award-list">
+            @for (credential of teacher.credentials; track credential.title) {
+            <article>
+              <span>{{ credential.year || 'Now' }}</span>
+              <div>
+                <strong>{{ credential.title }}</strong>
+                <p>{{ credentialLabel(credential) }}</p>
+              </div>
+            </article>
+            } @for (education of teacher.education; track education.title) {
+            <article>
+              <span>{{ education.year || 'Edu' }}</span>
+              <div>
+                <strong>{{ education.title }}</strong>
+                <p>{{ credentialLabel(education) }}</p>
+              </div>
+            </article>
+            }
+          </div>
+          } @case ('experience') {
+          <div class="timeline-list">
+            @for (experience of teacher.experience; track experience.role) {
+            <div>
+              <strong>{{ experience.role }}</strong>
+              <span
+                >{{ experience.organization || 'Organization' }}{{
+                experience.period ? ' - ' + experience.period : '' }}</span
+              >
+              @if (experience.summary) {
+              <p>{{ experience.summary }}</p>
+              }
+            </div>
+            } @empty {
+            <div>
+              <strong>No experience published</strong>
+              <span>This teacher has not published experience yet.</span>
+            </div>
+            }
+          </div>
+          } @case ('links') {
+          <div class="batch-list">
+            @for (link of teacher.socialLinks; track link.url) {
+            <article class="batch-row link-row">
+              <div>
+                <strong>{{ link.label }}</strong>
+                <span>{{ link.url }}</span>
+              </div>
+              <footer>
+                <a [href]="link.url" target="_blank" rel="noopener">Open</a>
+              </footer>
+            </article>
+            } @empty {
+            <div class="empty-state">
+              <h3>No public links</h3>
+              <p>This teacher has not published links yet.</p>
+            </div>
+            }
+          </div>
+          } @case ('batches') { @if (teacher.batches.length) {
+          <div class="batch-list">
+            @for (batch of teacher.batches; track batch.id) {
+            <article class="batch-row" [attr.data-batch-id]="batch.id">
+              <div>
+                <strong>{{ batch.title }}</strong>
+                <span>{{ batch.subject || 'General course' }}</span>
+              </div>
+              <div class="batch-meta">
+                <span>{{ batch.schedule || 'Schedule to be announced' }}</span>
+                <span>{{ batch.durationMinutes || 60 }} min</span>
+                <span class="money-value">{{ feeLabel(batch) }}</span>
+                <span>Starts {{ formatStart(batch.startsAt) }}</span>
+                <span>{{ seatsLabel(batch) }}</span>
+              </div>
+              <footer>
+                <a
+                  routerLink="/student/explore"
+                  [queryParams]="{teacherId:teacher.id,batchId:batch.id}"
+                  >View classes</a
+                >
+              </footer>
+            </article>
+            }
+          </div>
+          } @else {
+          <div class="empty-state">
+            <h3>No classes available</h3>
+            <p>This teacher has no classes open for enrollment right now.</p>
+          </div>
+          } } }
+        </div>
+      </section>
     </div>
-    <aside class="teacher-intro-card">
-      <div class="public-video-stage">
-        @if(teacher.introVideoUploaded){<video
-          [src]="introVideoUrl(teacher.id)"
-          controls
-          playsinline
-          preload="metadata"
-          aria-label="Tutor introduction video"
-        ></video
-        >}@else if(teacher.introVideoUrl){<a
-          [href]="teacher.introVideoUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="external-intro"
-          ><span aria-hidden="true">▷</span>Watch my introduction ↗</a
+    <aside class="teacher-intro-card" aria-label="Lesson options">
+      <p class="ui-kicker">Your next lesson</p>
+      @if(bookingLoading()){
+      <p role="status">Checking published availability…</p>
+      } @else if(nextLesson(); as next){
+      <h2>{{next.offer.title}}</h2>
+      <div class="lesson-price">
+        <strong>{{money.display(next.offer.price)}}</strong
+        ><span>{{next.offer.durationMinutes}} min · Individual lesson</span>
+      </div>
+      <div class="next-time">
+        <span>Next published time</span
+        ><strong>{{formatStart(next.slot.startsAt)}}</strong
+        ><span>Shown in your device’s time zone.</span>
+      </div>
+      <a
+        class="ui-button primary"
+        data-promotion-event="booking_click"
+        [routerLink]="['/teachers',teacher.id,'book']"
+        [queryParams]="{offer:next.offer.id}"
+        >{{next.offer.price.amountMinor === 0 || booking()?.paymentsAvailable ?
+        'Book a lesson' : 'View lesson options'}}
+        <sfu-ui-icon name="arrow-right"
+      /></a>
+      @if(!booking()?.paymentsAvailable && next.offer.price.amountMinor>0){
+      <p class="booking-note">
+        Online payment is currently unavailable. You can review the lesson
+        details.
+      </p>
+      }
+      <p class="booking-note">
+        Choose your time and review the total before payment. Availability is
+        confirmed when you reserve.
+      </p>
+      } @else {
+      <h2>Explore the lesson options.</h2>
+      <p>
+        {{bookingError() ? 'Individual availability could not be loaded right
+        now.' : booking()?.bookingsAvailable === false ? 'Online reservations
+        are currently unavailable. You can explore the published class
+        information below.' : 'There are no individual times published right
+        now.'}}
+      </p>
+      @if(bookingError()){<button
+        class="ui-button"
+        type="button"
+        (click)="loadLessons()"
+      >
+        Retry availability</button
+      >} @else if(booking()?.bookingsAvailable !== false &&
+      booking()?.offers?.length){<a
+        class="ui-button"
+        [routerLink]="['/teachers',teacher.id,'book']"
+        >View lesson options</a
+      >}
+      <a class="ui-button" routerLink="/teachers">Explore more teachers</a>
+      } @if(teacher.batches.length){<a
+        class="class-link"
+        href="#profile-content"
+        (click)="selectTab('batches')"
+        >Explore {{teacher.batches.length}}
+        {{teacher.batches.length===1?'class':'classes'}}
+        <sfu-ui-icon name="arrow-down" /></a
+      >} @if(teacher.availability || teacher.timezone){
+      <div class="availability-note">
+        @if(teacher.availability){<strong>Usual availability</strong>
+        <p>{{teacher.availability}}</p>
+        }@if(teacher.timezone){<span
+          >Teacher’s time zone: {{timeZoneLabel(teacher.timezone)}}</span
         >}
       </div>
-      <div class="intro-card-copy">
-        <span class="eyebrow">YOUR NEXT STEP</span>
-        <h2>Find your class.</h2>
-        <p>
-          Explore {{teacher.displayName}}'s upcoming classes and choose what
-          works for you.
-        </p>
-        <a class="primary-link" data-promotion-event="booking_click" [routerLink]="['/teachers', teacher.id, 'book']">Book a lesson <span aria-hidden="true">→</span></a>
-        <small class="booking-preview-note">Choose a published lesson and an available time. Review the total before payment.</small>
-        <a
-          class="content-link"
-          href="#profile-content"
-          (click)="selectTab('batches')"
-          >View classes <span aria-hidden="true">↗</span></a
-        >
-        <div class="availability-note">
-          <strong>Usual availability</strong>
-          <p>{{teacher.availability}}</p>
-          <span>{{timeZoneLabel(teacher.timezone)}}</span>
-        </div>
-      </div>
-    </aside>
-  </section>
-  @if(teacher.experience.length){
-  <section class="public-experience">
-    <p class="eyebrow">THE EXPERIENCE BEHIND THE LESSONS</p>
-    <h2>Teaching experience</h2>
-    <div class="timeline-list">
-      @for(experience of teacher.experience;track $index){
-      <div>
-        <strong>{{experience.role}}</strong
-        ><span
-          >{{experience.organization}}{{experience.period?' ·
-          '+experience.period:''}}</span
-        >@if(experience.summary){
-        <p>{{experience.summary}}</p>
-        }
-      </div>
       }
-    </div>
-  </section>
-  }
-
-  <section class="profile-panel tab-panel" id="profile-content">
-    <header class="tab-panel-header">
-      <div>
-        <p class="eyebrow">Profile details</p>
-        <h2>Classes and background</h2>
-      </div>
-      <nav class="profile-tabs" aria-label="Teacher profile sections">
-        @for (tab of visibleTabs(); track tab.id) {
-        <button
-          type="button"
-          [class.is-active]="activeTab() === tab.id"
-          [attr.aria-pressed]="activeTab() === tab.id"
-          (click)="selectTab(tab.id)"
-        >
-          <span>{{ tab.label }}</span>
-          <strong>{{ tabCount(teacher, tab.id) }}</strong>
-        </button>
-        }
-      </nav>
-    </header>
-
-    <div class="tab-content">
-      @switch (activeTab()) { @case ('gallery') { @if (teacher.gallery.length) {
-      <div class="gallery-grid">
-        @for (item of teacher.gallery; track item.contentId) {
-        <article class="gallery-card">
-          <div class="gallery-visual">
-            <span>{{ contentIcon(item) }}</span>
-          </div>
-          <strong>{{ item.title }}</strong>
-          <p>{{ item.description || item.mediaType }}</p>
-          <div class="pill-list subtle">
-            @for (tag of item.tags; track tag) {
-            <span>{{ tag }}</span>
-            }
-          </div>
-          @if (publicContentUrl(item)) {
-          <a
-            class="content-link"
-            [href]="publicContentUrl(item)"
-            target="_blank"
-            rel="noopener"
-            >Open</a
-          >
-          }
-        </article>
-        }
-      </div>
-      } @else {
-      <div class="empty-state">
-        <h3>No gallery items</h3>
-        <p>This teacher has not published gallery items yet.</p>
-      </div>
-      } } @case ('demos') { @if (teacher.demoClasses.length) {
-      <div class="review-grid">
-        @for (item of teacher.demoClasses; track item.contentId) {
-        <article class="review-card">
-          <header>
-            <span>{{ item.mediaType }}</span>
-            @if (publicContentUrl(item)) {
-            <a data-promotion-event="demo_open"
-              class="content-link"
-              [href]="publicContentUrl(item)"
-              target="_blank"
-              rel="noopener"
-              >Open demo</a
-            >
-            }
-          </header>
-          <strong>{{ item.title }}</strong>
-          <p>{{ item.description || 'Published sample class' }}</p>
-          <div class="pill-list subtle">
-            @for (topic of item.topics; track topic) {
-            <span>{{ topic }}</span>
-            }
-          </div>
-        </article>
-        }
-      </div>
-      } @else {
-      <div class="empty-state">
-        <h3>No demo classes</h3>
-        <p>This teacher has not published sample classes yet.</p>
-      </div>
-      } } @case ('credentials') {
-      <div class="award-list">
-        @for (credential of teacher.credentials; track credential.title) {
-        <article>
-          <span>{{ credential.year || 'Now' }}</span>
-          <div>
-            <strong>{{ credential.title }}</strong>
-            <p>{{ credentialLabel(credential) }}</p>
-          </div>
-        </article>
-        } @for (education of teacher.education; track education.title) {
-        <article>
-          <span>{{ education.year || 'Edu' }}</span>
-          <div>
-            <strong>{{ education.title }}</strong>
-            <p>{{ credentialLabel(education) }}</p>
-          </div>
-        </article>
-        }
-      </div>
-      } @case ('experience') {
-      <div class="timeline-list">
-        @for (experience of teacher.experience; track experience.role) {
-        <div>
-          <strong>{{ experience.role }}</strong>
-          <span
-            >{{ experience.organization || 'Organization' }}{{ experience.period
-            ? ' - ' + experience.period : '' }}</span
-          >
-          @if (experience.summary) {
-          <p>{{ experience.summary }}</p>
-          }
-        </div>
-        } @empty {
-        <div>
-          <strong>No experience published</strong>
-          <span>This teacher has not published experience yet.</span>
-        </div>
-        }
-      </div>
-      } @case ('links') {
-      <div class="batch-list">
-        @for (link of teacher.socialLinks; track link.url) {
-        <article class="batch-row link-row">
-          <div>
-            <strong>{{ link.label }}</strong>
-            <span>{{ link.url }}</span>
-          </div>
-          <footer>
-            <a [href]="link.url" target="_blank" rel="noopener">Open</a>
-          </footer>
-        </article>
-        } @empty {
-        <div class="empty-state">
-          <h3>No public links</h3>
-          <p>This teacher has not published links yet.</p>
-        </div>
-        }
-      </div>
-      } @case ('batches') { @if (teacher.batches.length) {
-      <div class="batch-list">
-        @for (batch of teacher.batches; track batch.id) {
-        <article class="batch-row" [attr.data-batch-id]="batch.id">
-          <div>
-            <strong>{{ batch.title }}</strong>
-            <span>{{ batch.subject || 'General course' }}</span>
-          </div>
-          <div class="batch-meta">
-            <span>{{ batch.schedule || 'Schedule to be announced' }}</span>
-            <span>{{ batch.durationMinutes || 60 }} min</span>
-            <span class="money-value">{{ feeLabel(batch) }}</span>
-            <span>Starts {{ formatStart(batch.startsAt) }}</span>
-            <span>{{ seatsLabel(batch) }}</span>
-          </div>
-          <footer>
-            <a routerLink="/student/explore" [queryParams]="{teacherId:teacher.id,batchId:batch.id}">View classes</a>
-          </footer>
-        </article>
-        }
-      </div>
-      } @else {
-      <div class="empty-state">
-        <h3>No classes available</h3>
-        <p>This teacher has no classes open for enrollment right now.</p>
-      </div>
-      } } }
-    </div>
-  </section>
+      <a class="help-link" routerLink="/how-it-works"
+        >How booking and classes work</a
+      >
+    </aside>
+  </div>
   } @else {
-  <section class="empty-state not-found">
+  <section class="ui-state" role="alert">
     <h1>Teacher not available</h1>
-    <p>{{ error() || 'This public teacher profile is not available.' }}</p>
-    <button class="primary-link" type="button" (click)="loadTeacher()">
-      Try again
-    </button>
+    <p>{{error() || 'This public profile is not available.'}}</p>
+    <button class="ui-button" type="button" (click)="loadTeacher()">
+      Try again</button
+    ><a class="ui-button subtle" routerLink="/teachers">Browse teachers</a>
   </section>
   }
 </main>

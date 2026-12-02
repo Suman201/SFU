@@ -1,6 +1,6 @@
 <sfu-header />
-<main class="booking-page site-page">
-  <a class="back-link" routerLink="/bookings">← My bookings</a>
+<main id="main-content" class="booking-page site-page discovery-page">
+  <a class="back-link" routerLink="/bookings"><sfu-ui-icon name="arrow-left" /> My bookings</a>
   @if(loading()){
   <p role="status">Loading your reservation…</p>
   } @if(error()){
@@ -13,7 +13,7 @@
   </header>
   <div class="booking-layout">
     <section class="panel">
-      <span class="status">{{statusText(item.status)}}</span>
+      <span class="status" [attr.data-status]="item.status">{{statusText(item.status)}}</span>
       <dl class="facts">
         <div>
           <dt>Lesson</dt>
@@ -77,9 +77,9 @@
           class="primary"
           [routerLink]="auth.role()==='teacher'?'/class-session/teacher':'/class-session/student'"
           [queryParams]="{batchId:item.batchId,sessionId:item.sessionId}"
-          >Open lesson →</a
+          >Open lesson <sfu-ui-icon name="arrow-right" /></a
         >} @else {<a class="primary" routerLink="/calendar"
-          >View class calendar →</a
+          >View class calendar <sfu-ui-icon name="arrow-right" /></a
         >}
       </div>
       } @else if(item.status==='expired'){

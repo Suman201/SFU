@@ -1,0 +1,144 @@
+// Shared foundation for the public discovery and booking journey.
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --control-height: 46px;
+  --control-radius: 10px;
+  --card-radius: 16px;
+  --type-body: 16px;
+  --type-small: 14px;
+  --type-caption: 12px;
+}
+.discovery-page {
+  color: var(--text);
+  font-size: var(--type-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.discovery-page h1,
+.discovery-page h2,
+.discovery-page h3 {
+  color: var(--text);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.discovery-page h1 {
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 650;
+}
+.discovery-page h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 650;
+}
+.discovery-page h3 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--control-height);
+  padding: 10px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.ui-button.subtle {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent-strong);
+}
+.ui-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ui-button:not(:disabled):hover {
+  border-color: var(--accent-strong);
+}
+.ui-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--success-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.ui-kicker.live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live-ink);
+}
+.ui-muted {
+  color: var(--muted);
+}
+.ui-state {
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--panel);
+}
+.ui-state h1,
+.ui-state h2,
+.ui-state h3 {
+  margin-top: 0;
+}
+.ui-state p {
+  max-width: 65ch;
+  color: var(--muted);
+}
+.discovery-page input:not([type='radio']):not([type='checkbox']),
+.discovery-page select,
+.discovery-page textarea {
+  min-height: var(--control-height);
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--control-radius);
+  background: var(--control-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  max-width: 100%;
+}
+.discovery-page :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.ui-skeleton {
+  min-height: 210px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--panel-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-button {
+    transition:
+      border-color 150ms,
+      background-color 150ms;
+  }
+}

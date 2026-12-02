@@ -1,5 +1,8 @@
-import { PromotionTrackingDirective } from '../../../shared/promotions/promotion-tracking';
-import { teachingCategoryIds, teachingCategoryPath } from '@native-sfu/contracts';
+import { UiIcon } from '../../../shared/ui-icon/ui-icon';
+import {
+  teachingCategoryIds,
+  teachingCategoryPath,
+} from '@native-sfu/contracts';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,13 +21,19 @@ import type {
 } from '@native-sfu/contracts';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
+import { BookingsApi } from '../../../core/services/bookings-api.service';
+import { TeacherCard } from '../../../shared/teacher-card/teacher-card';
+import type { TeacherBookingPreview } from '@native-sfu/contracts';
 import { CmsService } from '../../../core/services/cms.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { Footer } from '../../../shared/footer/footer';
 import { Header } from '../../../shared/header/header';
 
 interface MarketplaceFilters {
-  categoryId: string; subjectId: string; levelId: string; languageId: string;
+  categoryId: string;
+  subjectId: string;
+  levelId: string;
+  languageId: string;
   q: string;
   skill: string;
   subject: string;
@@ -33,7 +42,10 @@ interface MarketplaceFilters {
 }
 
 const EMPTY_FILTERS: MarketplaceFilters = {
-  categoryId: '', subjectId: '', levelId: '', languageId: '',
+  categoryId: '',
+  subjectId: '',
+  levelId: '',
+  languageId: '',
   q: '',
   skill: '',
   subject: '',
@@ -44,7 +56,7 @@ const EMPTY_FILTERS: MarketplaceFilters = {
 @Component({
   selector: 'sfu-teacher-marketplace',
   standalone: true,
-  imports: [PromotionTrackingDirective, Footer, Header, RouterLink],
+  imports: [UiIcon, TeacherCard, Footer, Header, RouterLink],
   templateUrl: './teacher-marketplace.html',
   styleUrl: './teacher-marketplace.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -55,30 +67,64 @@ export class TeacherMarketplace implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
   private requestId = 0;
+  private previewRequest?: Subscription;
+  private readonly bookings = inject(BookingsApi);
+  protected readonly previews = signal<Record<string, TeacherBookingPreview>>(
+    {},
+  );
+  protected readonly filtersOpen = signal(false);
   private appliedFilters: MarketplaceFilters = { ...EMPTY_FILTERS };
-  private readonly failedImages = signal<Set<string>>(new Set());
   protected readonly hasFilters = computed(() =>
     Object.values(this.filters()).some((value) => value.trim()),
   );
-  protected imageFailed(teacherId: string): void {
-    this.failedImages.update((ids) => new Set([...ids, teacherId]));
+  protected closeFilters(toggle: HTMLButtonElement): void {
+    if (this.filtersOpen()) {
+      this.filtersOpen.set(false);
+      toggle.focus();
+    }
   }
   private readonly profiles = inject(ProfileService);
   private readonly cms = inject(CmsService);
 
-  protected readonly catalog = signal<TeachingCatalogSnapshot>({categories:[],subjects:[],curricula:[]});
-  protected readonly catalogueSubjects = computed(()=>this.catalog().subjects.filter(s=>!this.filters().categoryId || teachingCategoryIds(this.catalog().categories,this.filters().categoryId).includes(s.parentId!)));
-  protected categoryName(id: string) { return teachingCategoryPath(this.catalog().categories,id).map(c=>c.name).join(' › '); }
-  protected subjectNames(teacher:PublicTeacherListItem) {
-    const subjects = (teacher.teacherSubjectIds??[]).map(id=>this.catalog().subjects.find(s=>s.id===id)?.name).filter((name):name is string=>Boolean(name));
-    const areaNames = (teacher.teachingAreas??[]).flatMap(a=>a.categoryId && !a.subjectIds.length ? [this.categoryName(a.categoryId)] : a.otherSubjects);
+  protected readonly catalog = signal<TeachingCatalogSnapshot>({
+    categories: [],
+    subjects: [],
+    curricula: [],
+  });
+  protected readonly catalogueSubjects = computed(() =>
+    this.catalog().subjects.filter(
+      (s) =>
+        !this.filters().categoryId ||
+        teachingCategoryIds(
+          this.catalog().categories,
+          this.filters().categoryId,
+        ).includes(s.parentId!),
+    ),
+  );
+  protected categoryName(id: string) {
+    return teachingCategoryPath(this.catalog().categories, id)
+      .map((c) => c.name)
+      .join(' › ');
+  }
+  protected subjectNames(teacher: PublicTeacherListItem) {
+    const subjects = (teacher.teacherSubjectIds ?? [])
+      .map((id) => this.catalog().subjects.find((s) => s.id === id)?.name)
+      .filter((name): name is string => Boolean(name));
+    const areaNames = (teacher.teachingAreas ?? []).flatMap((a) =>
+      a.categoryId && !a.subjectIds.length
+        ? [this.categoryName(a.categoryId)]
+        : a.otherSubjects,
+    );
     return [...new Set([...subjects, ...areaNames])];
   }
   protected readonly filters = signal<MarketplaceFilters>({ ...EMPTY_FILTERS });
   protected readonly cmsIntro = signal<CmsPage | null>(null);
   protected readonly teachers = signal<PublicTeacherListItem[]>([]);
-  protected readonly featuredCount = computed(() =>
-    this.teachers().filter(teacher => teacher.promotionPlacement === 'marketplace_featured').length
+  protected readonly featuredCount = computed(
+    () =>
+      this.teachers().filter(
+        (teacher) => teacher.promotionPlacement === 'marketplace_featured',
+      ).length,
   );
   protected readonly loading = signal(false);
   protected readonly loadingMore = signal(false);
@@ -86,11 +132,13 @@ export class TeacherMarketplace implements OnInit {
   protected readonly page = signal(1);
   protected readonly total = signal(0);
   protected readonly totalPages = signal(0);
-  protected readonly hasResults = computed(() => this.teachers().length > 0);
   protected readonly hasMore = computed(() => this.page() < this.totalPages());
 
   ngOnInit(): void {
-    this.profiles.teachingCatalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:c=>this.catalog.set(c),error:()=>undefined});
+    this.profiles
+      .teachingCatalog()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (c) => this.catalog.set(c), error: () => undefined });
     this.cms
       .getPublishedPage('teacher-marketplace', 'en', true)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -98,7 +146,10 @@ export class TeacherMarketplace implements OnInit {
         next: (page) => this.cmsIntro.set(page),
         error: () => this.cmsIntro.set(null),
       });
-    this.destroyRef.onDestroy(() => this.request?.unsubscribe());
+    this.destroyRef.onDestroy(() => {
+      this.request?.unsubscribe();
+      this.previewRequest?.unsubscribe();
+    });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -123,7 +174,11 @@ export class TeacherMarketplace implements OnInit {
     key: K,
     value: MarketplaceFilters[K],
   ): void {
-    this.filters.update((filters) => ({ ...filters, [key]: value, ...(key === 'categoryId' ? {subjectId:''} : {}) }));
+    this.filters.update((filters) => ({
+      ...filters,
+      [key]: value,
+      ...(key === 'categoryId' ? { subjectId: '' } : {}),
+    }));
   }
 
   protected applyFilters(event?: Event): void {
@@ -168,49 +223,6 @@ export class TeacherMarketplace implements OnInit {
     return event.target instanceof HTMLSelectElement ? event.target.value : '';
   }
 
-  protected profileImage(teacher: PublicTeacherListItem): string {
-    if (teacher.avatarUrl && !this.failedImages().has(teacher.teacherId)) {
-      return this.profiles.resolveMediaUrl(teacher.avatarUrl);
-    }
-    return this.initialsImage(teacher.displayName, 220, 220);
-  }
-
-  protected teacherInitials(teacher: PublicTeacherListItem): string {
-    return this.initials(teacher.displayName);
-  }
-
-  protected batchLabel(teacher: PublicTeacherListItem): string {
-    if (!teacher.activePublicBatchCount) {
-      return 'View teaching profile';
-    }
-    return teacher.activePublicBatchCount === 1
-      ? '1 class open'
-      : `${teacher.activePublicBatchCount} classes open`;
-  }
-
-  protected formatStart(value: string | undefined): string {
-    if (!value) {
-      return 'Schedule pending';
-    }
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date(value));
-  }
-
-  protected trustLabel(teacher: PublicTeacherListItem): string {
-    if (teacher.highlightedCredential?.title) {
-      return teacher.highlightedCredential.title;
-    }
-    const primarySkill = teacher.skills[0];
-    if (primarySkill) {
-      return primarySkill;
-    }
-    return 'Published profile';
-  }
-
   protected marketplaceTitle(): string {
     return this.cmsIntro()?.title || 'Find a teacher';
   }
@@ -225,12 +237,14 @@ export class TeacherMarketplace implements OnInit {
   private loadTeachers(page: number): void {
     const requestId = ++this.requestId;
     this.request?.unsubscribe();
+    this.previewRequest?.unsubscribe();
     const append = page > 1;
     this.loading.set(!append);
     this.loadingMore.set(append);
     this.error.set('');
+    if (!append) this.previews.set({});
     this.request = this.profiles
-      .listPublicTeachers(this.query(page))
+      .listPublicTeachers(this.query(page), true)
       .pipe(
         finalize(() => {
           if (requestId === this.requestId) {
@@ -250,6 +264,21 @@ export class TeacherMarketplace implements OnInit {
               ? [...this.teachers(), ...response.teachers]
               : response.teachers,
           );
+          if (response.teachers.length)
+            this.previewRequest = this.bookings
+              .previews(response.teachers.map((teacher) => teacher.teacherId))
+              .subscribe({
+                next: (rows) => {
+                  if (requestId === this.requestId)
+                    this.previews.update((current) => ({
+                      ...(append ? current : {}),
+                      ...Object.fromEntries(
+                        rows.map((row) => [row.teacherId, row]),
+                      ),
+                    }));
+                },
+                error: () => undefined,
+              });
         },
         error: () =>
           this.error.set(
@@ -273,21 +302,5 @@ export class TeacherMarketplace implements OnInit {
       page,
       limit: 12,
     };
-  }
-
-  private initialsImage(name: string, width: number, height: number): string {
-    const initials = this.initials(name);
-    const safeInitials = initials.replace(/[&<>"']/g, '');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" rx="22" fill="#e5eee7"/><text x="${width / 2}" y="${height / 2 + 22}" text-anchor="middle" font-family="Arial, sans-serif" font-size="62" font-weight="600" fill="#326c57">${safeInitials}</text></svg>`;
-    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  }
-
-  private initials(name: string): string {
-    return name
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
   }
 }

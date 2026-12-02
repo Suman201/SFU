@@ -8,6 +8,7 @@ import type {
   PublicTeacherListResponse,
 } from '@native-sfu/contracts';
 import { CmsService } from '../../../core/services/cms.service';
+import { BookingsApi } from '../../../core/services/bookings-api.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { TeacherMarketplace } from './teacher-marketplace';
 
@@ -57,6 +58,7 @@ describe('Teacher marketplace search', () => {
     await TestBed.configureTestingModule({
       imports: [TeacherMarketplace],
       providers: [
+        { provide: BookingsApi, useValue: { previews: () => of([]) } },
         { provide: ActivatedRoute, useValue: { queryParamMap: params } },
         { provide: Router, useValue: { navigate } },
         { provide: ProfileService, useValue: { listPublicTeachers: list, teachingCatalog:()=>of({categories:[],subjects:[],curricula:[]}) } },

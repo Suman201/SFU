@@ -3,6 +3,7 @@ import type { Signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import type { PublicTeacherProfile as TeacherData } from '@native-sfu/contracts';
+import { BookingsApi } from '../../../core/services/bookings-api.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { PublicTeacherProfile } from './public-teacher-profile';
 
@@ -30,6 +31,7 @@ describe('Public teacher profile loading', () => {
     await TestBed.configureTestingModule({
       imports: [PublicTeacherProfile],
       providers: [
+        { provide: BookingsApi, useValue: { catalogue: () => of({ offers: [], slots: [], paymentsAvailable: false }) } },
         {
           provide: ActivatedRoute,
           useValue: { paramMap: params, snapshot: { paramMap: params.value } },

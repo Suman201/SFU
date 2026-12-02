@@ -1,3 +1,4 @@
+import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { countryOptions, timeZoneOptions, timeZoneLabel } from '../../shared/preferences/preference-options';
 import {
   Component,
@@ -28,7 +29,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-booking',
   standalone: true,
-  imports: [FormsModule, RouterLink, Header, Footer],
+  imports: [UiIcon, FormsModule, RouterLink, Header, Footer],
   templateUrl: './booking.html',
   styleUrl: './booking.scss',
 })
@@ -79,6 +80,7 @@ export class Booking {
   protected readonly price = computed(
     () => this.batch()?.price ?? this.offer()?.price ?? null,
   );
+  protected readonly bookable = computed(() => this.batch()?.bookingsAvailable ?? this.catalogue()?.bookingsAvailable ?? true);
   protected readonly payable = computed(
     () =>
       this.batch()?.paymentsAvailable ??
@@ -137,7 +139,8 @@ export class Booking {
         .subscribe({
           next: (catalogue) => {
             this.catalogue.set(catalogue);
-            this.offerId.set(catalogue.offers[0]?.id ?? '');
+            const requested = this.route.snapshot.queryParamMap.get('offer');
+            this.offerId.set(catalogue.offers.find(offer => offer.id === requested)?.id ?? catalogue.offers[0]?.id ?? '');
           },
           error: () =>
             this.error.set(

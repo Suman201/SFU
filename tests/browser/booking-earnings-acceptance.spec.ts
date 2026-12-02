@@ -110,6 +110,7 @@ test('booking earnings, currency payouts and reviewed historical policies use re
     await header.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
     if (await header.getByRole('button', { name: 'Close', exact: true }).isVisible()) await header.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(teacher.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await teacher.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined))); });
     expect((await new AxeBuilder({ page: teacher }).include('.pay-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await teacher.screenshot({ path: path.join(folder, 'teacher-earnings-dark.png'), fullPage: true });
     await staff.setViewportSize({ width: 390, height: 1000 });
