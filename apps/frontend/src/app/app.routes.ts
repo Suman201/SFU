@@ -18,6 +18,8 @@ export const routes: Routes = [
   { path: 'for-teachers', data: { slug: 'for-teachers' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'classroom', data: { slug: 'classroom' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'pricing', data: { slug: 'pricing' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
+  { path: 'resources', data: { slug: 'resources' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
+  { path: 'resources/:slug', loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'pages/:slug', loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'whiteboard', loadComponent: () => import('./shared/whiteboard/whiteboard').then((module) => module.Whiteboard) },
   { path: 'calendar', canActivate:[authGuard], loadComponent:()=>import('./features/calendar/calendar').then(m=>m.ClassCalendar)},

@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import type { CmsPage, CmsPageBlock } from '@native-sfu/contracts';
 import { CmsService } from '../../core/services/cms.service';
+import { RESOURCE_INDEX, resourceUrl } from '../content/resource-index';
 import { PublicPageMetadata } from '../content/public-page-metadata';
 import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
@@ -43,6 +44,15 @@ export class Landing implements OnInit {
       title: 'Keep learning',
       body: 'Join the live lesson from your dashboard. Afterward, return to shared resources and assigned work, or ask a private question linked to the class. Recordings are available when your teacher records and publishes them.',
     },
+  ];
+  protected readonly subjectPaths = RESOURCE_INDEX.filter(item => ['learning-mathematics-online', 'language-conversation-practice', 'learning-coding-online', 'plan-your-exam-revision'].includes(item.slug));
+  protected readonly featuredResources = RESOURCE_INDEX.filter(item => ['choose-an-online-teacher', 'prepare-for-your-first-lesson', 'plan-your-first-online-class'].includes(item.slug));
+  protected readonly resourceUrl = resourceUrl;
+  protected readonly exampleSteps = [
+    { title: 'Start with the question', body: 'What does one half plus one quarter look like when both describe the same whole?' },
+    { title: 'Connect the diagram and equation', body: 'One half is two quarters. Adding another quarter gives 2/4 + 1/4 = 3/4.' },
+    { title: 'Try a related example', body: 'Work through 2/3 + 1/6. Explain why 2/3 becomes 4/6 before adding the parts.' },
+    { title: 'Keep a useful next step', body: 'Try a fresh example independently and bring back the exact step that needs more explanation.' },
   ];
   protected readonly learningGoals = [
     { title: 'Understand a difficult topic', body: 'Bring a concept or example you cannot yet explain. Work through the reasoning with a teacher and check your understanding with a new problem.' },
@@ -109,7 +119,7 @@ export class Landing implements OnInit {
   protected heroLead(): string {
     return (
       this.cmsHome()?.summary ||
-      'Explore teachers and join live online classes. Learn with a shared whiteboard, and continue with the resources your teacher shares.'
+      'Find a teacher for your goals, book a live lesson and work through difficult topics with video and a shared whiteboard. Keep available class resources and private follow-up questions connected to your learning.'
     );
   }
   private updateMetadata(): void {

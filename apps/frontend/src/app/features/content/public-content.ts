@@ -1,4 +1,5 @@
 import type { CmsLink, CmsPage, CmsPageBlock } from '@native-sfu/contracts';
+import { RESOURCE_CONTENT } from './learning-resources';
 import { PUBLIC_POLICIES } from './public-policies';
 
 export interface PublicContentPage {
@@ -8,6 +9,8 @@ export interface PublicContentPage {
   pageType: CmsPage['pageType'];
   eyebrow?: string;
   notice?: string;
+  seo?: CmsPage['seo'];
+  parent?: CmsLink;
   sections: CmsPageBlock[];
   actions?: CmsLink[];
 }
@@ -33,6 +36,12 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
         { title: 'Students', body: 'Bring a topic, a question or a learning goal. Use teacher profiles to find a suitable starting point and keep your bookings, class work and follow-up questions together.' },
         { title: 'Teachers', body: 'Present your teaching experience, organize lesson offers and availability, prepare a whiteboard and manage class resources. Your teaching workspace also provides access to eligible earnings and payout information.' },
       ]),
+      section('learning-principles', 'What a useful lesson should make clear', 'The platform brings the practical pieces together; the learning goal gives them a purpose.', [
+        { title: 'A starting point you can explain', body: 'A teacher can work more precisely with an attempted example than with a broad label such as “I find this subject hard”. Bring the last step you understand and the point where you get stuck.' },
+        { title: 'A chance to try the idea', body: 'An explanation becomes easier to assess when you attempt a related task. Use the classroom to show your reasoning and ask why a particular step is needed.' },
+        { title: 'A next step you can start', body: 'Leave with a specific piece of practice, a resource to review or a question to resolve. Your completed lesson keeps the available material and private questions connected to that class.' },
+      ]),
+      { blockId: 'learning-guides', type: 'cta', title: 'Make a useful start before you book', body: 'Our learning resources include teacher selection, lesson preparation, study routines and worked examples. Teacher guides cover writing a profile, planning a class and explaining with the shared whiteboard.', links: [link('Browse learning and teaching guides', '/resources')] },
       section('clear-expectations', 'Clear expectations help everyone', 'Before you choose a lesson, check the details that matter to you: the teaching language, level, schedule, class format, total payable amount and applicable cancellation terms. A profile or listing helps you assess fit; it is not a promise of a particular result. Progress also depends on preparation, attendance and practice.', [], 'rich_text'),
       { blockId: 'explore', type: 'link_list', title: 'Get to know the platform', items: [
         { title: 'Inside the classroom', body: 'See the tools for explaining, practicing and sharing work.', label: 'Explore classroom tools', url: '/classroom' },
@@ -63,6 +72,11 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
         { title: 'Bring a specific starting point', body: 'Have your notes, assignment or example problem ready. Tell the teacher what you have already tried so the lesson can focus on the next useful step.' },
         { title: 'Join from your account', body: 'Open the scheduled class from the account you used to book or enroll. Access depends on your enrollment and the class state; a shared link does not replace enrollment.' },
       ], 'rich_text'),
+      section('first-lesson-goal', 'Bring a goal your teacher can work with', 'Use a short learning brief to make your starting point clear.', [
+        { title: 'The topic', body: 'Name the subject and the task: adding fractions, introducing yourself in a conversation or tracing a loop. Include the course level or assessment topic when relevant.' },
+        { title: 'Your attempt', body: 'Show what you tried and identify the first unclear step. An incomplete attempt can still help the teacher understand where to begin.' },
+        { title: 'The next useful result', body: 'Describe something you want to be able to explain or do independently. Review the task with the teacher and adjust it to the actual lesson time.' },
+      ]),
       section('learn', '4. Participate in the lesson', 'Use video and chat to ask questions. The shared whiteboard lets your teacher explain with handwriting, shapes, equations and teaching material. Students can contribute when the teacher enables the relevant controls. If a tool is unavailable, ask the teacher to check participation permissions.', [], 'rich_text'),
       section('continue', '5. Keep working after class', 'Return to your learning dashboard for completed classes. Open the lesson recap to review available material and assigned work. Use “Ask the teacher” there to send a private follow-up question linked to that lesson. Include the example or step you are stuck on. Recordings are available only when recorded, published and accessible to your account.', [], 'rich_text'),
       { blockId: 'next', type: 'cta', title: 'Need help with a particular step?', body: 'Our help center covers sign-in, booking status, classroom devices and finding materials after class.', links: [link('Open the help center', '/help'), link('Read common questions', '/faq')] },
@@ -88,6 +102,11 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
         { title: 'Answer with context', body: 'Review private post-class questions in your class workspace. Use teacher Support for class-related support requests. Ask students to identify the problem and the step they tried so your response can address the actual difficulty.' },
         { title: 'Review earnings', body: 'Use your earnings workspace for eligible earnings and payout information. Payment, refund and payout states are separate; a student’s purchase does not mean a payout has already completed.' },
       ]),
+      section('teaching-formats', 'Plan for the format you offer', 'Your participation plan should fit the number of learners and the purpose of the lesson.', [
+        { title: 'Individual lessons', body: 'Use the learner’s own example to identify a starting point. Adjust the explanation and practice task to what the learner shows, and close with a specific independent next step.', label: 'Read the lesson planning guide', url: '/resources/plan-your-first-online-class' },
+        { title: 'Classes with a shared schedule', body: 'Explain the level, schedule and preparation requirements clearly. Decide how students will respond, when to enable board editing and how to check understanding across the class.', label: 'Explore whiteboard teaching patterns', url: '/resources/teach-with-a-shared-whiteboard' },
+      ]),
+      { blockId: 'teacher-profile-writing', type: 'cta', title: 'Help learners understand your offer', body: 'Write a profile that connects your experience to the learners and subjects you teach. Include the lesson approach and practical details a student needs to make a decision. Our profile guide includes an adaptable example and a publication checklist.', links: [link('Read the teaching profile guide', '/resources/teacher-profile-guide')] },
       section('first-lesson', 'A checklist for your first lesson', 'Prepare a short introduction, one worked example and an exercise the student can attempt. Test your devices, open the teaching material and check your board pages before the class. At the end, recap what the student can now do and set a specific next task.', [], 'rich_text'),
       section('teaching-expectations', 'Set expectations before students book', 'Explain prerequisites, who the lesson suits and any preparation required. Keep claims about qualifications and outcomes accurate. Confirm the applicable fees, cancellation rules, recording expectations and payout arrangements with the team; this guide does not set those commercial or policy terms.', [], 'rich_text'),
       { blockId: 'teacher-resources', type: 'cta', title: 'Explore before you teach', body: 'Try the standalone whiteboard and read the classroom guide to become familiar with the tools. The live class adds enrollment checks and teacher-controlled participation.', links: [link('Try the whiteboard', '/whiteboard'), link('Read the classroom guide', '/classroom')] },
@@ -107,6 +126,11 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
         { title: 'Mathematical content', body: 'Work with equations, graphs, matrices and tables alongside handwritten working. A teacher can combine a formal expression with an annotated example on the same board.' },
         { title: 'Teaching material', body: 'Bring images or PDF material onto the board and annotate the relevant part. Import and export tools support preparing work and taking a copy where the available controls permit it.' },
         { title: 'Participation controls', body: 'Students can draw or use other tools when the teacher gives access. A view-only board may be intentional while the teacher explains; ask before treating it as a technical fault.' },
+      ]),
+      section('classroom-examples', 'What working together can look like', 'Choose tools to support the explanation and give the learner a clear task.', [
+        { title: 'Mathematics: connect a drawing and equation', body: 'Represent the same whole in halves and quarters, then connect the diagram to 1/2 = 2/4. Work through an addition and invite the learner to explain a related example.', label: 'Read the mathematics guide', url: '/resources/learning-mathematics-online' },
+        { title: 'Languages: practice a conversation', body: 'Keep a short phrase bank visible, attempt a realistic speaking task and review a few useful corrections. Change a detail and try the conversation again.', label: 'Read the language practice guide', url: '/resources/language-conversation-practice' },
+        { title: 'Coding: trace a small program', body: 'Write the starting values in a table, follow the changes through a loop or branch and compare the trace with the actual result in the learner’s own coding environment.', label: 'Read the coding lesson guide', url: '/resources/learning-coding-online' },
       ]),
       section('classroom-preparation', 'Before you join', 'Use a current supported browser on a computer, allow microphone and camera permissions, and check that your devices work. Keep the lesson material nearby. If the connection is unstable, reducing unnecessary camera use may help while you continue listening to the lesson.', [], 'rich_text'),
       section('classroom-access', 'Your account determines access', 'Join from the student account enrolled in the class. Teachers manage participation and class availability. Recording and resource access are also tied to the class and your account, so forwarding a page address does not grant another person access.', [], 'rich_text'),
@@ -212,6 +236,16 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
         question('Where do teachers see earnings and payouts?', 'Teachers can review eligible earnings and payout information in the earnings workspace. A student payment, a refund and a completed teacher payout have different states; check the relevant record for its current status.'),
         question('Who should I contact for help?', 'For a lesson question, use “Ask the teacher” in the completed lesson. For a class access or recording issue, use student Support and select the related class. For account, payment or platform access problems, use Contact us. Include the class or order reference and never send passwords or full card details.'),
       ], 'faq_list'),
+      { blockId: 'learning-resources', type: 'faq_list', title: 'Preparing, practicing and teaching', items: [
+        { title: 'What should I bring to my first lesson?', body: 'Bring one attempted example, the topic or level you are working on and the point where you become unsure. Check the booking time zone and your devices, then use the lesson to agree a suitable next task.', label: 'Prepare for your first lesson', url: '/resources/prepare-for-your-first-lesson' },
+        { title: 'How can I compare teachers beyond the price?', body: 'Compare the teaching language, level, relevant experience, published lesson approach and practical details. A useful match should fit your goal and schedule as well as your budget.', label: 'Choose an online teacher', url: '/resources/choose-an-online-teacher' },
+        { title: 'How should I practice between lessons?', body: 'Recap the main idea, try a related task independently and review the result. Keep the attempted step and a focused question for your teacher. Adjust the task size to the time you can maintain.', label: 'Build a study routine', url: '/resources/study-between-lessons' },
+        { title: 'How can the board help me understand mathematics?', body: 'A teacher can place a diagram next to the equation it represents, build a solution in stages and review your own attempt when editing is enabled. Our mathematics guide works through equivalent fractions and addition.', label: 'Explore a mathematics example', url: '/resources/learning-mathematics-online' },
+        { title: 'What can I prepare for a language conversation lesson?', body: 'Choose a situation such as introducing yourself, requesting information or explaining an opinion. Prepare a few useful expressions and a phrase for asking for clarification, then adapt the task with your teacher.', label: 'Plan purposeful language practice', url: '/resources/language-conversation-practice' },
+        { title: 'What makes a coding question useful for a lesson?', body: 'Show a small example, the expected result, the actual result and the relevant error text. Use your own coding environment to run the example and the shared board to discuss the logic. Remove credentials or private data before sharing.', label: 'Prepare an online coding lesson', url: '/resources/learning-coding-online' },
+        { title: 'Where can I start with exam revision?', body: 'Use the current syllabus and assessment guidance, try a small selection of suitable tasks and identify the kind of difficulty your attempts reveal. Choose a realistic priority and leave time to review the work.', label: 'Build an exam revision plan', url: '/resources/plan-your-exam-revision' },
+        { title: 'Do you have guidance for planning an online class?', body: 'Yes. Teacher resources cover the learning goal, worked example, student attempt and follow-up, as well as profile writing and shared whiteboard teaching patterns.', label: 'Read the online class planning guide', url: '/resources/plan-your-first-online-class' },
+      ] },
     ],
   },
   'contact-us': {
@@ -228,6 +262,7 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
     ],
   },
   ...PUBLIC_POLICIES,
+  ...RESOURCE_CONTENT,
   'teacher-marketplace': {
     title: 'Find a teacher for your next learning step.',
     summary: 'Compare published teacher profiles, lesson options and available schedules.',

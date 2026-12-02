@@ -336,3 +336,6 @@
 @media (prefers-reduced-motion: no-preference) { .topic-nav a { transition: color 150ms; } }
 .policy-notice { padding: 18px 22px; border: 1px solid var(--line); border-left: 4px solid var(--brand-amber); border-radius: var(--radius); background: var(--panel); }
 .policy-notice p { max-width: 78ch; margin: 0; color: var(--text); line-height: 1.75; }
+
+.parent-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--accent-strong); text-underline-offset: 4px; }
+.cms-hero > .eyebrow { font-size: 12px; line-height: 1.5; color: var(--success-ink); }

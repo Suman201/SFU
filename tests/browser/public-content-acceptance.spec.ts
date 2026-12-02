@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { RESOURCE_INDEX } from '../../apps/frontend/src/app/features/content/resource-index';
 import { startBuiltUiTestServer } from './helpers/admin-test-server';
 const { startBookingStack } = require('./helpers/booking-stack.cjs');
 
@@ -42,7 +43,7 @@ test('public guides, searchable FAQs and contact work with real CMS publication 
     await settle(page);
   };
   try {
-    for (const route of ['/', '/about', '/how-it-works', '/for-teachers', '/classroom', '/pricing', '/help', '/faq', '/contact-us', '/terms', '/privacy-policy', '/refund-policy']) {
+    for (const route of ['/', '/about', '/how-it-works', '/for-teachers', '/classroom', '/pricing', '/help', '/faq', '/contact-us', '/terms', '/privacy-policy', '/refund-policy', '/resources', ...RESOURCE_INDEX.map(item => '/resources/' + item.slug)]) {
       await open(route);
       await expect(page.locator('main')).not.toContainText(/Static fallback copy|published CMS|admin contact inbox|backend provider/i);
       await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content', /\S.{30}/);
@@ -53,10 +54,37 @@ test('public guides, searchable FAQs and contact work with real CMS publication 
         expect(audit.violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(node => ({ target: node.target, message: node.failureSummary })) })), route + ' ' + mode).toEqual([]);
         const width = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: innerWidth }));
         expect(width.content, route + ' ' + mode).toBeLessThanOrEqual(width.viewport + 1);
-        const name = route === '/' ? 'home' : route.slice(1);
+        const name = route === '/' ? 'home' : route.slice(1).replaceAll('/', '-');
         await page.screenshot({ path: path.join(folder, `${name}-${mode}.png`), fullPage: true, animations: 'disabled' });
       }
     }
+    await open('/');
+    for (const width of [1100, 1280, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 1000 }); await settle(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      const menu = page.locator('sfu-header').getByRole('button', { name: 'Menu', exact: true });
+      if (!await menu.isVisible()) {
+        const nav = await page.locator('sfu-header .primary-nav').boundingBox();
+        const actions = await page.locator('sfu-header .header-actions').boundingBox();
+        expect(nav!.x + nav!.width).toBeLessThanOrEqual(actions!.x);
+      }
+    }
+    await page.getByRole('link', { name: 'Learn mathematics step by step', exact: true }).click();
+    await expect(page).toHaveURL(/\/resources\/learning-mathematics-online$/);
+    await expect(page).toHaveTitle('Learn mathematics step by step | Sapiovian');
+    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Worked example: 1/2 + 1/4', exact: true }).click();
+    await expect(page).toHaveURL(/#worked-fractions$/);
+    await expect(page.locator('#worked-fractions')).toContainText('2/4 + 1/4 = 3/4');
+    await page.getByRole('link', { name: /All learning resources$/ }).click();
+    await expect(page).toHaveURL(/\/resources$/);
+    await page.getByRole('link', { name: 'Read: Write a teaching profile learners can assess', exact: true }).click();
+    await expect(page).toHaveURL(/\/resources\/teacher-profile-guide$/);
+    await expect(page).toHaveTitle('Write a teaching profile learners can assess | Sapiovian');
+    await expect(page.locator('#profile-example')).toContainText('introductory algebra');
+    await page.locator('sfu-footer').getByRole('link', { name: 'Teaching resources', exact: true }).click();
+    await expect(page).toHaveURL(/\/resources#teaching-resources$/);
+    await expect(page.locator('#teaching-resources')).toBeVisible();
+
     await page.setViewportSize({ width: 320, height: 850 });
     await open('/how-it-works');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -66,7 +94,7 @@ test('public guides, searchable FAQs and contact work with real CMS publication 
 
     await open('/faq');
     const search = page.getByRole('searchbox', { name: 'Search questions', exact: true });
-    await expect(page.locator('main [role="status"]')).toHaveText('24 questions across all topics');
+    await expect(page.locator('main [role="status"]')).toHaveText('32 questions across all topics');
     await search.fill('after session');
     await expect(page.locator('main [role="status"]')).toContainText('1 question matching your search');
     const afterClass = page.locator('summary').filter({ hasText: 'Can I ask a question after the session ends?' });

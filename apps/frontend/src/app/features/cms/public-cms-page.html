@@ -1,6 +1,7 @@
 <sfu-header />
 <main id="main-content" class="cms-page" [attr.aria-busy]="loading()">
   <section class="cms-hero" aria-labelledby="page-title">
+    @if (parentLink(); as parent) { <a class="parent-link" [routerLink]="internalUrl(parent.url)">← {{ parent.label }}</a> }
     <p class="eyebrow">{{ eyebrow() }}</p>
     <h1 id="page-title">{{ title() }}</h1>
     <p>{{ summary() }}</p>

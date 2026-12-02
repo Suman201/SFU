@@ -90,6 +90,8 @@ export class PublicCmsPage implements OnInit {
     return this.fallback().eyebrow ?? 'Sapiovian';
   }
 
+  protected parentLink() { return this.fallback().parent; }
+
   protected notice(): string | undefined {
     return this.page() ? undefined : this.fallback().notice;
   }
@@ -134,7 +136,7 @@ export class PublicCmsPage implements OnInit {
   }
 
   private updateMetadata(): void {
-    this.metadata.set(this.page()?.seo?.metaTitle || (this.page() ? this.title() : this.fallback().eyebrow || this.title()), this.page()?.seo?.metaDescription || this.summary());
+    this.metadata.set(this.page()?.seo?.metaTitle || (this.page() ? this.title() : this.fallback().seo?.metaTitle || this.fallback().eyebrow || this.title()), this.page()?.seo?.metaDescription || (this.page() ? this.summary() : this.fallback().seo?.metaDescription || this.summary()));
   }
 
   protected updatedAt(): string | undefined {

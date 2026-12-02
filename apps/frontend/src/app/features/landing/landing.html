@@ -43,6 +43,17 @@
     <span>Live video classes</span><span>Collaborative whiteboard</span
     ><span>Class resources and follow-up</span>
   </div>
+  <section class="subject-section section" aria-labelledby="subjects-title">
+    <p class="eyebrow">Explore a learning direction</p>
+    <h2 id="subjects-title">Start with the topic you want to understand.</h2>
+    <p class="section-intro">Use a subject guide to explore an approach, prepare a useful question and decide what to look for in a teacher. Published profiles and offers show which lessons are currently available.</p>
+    <div class="subject-paths">
+      @for (guide of subjectPaths; track guide.slug) {
+        <article><p class="guide-category">{{ guide.category }}</p><h3><a [routerLink]="resourceUrl(guide.slug)">{{ guide.title }}</a></h3><p>{{ guide.summary }}</p></article>
+      }
+    </div>
+    <a class="text-link" routerLink="/teachers">Explore current teacher profiles →</a>
+  </section>
   <section
     class="how-section section"
     id="how-it-works"
@@ -87,7 +98,7 @@
     <div class="classroom-copy">
       <h2 id="classroom-title">Work through it together.</h2>
       <p>
-        See the reasoning, not just the answer. Your teacher can explain a problem, draw a connected diagram, annotate material or work through an equation while you ask questions.
+        Follow the reasoning through each step. Your teacher can explain a problem, draw a connected diagram, annotate material or work through an equation while you ask questions.
       </p>
       <dl>
         <div>
@@ -107,6 +118,16 @@
       </dl>
       <a class="text-link" routerLink="/classroom">Explore the classroom tools →</a>
     </div>
+  </section>
+  <section class="lesson-example section" aria-labelledby="example-title">
+    <div class="example-intro"><p class="eyebrow">Learning in practice · An illustrative example</p><h2 id="example-title">See an idea. Explain a step. Try it yourself.</h2>
+      <p>A useful lesson can connect a visual explanation to an independent attempt. Here is one way a teacher might work through a fractions question, adapting the task to the learner’s starting point.</p>
+      <figure class="fraction-example"><div class="fraction-bars" aria-hidden="true"><div><span class="filled"></span><span class="filled"></span><span></span><span></span></div><div><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span></div></div><figcaption>1/2 = 2/4<br />2/4 + 1/4 = 3/4</figcaption></figure>
+      <a class="text-link" routerLink="/resources/learning-mathematics-online">Read the complete worked example →</a>
+    </div>
+    <ol class="example-steps">
+      @for (step of exampleSteps; track step.title) { <li><h3>{{ step.title }}</h3><p>{{ step.body }}</p></li> }
+    </ol>
   </section>
   <section class="booking-section section" aria-labelledby="booking-title">
     <p class="eyebrow">Before you book</p>
@@ -163,6 +184,13 @@
       <a class="solid-link" routerLink="/for-teachers"
         >Explore teaching on Sapiovian</a
       ><a class="text-link" routerLink="/teacher/login">Teacher login</a>
+    </div>
+  </section>
+  <section class="resources-section section" aria-labelledby="resources-title">
+    <div class="resource-heading"><div><p class="eyebrow">Learning and teaching resources</p><h2 id="resources-title">A useful next step, before or after a class.</h2></div><a class="text-link" routerLink="/resources">Browse all ten guides →</a></div>
+    <p class="section-intro">Explore original checklists, worked examples and teaching patterns. Choose the guide that matches the decision or task in front of you.</p>
+    <div class="resource-cards">
+      @for (guide of featuredResources; track guide.slug) { <article><p class="guide-category">For {{ guide.audience.toLowerCase() }}</p><h3><a [routerLink]="resourceUrl(guide.slug)">{{ guide.title }}</a></h3><p>{{ guide.summary }}</p></article> }
     </div>
   </section>
   <section class="faq-section section" aria-labelledby="faq-title">
