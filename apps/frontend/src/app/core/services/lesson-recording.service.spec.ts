@@ -38,6 +38,17 @@ describe('Durable lesson recording upload', () => {
     currentUser = { id: 'teacher-1' };
   });
 
+  it('removes recovery callbacks when its injector is destroyed', () => {
+    const clear = spyOn(window, 'clearInterval').and.callThrough();
+    const remove = spyOn(window, 'removeEventListener').and.callThrough();
+    const recover = spyOn(service, 'recover').and.resolveTo();
+    TestBed.resetTestingModule();
+    expect(clear).toHaveBeenCalledWith(0);
+    expect(remove).toHaveBeenCalledWith('online', jasmine.any(Function));
+    window.dispatchEvent(new Event('online'));
+    expect(recover).not.toHaveBeenCalled();
+  });
+
   it('finishes an old crashed recording without stopping a newer active recording', async () => {
     const old = capture('old', { complete: false, uploadedCount: 1 });
     const active = capture('new', { complete: false, uploadedCount: 1 });

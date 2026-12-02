@@ -1,6 +1,6 @@
 # P0 discovery and booking UI
 
-The P0 design pass covers shared visual foundations, the homepage, teacher discovery, public teacher profiles and the reservation/review screens. Student and teacher workspace navigation remains a separate P1 design task.
+The P0 design pass covers shared visual foundations, the homepage, teacher discovery, public teacher profiles and the reservation/review screens. Student and teacher workspace navigation is covered by the [P1 workspace pass](p1-workspace-ui.md).
 
 ## Design foundations
 

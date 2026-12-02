@@ -201,7 +201,7 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
     await teacherPage
       .getByRole('button', { name: 'Publish lesson offer' })
       .click();
-    await expect(teacherPage.getByRole('complementary')).toContainText(
+    await expect(teacherPage.getByRole('complementary').filter({ has: teacherPage.getByRole('heading', { name: 'Your lesson offers', exact: true }) })).toContainText(
       'Algebra foundations',
     );
     await teacherPage.evaluate(() => window.scrollTo(0, 0));

@@ -1,3 +1,6 @@
+import { displayClassName } from '../../shared/workspace/class-name';
+import { UiIcon } from '../../shared/ui-icon/ui-icon';
+import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { isDialogBackdropClick } from '../../shared/confirm-dialog/dialog-backdrop';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { SearchSelect } from '../../shared/search-select/search-select';
@@ -54,12 +57,13 @@ interface NextBatchAction {
 @Component({
   selector: 'sfu-teacher-dashboard',
   standalone: true,
-  imports: [Footer, FormsModule, Header, RouterLink, SearchSelect],
+  imports: [UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
   templateUrl: './teacher-dashboard.html',
   styleUrl: './teacher-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TeacherDashboard {
+  protected readonly className = displayClassName;
   protected readonly money = inject(CurrencyService);
   protected readonly isBackdropClick = isDialogBackdropClick;
   private readonly router = inject(Router);
@@ -92,13 +96,19 @@ export class TeacherDashboard {
       .filter((batch) => batch.status === 'ACTIVE')
       .map((batch) => ({ batch, session: this.nextSession(batch) }))
   );
+  protected readonly groupQuery = signal('');
+  protected readonly groupStatus = signal('');
+  protected readonly visibleBatches = computed(() => {
+    const q = this.groupQuery().trim().toLowerCase();
+    return this.batches().filter(batch => (!this.groupStatus() || batch.status === this.groupStatus()) && (!q || [batch.name,batch.courseName,batch.cohortCode].join(' ').toLowerCase().includes(q)));
+  });
+  protected readonly focusSession = computed(() => this.nextBatchActions().flatMap(item => item.session ? [item.session] : []).sort((a,b) => Number(b.status === 'live') - Number(a.status === 'live') || Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0] ?? null);
   protected readonly metrics = computed<DashboardMetric[]>(() => [
     { label: 'Live now', value: `${this.liveSessions().length}`, tone: 'coral' },
     { label: "Today's sessions", value: `${this.todaySessions().length}`, tone: 'green' },
     { label: 'Upcoming batches', value: `${this.nextBatchActions().filter((item) => item.session?.status === 'scheduled').length}`, tone: 'amber' },
-    { label: 'Students enrolled', value: `${this.dashboard.totalStudents()}`, tone: 'rose' },
-    { label: 'Attendance alerts', value: `${this.dashboard.attendanceWarnings().length}`, tone: 'amber' },
-    { label: 'Recordings ready', value: `${this.dashboard.recordingsReadyCount()}`, tone: 'green' }
+    { label: 'Class enrollments', value: `${this.dashboard.totalStudents()}`, tone: 'rose' },
+
   ]);
   protected readonly batchHealth = computed(() =>
     this.batches()
@@ -318,7 +328,7 @@ export class TeacherDashboard {
   }
 
   protected sessionBatchName(session: TeacherSession): string {
-    return this.dashboard.batchForSession(session)?.name ?? 'Batch';
+    return displayClassName(this.dashboard.batchForSession(session)?.name ?? 'Class group');
   }
 
   protected sessionActionDisabled(session: TeacherSession): boolean {

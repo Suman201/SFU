@@ -1,15 +1,16 @@
 <sfu-header />
-<main class="class-library-shell site-page">
+<main id="main-content" class="class-library-shell site-page discovery-page">
   <section class="library-hero">
     <div>
       <p class="eyebrow">Class library</p>
       <h1>Find class resources</h1>
       <p>Find your lessons, notes, recordings, assignments, announcements and questions.</p>
     </div>
-    <a class="button" [routerLink]="dashboardLink()">Dashboard</a>
+    <a class="ui-button" [routerLink]="dashboardLink()">Back to workspace <sfu-ui-icon name="arrow-left" /></a>
   </section>
 
-  <section class="data-table-shell library-search">
+  <div class="resource-types" role="group" aria-label="Resource types">@for(type of artifactTypes;track type.value){<button type="button" [attr.aria-pressed]="artifactType() === type.value" (click)="selectType(type.value)">{{type.label}}</button>}</div>
+  <section class="data-table-shell library-search" (keydown.escape)="closeFilters(libraryFilters)">
     <form class="data-table-toolbar library-toolbar" (submit)="submit($event)">
       <div>
         <h2>Search</h2>
@@ -25,7 +26,8 @@
     @if (filterError()) {
       <p class="filter-error" role="alert">{{ filterError() }} <button type="button" class="table-action" (click)="loadFilterOptions()">Retry names</button></p>
     }
-    <div class="data-table-filters library-filters" aria-label="Library filters">
+    <button #libraryFilters class="library-filter-toggle ui-button" type="button" aria-controls="library-filter-options" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())"><sfu-ui-icon name="filter" /> Filters</button>
+    <div class="data-table-filters library-filters" id="library-filter-options" [class.filters-open]="filtersOpen()" aria-label="Library filters">
       <label>
         <span>Type</span>
         <select aria-label="Type" [value]="artifactType()" (change)="updateArtifactType($event)">
@@ -53,11 +55,12 @@
         <span>To</span>
         <input type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
       </label>
+      <button class="library-apply ui-button primary" type="button" (click)="submit(); filtersOpen.set(false)">Apply filters</button>
     </div>
   </section>
 
   @if (error()) {
-    <section class="library-state danger" role="alert">{{ error() }}</section>
+    <section class="library-state danger" role="alert"><h2>Your library could not be loaded.</h2><p>{{error()}}</p><button class="ui-button" type="button" (click)="submit()">Retry search</button></section>
   } @else if (loading() && !results().length) {
     <section class="library-state">
       <h2>Searching library</h2>
@@ -81,16 +84,16 @@
                 <p>{{ result.description }}</p>
               }
               <small>
-                {{ result.batchName || result.batchId || 'Class' }}
-                @if (result.courseName || result.courseId) {
-                  · {{ result.courseName || result.courseId }}
+                {{ className(result.batchName || 'Class resource') }}
+                @if (result.courseName) {
+                  · {{ result.courseName }}
                 }
                 · {{ resultDate(result) | date: 'mediumDate' }}
               </small>
             </div>
             <div class="result-meta">
               @if (result.status) {
-                <span class="data-pill status">{{ result.status | titlecase }}</span>
+                <span class="data-pill status">{{ result.status.replaceAll('_',' ') | titlecase }}</span>
               }
               @if (result.detailUrl) {
                 <a class="table-action" [routerLink]="result.detailUrl">View context</a>
@@ -111,7 +114,8 @@
   } @else {
     <section class="library-state">
       <h2>No resources found</h2>
-      <p>Try a different keyword or clear filters. You will only see classes and assets you are authorized to open.</p>
+      <p>Try a different keyword or clear filters. Materials shared with your account appear here after publication.</p>
+      <button class="ui-button" type="button" (click)="clearFilters()">Clear filters</button>
     </section>
   }
 </main>

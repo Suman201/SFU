@@ -107,9 +107,9 @@ interface ApiEnvelope<T> {
 export class ClassSessionService {
   private readonly http = inject(HttpClient);
 
-  getCurrentForBatch(batchId: string): Observable<ClassroomPayload> {
+  getCurrentForBatch(batchId: string, quiet = false): Observable<ClassroomPayload> {
     return this.http
-      .get<ClassroomPayload | ApiEnvelope<ClassroomPayload>>(`${API_BASE_URL}/class-sessions/batches/${encodeURIComponent(batchId)}/current`)
+      .get<ClassroomPayload | ApiEnvelope<ClassroomPayload>>(`${API_BASE_URL}/class-sessions/batches/${encodeURIComponent(batchId)}/current`, {context:new HttpContext().set(QUIET_ERROR,quiet)})
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 
@@ -169,7 +169,7 @@ export class ClassSessionService {
     const url = new URL(`${API_BASE_URL}/class-library/search`);
     this.appendQuery(url, query);
     return this.http
-      .get<ClassLibrarySearchResponse | ApiEnvelope<ClassLibrarySearchResponse>>(url.toString())
+      .get<ClassLibrarySearchResponse | ApiEnvelope<ClassLibrarySearchResponse>>(url.toString(), {context:new HttpContext().set(QUIET_ERROR,true)})
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 
@@ -367,11 +367,11 @@ export class ClassSessionService {
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 
-  listStudentAssignments(options: { batchId?: string; sessionId?: string } = {}): Observable<StudentAssignmentListResponse> {
+  listStudentAssignments(options: { batchId?: string; sessionId?: string; quiet?: boolean } = {}): Observable<StudentAssignmentListResponse> {
     const url = new URL(`${API_BASE_URL}/student/assignments`);
     if (options.batchId) url.searchParams.set('batchId', options.batchId);
     if (options.sessionId) url.searchParams.set('sessionId', options.sessionId);
-    return this.http.get<StudentAssignmentListResponse | ApiEnvelope<StudentAssignmentListResponse>>(url.toString()).pipe(map((response) => this.unwrapResponse(response)));
+    return this.http.get<StudentAssignmentListResponse | ApiEnvelope<StudentAssignmentListResponse>>(url.toString(), {context:new HttpContext().set(QUIET_ERROR,options.quiet ?? false)}).pipe(map((response) => this.unwrapResponse(response)));
   }
 
   getStudentAssignment(assignmentId: string): Observable<AssignmentDetailResponse> {

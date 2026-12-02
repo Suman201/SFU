@@ -16,7 +16,7 @@ concurrency:
 jobs:
   admin:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 65
     env:
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=4096

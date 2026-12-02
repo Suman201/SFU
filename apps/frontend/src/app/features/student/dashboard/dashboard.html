@@ -1,18 +1,117 @@
 <sfu-header />
-<main class="student-dashboard-shell site-page">
+<main
+  id="main-content"
+  class="student-dashboard-shell site-page discovery-page"
+>
   <section class="dashboard-heading">
     <div>
       <p class="eyebrow">Student workspace</p>
       <h1>My learning</h1>
-      <p class="dashboard-description">Join your next class, check assignments and find your learning materials.</p>
+      <p class="dashboard-description">
+        Join your next class, check assignments and find your learning
+        materials.
+      </p>
     </div>
-    <div class="heading-actions">
-      <a routerLink="/student/progress">Progress</a>
-      <a routerLink="/student/classes/completed">Class history</a>
-      <a routerLink="/class-library">Library</a>
-      <a routerLink="/student/support">Get help</a>
-      <a routerLink="/student/explore">Explore classes</a>
-    </div>
+    <a class="ui-button" routerLink="/student/explore"
+      >Explore classes <sfu-ui-icon name="arrow-right"
+    /></a>
+  </section>
+  <section class="learning-overview" aria-label="Learning overview">
+    <article class="next-lesson">
+      <p class="ui-kicker">Your next step</p>
+      @if (nextLesson(); as next) {
+        <div class="next-heading">
+          <div>
+            <span
+              class="session-pill"
+              [class.status-live]="next.session!.status === 'live'"
+              >{{
+                next.session!.status === "live" ? "Live now" : "Upcoming lesson"
+              }}</span
+            >
+            <h2>{{ next.session!.title }}</h2>
+            <p>{{ next.batch.title }} · {{ next.batch.teacherName }}</p>
+          </div>
+          <sfu-ui-icon name="video" />
+        </div>
+        <p class="next-time">{{ formatStart(next.session!.scheduledAt) }}</p>
+        <div class="next-actions">
+          @if (canJoinBatch(next.batch)) {
+            <button
+              class="ui-button primary"
+              type="button"
+              [disabled]="classOpenLoadingId() === next.batch.id"
+              (click)="openClass(next.batch)"
+            >
+              {{
+                classOpenLoadingId() === next.batch.id
+                  ? "Joining…"
+                  : "Join lesson"
+              }}
+              <sfu-ui-icon name="arrow-right" />
+            </button>
+          } @else {
+            <a class="ui-button primary" routerLink="/calendar"
+              >View in calendar <sfu-ui-icon name="arrow-right" /></a
+            ><span
+              >Join becomes available when your teacher starts the lesson.</span
+            >
+          }
+        </div>
+      } @else if (
+        enrollment.loadingEnrolledBatches() || currentSessionLoadingIds().size
+      ) {
+        <h2>Getting your lessons ready.</h2>
+        <p role="status">Checking your current class schedule…</p>
+      } @else {
+        <h2>
+          {{
+            enrollment.enrolledBatchesError() || scheduleUnavailable()
+              ? "Your schedule is unavailable."
+              : "Make room for your next learning step."
+          }}
+        </h2>
+        <p>
+          {{
+            enrollment.enrolledBatchesError() || scheduleUnavailable()
+              ? "Retry the affected class below or check your calendar."
+              : activeEnrolledBatches().length
+                ? "Your teacher has not published an upcoming session. Explore your materials while you wait."
+                : "Find a teacher or explore the classes that fit your goals."
+          }}
+        </p>
+        <a
+          class="ui-button primary"
+          [routerLink]="
+            activeEnrolledBatches().length ? '/class-library' : '/teachers'
+          "
+          >{{
+            activeEnrolledBatches().length
+              ? "Open your library"
+              : "Find a teacher"
+          }}
+          <sfu-ui-icon name="arrow-right"
+        /></a>
+      }
+    </article>
+    <aside class="learning-checklist" aria-label="Learning at a glance">
+      <h2>At a glance</h2>
+      <div>
+        <span>Active class groups</span
+        ><strong>{{ activeEnrolledBatches().length }}</strong>
+      </div>
+      <div>
+        <span>Assignments to work on</span
+        ><strong>{{
+          assignmentsLoading() ? "—" : dueAssignments().length
+        }}</strong>
+      </div>
+      <a routerLink="/student/progress"
+        >Review your progress <sfu-ui-icon name="arrow-right" /></a
+      ><a routerLink="/student/classes/completed"
+        >Revisit a completed class <sfu-ui-icon name="arrow-right"
+      /></a>
+    </aside>
   </section>
 
   <section class="enrolled-panel">
@@ -21,20 +120,24 @@
         <p class="eyebrow">Upcoming sessions</p>
         <h2>Your upcoming classes</h2>
       </div>
-      <span class="panel-count">{{ activeEnrolledBatches().length }} class groups</span>
+      <span class="panel-count"
+        >{{ activeEnrolledBatches().length }} class groups</span
+      >
     </header>
 
     @if (classOpenError()) {
-      <div class="form-alert">{{ classOpenError() }}</div>
+      <div class="form-alert" role="alert">{{ classOpenError() }}</div>
     }
     @if (enrollment.enrolledBatchesError()) {
-      <div class="form-alert">{{ enrollment.enrolledBatchesError() }}</div>
+      <div class="form-alert" role="alert">{{ enrollment.enrolledBatchesError() }}</div>
     }
     @if (enrollment.enrollmentError()) {
-      <div class="form-alert">{{ enrollment.enrollmentError() }}</div>
+      <div class="form-alert" role="alert">{{ enrollment.enrollmentError() }}</div>
     }
 
-    @if (enrollment.loadingEnrolledBatches() && !enrollment.enrolledBatchesLoaded()) {
+    @if (
+      enrollment.loadingEnrolledBatches() && !enrollment.enrolledBatchesLoaded()
+    ) {
       <div class="empty-state">
         <h3>Loading your classes</h3>
         <p>Getting your class groups ready.</p>
@@ -48,7 +151,9 @@
               <div>
                 <strong>{{ batch.title }}</strong>
                 <small>
-                  <a [routerLink]="['/teachers', batch.teacherId]">{{ batch.teacherName }}</a>
+                  <a [routerLink]="['/teachers', batch.teacherId]">{{
+                    batch.teacherName
+                  }}</a>
                   · {{ batch.subject }} · {{ feeLabel(batch) }}
                 </small>
               </div>
@@ -58,34 +163,64 @@
               <span
                 class="session-pill"
                 [class.status-live]="currentSession(batch)?.status === 'live'"
-                [class.status-scheduled]="currentSession(batch)?.status === 'scheduled'"
+                [class.status-scheduled]="
+                  currentSession(batch)?.status === 'scheduled'
+                "
                 [class.status-error]="currentSessionError(batch)"
               >
                 {{ sessionStatusLabel(batch) }}
               </span>
-              <span>{{ currentSession(batch)?.title || 'No upcoming session' }}</span>
+              <span>{{
+                currentSession(batch)?.title || "No upcoming session"
+              }}</span>
               <span>{{ sessionTimeLabel(batch) }}</span>
             </div>
 
             <div class="batch-actions">
               @if (canJoinBatch(batch)) {
-                <button class="primary" type="button" [disabled]="classOpenLoadingId() === batch.id" (click)="openClass(batch)">
-                  {{ classOpenLoadingId() === batch.id ? 'Joining...' : 'Join' }}
+                <button
+                  class="primary"
+                  type="button"
+                  [disabled]="classOpenLoadingId() === batch.id"
+                  (click)="openClass(batch)"
+                >
+                  {{
+                    classOpenLoadingId() === batch.id ? "Joining..." : "Join"
+                  }}
                 </button>
-              } @else if (currentSession(batch)?.status === 'scheduled') {
-                <button class="waiting-button" type="button" disabled>Waiting</button>
+              } @else if (currentSession(batch)?.status === "scheduled") {
+                <button class="waiting-button" type="button" disabled>
+                  Waiting
+                </button>
               } @else if (currentSessionLoading(batch)) {
-                <button class="waiting-button" type="button" disabled>Checking...</button>
+                <button class="waiting-button" type="button" disabled>
+                  Checking...
+                </button>
               } @else {
-                <a class="button" [routerLink]="['/teachers', batch.teacherId]">View details</a>
+                <a class="button" [routerLink]="['/teachers', batch.teacherId]"
+                  >View details</a
+                >
               }
-              <button type="button" [disabled]="enrollment.enrollmentActionBatchId() === batch.id" (click)="leave(batch)">
-                {{ enrollment.enrollmentActionBatchId() === batch.id ? 'Leaving...' : 'Leave' }}
+              <button
+                type="button"
+                [disabled]="enrollment.enrollmentActionBatchId() === batch.id"
+                (click)="leave(batch)"
+              >
+                {{
+                  enrollment.enrollmentActionBatchId() === batch.id
+                    ? "Leaving..."
+                    : batch.paymentOrderId ? "Manage booking" : "Leave"
+                }}
               </button>
             </div>
 
             @if (currentSessionError(batch)) {
-              <p class="batch-session-error">{{ currentSessionError(batch) }}</p>
+              <div class="batch-session-error" role="alert">
+                <p>{{ currentSessionError(batch) }}</p>
+                <button type="button" (click)="retrySession(batch)">
+                  Retry session
+                </button>
+              </div>
             }
           </article>
         }
@@ -93,8 +228,13 @@
     } @else if (enrollment.enrolledBatchesError()) {
       <div class="empty-state">
         <h3>Unable to load enrolled batches</h3>
-        <p>Your enrollments could not be loaded. Try again when the connection is stable.</p>
-        <button type="button" (click)="enrollment.loadEnrolledBatches()">Try again</button>
+        <p>
+          Your enrollments could not be loaded. Try again when the connection is
+          stable.
+        </p>
+        <button type="button" (click)="enrollment.loadEnrolledBatches()">
+          Try again
+        </button>
       </div>
     } @else {
       <div class="empty-state">
@@ -103,29 +243,6 @@
         <a routerLink="/student/explore">Browse classes</a>
       </div>
     }
-  </section>
-
-  <section class="summary-grid" aria-label="Student dashboard summary">
-    <article>
-      <span>{{ enrolledBatches().length }}</span>
-      <p>Class groups</p>
-    </article>
-    <article>
-      <span>{{ totalWeeks() }}</span>
-      <p>Total weeks</p>
-    </article>
-    <article>
-      <a class="summary-link" routerLink="/student/progress">Open</a>
-      <p>Progress dashboard</p>
-    </article>
-    <article>
-      @if (nextBatch(); as batch) {
-        <a class="summary-link" [routerLink]="['/teachers', batch.teacherId]">{{ batch.teacherName }}</a>
-      } @else {
-        <span>None</span>
-      }
-      <p>Next teacher</p>
-    </article>
   </section>
 
   <section class="enrolled-panel assignment-panel">
@@ -138,23 +255,43 @@
     </header>
 
     @if (assignmentsError()) {
-      <div class="form-alert">{{ assignmentsError() }}</div>
+      <div class="form-alert" role="alert">
+        {{ assignmentsError() }}
+        <button type="button" (click)="loadAssignments()">
+          Retry assignments
+        </button>
+      </div>
     }
     @if (assignmentsLoading()) {
       <div class="empty-state compact">
         <h3>Loading assignments</h3>
         <p>Checking your active homework.</p>
       </div>
+    } @else if (assignmentsError()) {
+      <p class="muted">
+        Your saved assignments will be available when the connection is
+        restored.
+      </p>
     } @else if (dueAssignments().length) {
       <div class="assignment-list">
-        @for (assignment of dueAssignments().slice(0, 5); track assignment.assignmentId) {
+        @for (
+          assignment of dueAssignments().slice(0, 5);
+          track assignment.assignmentId
+        ) {
           <article class="assignment-row">
             <div>
               <strong>{{ assignment.title }}</strong>
-              <small>{{ assignmentBatchLabel(assignment) }} · Due {{ assignmentDueLabel(assignment) }}</small>
+              <small
+                >{{ assignmentBatchLabel(assignment) }} ·
+                {{ assignment.dueAt ? 'Due ' + assignmentDueLabel(assignment) : 'No due date' }}</small
+              >
             </div>
             <span class="session-pill">{{ assignmentStatus(assignment) }}</span>
-            <a class="button" [routerLink]="['/student/assignments', assignment.assignmentId]">Open</a>
+            <a
+              class="button"
+              [routerLink]="['/student/assignments', assignment.assignmentId]"
+              >Open</a
+            >
           </article>
         }
       </div>

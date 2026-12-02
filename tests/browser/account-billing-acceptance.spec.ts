@@ -254,7 +254,7 @@ test('promotion billing shares owned history, totals, invoices and refunds with 
     const studentContext = await browser.newContext(); contexts.push(studentContext);
     await studentContext.addInitScript(token => sessionStorage.setItem('native-sfu.auth.accessToken', token), tokens.student);
     const student = await studentContext.newPage(); await student.goto(web.origin + '/account/billing');
-    await expect(student.getByRole('cell', { name: 'No purchases match these filters.', exact: true })).toBeVisible();
+    await expect(student.getByRole('cell', { name: 'No purchases yet. Your bookings and class payments will appear here.', exact: true })).toBeVisible();
     await api('secondTeacher', 'GET', 'billing/purchases/promotion/' + yen.id + '/document-link', undefined, 404);
     expect(errors).toEqual([]);
   } finally { for (const context of contexts) await context.close().catch(() => undefined); await web.stop(); await stack.stop(); }

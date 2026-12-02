@@ -19,6 +19,7 @@
 
   <div class="cms-body">
     @if (notice()) { <aside class="policy-notice" aria-label="Policy status"><p>{{ notice() }}</p></aside> }
+    @if(resourceCatalogue()){<sfu-resource-catalogue />} @else {
     @if (body()) {
       <div class="body-copy">
         @for (paragraph of body().split('\n\n'); track $index) { <p>{{ paragraph }}</p> }
@@ -91,6 +92,7 @@
       }
     </div>
 
+    }
     @if (isContactPage()) {
       <section class="contact-form-section" aria-labelledby="contact-title">
         <div>

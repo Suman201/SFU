@@ -1,32 +1,265 @@
-.account-shell { min-width: 0; }
-.account-tabs { display:flex; gap:8px; flex-wrap:wrap; }
-.account-tabs a { padding:9px 14px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); text-decoration:none; font-size:14px; font-weight:650; }
-.account-tabs a[aria-current='page'] { border-color:var(--accent); background:var(--accent-soft); }
-.account-form { display:grid; gap:12px; min-width:0; }
-label { display:grid; gap:7px; min-width:0; color:var(--text); font-size:14px; }
-input,select,textarea { box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--control-bg,var(--panel)); color:var(--text); font:inherit; }
-textarea { min-height:90px; resize:vertical; }
-.check-row { display:flex; align-items:center; gap:9px; }
-.check-row input { width:18px; height:18px; min-height:18px; flex:0 0 18px; accent-color:var(--accent); }
-.action-button { justify-self:start; min-height:42px; }
-.small { font-size:13px; }
-.account-email { overflow-wrap:anywhere; font-weight:650; }
-.provider-rows { display:grid; gap:8px; }
-.provider-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:12px; border:1px solid var(--line); border-radius:8px; }
-.provider-row span { color:var(--muted); margin-right:auto; }
-.notice p { color:inherit; }
-.account-shell a:not(.table-action):not(.account-tabs a) { color:var(--accent-strong); }
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible { outline:2px solid var(--accent-strong); outline-offset:3px; }
-.billing-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
-.billing-filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; padding:14px; }
-.billing-filters label { flex:1 1 160px; }
-.summary-count { display:block; margin-top:4px; color:var(--muted); font-size:12px; }
-@media(max-width:480px) { .billing-fields { grid-template-columns:minmax(0,1fr); } }
+.account-shell {
+  min-width: 0;
+}
+.account-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.account-tabs a {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+}
+.account-tabs a[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.account-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control-bg, var(--panel));
+  color: var(--text);
+  font: inherit;
+}
+textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.check-row input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  accent-color: var(--accent);
+}
+.action-button {
+  justify-self: start;
+  min-height: 42px;
+}
+.small {
+  font-size: 13px;
+}
+.account-email {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.provider-rows {
+  display: grid;
+  gap: 8px;
+}
+.provider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.provider-row span {
+  color: var(--muted);
+  margin-right: auto;
+}
+.notice p {
+  color: inherit;
+}
+.account-shell a:not(.table-action):not(.account-tabs a) {
+  color: var(--accent-strong);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+.billing-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.billing-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding: 14px;
+}
+.billing-filters label {
+  flex: 1 1 160px;
+}
+.summary-count {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .billing-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
-.account-shell .data-table-toolbar h2 { margin:0; font-size:18px; }
-.account-shell .data-table-toolbar p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+.account-shell .data-table-toolbar h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.account-shell .data-table-toolbar p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 
-.account-shell .data-pill.info { color: var(--text); }
+.account-shell .data-pill.info {
+  color: var(--text);
+}
 
-.format-example { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-.account-tabs a, .action-button, input:not([type=checkbox]), select { min-height: 44px; }
+.format-example {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.account-tabs a,
+.action-button,
+input:not([type='checkbox']),
+select {
+  min-height: 44px;
+}
+
+// Shared workspace presentation, including existing account security forms.
+.account-shell {
+  display: grid;
+  gap: 24px;
+}
+.account-shell .pay-head {
+  margin: 0;
+  align-items: center;
+}
+.account-shell .pay-head h1 {
+  font-size: clamp(30px, 3.4vw, 44px);
+}
+.account-shell .panel-card {
+  box-shadow: none;
+  border-color: var(--line);
+  border-radius: 16px;
+  padding: 24px;
+}
+.account-shell .panel-card h2 {
+  font-size: 22px;
+}
+.account-tabs a {
+  min-height: 44px;
+}
+.saved-billing {
+  scroll-margin-top: 100px;
+}
+.saved-billing .account-form {
+  max-width: 820px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.saved-billing .account-form > label:has(textarea),
+.saved-billing .billing-fields,
+.saved-billing .table-actions {
+  grid-column: 1/-1;
+}
+.saved-billing .account-form > p {
+  align-self: center;
+  font-size: 12px;
+}
+.account-shell .data-table-toolbar {
+  gap: 16px;
+}
+.account-shell .data-table-toolbar button {
+  min-height: 44px;
+}
+.billing-filters {
+  padding: 18px;
+  gap: 16px;
+  border-block: 1px solid var(--line);
+}
+.billing-filters label {
+  font-size: 12px;
+}
+.account-shell input,
+.account-shell select {
+  min-height: 46px;
+}
+.account-shell .data-table td {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.account-shell .table-actions {
+  gap: 8px;
+}
+.account-shell .table-action {
+  min-height: 44px;
+}
+.account-shell .panel-card p {
+  max-width: 85ch;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .account-shell .panel-card {
+    padding: 20px;
+  }
+  .saved-billing .account-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .saved-billing .account-form > * {
+    grid-column: 1 !important;
+  }
+  .account-shell .pay-head {
+    align-items: start;
+  }
+  .billing-filters {
+    padding: 16px;
+  }
+  .billing-filters label {
+    flex-basis: 100%;
+  }
+}
+
+.saved-billing .account-form > p {
+  grid-column: 2;
+  grid-row: 2;
+}
+@media (max-width: 600px) {
+  .saved-billing .account-form > p {
+    grid-row: auto;
+  }
+}

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, Input, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CalendarApi } from '../core/services/calendar.service';
 import { ClassNotice } from '@native-sfu/contracts';
@@ -7,8 +7,8 @@ import { isDesktopSession } from '../core/services/desktop-bridge';
   selector: 'sfu-class-notices',
   standalone: true,
   imports: [RouterLink],
-  template: ` <div class="updates" (keydown.escape)="open.set(false)">
-    <button
+  template: ` <div class="updates" (keydown.escape)="open.set(false); trigger.focus()">
+    <button #trigger
       type="button"
       class="trigger"
       aria-label="Class notifications"
@@ -23,7 +23,7 @@ import { isDesktopSession } from '../core/services/desktop-bridge';
           d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zm4 3h6"
         />
       </svg>
-      Classes
+      @if(!compact){Classes}
       @if (unread()) {
         <b>{{ unread() }}</b>
       }
@@ -82,7 +82,7 @@ import { isDesktopSession } from '../core/services/desktop-bridge';
       }
       .panel {
         position: var(--notice-position, absolute);
-        right: 0;
+        right: var(--notice-right, 0);
         top: 46px;
         width: var(--notice-width, min(370px, calc(100vw - 36px)));
         max-height: var(--notice-max-height, 65vh);
@@ -134,6 +134,7 @@ import { isDesktopSession } from '../core/services/desktop-bridge';
   ],
 })
 export class ClassNotices {
+  @Input() compact = false;
   private readonly api = inject(CalendarApi);
   private readonly destroy = inject(DestroyRef);
   protected readonly open = signal(false);

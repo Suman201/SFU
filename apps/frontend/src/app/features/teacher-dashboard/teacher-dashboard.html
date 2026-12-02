@@ -1,17 +1,97 @@
 <sfu-header />
-<main class="teacher-dashboard-shell site-page">
+<main
+  id="main-content"
+  class="teacher-dashboard-shell site-page discovery-page"
+>
   <section class="dashboard-hero">
     <div>
       <p class="eyebrow">Teacher workspace</p>
       <h1>My teaching</h1>
-      <p class="dashboard-description">Manage your class groups, schedules and students.</p>
+      <p class="dashboard-description">
+        Manage your class groups, schedules and students.
+      </p>
     </div>
 
     <div class="hero-actions">
-      <a class="button" routerLink="/teacher/analytics">Analytics</a>
-      <a class="button" routerLink="/class-library">Library</a>
-      <button class="button" type="button" (click)="refreshDashboard()">Refresh</button>
-      <button class="primary" type="button" (click)="openCreateDrawer()">Create a class group</button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="loading()"
+        (click)="refreshDashboard()"
+      >
+        <sfu-ui-icon name="refresh" /> Refresh</button
+      ><button class="primary" type="button" (click)="openCreateDrawer()">
+        Create a class group <sfu-ui-icon name="plus" />
+      </button>
+    </div>
+  </section>
+  @if (dashboard.error()) {
+    <div class="form-alert" role="alert">
+      {{ dashboard.error() }}
+      <button type="button" (click)="refreshDashboard()">Try again</button>
+    </div>
+  }
+  <section class="teaching-focus" aria-label="Next teaching action">
+    <div>
+      <p class="ui-kicker">
+        {{
+          focusSession()?.status === "live"
+            ? "Your classroom is live"
+            : "Up next"
+        }}
+      </p>
+      @if (focusSession(); as session) {
+        <h2>{{ session.title }}</h2>
+        <p>
+          {{ sessionBatchName(session) }} ·
+          {{ formatDateTime(session.scheduledAt) }} ·
+          {{ session.durationMinutes }} min
+        </p>
+      } @else {
+        <h2>
+          {{
+            loading()
+              ? "Getting your schedule ready."
+              : "Your next class starts here."
+          }}
+        </h2>
+        <p>
+          {{
+            loading()
+              ? "Checking your published class sessions…"
+              : "Create a class group or manage your individual lesson availability."
+          }}
+        </p>
+      }
+    </div>
+    <div class="focus-actions">
+      @if (focusSession(); as session) {
+        @if (actionState(session).canEnter) {
+          <button
+            class="ui-button primary"
+            type="button"
+            [disabled]="sessionActionDisabled(session)"
+            (click)="enterSession(session)"
+          >
+            Enter classroom <sfu-ui-icon name="arrow-right" />
+          </button>
+        } @else if (actionState(session).canStart) {
+          <button
+            class="ui-button primary"
+            type="button"
+            [disabled]="sessionActionDisabled(session)"
+            (click)="startSession(session)"
+          >
+            {{ sessionActionDisabled(session) ? "Starting…" : "Start lesson" }}
+            <sfu-ui-icon name="arrow-right" />
+          </button>
+        } @else {
+          <a class="ui-button" routerLink="/calendar">Open calendar</a>
+        }
+      }
+      <a class="focus-link" routerLink="/teacher/bookings/availability"
+        >Manage lesson offers <sfu-ui-icon name="arrow-right"
+      /></a>
     </div>
   </section>
 
@@ -24,13 +104,14 @@
         [class.coral]="metric.tone === 'coral'"
         [class.amber]="metric.tone === 'amber'"
       >
-        <span>{{ metric.value }}</span>
+        <span>{{ loading() ? "—" : metric.value }}</span>
         <p>{{ metric.label }}</p>
       </article>
     }
   </section>
 
   <section class="ops-grid">
+    @if(todaySessions().length){
     <article class="panel today-panel">
       <header>
         <div>
@@ -42,7 +123,7 @@
 
       @if (todaySessions().length) {
         <div class="session-timeline">
-          @for (session of todaySessions(); track session.id) {
+          @for (session of todaySessions().slice(0, 5); track session.id) {
             <article class="session-card">
               <div class="session-time">
                 <strong>{{ formatDateTime(session.scheduledAt) }}</strong>
@@ -63,20 +144,47 @@
               </div>
               <div class="session-actions">
                 @if (actionState(session).canStart) {
-                  <button class="table-action primary" type="button" [disabled]="sessionActionDisabled(session)" (click)="startSession(session)">
-                    {{ sessionActionDisabled(session) ? 'Starting...' : 'Start' }}
+                  <button
+                    class="table-action primary"
+                    type="button"
+                    [disabled]="sessionActionDisabled(session)"
+                    (click)="startSession(session)"
+                  >
+                    {{
+                      sessionActionDisabled(session) ? "Starting..." : "Start"
+                    }}
                   </button>
                 }
                 @if (actionState(session).canEnter) {
-                  <button class="table-action primary" type="button" [disabled]="sessionActionDisabled(session)" (click)="enterSession(session)">Enter</button>
+                  <button
+                    class="table-action primary"
+                    type="button"
+                    [disabled]="sessionActionDisabled(session)"
+                    (click)="enterSession(session)"
+                  >
+                    Enter
+                  </button>
                 }
                 @if (actionState(session).canEnd) {
-                  <button class="table-action danger" type="button" [disabled]="sessionActionDisabled(session)" (click)="endSession(session)">
-                    {{ sessionActionDisabled(session) ? 'Ending...' : 'End' }}
+                  <button
+                    class="table-action danger"
+                    type="button"
+                    [disabled]="sessionActionDisabled(session)"
+                    (click)="endSession(session)"
+                  >
+                    {{ sessionActionDisabled(session) ? "Ending..." : "End" }}
                   </button>
                 }
                 @if (actionState(session).completed) {
-                  <a class="table-action" [routerLink]="['/class-session/teacher']" [queryParams]="{ batchId: session.batchId, sessionId: session.id }">Review</a>
+                  <a
+                    class="table-action"
+                    [routerLink]="['/class-session/teacher']"
+                    [queryParams]="{
+                      batchId: session.batchId,
+                      sessionId: session.id,
+                    }"
+                    >Review</a
+                  >
                 }
               </div>
             </article>
@@ -90,35 +198,61 @@
       }
     </article>
 
-    <article class="panel upcoming-panel">
+    }
+    <article class="panel upcoming-panel" [class.full-width]="!todaySessions().length">
       <header>
         <div>
           <p class="eyebrow">Upcoming sessions</p>
-          <h2>Next class by batch</h2>
+          <h2>Next session by class group</h2>
         </div>
-        <span class="panel-count">{{ nextBatchActions().length }} batches</span>
+        <span class="panel-count">{{ nextBatchActions().length }} groups</span>
       </header>
 
       <div class="action-list">
-        @for (item of nextBatchActions(); track item.batch.id) {
-          <article class="action-row batch-next" [class.live]="item.session?.status === 'live'" [class.empty]="!item.session">
+        @for (item of nextBatchActions().slice(0, 4); track item.batch.id) {
+          <article
+            class="action-row batch-next"
+            [class.live]="item.session?.status === 'live'"
+            [class.empty]="!item.session"
+          >
             <div>
               <span>{{ nextBatchStatusLabel(item) }}</span>
-              <strong>{{ item.batch.name }}</strong>
+              <strong>{{ className(item.batch.name) }}</strong>
               @if (item.session) {
-                <p>{{ item.session.title }} · {{ formatDateTime(item.session.scheduledAt) }}</p>
+                <p>
+                  {{ item.session.title }} ·
+                  {{ formatDateTime(item.session.scheduledAt) }}
+                </p>
               } @else {
                 <p>No scheduled or live session is available.</p>
               }
             </div>
             <div class="batch-next-meta">
-              <span>{{ item.batch.enrolledCount }}/{{ item.batch.capacity }} students</span>
+              <span
+                >{{ item.batch.enrolledCount }}/{{
+                  item.batch.capacity
+                }}
+                students</span
+              >
               @if (item.session) {
-                <button class="table-action primary" type="button" [disabled]="sessionActionDisabled(item.session)" (click)="runSessionAction(item.batch)">
-                  {{ sessionActionDisabled(item.session) ? 'Working...' : nextBatchActionLabel(item) }}
+                <button
+                  class="table-action primary"
+                  type="button"
+                  [disabled]="sessionActionDisabled(item.session)"
+                  (click)="runSessionAction(item.batch)"
+                >
+                  {{
+                    sessionActionDisabled(item.session)
+                      ? "Working..."
+                      : nextBatchActionLabel(item)
+                  }}
                 </button>
               } @else {
-                <a class="table-action" [routerLink]="['/teacher/dashboard/batches', item.batch.id]">Open calendar</a>
+                <a
+                  class="table-action"
+                  [routerLink]="['/teacher/dashboard/batches', item.batch.id]"
+                  >Open calendar</a
+                >
               }
             </div>
           </article>
@@ -132,102 +266,20 @@
     </article>
   </section>
 
-  <section class="ops-grid secondary">
-    <article class="panel">
-      <header>
-        <div>
-          <p class="eyebrow">Roster health</p>
-          <h2>Batch signals</h2>
-        </div>
-        <span class="panel-count">{{ batchHealth().length }} tracked</span>
-      </header>
-
-      @if (batchHealth().length) {
-        <div class="batch-health-list">
-          @for (item of batchHealth(); track item.batch.id) {
-            <article class="health-row" [class.has-warning]="item.warning">
-              <div>
-                <strong>{{ item.batch.name }}</strong>
-                <span>{{ item.batch.enrolledCount }}/{{ item.batch.capacity }} students</span>
-              </div>
-              <div class="health-meta">
-                <span>{{ item.fillPercent }}% filled</span>
-                <span>{{ item.averageAttendance === null ? 'Attendance N/A' : item.averageAttendance + '% attendance' }}</span>
-                <span>{{ item.nextSession ? formatDateTime(item.nextSession.scheduledAt) : 'No next class' }}</span>
-                @if (item.warning) {
-                  <span class="warning">{{ item.warning }}</span>
-                }
-              </div>
-              <a class="table-action" [routerLink]="['/teacher/dashboard/batches', item.batch.id]">Details</a>
-            </article>
-          }
-        </div>
-      } @else {
-        <div class="empty-state compact">
-          <h3>No batch health yet</h3>
-          <p>Create a batch to begin tracking roster health.</p>
-        </div>
-      }
-    </article>
-
-    <article class="panel">
-      <header>
-        <div>
-          <p class="eyebrow">Recordings and messages</p>
-          <h2>Recent operations</h2>
-        </div>
-      </header>
-
-      <div class="signal-stack">
-        <section>
-          <h3>Recordings</h3>
-          @for (recording of recentRecordings(); track recording.id) {
-            <article class="signal-row">
-              <div>
-                <strong>{{ recording.sessionTitle }}</strong>
-                <span>{{ recording.batchName }} - {{ recording.status }}</span>
-              </div>
-              @if (recording.playbackUrl) {
-                <a class="table-action" [href]="recording.playbackUrl" target="_blank" rel="noopener">Playback</a>
-              } @else {
-                <span class="data-pill">{{ recording.status }}</span>
-              }
-            </article>
-          } @empty {
-            <p class="muted">No recent recordings found for live or completed sessions.</p>
-          }
-        </section>
-
-        <section>
-          <h3>Private chat</h3>
-          @for (message of messageIndicators(); track message.sessionId) {
-            <article class="signal-row">
-              <div>
-                <strong>{{ message.unreadCount }} unread</strong>
-                <span>{{ message.batchName }} - {{ message.lastMessagePreview || message.sessionTitle }}</span>
-              </div>
-              <button class="table-action" type="button" (click)="openMessageIndicator(message)">Open</button>
-            </article>
-          } @empty {
-            <p class="muted">No unread private class messages.</p>
-          }
-        </section>
-      </div>
-    </article>
-  </section>
-
   <section class="panel table-panel">
     <header>
       <div>
         <p class="eyebrow">Manage</p>
-        <h2>All batches</h2>
+        <h2>Class groups</h2>
       </div>
-      <button type="button" (click)="openCreateDrawer()">Create a class group</button>
+      <button type="button" (click)="openCreateDrawer()">
+        Create a class group
+      </button>
     </header>
 
     @if (loading()) {
       <div class="empty-state">
-        <h3>Loading batches</h3>
+        <h3>Loading class groups</h3>
         <p>Checking your teacher workspace.</p>
       </div>
     } @else if (batches().length) {
@@ -236,99 +288,159 @@
       }
       <div class="data-table-shell">
         <div class="data-table-toolbar">
-          <div class="table-view-tabs" aria-label="Batch view mode">
-            <button class="active" type="button">Table</button>
-            <button type="button">Board</button>
-            <button type="button">List</button>
-          </div>
-          <div class="table-tools">
-            <button class="table-tool-button" type="button">Search</button>
-            <button class="table-tool-button" type="button">Hide</button>
-            <button class="table-tool-button" type="button">Customize</button>
-            <button class="table-tool-button" type="button">Export</button>
-          </div>
+          <label class="group-search"
+            >Search class groups<input
+              type="search"
+              aria-label="Search class groups"
+              [value]="groupQuery()"
+              (input)="groupQuery.set($any($event.target).value)"
+              placeholder="Class or course name" /></label
+          ><label class="group-status"
+            >Class group status<select
+              [value]="groupStatus()"
+              (change)="groupStatus.set($any($event.target).value)"
+            >
+              <option value="">All statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select></label
+          >
         </div>
-
-        <div class="data-table-filters" aria-label="Batch filters">
-          <button class="filter-chip active" type="button">Status</button>
-          <button class="filter-chip active" type="button">Schedule</button>
-          <button class="filter-chip add-filter" type="button">+ Add filter</button>
-        </div>
-
-        <div class="data-table-wrap">
-          <table class="data-table" style="--data-table-min-width: 1280px">
+        <div
+          class="data-table-wrap"
+          sfuTableScroll
+          aria-label="Class groups table"
+          style="--data-table-min-width: 820px"
+        >
+          <table class="data-table">
             <thead>
               <tr>
-                <th class="table-checkbox-cell" scope="col"><input class="table-checkbox" type="checkbox" aria-label="Select all batches" /></th>
-                <th scope="col">Batch</th>
-                <th scope="col">Course</th>
+                <th scope="col">Class group</th>
                 <th scope="col">Fee</th>
-                <th scope="col">Total student</th>
-                <th scope="col">Schedule</th>
+                <th scope="col">Students</th>
                 <th scope="col">Next class</th>
-                <th scope="col">Avg attendance</th>
-                <th scope="col">Start session</th>
-                <th scope="col">Reschedule</th>
+                <th scope="col">Attendance</th>
                 <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
-              @for (batch of batches(); track batch.id) {
+              @for (batch of visibleBatches(); track batch.id) {
                 <tr>
-                  <td class="table-checkbox-cell"><input class="table-checkbox" type="checkbox" [attr.aria-label]="'Select ' + batch.name" /></td>
                   <td>
-                    <a class="table-primary-cell" [routerLink]="['/teacher/dashboard/batches', batch.id]">
-                      <span class="table-avatar" aria-hidden="true">{{ batch.name.slice(0, 1) }}</span>
-                      <span class="table-primary-text">
-                        <strong>{{ batch.name }}</strong>
-                        <span>{{ batch.cohortCode }}</span>
-                      </span>
-                    </a>
+                    <a
+                      class="table-primary-cell"
+                      [routerLink]="['/teacher/dashboard/batches', batch.id]"
+                      ><span class="table-avatar" aria-hidden="true">{{
+                        batch.name.slice(0, 1)
+                      }}</span
+                      ><span class="table-primary-text"
+                        ><strong>{{ className(batch.name) }}</strong
+                        ><span
+                          >{{ batch.courseName }} · {{ batch.cohortCode }}</span
+                        ></span
+                      ></a
+                    >
                   </td>
-                  <td>{{ batch.courseName }}</td>
                   <td>{{ feeLabel(batch) }}</td>
                   <td>{{ batch.enrolledCount }}/{{ batch.maxCapacity }}</td>
-                  <td>{{ scheduleLabel(batch) }}</td>
                   <td>
                     @if (nextSession(batch); as session) {
                       <span>{{ formatDateTime(session.scheduledAt) }}</span>
                     } @else {
-                      <span>Complete</span>
+                      <span>No upcoming session</span>
                     }
+                    <small class="schedule-summary">{{
+                      scheduleLabel(batch)
+                    }}</small>
                   </td>
-                  <td><span class="data-pill auth">{{ averageAttendanceLabel(batch) }}</span></td>
-                  <td>
-                    <button class="table-action primary" type="button" [disabled]="!nextSession(batch) || sessionActionLoadingId() === nextSession(batch)?.id" (click)="runSessionAction(batch)">
-                      {{ sessionActionLoadingId() === nextSession(batch)?.id ? 'Starting...' : sessionActionLabel(batch) }}
-                    </button>
-                  </td>
-                  <td>
-                    <a class="table-action" [routerLink]="['/teacher/dashboard/batches', batch.id]" [queryParams]="{ action: 'reschedule' }">
-                      Reschedule
-                    </a>
-                  </td>
+                  <td>{{ averageAttendanceLabel(batch) }}</td>
                   <td>
                     <div class="table-actions">
-                      <a class="table-action" [routerLink]="['/teacher/dashboard/batches', batch.id]">Details</a>
-                      <button class="table-action danger" type="button" (click)="deleteBatch(batch)">Delete</button>
+                      @if (nextSession(batch)) {
+                        <button
+                          class="table-action primary"
+                          type="button"
+                          [disabled]="
+                            sessionActionLoadingId() === nextSession(batch)?.id
+                          "
+                          (click)="runSessionAction(batch)"
+                        >
+                          {{
+                            sessionActionLoadingId() === nextSession(batch)?.id
+                              ? "Working…"
+                              : sessionActionLabel(batch)
+                          }}
+                        </button>
+                      }
+                      <a
+                        class="table-action"
+                        [routerLink]="['/teacher/dashboard/batches', batch.id]"
+                        >Details</a
+                      >
+                      <details class="group-menu">
+                        <summary
+                          class="table-menu-button"
+                          [attr.aria-label]="'More actions for ' + className(batch.name)"
+                        >
+                          •••
+                        </summary>
+                        <div class="table-row-menu">
+                          <a
+                            [routerLink]="[
+                              '/teacher/dashboard/batches',
+                              batch.id,
+                            ]"
+                            [queryParams]="{ action: 'reschedule' }"
+                            >Reschedule</a
+                          ><button
+                            type="button"
+                            class="danger"
+                            (click)="deleteBatch(batch)"
+                          >
+                            Delete class group
+                          </button>
+                        </div>
+                      </details>
                     </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6">
+                    No class groups match your search.
+                    <button
+                      class="table-action"
+                      type="button"
+                      (click)="groupQuery.set(''); groupStatus.set('')"
+                    >
+                      Clear filters
+                    </button>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-
         <div class="data-table-footer">
-          <span>Rows per page 15</span>
-          <span>1-{{ batches().length }} of {{ batches().length }} batches</span>
+          <span
+            >{{ visibleBatches().length }} of {{ batches().length }} class
+            groups</span
+          ><a class="table-action" routerLink="/calendar">Open calendar</a>
         </div>
       </div>
+    } @else if (dashboard.error()) {
+      <p class="muted">
+        Your class groups could not be loaded. Use Try again above.
+      </p>
     } @else {
       <div class="empty-state">
         <h3>No batches yet</h3>
         <p>Create a batch to generate the weekly session schedule.</p>
-        <button class="primary" type="button" (click)="openCreateDrawer()">Create a class group</button>
+        <button class="primary" type="button" (click)="openCreateDrawer()">
+          Create a class group
+        </button>
       </div>
     }
   </section>
@@ -346,7 +458,16 @@
           <p class="eyebrow">Create</p>
           <h2 id="create-batch-title">New batch</h2>
         </div>
-        <button class="icon-button" type="button" aria-label="Close add batch form" autofocus [disabled]="saving()" (click)="closeCreateDrawer()">×</button>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Close add batch form"
+          autofocus
+          [disabled]="saving()"
+          (click)="closeCreateDrawer()"
+        >
+          ×
+        </button>
       </header>
 
       <div class="form-grid">
@@ -366,34 +487,94 @@
 
         <label>
           Batch name
-          <input [ngModel]="batchModel().name" (ngModelChange)="updateModel('name', $event)" name="name" autocomplete="off" />
+          <input
+            [ngModel]="batchModel().name"
+            (ngModelChange)="updateModel('name', $event)"
+            name="name"
+            autocomplete="off"
+          />
         </label>
         <div class="course-field">
           @if (newCourse()) {
-            <label>New course name
-              <input [ngModel]="batchModel().courseName" (ngModelChange)="updateModel('courseName', $event)" name="courseName" maxlength="120" autocomplete="off" required />
+            <label
+              >New course name
+              <input
+                [ngModel]="batchModel().courseName"
+                (ngModelChange)="updateModel('courseName', $event)"
+                name="courseName"
+                maxlength="120"
+                autocomplete="off"
+                required
+              />
             </label>
-            <button type="button" class="table-action" (click)="selectCourse('')">Choose an existing course</button>
+            <button
+              type="button"
+              class="table-action"
+              (click)="selectCourse('')"
+            >
+              Choose an existing course
+            </button>
           } @else {
-            <sfu-search-select label="Course" emptyLabel="No course (optional)" [options]="courseOptions()"
-              [value]="batchModel().courseId" (valueChange)="selectCourse($event)" [disabled]="loading() || saving()" />
-            <button type="button" class="table-action" (click)="startNewCourse()">New course</button>
+            <sfu-search-select
+              label="Course"
+              emptyLabel="No course (optional)"
+              [options]="courseOptions()"
+              [value]="batchModel().courseId"
+              (valueChange)="selectCourse($event)"
+              [disabled]="loading() || saving()"
+            />
+            <button
+              type="button"
+              class="table-action"
+              (click)="startNewCourse()"
+            >
+              New course
+            </button>
           }
         </div>
         <label>
           Year
-          <input type="number" min="2000" max="2100" [ngModel]="batchModel().year" (ngModelChange)="updateModel('year', +$event)" name="year" />
+          <input
+            type="number"
+            min="2000"
+            max="2100"
+            [ngModel]="batchModel().year"
+            (ngModelChange)="updateModel('year', +$event)"
+            name="year"
+          />
         </label>
         <label>
           Max Capacity
-          <input type="number" min="1" [ngModel]="batchModel().maxCapacity" (ngModelChange)="updateModel('maxCapacity', +$event)" name="maxCapacity" />
+          <input
+            type="number"
+            min="1"
+            [ngModel]="batchModel().maxCapacity"
+            (ngModelChange)="updateModel('maxCapacity', +$event)"
+            name="maxCapacity"
+          />
         </label>
         <label>
           Fee
-          <input type="number" min="0" [step]="priceStep()" [ngModel]="batchModel().feeAmount" (ngModelChange)="updateModel('feeAmount', +$event)" name="feeAmount" />
+          <input
+            type="number"
+            min="0"
+            [step]="priceStep()"
+            [ngModel]="batchModel().feeAmount"
+            (ngModelChange)="updateModel('feeAmount', +$event)"
+            name="feeAmount"
+          />
         </label>
-        <label>Price currency
-          <select [ngModel]="batchModel().feeCurrency" (ngModelChange)="updateModel('feeCurrency', $event)" name="feeCurrency">@for(code of money.currencies; track code){<option [value]="code">{{code}}</option>}</select>
+        <label
+          >Price currency
+          <select
+            [ngModel]="batchModel().feeCurrency"
+            (ngModelChange)="updateModel('feeCurrency', $event)"
+            name="feeCurrency"
+          >
+            @for (code of money.currencies; track code) {
+              <option [value]="code">{{ code }}</option>
+            }
+          </select>
         </label>
 
         <div class="year-range">
@@ -402,14 +583,16 @@
         </div>
 
         <fieldset class="schedule-picker">
-          <legend>Weekly schedule · {{batchTimezone}}</legend>
+          <legend>Weekly schedule · {{ batchTimezone }}</legend>
           @for (weekday of weekdays; track weekday.value) {
             <div class="schedule-row">
               <label class="weekday-check">
                 <input
                   type="checkbox"
                   [checked]="isWeekdaySelected(weekday.value)"
-                  (change)="toggleWeekday(weekday.value, $any($event.target).checked)"
+                  (change)="
+                    toggleWeekday(weekday.value, $any($event.target).checked)
+                  "
                 />
                 {{ weekday.label }}
               </label>
@@ -417,7 +600,9 @@
                 <input
                   type="time"
                   [value]="weekdayTime(weekday.value)"
-                  (input)="setScheduleTime(weekday.value, $any($event.target).value)"
+                  (input)="
+                    setScheduleTime(weekday.value, $any($event.target).value)
+                  "
                   [attr.aria-label]="weekday.label + ' start time'"
                 />
               }
@@ -425,10 +610,17 @@
           }
         </fieldset>
 
-        <section class="schedule-preview" aria-label="Generated session preview">
+        <section
+          class="schedule-preview"
+          aria-label="Generated session preview"
+        >
           <div>
             <strong>Calendar preview</strong>
-            <span>{{ schedulePreview().length ? 'First planned dates before saving' : 'Select weekdays and times to preview sessions' }}</span>
+            <span>{{
+              schedulePreview().length
+                ? "First planned dates before saving"
+                : "Select weekdays and times to preview sessions"
+            }}</span>
           </div>
           @if (schedulePreview().length) {
             <div class="preview-grid">
@@ -444,12 +636,148 @@
       </div>
 
       <footer>
-        <button type="button" [disabled]="saving()" (click)="closeCreateDrawer()">Cancel</button>
-        <button class="primary" type="submit" [disabled]="saving() || formInvalid()">
-          {{ saving() ? 'Creating...' : 'Create batch' }}
+        <button
+          type="button"
+          [disabled]="saving()"
+          (click)="closeCreateDrawer()"
+        >
+          Cancel
+        </button>
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="saving() || formInvalid()"
+        >
+          {{ saving() ? "Creating..." : "Create batch" }}
         </button>
       </footer>
     </form>
   </dialog>
+  <details class="teaching-details">
+    <summary>
+      Class health, recordings and messages <sfu-ui-icon name="arrow-down" />
+    </summary>
+    <section class="ops-grid secondary">
+      <article class="panel">
+        <header>
+          <div>
+            <p class="eyebrow">Roster health</p>
+            <h2>Class group health</h2>
+          </div>
+          <span class="panel-count">{{ batchHealth().length }} tracked</span>
+        </header>
+
+        @if (batchHealth().length) {
+          <div class="batch-health-list">
+            @for (item of batchHealth(); track item.batch.id) {
+              <article class="health-row" [class.has-warning]="item.warning">
+                <div>
+                  <strong>{{ className(item.batch.name) }}</strong>
+                  <span
+                    >{{ item.batch.enrolledCount }}/{{
+                      item.batch.capacity
+                    }}
+                    students</span
+                  >
+                </div>
+                <div class="health-meta">
+                  <span>{{ item.fillPercent }}% filled</span>
+                  <span>{{
+                    item.averageAttendance === null
+                      ? "Attendance N/A"
+                      : item.averageAttendance + "% attendance"
+                  }}</span>
+                  <span>{{
+                    item.nextSession
+                      ? formatDateTime(item.nextSession.scheduledAt)
+                      : "No next class"
+                  }}</span>
+                  @if (item.warning) {
+                    <span class="warning">{{ item.warning }}</span>
+                  }
+                </div>
+                <a
+                  class="table-action"
+                  [routerLink]="['/teacher/dashboard/batches', item.batch.id]"
+                  >Details</a
+                >
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state compact">
+            <h3>No batch health yet</h3>
+            <p>Create a batch to begin tracking roster health.</p>
+          </div>
+        }
+      </article>
+
+      <article class="panel">
+        <header>
+          <div>
+            <p class="eyebrow">Recordings and messages</p>
+            <h2>Recent operations</h2>
+          </div>
+        </header>
+
+        <div class="signal-stack">
+          <section>
+            <h3>Recordings</h3>
+            @for (recording of recentRecordings(); track recording.id) {
+              <article class="signal-row">
+                <div>
+                  <strong>{{ recording.sessionTitle }}</strong>
+                  <span
+                    >{{ className(recording.batchName) }} - {{ recording.status }}</span
+                  >
+                </div>
+                @if (recording.playbackUrl) {
+                  <a
+                    class="table-action"
+                    [href]="recording.playbackUrl"
+                    target="_blank"
+                    rel="noopener"
+                    >Playback</a
+                  >
+                } @else {
+                  <span class="data-pill">{{ recording.status }}</span>
+                }
+              </article>
+            } @empty {
+              <p class="muted">
+                No recent recordings found for live or completed sessions.
+              </p>
+            }
+          </section>
+
+          <section>
+            <h3>Private chat</h3>
+            @for (message of messageIndicators(); track message.sessionId) {
+              <article class="signal-row">
+                <div>
+                  <strong>{{ message.unreadCount }} unread</strong>
+                  <span
+                    >{{ className(message.batchName) }} -
+                    {{
+                      message.lastMessagePreview || message.sessionTitle
+                    }}</span
+                  >
+                </div>
+                <button
+                  class="table-action"
+                  type="button"
+                  (click)="openMessageIndicator(message)"
+                >
+                  Open
+                </button>
+              </article>
+            } @empty {
+              <p class="muted">No unread private class messages.</p>
+            }
+          </section>
+        </div>
+      </article>
+    </section>
+  </details>
 </main>
 <sfu-footer />

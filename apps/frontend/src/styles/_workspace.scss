@@ -1,0 +1,28 @@
+sfu-root.workspace-mode {
+  display: block;
+  min-height: 100dvh;
+  padding-left: 232px;
+}
+.workspace-mode .site-page {
+  width: calc(100% - 64px);
+  max-width: 1320px;
+  margin: 32px auto 48px;
+}
+.workspace-mode sfu-footer {
+  display: none;
+}
+@media (max-width: 1000px) {
+  sfu-root.workspace-mode {
+    padding-left: 0;
+  }
+  .workspace-mode .site-page {
+    width: calc(100% - 40px);
+    margin-top: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .workspace-mode .site-page {
+    width: calc(100% - 32px);
+    margin-top: 24px;
+  }
+}

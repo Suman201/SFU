@@ -1,4 +1,5 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { QUIET_ERROR } from '@sapiovian/error-ui';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, forkJoin, map, of, tap, throwError } from 'rxjs';
 import type { BatchLiveClassSettingsResponse, ClassroomPolicyPresetId, ChatThreadSummaryResponse, LiveClassSettingsPatch, Recording } from '@native-sfu/contracts';
@@ -219,7 +220,7 @@ export class TeacherDashboardStore {
   loadBatches(): void {
     this.loadingSignal.set(true);
     this.errorSignal.set('');
-    this.http.get<BackendTeacherBatch[] | ApiEnvelope<BackendTeacherBatch[]>>(`${API_BASE_URL}/teacher/batches`).pipe(
+    this.http.get<BackendTeacherBatch[] | ApiEnvelope<BackendTeacherBatch[]>>(`${API_BASE_URL}/teacher/batches`, {context:new HttpContext().set(QUIET_ERROR,true)}).pipe(
       map((response) => this.unwrapResponse(response).map((batch) => this.normalizeBatch(batch))),
       catchError((error) => {
         this.errorSignal.set(this.errorMessage(error));

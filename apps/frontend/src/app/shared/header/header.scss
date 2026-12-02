@@ -218,7 +218,7 @@ svg {
   }
 }
 
-@container site-header (max-width: 1380px) {
+@container site-header (max-width: 1200px) {
   .site-header.signed-in {
     @include collapsed-header;
   }
@@ -233,3 +233,5 @@ svg {
     --brand-wordmark-width: 126px;
   }
 }
+
+:host(.in-workspace) { top: 0; width: 100%; margin: 0; contain: none; container-type: normal; }

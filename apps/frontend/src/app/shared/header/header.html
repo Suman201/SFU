@@ -1,3 +1,4 @@
+@if(workspace.active()){<sfu-workspace-navigation />} @else {
 <header
   class="site-header"
   [class.signed-in]="auth.authenticated()"
@@ -27,87 +28,11 @@
   </button>
   <div class="navigation" id="site-navigation" [class.open]="menuOpen()">
     <nav class="primary-nav" aria-label="Primary" (click)="closeMenu()">
-      @if (auth.authenticated()) {<a
-        routerLink="/calendar"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Calendar</a
-      >} @if (auth.role() === 'teacher') {
-      <a
-        routerLink="/teacher/dashboard"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >My teaching</a
-      >
-      <a
-        routerLink="/class-library"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Library</a
-      >
-      <a
-        routerLink="/teacher/analytics"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Insights</a
-      >
-      <a
-        routerLink="/teacher/earnings"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Earnings</a
-      >
-      <a
-        routerLink="/teacher/live-settings"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Class settings</a
-      >
-      <a
-        routerLink="/teacher/profile"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Profile</a
-      >
-      <a routerLink="/teacher/promotions" routerLinkActive="active" ariaCurrentWhenActive="page">Promotions</a>
-      <a routerLink="/teacher/support" routerLinkActive="active" ariaCurrentWhenActive="page">Support</a>
-      } @else if (auth.role() === 'student') {
-      <a
-        routerLink="/student/dashboard"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >My learning</a
-      >
-      <a
-        routerLink="/teachers"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Find a teacher</a
-      >
-      <a
-        routerLink="/student/explore"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Explore classes</a
-      >
-      <a
-        routerLink="/class-library"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Library</a
-      >
-      <a
-        routerLink="/student/payments"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Payments</a
-      >
-      <a
-        routerLink="/student/profile"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Profile</a
-      >
+      @if(auth.authenticated()){
+      @if(auth.role() === 'teacher' || auth.role() === 'student'){<a [routerLink]="auth.role() === 'teacher' ? '/teacher/dashboard' : '/student/dashboard'">{{auth.role() === 'teacher' ? 'My teaching' : 'My learning'}}</a>}
+      <a routerLink="/teachers" routerLinkActive="active" ariaCurrentWhenActive="page">Find a teacher</a>
+      <a routerLink="/resources" routerLinkActive="active" ariaCurrentWhenActive="page">Resources</a>
+      <a routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page">Calendar</a>
       } @else {
       <a
         routerLink="/teachers"
@@ -120,7 +45,7 @@
       <a routerLink="/resources" routerLinkActive="active" ariaCurrentWhenActive="page">Resources</a>
       <a routerLink="/pricing" routerLinkActive="active" ariaCurrentWhenActive="page">Pricing</a>
       }
-      @if (auth.authenticated()) { <a routerLink="/account/settings" routerLinkActive="active" ariaCurrentWhenActive="page">Account</a><a routerLink="/account/billing" routerLinkActive="active" ariaCurrentWhenActive="page">Billing</a> }
+
     </nav>
     <div class="header-actions">
       <sfu-currency-selector />
@@ -163,3 +88,5 @@
     </div>
   </div>
 </header>
+
+}

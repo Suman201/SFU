@@ -1,5 +1,7 @@
+import { QUIET_ERROR } from '@sapiovian/error-ui';
+import { displayClassName } from '../../shared/workspace/class-name';
 import { Router } from '@angular/router';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { API_BASE_URL } from '../../core/services/app-environment';
 
@@ -119,7 +121,7 @@ export class StudentEnrollmentStore {
   loadEnrolledBatches(): void {
     this.loadingEnrolledBatchesSignal.set(true);
     this.enrolledBatchesErrorSignal.set('');
-    this.http.get<StudentBatch[] | ApiEnvelope<StudentBatch[]>>(`${API_BASE_URL}/student-enrollments/me/batches`).subscribe({
+    this.http.get<StudentBatch[] | ApiEnvelope<StudentBatch[]>>(`${API_BASE_URL}/student-enrollments/me/batches`, {context:new HttpContext().set(QUIET_ERROR,true)}).subscribe({
       next: (response) => {
         this.remoteEnrolledBatches.set(this.unwrapResponse(response).map((batch) => this.normalizeRemoteBatch(batch)));
         this.enrolledBatchesLoadedSignal.set(true);
@@ -200,6 +202,7 @@ export class StudentEnrollmentStore {
   private normalizeRemoteBatch(batch: StudentBatch): StudentBatch {
     return {
       ...batch,
+      title: displayClassName(batch.title),
       level: batch.level ?? 'Intermediate',
       teacherTitle: batch.teacherTitle ?? 'Class instructor',
       schedule: batch.schedule ?? 'Schedule to be announced',

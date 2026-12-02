@@ -1,3 +1,5 @@
+import { displayClassName } from '../../shared/workspace/class-name';
+import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -14,12 +16,13 @@ import { Header } from '../../shared/header/header';
 @Component({
   selector: 'sfu-class-library',
   standalone: true,
-  imports: [DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [UiIcon, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ClassLibrary implements OnInit {
+  protected readonly className = displayClassName;
   private readonly auth = inject(AuthService);
   private readonly classSessions = inject(ClassSessionService);
   private readonly destroyRef = inject(DestroyRef);
@@ -28,6 +31,9 @@ export class ClassLibrary implements OnInit {
   protected readonly filtersLoading = signal(false);
   protected readonly filterError = signal('');
 
+  protected readonly filtersOpen = signal(false);
+  protected closeFilters(button: HTMLButtonElement): void { if(this.filtersOpen()){this.filtersOpen.set(false);button.focus();} }
+  protected selectType(value: ClassLibraryArtifactType | 'all'): void { this.artifactType.set(value); if(!this.statuses().some(option => option.id === this.status())) this.status.set(''); this.submit(); }
   protected readonly q = signal('');
   protected readonly artifactType = signal<ClassLibraryArtifactType | 'all'>('all');
   protected readonly courseId = signal('');
@@ -76,7 +82,7 @@ export class ClassLibrary implements OnInit {
     this.classSessions.getClassLibraryFilterOptions(false).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.filtersLoading.set(false))
     ).subscribe({
-      next: (options) => this.filterOptions.set(options),
+      next: (options) => this.filterOptions.set({ ...options, batches: options.batches.map(option => ({ ...option, label: displayClassName(option.label) })) }),
       error: () => this.filterError.set('Names could not be loaded. You can retry or search without filters.')
     });
   }

@@ -1,0 +1,102 @@
+<a class="workspace-skip" href="#main-content" (click)="skip($event)"
+  >Skip to content</a
+>
+<aside class="workspace-sidebar" aria-label="Workspace sidebar">
+  <ng-container *ngTemplateOutlet="navigation" />
+</aside>
+<header class="workspace-bar">
+  <div class="bar-start">
+    <button
+      #menu
+      class="workspace-menu icon-button"
+      type="button"
+      aria-controls="workspace-drawer"
+      [attr.aria-expanded]="open()"
+      (click)="showMenu()"
+    >
+      <sfu-ui-icon name="menu" /><span class="sr-only">Menu</span></button
+    ><span class="workspace-label">{{
+      auth.role() === "teacher"
+        ? "Teacher workspace"
+        : "Student
+      workspace"
+    }}</span>
+  </div>
+  <div class="bar-actions">
+    <sfu-currency-selector /><sfu-class-notices [compact]="true" />
+    @if (auth.role() === "teacher") {
+      <sfu-tutor-notices [compact]="true" />
+    }
+    <button
+      class="icon-button"
+      type="button"
+      [attr.aria-label]="theme.label()"
+      [attr.aria-pressed]="theme.isDark()"
+      (click)="theme.toggle()"
+    >
+      <sfu-ui-icon [name]="theme.isDark() ? 'moon' : 'sun'" />
+    </button>
+  </div>
+</header>
+<dialog
+  #drawer
+  id="workspace-drawer"
+  aria-label="Workspace navigation"
+  (cancel)="$event.preventDefault(); closeMenu()"
+  (click)="backdrop($event)"
+>
+  <button class="drawer-close icon-button" type="button" (click)="closeMenu()">
+    <sfu-ui-icon name="close" /><span>Close</span></button
+  ><ng-container *ngTemplateOutlet="navigation" />
+</dialog>
+<ng-template #navigation>
+  <a
+    class="workspace-brand"
+    routerLink="/"
+    aria-label="Sapiovian home"
+    (click)="closeMenu(false)"
+    ><sfu-brand-logo [tagline]="false"
+  /></a>
+  <nav aria-label="Workspace">
+    @for (group of groups(); track group.label) {
+      <section class="nav-group">
+        <h2>{{ group.label }}</h2>
+        @for (item of group.items; track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="current"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu(false)"
+            ><sfu-ui-icon [name]="item.icon" /><span>{{ item.label }}</span></a
+          >
+        }
+      </section>
+    }
+  </nav>
+  <div class="workspace-account">
+    <span class="account-initial" aria-hidden="true">{{
+      auth.user()?.name?.slice(0, 1)
+    }}</span>
+    <div>
+      <strong>{{ auth.user()?.name }}</strong><span>{{
+        auth.role() === "teacher"
+          ? "Teacher account"
+          : "Student
+        account"
+      }}</span>
+    </div>
+    <button
+      class="icon-button"
+      type="button"
+      aria-label="Sign out"
+      title="Sign out"
+      (click)="logout()"
+    >
+      <sfu-ui-icon name="logout" />
+    </button>
+  </div>
+  <a class="workspace-help" routerLink="/help" (click)="closeMenu(false)"
+    >Help centre <sfu-ui-icon name="external"
+  /></a>
+</ng-template>

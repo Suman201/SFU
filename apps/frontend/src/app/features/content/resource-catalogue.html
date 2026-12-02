@@ -1,0 +1,80 @@
+<div class="resource-catalogue discovery-page">
+  <form class="resource-search" (submit)="apply($event)">
+    <label for="resource-query">Find a learning or teaching guide</label>
+    <div>
+      <input
+        id="resource-query"
+        type="search"
+        maxlength="160"
+        placeholder="Try lesson preparation, mathematics or whiteboard"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      /><button class="ui-button primary" type="submit">
+        <sfu-ui-icon name="search" /> Search resources
+      </button>
+    </div>
+  </form>
+  <div class="catalogue-tools">
+    <div role="group" aria-label="Resource audience">
+      @for (option of audiences; track option) {
+        <button
+          type="button"
+          [attr.aria-pressed]="audience() === option"
+          (click)="select(option)"
+        >
+          {{ option === "All" ? "All guides" : "For " + option.toLowerCase() }}
+        </button>
+      }
+    </div>
+    <p role="status">
+      {{ matches().length }} {{ matches().length === 1 ? "guide" : "guides"
+      }}{{ query().trim() ? " matching your search" : " to explore" }}
+    </p>
+  </div>
+  @for (group of groups(); track group.id) {
+    <section [id]="group.id" [attr.aria-labelledby]="group.id + '-title'">
+      <h2 [id]="group.id + '-title'">{{ group.title }}</h2>
+      <div class="guide-grid">
+        @for (guide of group.items; track guide.slug) {
+          <article>
+            <div class="guide-meta">
+              <sfu-ui-icon
+                [name]="guide.audience === 'Teachers' ? 'video' : 'book'"
+              /><span>{{ guide.category }} · {{ guide.audience }}</span>
+            </div>
+            <h3>
+              <a [routerLink]="resourceUrl(guide.slug)">{{ guide.title }}</a>
+            </h3>
+            <p>{{ guide.summary }}</p>
+            <a
+              class="guide-action"
+              [routerLink]="resourceUrl(guide.slug)"
+              [attr.aria-label]="'Read: ' + guide.title"
+              >Read guide <sfu-ui-icon name="arrow-right"
+            /></a>
+          </article>
+        }
+      </div>
+    </section>
+  }
+  @if (!matches().length) {
+    <section class="ui-state">
+      <h2>No guides match these filters.</h2>
+      <p>
+        Try a shorter search or explore guides for both students and teachers.
+      </p>
+      <button class="ui-button" type="button" (click)="reset()">
+        Show all guides
+      </button>
+    </section>
+  }
+  <aside class="resource-help">
+    <div>
+      <h2>Looking for help with the platform?</h2>
+      <p>Find answers about sign-in, classroom access, bookings and billing.</p>
+    </div>
+    <a class="ui-button" routerLink="/help"
+      >Open the help centre <sfu-ui-icon name="arrow-right"
+    /></a>
+  </aside>
+</div>

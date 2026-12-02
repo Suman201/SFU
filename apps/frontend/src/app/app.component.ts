@@ -1,3 +1,4 @@
+import { WorkspaceService } from './shared/workspace/workspace.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorCenter, ErrorCenterComponent } from '@sapiovian/error-ui';
 import {
@@ -14,6 +15,7 @@ import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.c
 
 @Component({
   selector: 'sfu-root',
+  host: { '[class.workspace-mode]': 'workspace.active()' },
   standalone: true,
   imports: [ConfirmDialogComponent, RouterOutlet, ErrorCenterComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -82,6 +84,7 @@ import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.c
   ],
 })
 export class AppComponent {
+  protected readonly workspace = inject(WorkspaceService);
   protected readonly auth = inject(AuthService);
   private readonly profiles = inject(ProfileService);
   private readonly theme = inject(ThemeService);

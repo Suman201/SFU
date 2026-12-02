@@ -1,3 +1,5 @@
+import { WorkspaceService } from '../workspace/workspace.service';
+import { WorkspaceNavigation } from '../workspace/workspace-navigation';
 import { CurrencySelector } from '../currency-selector/currency-selector';
 import { ClassNotices } from '../class-notices';
 import { TutorNotices } from '../tutor-notices/tutor-notices';
@@ -16,13 +18,15 @@ import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'sfu-header',
+  host: { '[class.in-workspace]': 'workspace.active()' },
   standalone: true,
-  imports: [CurrencySelector, BrandLogo, RouterLink, RouterLinkActive, TutorNotices, ClassNotices],
+  imports: [WorkspaceNavigation, CurrencySelector, BrandLogo, RouterLink, RouterLinkActive, TutorNotices, ClassNotices],
   templateUrl: './header.html',
   styleUrl: './header.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Header {
+  protected readonly workspace = inject(WorkspaceService);
   private readonly menuButton =
     viewChild<ElementRef<HTMLButtonElement>>('menuButton');
   protected readonly menuOpen = signal(false);

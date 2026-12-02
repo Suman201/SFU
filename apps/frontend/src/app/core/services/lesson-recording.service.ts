@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './app-environment';
@@ -38,8 +38,13 @@ export class LessonRecordingService {
 
   constructor() {
     effect(() => { if (this.auth.user()?.id) void this.recover(); });
-    window.addEventListener('online', () => { void this.recover(); });
-    window.setInterval(() => { if (this.auth.authenticated()) void this.recover(); }, 15_000);
+    const online = () => { void this.recover(); };
+    window.addEventListener('online', online);
+    const recoveryTimer = window.setInterval(() => { if (this.auth.authenticated()) void this.recover(); }, 15_000);
+    inject(DestroyRef).onDestroy(() => {
+      window.clearInterval(recoveryTimer);
+      window.removeEventListener('online', online);
+    });
   }
 
   async start(recordingId: string, sessionId: string, sources: LessonCaptureSources): Promise<void> {

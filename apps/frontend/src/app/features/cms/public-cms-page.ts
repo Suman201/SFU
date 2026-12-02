@@ -1,3 +1,4 @@
+import { ResourceCatalogue } from '../content/resource-catalogue';
 import { API_BASE_URL } from '../../core/services/app-environment';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
@@ -16,7 +17,7 @@ import { PublicPageMetadata } from '../content/public-page-metadata';
 @Component({
   selector: 'sfu-public-cms-page',
   standalone: true,
-  imports: [DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
+  imports: [ResourceCatalogue, DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
   providers: [PublicPageMetadata],
   templateUrl: './public-cms-page.html',
   styleUrl: './public-cms-page.scss',
@@ -67,6 +68,8 @@ export class PublicCmsPage implements OnInit {
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(page => { this.page.set(page); this.loading.set(false); this.updateMetadata(); });
   }
+
+  protected resourceCatalogue(): boolean { return this.slug() === 'resources' && !this.page() && !this.loading(); }
 
   protected fallback(): PublicContentPage {
     return PUBLIC_CONTENT[this.slug()] ?? { title: 'Page unavailable', summary: 'This page is not published or is no longer available.', body: '', pageType: 'page', sections: [] };

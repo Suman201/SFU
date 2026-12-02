@@ -20,6 +20,9 @@ export class BillingCentre implements OnInit {
   protected readonly profile = signal<CustomerBillingProfile | null>(null); protected readonly history = signal<BillingHistory | null>(null);
   protected readonly selected = signal<BillingPurchase | null>(null); protected readonly refunds = signal<BillingRefundPage | null>(null);
   protected readonly error = signal(''); protected readonly success = signal(''); protected readonly busy = signal(''); protected readonly loading = signal(true);
+  protected readonly profileLoading = signal(false);
+  protected readonly historyError = signal('');
+  protected readonly refundError = signal('');
   protected name = ''; protected address = ''; protected countryCode = ''; protected vatNumber = '';
   protected filter = 'all'; protected selectedCurrency = ''; protected search = '';
   protected source: BillingSource | '' = '';
@@ -38,9 +41,10 @@ export class BillingCentre implements OnInit {
   protected tone(row: BillingPurchase): string { return row.status === 'paid' ? 'success' : ['refunded', 'partially_refunded'].includes(row.status) ? 'info' : ['failed', 'review'].includes(row.status) ? 'danger' : ['processing', 'awaiting_payment', 'refund_pending'].includes(row.status) ? 'warning' : 'neutral'; }
   private apply(profile: CustomerBillingProfile): void { this.profile.set(profile); this.name = profile.name; this.address = profile.address; this.countryCode = profile.countryCode; this.vatNumber = profile.vatNumber; }
   protected async reloadProfile(): Promise<void> {
+    this.profileLoading.set(true);
     const owner = this.auth.user()?.id;
     try { const profile = await firstValueFrom(this.api.profile()); if (owner === this.auth.user()?.id) this.apply(profile); }
-    catch (error) { this.error.set(paymentErrorMessage(error, 'Saved billing details could not be loaded.')); }
+    catch (error) { this.error.set(paymentErrorMessage(error, 'Saved billing details could not be loaded.')); } finally { this.profileLoading.set(false); }
   }
   protected async save(): Promise<void> {
     const profile = this.profile(); if (!profile || this.busy()) return;
@@ -56,15 +60,15 @@ export class BillingCentre implements OnInit {
     catch (error) { this.error.set(paymentErrorMessage(error)); } finally { this.busy.set(''); }
   }
   protected async loadHistory(page = 1): Promise<void> {
-    const version = ++this.requestVersion, owner = this.auth.user()?.id; this.loading.set(true); this.error.set('');
+    const version = ++this.requestVersion, owner = this.auth.user()?.id; this.loading.set(true); this.error.set(''); this.historyError.set('');
     try { const history = await firstValueFrom(this.api.history({ page, currency: this.selectedCurrency, status: this.filter, source: this.source, q: this.search.trim() })); if (version === this.requestVersion && owner === this.auth.user()?.id) this.history.set(history); }
-    catch (error) { if (version === this.requestVersion) this.error.set(paymentErrorMessage(error, 'Billing history could not be loaded.')); }
+    catch (error) { if (version === this.requestVersion) this.historyError.set(paymentErrorMessage(error, 'Billing history could not be loaded.')); }
     finally { if (version === this.requestVersion) this.loading.set(false); }
   }
   protected async showRefunds(row: BillingPurchase, page = 1): Promise<void> {
-    this.selected.set(row); this.refunds.set(null); this.error.set(''); const version = ++this.refundVersion, owner = this.auth.user()?.id;
+    this.selected.set(row); this.refunds.set(null); this.error.set(''); this.refundError.set(''); const version = ++this.refundVersion, owner = this.auth.user()?.id;
     try { const list = await firstValueFrom(this.api.refunds(row, page)); if (version === this.refundVersion && owner === this.auth.user()?.id) this.refunds.set(list); }
-    catch (error) { if (version === this.refundVersion) this.error.set(paymentErrorMessage(error, 'Refund history could not be loaded.')); }
+    catch (error) { if (version === this.refundVersion) this.refundError.set(paymentErrorMessage(error, 'Refund history could not be loaded')); }
   }
   protected closeRefunds(): void { this.refundVersion++; this.selected.set(null); this.refunds.set(null); }
   protected async download(row: BillingPurchase, creditId?: string): Promise<void> {

@@ -1,20 +1,21 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { UiIcon } from '../ui-icon/ui-icon';
+import { Component, Input, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProfileService } from '../../core/services/profile.service';
 import type { TutorOnboardingNotice } from '@native-sfu/contracts';
 @Component({
   selector: 'sfu-tutor-notices',
   standalone: true,
-  imports: [RouterLink],
-  template: ` <div class="notices">
-    <button
+  imports: [UiIcon, RouterLink],
+  template: ` <div class="notices" (keydown.escape)="open.set(false); trigger.focus()">
+    <button #trigger
       type="button"
       class="notice-trigger"
       [attr.aria-expanded]="open()"
       (click)="toggle()"
-      aria-label="Application updates"
+      aria-label="Application updates" title="Application updates"
     >
-      Updates
+      @if(compact){<sfu-ui-icon name="user" />}@else{Updates}
       @if (unread()) {
         <span>{{ unread() }}</span>
       }
@@ -58,6 +59,7 @@ import type { TutorOnboardingNotice } from '@native-sfu/contracts';
       .notice-trigger {
         font: inherit;
         font-size: 12px;
+        min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
         padding: 10px 12px;
         border: 1px solid var(--line, #dce4de);
         border-radius: 9px;
@@ -69,12 +71,12 @@ import type { TutorOnboardingNotice } from '@native-sfu/contracts';
         padding: 2px 6px;
         margin-left: 5px;
         border-radius: 20px;
-        background: #458b73;
-        color: white;
+        background: var(--accent);
+        color: var(--on-accent);
       }
       .notice-panel {
         position: var(--notice-position, absolute);
-        right: 0;
+        right: var(--notice-right, 0);
         top: 45px;
         width: var(--notice-width, min(360px, calc(100vw - 40px)));
         max-height: var(--notice-max-height, 65vh);
@@ -132,6 +134,7 @@ import type { TutorOnboardingNotice } from '@native-sfu/contracts';
   ],
 })
 export class TutorNotices {
+  @Input() compact = false;
   private readonly api = inject(ProfileService);
   private readonly destroy = inject(DestroyRef);
   protected readonly notices = signal<TutorOnboardingNotice[]>([]);
