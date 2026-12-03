@@ -1,3 +1,4 @@
+import { AdminFormFeedback, manageInlineEditorFocus } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
@@ -27,7 +28,7 @@ type EnrollmentStatusFilter = AdminEnrollmentStatus | 'all';
 @Component({
   selector: 'sfu-admin-enrollments-list',
   standalone: true,
-  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './enrollments-list.html',
   styleUrl: './enrollments-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -64,6 +65,8 @@ export class EnrollmentsList implements OnInit {
     batchId: ['', [Validators.required, Validators.maxLength(120)]],
     status: ['active' as AdminEnrollmentStatus]
   });
+
+  constructor() { manageInlineEditorFocus(this.showCreate); }
 
   ngOnInit(): void {
 

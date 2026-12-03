@@ -1,5 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -10,10 +15,35 @@ import { AuthService } from '../../core/services/auth.service';
     <main class="state-page">
       <section>
         <p class="eyebrow">Access limited</p>
-        <h1>Admin access required</h1>
-        <p>This workspace is available only to admin and super admin accounts.</p>
-        <button type="button" (click)="logout()">Use another account</button>
-        <a routerLink="/login">Back to login</a>
+        <h1>
+          {{
+            signedIn()
+              ? 'Access to this page is limited'
+              : 'Admin access required'
+          }}
+        </h1>
+        <p>
+          {{
+            signedIn()
+              ? 'Your account is signed in, but your assigned access role does not include this page. Ask a super administrator to review your permissions.'
+              : 'Sign in with an administrator account to use this workspace.'
+          }}
+        </p>
+        @if (landingPath(); as path) {
+          <a class="primary" [routerLink]="path">Return to your workspace</a>
+        }
+        @if (signedIn()) {
+          <button
+            type="button"
+            [class.primary]="!landingPath()"
+            (click)="logout()"
+          >
+            Use another account
+          </button>
+        }
+        @if (!signedIn()) {
+          <a class="primary" routerLink="/login">Back to login</a>
+        }
       </section>
     </main>
   `,
@@ -62,32 +92,52 @@ import { AuthService } from '../../core/services/auth.service';
       button,
       a {
         width: fit-content;
-        min-height: 38px;
+        min-height: 44px;
         display: inline-flex;
         align-items: center;
         border-radius: 10px;
         font-weight: 600;
       }
 
-      button {
+      button.primary,
+      a.primary {
         border: 0;
         padding: 0 14px;
         color: #29131a;
         background: var(--product-rose);
         cursor: pointer;
       }
+      a.primary {
+        text-decoration: none;
+      }
+      button:not(.primary) {
+        border: 1px solid var(--line);
+        padding: 0 14px;
+        color: var(--text);
+        background: var(--panel);
+        cursor: pointer;
+      }
 
       a {
         color: var(--green-ink);
       }
-    `
+    `,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AdminForbidden {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  protected readonly signedIn = computed(() =>
+    this.auth.hasAdminAccess(this.auth.user()),
+  );
+  protected readonly landingPath = computed(() => {
+    const path = this.auth.redirectPath();
+    return this.signedIn() && path !== '/forbidden' ? path : null;
+  });
 
   protected logout(): void {
     this.auth.logout();
+    void this.router.navigateByUrl('/login');
   }
 }

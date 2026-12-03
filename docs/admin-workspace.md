@@ -62,3 +62,7 @@ The production build also passed. Its real-backend acceptance flow and all four 
 ## Operational workflows
 
 Saved-whiteboard review and controlled recovery, booking reconciliation/refund retries, managed staff permissions, session renewal and currency-separated cash reporting are described in [Admin operations](admin-operations.md), including additive index preparation and real-backend acceptance commands.
+
+## Staff usability completion
+
+The follow-up navigation, form-feedback, permission-recovery and native-zoom work is documented in [Admin usability completion](admin-usability-acceptance.md). Its real-backend browser checks run in the product/admin CI suite.

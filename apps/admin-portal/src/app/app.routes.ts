@@ -2,17 +2,19 @@ import { Routes } from '@angular/router';
 import { adminGuard, adminFeatureGuard, guestGuard } from './core/services/auth.guards';
 
 export const routes: Routes = [
-  { path: 'forgot-password', data: { mode: 'request' }, loadComponent: () => import('./features/auth/recovery/password-recovery').then(module => module.AdminPasswordRecovery) },
-  { path: 'reset-password', data: { mode: 'reset' }, loadComponent: () => import('./features/auth/recovery/password-recovery').then(module => module.AdminPasswordRecovery) },
+  { path: 'forgot-password', title: 'Reset password | Sapiovian Admin', data: { mode: 'request' }, loadComponent: () => import('./features/auth/recovery/password-recovery').then(module => module.AdminPasswordRecovery) },
+  { path: 'reset-password', title: 'Choose a new password | Sapiovian Admin', data: { mode: 'reset' }, loadComponent: () => import('./features/auth/recovery/password-recovery').then(module => module.AdminPasswordRecovery) },
   { path: 'error-encyclopedia', loadComponent: () => import('./features/error-encyclopedia/error-encyclopedia').then(m => m.ErrorEncyclopedia) },
   { path: 'error-encyclopedia/:code', loadComponent: () => import('./features/error-encyclopedia/error-encyclopedia').then(m => m.ErrorEncyclopedia) },
   {
     path: 'login',
+    title: 'Sign in | Sapiovian Admin',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login/login').then((route) => route.AdminLogin)
   },
   {
     path: 'forbidden',
+    title: 'Access limited | Sapiovian Admin',
     loadComponent: () => import('./features/forbidden/forbidden').then((route) => route.AdminForbidden)
   },
   {

@@ -59,6 +59,7 @@
         <button
           type="button"
           [class.active]="calendarView() === 'month'"
+          [attr.aria-pressed]="calendarView() === 'month'"
           (click)="setCalendarView('month')"
         >
           Month
@@ -66,6 +67,7 @@
         <button
           type="button"
           [class.active]="calendarView() === 'week'"
+          [attr.aria-pressed]="calendarView() === 'week'"
           (click)="setCalendarView('week')"
         >
           Week
@@ -73,6 +75,7 @@
         <button
           type="button"
           [class.active]="calendarView() === 'list'"
+          [attr.aria-pressed]="calendarView() === 'list'"
           (click)="setCalendarView('list')"
         >
           List
@@ -257,6 +260,7 @@
     </div>
   </div>
   <form class="edit-form" [formGroup]="form" (ngSubmit)="save()">
+    <admin-form-feedback [labels]="{name:'Class group name',teacherId:'Teacher',year:'Year',maxCapacity:'Capacity',feeAmount:'Fee',schedule:'Schedule'}" />
     <fieldset
       class="permission-fieldset"
       [disabled]="!auth.can('admin:teaching:write')"

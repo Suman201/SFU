@@ -1,3 +1,4 @@
+import { AdminFormFeedback, manageInlineEditorFocus } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
@@ -30,7 +31,7 @@ type BatchStatusFilter = AdminBatchStatus | 'all';
 @Component({
   selector: 'sfu-admin-batches-list',
   standalone: true,
-  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './batches-list.html',
   styleUrl: './batches-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -85,6 +86,8 @@ export class BatchesList implements OnInit {
     dayOfWeek: ['MONDAY' as AdminBatchWeekday],
     startTime: ['10:00', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]]
   });
+
+  constructor() { manageInlineEditorFocus(this.showCreate); }
 
   ngOnInit(): void {
     this.api.getCurrencyCatalogue().subscribe({ next: catalogue => {

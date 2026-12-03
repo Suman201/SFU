@@ -4,6 +4,11 @@ import type { Page } from '@playwright/test';
 export async function settlePresentation(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
+    // Theme changes are applied by a render effect. Let styles paint before
+    // collecting transitions, including transitions created in that render.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
     await Promise.race([
       Promise.all(
         document

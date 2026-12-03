@@ -1,5 +1,8 @@
 import { RouterLink } from '@angular/router';
 import {
+  afterNextRender,
+  ElementRef,
+  Injector,
   ChangeDetectionStrategy,
   Component,
   inject,
@@ -21,6 +24,8 @@ import { AuthService } from '../../../core/services/auth.service';
 })
 export class AdminLogin {
   private readonly auth = inject(AuthService);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly formBuilder = inject(FormBuilder);
@@ -37,7 +42,9 @@ export class AdminLogin {
 
   protected submit(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) {
+    if (this.busy()) return;
+    if (this.form.invalid) {
+      afterNextRender(() => this.element.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus(), { injector: this.injector });
       return;
     }
     const value = this.form.getRawValue();

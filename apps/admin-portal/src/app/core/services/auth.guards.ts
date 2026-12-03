@@ -50,7 +50,7 @@ export const adminFeatureGuard: CanActivateFn = (_route, state) => {
         });
       if (canVisitAdmin(auth, state.url)) return true;
       if (
-        state.url.split('?')[0] === '/dashboard' &&
+        state.url.split(/[?#]/)[0] === '/dashboard' &&
         auth.redirectPath() !== '/dashboard'
       )
         return router.createUrlTree([auth.redirectPath()]);

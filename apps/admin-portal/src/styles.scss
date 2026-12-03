@@ -168,3 +168,9 @@ input[type='radio'] {
 .permission-fieldset { display: contents; border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .permission-link-disabled { cursor: default; pointer-events: none; }
+
+.admin-workspace form.ng-submitted :is(input,select,textarea).ng-invalid,
+.admin-workspace form.ng-submitted admin-record-picker.ng-invalid input {
+  border-color: var(--feedback-error);
+  box-shadow: 0 0 0 1px var(--feedback-error);
+}

@@ -54,6 +54,7 @@
     </div>
   </div>
   <form class="edit-form" [formGroup]="form" (ngSubmit)="save()">
+    <admin-form-feedback [labels]="{courseName:'Course name'}" />
     <fieldset
       class="permission-fieldset"
       [disabled]="!auth.can('admin:teaching:write')"

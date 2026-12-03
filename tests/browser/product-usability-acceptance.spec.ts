@@ -214,8 +214,10 @@ test('searchable shape library and click-to-place geometry work with keyboard in
       await trigger.press('Enter'); await library.getByRole('button',{name:'All',exact:true}).click();
       await library.getByRole('searchbox',{name:'Search shapes',exact:true}).fill('Circle');
       await library.getByRole('button',{name:'Circle',exact:true}).click();
-      const canvas=page.locator('canvas.whiteboard-canvas'); const bounds=(await canvas.boundingBox())!;
-      await page.mouse.click(bounds.x+65,bounds.y+65);
+      await expect(library).toBeHidden();
+      await settlePresentation(page);
+      const canvas=page.locator('canvas.whiteboard-canvas');
+      await canvas.click({position:{x:65,y:65}});
       const properties=page.getByRole('region',{name:'Shape properties',exact:true}); await expect(properties).toContainText('Circle');
       const ink=await canvas.evaluate((element:HTMLCanvasElement) => {
         const ratio=element.width/element.clientWidth, pixel=element.getContext('2d')!.getImageData(Math.round(125*ratio),Math.round(65*ratio),1,1).data;

@@ -1,9 +1,10 @@
+import { AdminFormFeedback } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { SUPPORTED_CURRENCIES, CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type {
@@ -41,7 +42,7 @@ interface SchedulePreviewItem {
 @Component({
   selector: 'sfu-admin-batch-detail',
   standalone: true,
-  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './batch-detail.html',
   styleUrl: './batch-detail.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -98,6 +99,14 @@ export class BatchDetail implements OnInit {
     status: ['ACTIVE' as AdminBatchStatus],
     schedule: this.formBuilder.array([this.createScheduleGroup()])
   });
+
+  constructor() {
+    const viewport = window.matchMedia('(max-width: 640px)');
+    const resize = () => this.calendarView.set(viewport.matches ? 'list' : 'month');
+    resize();
+    viewport.addEventListener('change', resize);
+    inject(DestroyRef).onDestroy(() => viewport.removeEventListener('change', resize));
+  }
 
   ngOnInit(): void {
     this.load();

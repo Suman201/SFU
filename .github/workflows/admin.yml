@@ -74,7 +74,7 @@ jobs:
         run: node scripts/admin-ci-services.cjs up
       - name: Run real backend admin and payment scenarios
         run: npm run test:admin:integration
-      - name: Run Chromium and WebKit admin acceptance
+      - name: Run Chromium, Firefox and WebKit admin acceptance
         env:
           ADMIN_COMPLETION_OUTPUT: ${{ github.workspace }}/reports/admin-ci/screenshots/operations
           ADMIN_PERMISSION_UI_OUTPUT: ${{ github.workspace }}/reports/admin-ci/screenshots/permissions

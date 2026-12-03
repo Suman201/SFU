@@ -9,9 +9,10 @@ export default defineConfig({
     'admin-permissions.spec.ts',
     'admin-name-picker.spec.ts',
     'payment-merge.spec.ts',
+    'admin-usability-acceptance.spec.ts',
   ],
   projects: base.projects?.filter((project) =>
-    ['chromium', 'webkit'].includes(project.name!),
+    ['chromium', 'firefox', 'webkit'].includes(project.name!),
   ),
   forbidOnly: Boolean(process.env.CI),
   workers: 1,

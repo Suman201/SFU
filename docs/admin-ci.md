@@ -40,7 +40,9 @@ node scripts/p0-ci-services.cjs down
 
 On macOS, use the installed headless Chromium executable for `CHROME_BIN` if a full Chromium build is unavailable. The service helper refuses to replace existing named containers and only removes containers with its own test-suite label. Ensure no other process uses the isolated ports before starting it. Always run `down` after local checks, including failures.
 
-`playwright.admin.config.ts` runs `admin-portal-runtime-smoke.spec.ts`, `admin-completion.spec.ts` , `admin-permissions.spec.ts` and `payment-merge.spec.ts` headlessly in Chromium and WebKit with one worker and no automatic test retries. Browser artifacts go to ignored `reports/admin-ci` and `test-results/admin` directories. `ADMIN_PERMISSION_UI_OUTPUT` and `ADMIN_COMPLETION_OUTPUT` can select absolute screenshot destinations.
+`playwright.admin.config.ts` runs `admin-portal-runtime-smoke.spec.ts`, `admin-completion.spec.ts`, `admin-permissions.spec.ts`, `admin-name-picker.spec.ts`, `payment-merge.spec.ts` and `admin-usability-acceptance.spec.ts` headlessly in Chromium, Firefox and WebKit with one worker and no automatic test retries. Browser artifacts go to ignored `reports/admin-ci` and `test-results/admin` directories. `ADMIN_PERMISSION_UI_OUTPUT` and `ADMIN_COMPLETION_OUTPUT` can select absolute screenshot destinations.
+
+The latest staff walkthrough, native Chromium zoom evidence, validation counts and remaining human checks are recorded in [Admin usability completion](admin-usability-acceptance.md).
 
 The permission acceptance tests cover read-only forms and lifecycle controls, creation deep links, partial module access, forbidden lookup suppression, protected administrator accounts, successful staff edits to user/course/CMS records, and responsive light/dark presentation. Unit tests cover lookup permission changes and late responses across account switches. A regression also verifies that CMS updates with no canonical URL omit that optional value instead of sending an invalid empty URL.
 

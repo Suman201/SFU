@@ -9,6 +9,7 @@
   @if (auth.can('admin:teaching:write')) {<button
     type="button"
     class="primary-action"
+    data-create-trigger
     (click)="toggleCreate()"
   >
     {{ showCreate() ? 'Close' : 'Add enrollment' }}</button
@@ -45,13 +46,14 @@
   </div>
   @if (auth.can('admin:teaching:write')) {
   <form [formGroup]="createForm" (ngSubmit)="createEnrollment()">
+    <admin-form-feedback [labels]="{studentId:'Student',batchId:'Class group'}" />
     <admin-record-picker formControlName="studentId" label="Student" kind="student" emptyLabel="Choose a student" />
     <admin-record-picker formControlName="batchId" label="Class group" kind="batch" emptyLabel="Choose a class group" />
-    <select formControlName="status" aria-label="Initial status">
+    <label><span>Initial status</span><select formControlName="status" aria-label="Initial status">
       <option value="active">Active</option>
       <option value="pending">Pending</option>
       <option value="suspended">Suspended</option>
-    </select>
+    </select></label>
     @if (auth.can('admin:teaching:write')) {<button
       type="submit"
       class="table-action primary"

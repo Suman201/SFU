@@ -1,8 +1,10 @@
+import { Title } from '@angular/platform-browser';
 import { canVisitAdmin } from '../../core/services/admin-access';
 import {
   ChangeDetectionStrategy,
   Component,
   afterNextRender,
+  effect,
   computed,
   DestroyRef,
   ElementRef,
@@ -68,20 +70,37 @@ const groups: { label: string; items: NavigationItem[] }[] = [
   {
     label: 'Finance',
     items: [
-      { label: 'Finance workspace', path: '/finance', icon: 'chart', exact: true },
-      { label: 'Finance overview', path: '/finance/overview', icon: 'chart', exact: true },
+      {
+        label: 'Finance workspace',
+        path: '/finance',
+        icon: 'chart',
+        exact: true,
+      },
+      {
+        label: 'Finance overview',
+        path: '/finance/overview',
+        icon: 'chart',
+        exact: true,
+      },
       { label: 'Payments', path: '/finance/payments', icon: 'wallet' },
       { label: 'Payouts', path: '/finance/payouts', icon: 'send' },
-      { label: 'Refunds & disputes', path: '/finance/refunds', icon: 'refresh' },
+      {
+        label: 'Refunds & disputes',
+        path: '/finance/refunds',
+        icon: 'refresh',
+      },
       { label: 'Teacher earnings', path: '/finance/teachers', icon: 'users' },
       { label: 'Ledger', path: '/finance/ledger', icon: 'ledger' },
-      { label: 'Finance settings', path: '/finance/settings', icon: 'settings' },
+      {
+        label: 'Finance settings',
+        path: '/finance/settings',
+        icon: 'settings',
+      },
     ],
   },
   {
     label: 'Business',
     items: [
-
       { label: 'Bookings and refunds', path: '/bookings', icon: 'receipt' },
       { label: 'Invoices', path: '/invoices', icon: 'receipt' },
       { label: 'Support', path: '/support', icon: 'support' },
@@ -117,11 +136,14 @@ export class AdminShell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly title = inject(Title);
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private previousOverflow = '';
   readonly navPanel = viewChild<ElementRef<HTMLElement>>('navPanel');
   readonly navTrigger = viewChild<ElementRef<HTMLButtonElement>>('navTrigger');
+  readonly workspaceContent =
+    viewChild<ElementRef<HTMLElement>>('workspaceContent');
   protected readonly collapsed = signal(this.storedCollapse());
   protected readonly mobileOpen = signal(false);
   protected readonly query = signal('');
@@ -131,8 +153,10 @@ export class AdminShell {
     return groups
       .map((group) => ({
         ...group,
-        items: group.items.filter((item) =>
-          canVisitAdmin(this.auth,item.path) && `${item.label} ${group.label}`.toLowerCase().includes(query),
+        items: group.items.filter(
+          (item) =>
+            canVisitAdmin(this.auth, item.path) &&
+            `${item.label} ${group.label}`.toLowerCase().includes(query),
         ),
       }))
       .filter((group) => group.items.length);
@@ -150,8 +174,8 @@ export class AdminShell {
         ?.items.filter((item) =>
           (this.currentUrl().split('?')[0] ?? '').startsWith(item.path),
         )
-        .sort((left, right) => right.path.length - left.path.length)[0]?.label ??
-      'Administration',
+        .sort((left, right) => right.path.length - left.path.length)[0]
+        ?.label ?? 'Administration',
   );
   protected readonly initials = computed(() =>
     (this.auth.user()?.name || 'Administrator')
@@ -168,6 +192,9 @@ export class AdminShell {
       : 'Administrator',
   );
   constructor() {
+    effect(() =>
+      this.title.setTitle(`${this.currentPage()} | Sapiovian Admin`),
+    );
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -175,18 +202,34 @@ export class AdminShell {
       )
       .subscribe(() => {
         const wasOpen = this.mobileOpen();
+        const previousPath = this.currentUrl().split(/[?#]/)[0];
+        const nextPath = this.router.url.split(/[?#]/)[0];
         this.currentUrl.set(this.router.url);
         this.query.set('');
         this.closeMobile(false);
-        if (wasOpen)
-          afterNextRender(
-            () => document.getElementById('workspace-content')?.focus(),
-            { injector: this.injector },
-          );
+        if (
+          (wasOpen || previousPath !== nextPath) &&
+          !this.router.url.includes('#')
+        )
+          this.focusContent(true);
       });
     const media = globalThis.matchMedia?.('(min-width: 961px)');
     const resized = () => {
-      if (media?.matches) this.closeMobile(false);
+      if (media?.matches && this.mobileOpen()) {
+        this.closeMobile(false);
+        afterNextRender(
+          () =>
+            (
+              this.navPanel()?.nativeElement.querySelector<HTMLElement>(
+                'nav a.active',
+              ) ??
+              this.navPanel()?.nativeElement.querySelector<HTMLElement>(
+                '.brand',
+              )
+            )?.focus(),
+          { injector: this.injector },
+        );
+      }
     };
     media?.addEventListener('change', resized);
     this.destroy.onDestroy(() => {
@@ -194,6 +237,18 @@ export class AdminShell {
       if (this.mobileOpen())
         document.body.style.overflow = this.previousOverflow;
     });
+  }
+  protected clearNavigationSearch(): void {
+    this.query.set('');
+    afterNextRender(
+      () =>
+        this.navPanel()
+          ?.nativeElement.querySelector<HTMLInputElement>(
+            'input[type="search"]',
+          )
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
   protected toggleCollapse(): void {
     this.collapsed.update((value) => !value);
@@ -208,6 +263,7 @@ export class AdminShell {
     }
   }
   protected openMobile(): void {
+    if (this.mobileOpen()) return;
     this.previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     this.mobileOpen.set(true);
@@ -250,6 +306,12 @@ export class AdminShell {
       event.preventDefault();
       first?.focus();
     }
+  }
+  protected focusContent(preventScroll = false): void {
+    afterNextRender(
+      () => this.workspaceContent()?.nativeElement.focus({ preventScroll }),
+      { injector: this.injector },
+    );
   }
   protected logout(): void {
     this.auth.logout();

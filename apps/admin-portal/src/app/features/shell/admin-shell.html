@@ -1,4 +1,8 @@
-<a class="skip-link" [href]="currentUrl().split('#')[0] + '#workspace-content'"
+<a
+  [inert]="mobileOpen()"
+  class="skip-link"
+  [href]="currentUrl().split('#')[0] + '#workspace-content'"
+  (click)="focusContent()"
   >Skip to main content</a
 >
 <div
@@ -46,8 +50,8 @@
       <div><strong>Admin workspace</strong><small>Sapiovian</small></div>
       <span class="workspace-role">ADMIN</span>
     </div>
-    <label class="nav-search"
-      ><admin-icon name="search" /><input
+    <div class="nav-search">
+      <admin-icon name="search" /><input
         type="search"
         aria-label="Find a module"
         placeholder="Find a module…"
@@ -57,12 +61,12 @@
       <button
         type="button"
         aria-label="Clear navigation search"
-        (click)="query.set('')"
+        (click)="clearNavigationSearch()"
       >
         <admin-icon name="close" />
       </button>
-      }</label
-    >
+      }
+    </div>
     <nav aria-label="Main navigation">
       @for (group of filteredGroups(); track group.label) {
       <section class="nav-group">
@@ -74,12 +78,15 @@
           [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           ariaCurrentWhenActive="page"
           [attr.title]="collapsed() ? item.label : null"
+          [attr.aria-label]="item.label"
           ><admin-icon [name]="item.icon" /><span>{{ item.label }}</span></a
         >
         }
       </section>
       } @empty {
-      <p class="nav-empty">No matching modules. Try another name.</p>
+      <p class="nav-empty" role="status">
+        No matching modules. Try another name.
+      </p>
       }
     </nav>
     <footer class="sidebar-footer">
@@ -87,6 +94,8 @@
       ><button
         type="button"
         class="icon-button collapse-button"
+        aria-controls="admin-navigation"
+        [attr.aria-expanded]="!collapsed()"
         [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
         [attr.title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
         (click)="toggleCollapse()"
@@ -140,7 +149,10 @@
       </div>
     </header>
     <div
+      #workspaceContent
       id="workspace-content"
+      role="region"
+      [attr.aria-label]="currentPage() + ' workspace'"
       class="page-content admin-workspace"
       tabindex="-1"
     >

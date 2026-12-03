@@ -10,6 +10,7 @@
   @if (auth.can('admin:teaching:write')) {<button
     type="button"
     class="primary-action"
+    data-create-trigger
     (click)="toggleCreate()"
   >
     {{ showCreate() ? 'Close' : 'Create class group' }}</button
@@ -50,6 +51,7 @@
   </div>
   @if (auth.can('admin:teaching:write')) {
   <form [formGroup]="createForm" (ngSubmit)="createBatch()">
+    <admin-form-feedback [labels]="{courseId:'Course',courseName:'Course name',name:'Class group name',teacherId:'Teacher',year:'Year',maxCapacity:'Capacity',feeAmount:'Fee',feeCurrency:'Price currency',startTime:'Start time'}" />
     <div class="course-choice">
       @if (newCourse()) {
         <label>New course name<input type="text" formControlName="courseName" maxlength="120" required /></label>
@@ -58,39 +60,39 @@
       }
       <button type="button" class="table-action" (click)="toggleNewCourse()">{{ newCourse() ? 'Choose existing course' : 'New course' }}</button>
     </div>
-    <input
+    <label><span>Class group name</span><input
       type="text"
       formControlName="name"
       placeholder="Class group name"
       aria-label="Class group name"
-    />
+    /></label>
     <admin-record-picker formControlName="teacherId" label="Teacher" kind="teacher" emptyLabel="Choose a teacher" />
-    <input
+    <label><span>Year</span><input
       type="number"
       formControlName="year"
       placeholder="Year"
       aria-label="Year"
-    />
-    <input
+    /></label>
+    <label><span>Capacity</span><input
       type="number"
       formControlName="maxCapacity"
       placeholder="Capacity"
       aria-label="Capacity"
-    />
-    <input
+    /></label>
+    <label><span>Fee</span><input
       type="number"
       min="0"
       [step]="priceStep(createForm.controls.feeCurrency.value)"
       formControlName="feeAmount"
       aria-label="Fee"
       placeholder="Fee"
-    />
-    <select formControlName="feeCurrency" aria-label="Price currency">
+    /></label>
+    <label><span>Price currency</span><select formControlName="feeCurrency" aria-label="Price currency">
       @for(code of currencies; track code){
       <option [value]="code">{{code}}</option>
       }
-    </select>
-    <select formControlName="dayOfWeek" aria-label="Weekday">
+    </select></label>
+    <label><span>Weekday</span><select formControlName="dayOfWeek" aria-label="Weekday">
       <option value="MONDAY">Monday</option>
       <option value="TUESDAY">Tuesday</option>
       <option value="WEDNESDAY">Wednesday</option>
@@ -98,8 +100,8 @@
       <option value="FRIDAY">Friday</option>
       <option value="SATURDAY">Saturday</option>
       <option value="SUNDAY">Sunday</option>
-    </select>
-    <input type="time" formControlName="startTime" aria-label="Start time" />
+    </select></label>
+    <label><span>Start time</span><input type="time" formControlName="startTime" aria-label="Start time" /></label>
     @if (auth.can('admin:teaching:write')) {<button
       type="submit"
       class="table-action primary"
