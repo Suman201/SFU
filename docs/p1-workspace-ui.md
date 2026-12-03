@@ -12,7 +12,7 @@ On smaller screens, navigation uses a native modal dialog with keyboard trapping
 
 ## Dashboards
 
-The student dashboard prioritizes a current live lesson, otherwise the earliest actual scheduled session across active class groups. This replaces the previous assumption that the first enrollment was the next lesson. Assignments are ordered by due date, with dated work before work without a deadline. Loading and retry states distinguish unavailable homework or session data from an empty list. Leaving a class requires confirmation before the existing enrollment action runs.
+The student dashboard prioritizes a current live lesson, otherwise the earliest actual scheduled session across active class groups. This replaces the previous assumption that the first enrollment was the next lesson. Assignments are ordered by due date, with dated work before work without a deadline. Loading and retry states distinguish unavailable homework or session data from an empty list. Leaving an ordinary class requires confirmation before the existing enrollment action runs. Booking-backed classes direct students to manage the reservation.
 
 The teacher dashboard leads with the next teaching action, four operational counts and the schedule. Class-group search and status filtering replace inactive view and customization controls. The table keeps the shared table pattern, keyboard-accessible horizontal scrolling and existing session, detail, reschedule and delete actions. Class health, recordings and private-message indicators remain available in a disclosure below the primary tasks. Creation and scheduling retain their existing forms and server checks.
 
@@ -40,4 +40,8 @@ The longer unit run also exposed lifecycle callbacks in lesson-recording recover
 - Frontend unit tests: 280 passed. Desktop unit tests: 44 passed.
 - Contract checks passed.
 - P1 workspace browser acceptance: passed in Chromium, Firefox and WebKit.
-- The wider browser regression run was stopped at the user's request before completion. Two stale selectors exposed by the new empty-state wording and sidebar landmark were updated; those updates have not been rerun. Finance browser regression was not started.
+- Account, booking, discovery, usability and public-content browser regressions: 25 passed across Chromium, Firefox and WebKit. Two expected skips limit the native Chromium zoom case to Chromium; its 200% zoom check passed.
+- Finance browser acceptance: 3 passed across Chromium, Firefox and WebKit, covering booking earnings, currency payouts, historical policy review, permission boundaries and responsive light/dark layouts.
+- The finance acceptance test uses the workspace top-bar appearance control directly at mobile widths. The billing empty-state and lesson-offer landmark selectors also passed in all three browsers.
+
+The interrupted browser checks were completed on 3 December 2026. Desktop CI for the P1 implementation passed. The product CI attempt stopped during an external FFmpeg package installation timeout before application verification; it is separate from the completed local checks above.
