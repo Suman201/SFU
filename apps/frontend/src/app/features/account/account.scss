@@ -263,3 +263,10 @@ select {
     grid-row: auto;
   }
 }
+
+.billing-filter-panel > summary { display: none; }
+@media (max-width: 640px) {
+  .billing-filter-panel > summary { display: flex; align-items: center; min-height: 44px; margin-block: 12px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .billing-filter-panel > summary::after { content: '+'; margin-left: auto; }
+  .billing-filter-panel[open] > summary::after { content: '−'; }
+}

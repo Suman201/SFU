@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { SUPPORTED_CURRENCIES, CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
@@ -40,7 +41,7 @@ interface SchedulePreviewItem {
 @Component({
   selector: 'sfu-admin-batch-detail',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './batch-detail.html',
   styleUrl: './batch-detail.scss',
   changeDetection: ChangeDetectionStrategy.Eager

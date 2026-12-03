@@ -27,14 +27,15 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly showPassword = signal(false);
+  protected readonly submitted = signal(false);
   protected readonly rememberMe = signal(false);
   protected readonly expectedRole = (this.route.snapshot.data['role'] as AuthRole | undefined) ?? 'student';
   protected readonly alternateRole: AuthRole = this.expectedRole === 'teacher' ? 'student' : 'teacher';
   protected readonly title = `${this.roleLabel(this.expectedRole)} login`;
   protected readonly subtitle =
     this.expectedRole === 'teacher'
-      ? 'Sign in to manage batches, students, schedules, and live class controls.'
-      : 'Sign in to discover teachers, track enrolled batches, and join live classes.';
+      ? 'Sign in to manage your classes, students and teaching schedule.'
+      : 'Sign in to join your lessons, find homework and keep learning.';
   protected readonly loginReturnUrl=this.route.snapshot.queryParamMap.get('returnUrl')??undefined;
   protected readonly alternateLoginPath = `/${this.alternateRole}/login`;
   protected readonly formModel = signal<LoginFormModel>({
@@ -50,6 +51,7 @@ export class Login {
 
   protected submit(event?: Event): void {
     event?.preventDefault();
+    this.submitted.set(true);
     this.form().markAsTouched();
 
     if (this.form().invalid()) {

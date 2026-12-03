@@ -1,3 +1,4 @@
+import { settlePresentation as settle } from './helpers/settle-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -6,12 +7,6 @@ import { RESOURCE_INDEX } from '../../apps/frontend/src/app/features/content/res
 import { startBuiltUiTestServer } from './helpers/admin-test-server';
 const { startBookingStack } = require('./helpers/booking-stack.cjs');
 
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined)));
-  });
-}
 
 async function theme(page: Page, value: 'light' | 'dark') {
   if (await page.locator('html').getAttribute('data-theme') === value) return;

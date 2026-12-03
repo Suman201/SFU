@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -10,7 +11,7 @@ import { AdminApiService } from '../../../core/services/admin-api.service';
 @Component({
   selector: 'sfu-admin-course-detail',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [TableScroll, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
   changeDetection: ChangeDetectionStrategy.Eager

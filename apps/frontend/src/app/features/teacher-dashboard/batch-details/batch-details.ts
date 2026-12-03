@@ -1,3 +1,5 @@
+import { TableScroll } from '../../../shared/table-scroll/table-scroll';
+import { displayClassName } from '../../../shared/workspace/class-name';
 import { ClassroomPolicyPresetsComponent } from '../../../shared/classroom-policy/classroom-policy-presets';
 import type { ClassroomPolicyPresetId } from '@native-sfu/contracts';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterEveryRender, computed, effect, inject, signal, viewChild } from '@angular/core';
@@ -5,7 +7,6 @@ import { DOCUMENT, TitleCasePipe } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { PostClassThreadStore, threadVisible } from '../../class-session/post-class-thread.store';
-import { FormField, FormRoot, form as signalForm, maxLength, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
   AnalyticsVisibility,
@@ -45,10 +46,6 @@ import {
 interface WeekdayOption {
   value: number;
   label: string;
-}
-
-interface MessageFormModel {
-  message: string;
 }
 
 type BatchCalendarView = 'month' | 'week' | 'list';
@@ -260,12 +257,13 @@ const EMPTY_LIVE_SETTINGS_FORM: LiveSettingsForm = {
   selector: 'sfu-batch-details',
   providers: [PostClassThreadStore],
   standalone: true,
-  imports: [ClassroomPolicyPresetsComponent, Footer, FormField, FormRoot, Header, RouterLink, TitleCasePipe],
+  imports: [TableScroll, ClassroomPolicyPresetsComponent, Footer, Header, RouterLink, TitleCasePipe],
   templateUrl: './batch-details.html',
   styleUrl: './batch-details.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class BatchDetails {
+  protected readonly className = displayClassName;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly classSessions = inject(ClassSessionService);
@@ -285,6 +283,22 @@ export class BatchDetails {
   protected readonly batch = computed(() => this.dashboard.batches().find((item) => item.id === this.batchId()) ?? null);
   protected readonly sessions = computed(() => this.batch()?.sessions ?? []);
   protected readonly students = computed(() => this.batch()?.students ?? []);
+  protected readonly studentQuery = signal('');
+  protected readonly studentFilter = signal('all');
+  protected readonly filteredStudents = computed(() => {
+    const query = this.studentQuery().trim().toLocaleLowerCase();
+    const status = this.studentFilter();
+    return this.students().filter((student) =>
+      (!query || `${student.displayName} ${student.email}`.toLocaleLowerCase().includes(query)) &&
+      (status === 'all' || student.status === status)
+    );
+  });
+  protected updateStudentFilter(field: 'query' | 'status', event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (field === 'query') this.studentQuery.set(value);
+    else this.studentFilter.set(value);
+  }
+
   protected readonly nextSession = computed(() => {
     const batch = this.batch();
     return batch ? this.dashboard.nextSession(batch) : null;
@@ -298,10 +312,8 @@ export class BatchDetails {
     const averageAttendance = this.averageAttendance();
     return averageAttendance === null ? 'N/A' : `${averageAttendance}%`;
   });
-  protected readonly openStudentMenuId = signal<string | null>(null);
   protected readonly openSessionMenuId = signal<string | null>(null);
   protected readonly openSessionMenuPosition = signal<'above' | 'below'>('below');
-  protected readonly messageTargetId = signal<string | null>(null);
   protected readonly actionNotice = signal('');
   protected readonly actionError = signal('');
   protected readonly postClassSession = signal<TeacherSession | null>(null);
@@ -371,15 +383,6 @@ export class BatchDetails {
   protected readonly liveSettingsSaving = signal(false);
   protected readonly liveSettingsResetting = signal(false);
   protected readonly sessionActionLoadingId = this.dashboard.sessionActionLoadingId;
-  protected readonly messageModel = signal<MessageFormModel>({ message: '' });
-  protected readonly messageForm = signalForm(this.messageModel, (path) => {
-    required(path.message);
-    maxLength(path.message, 500);
-  });
-  protected readonly messageTarget = computed(() => {
-    const targetId = this.messageTargetId();
-    return targetId ? this.students().find((student) => student.id === targetId) ?? null : null;
-  });
   protected readonly postClassThreads = computed<PostClassThreadItem[]>(() => {
     const studentsById = new Map(this.students().map((student) => [student.id, student]));
     const privateThreads = (this.postClassSummary()?.threads ?? []).filter((thread) => thread.scope === 'private');
@@ -456,6 +459,12 @@ export class BatchDetails {
   private loadedAssignmentsBatchId = '';
 
   constructor() {
+    const viewport = window.matchMedia('(max-width: 640px)');
+    this.calendarView.set(viewport.matches ? 'list' : 'month');
+    const resized = () => this.calendarView.set(viewport.matches ? 'list' : 'month');
+    viewport.addEventListener('change', resized);
+    this.destroyRef.onDestroy(() => viewport.removeEventListener('change', resized));
+
     afterEveryRender(() => this.postClassThread.markVisibleRead(this.postClassThreadElement()?.nativeElement));
     interval(10000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const session = this.postClassSession();
@@ -468,6 +477,8 @@ export class BatchDetails {
       const batchId = this.batchId();
       if (batchId && batchId !== this.loadedLiveSettingsBatchId) {
         this.loadedLiveSettingsBatchId = batchId;
+        this.studentQuery.set('');
+        this.studentFilter.set('all');
         this.loadBatchLiveSettings(batchId);
       }
       if (batchId && batchId !== this.loadedAssignmentsBatchId) {
@@ -761,10 +772,6 @@ export class BatchDetails {
 
   protected trackStudent(_index: number, student: TeacherBatchStudent): string {
     return student.id;
-  }
-
-  protected toggleStudentMenu(studentId: string): void {
-    this.openStudentMenuId.update((openId) => (openId === studentId ? null : studentId));
   }
 
   protected toggleSessionMenu(sessionId: string, event: MouseEvent): void {
@@ -1140,37 +1147,6 @@ export class BatchDetails {
     return submissions.submitted + submissions.late + submissions.reviewed + submissions.returned + submissions.completed;
   }
 
-  protected closeStudentMenu(): void {
-    this.openStudentMenuId.set(null);
-  }
-
-  protected openMessageComposer(student: TeacherBatchStudent): void {
-    this.messageTargetId.set(student.id);
-    this.messageModel.set({ message: '' });
-    this.messageForm().reset();
-    this.closeStudentMenu();
-  }
-
-  protected cancelMessage(): void {
-    this.messageTargetId.set(null);
-    this.messageModel.set({ message: '' });
-    this.messageForm().reset();
-  }
-
-  protected submitMessage(event?: Event): void {
-    event?.preventDefault();
-    this.messageForm().markAsTouched();
-    const target = this.messageTarget();
-    const message = this.messageModel().message.trim();
-
-    if (!target || !message || this.messageForm().invalid()) {
-      return;
-    }
-
-    this.actionNotice.set(`Message queued for ${target.displayName}.`);
-    this.cancelMessage();
-  }
-
   private loadSessionReport(session: TeacherSession): void {
     this.reportLoading.set(true);
     this.reportError.set('');
@@ -1417,30 +1393,6 @@ export class BatchDetails {
       return 'ST';
     }
     return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('');
-  }
-
-  protected suspendStudent(student: TeacherBatchStudent): void {
-    this.dashboard.updateStudentStatus(this.batchId(), student.id, 'suspended');
-    this.actionNotice.set(`${student.displayName} has been suspended.`);
-    this.closeStudentMenu();
-  }
-
-  protected blockStudent(student: TeacherBatchStudent): void {
-    this.dashboard.updateStudentStatus(this.batchId(), student.id, 'blocked');
-    this.actionNotice.set(`${student.displayName} has been blocked.`);
-    this.closeStudentMenu();
-  }
-
-  protected async copyProfileLink(student: TeacherBatchStudent): Promise<void> {
-    const profileLink = `${globalThis.location.origin}/teacher/dashboard/batches/${this.batchId()}?studentId=${encodeURIComponent(student.id)}`;
-    this.closeStudentMenu();
-
-    try {
-      await globalThis.navigator.clipboard.writeText(profileLink);
-      this.actionNotice.set(`Profile link copied for ${student.displayName}.`);
-    } catch {
-      this.actionNotice.set(profileLink);
-    }
   }
 
   private loadBatchLiveSettings(batchId: string): void {

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-teaching-catalog',
   standalone: true,
-  imports: [FormsModule, AdminIcon],
+  imports: [TableScroll, FormsModule, AdminIcon],
   templateUrl: './teaching-catalog.html',
   styleUrl: './teaching-catalog.scss',
 })

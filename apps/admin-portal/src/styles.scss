@@ -22,18 +22,19 @@
   --rose-ink: #ad2946;
   --coral-ink: #99521f;
   --amber-ink: #795b14;
-  --action: #326c54;
+  --action: var(--product-rose);
+  --on-action: #29131a;
   --dialog-surface: var(--panel-elevated);
   --feedback-error: var(--rose-ink);
   --feedback-error-bg: color-mix(in srgb, var(--product-rose) 12%, var(--panel));
   --feedback-error-line: color-mix(in srgb, var(--rose-ink) 36%, var(--line));
   --dialog-action-bg: var(--action);
-  --dialog-action-text: var(--bg);
+  --dialog-action-text: var(--on-action);
   --dialog-warning-text: var(--amber-ink);
   --dialog-warning-bg: var(--product-amber);
   --dialog-danger-bg: var(--product-rose);
   --dialog-danger-text: #29131a;
-  --action-hover: #26553f;
+  --action-hover: #ff8598;
   --focus: #458b73;
   --shadow-sm: 0 1px 2px #19262405;
   --shadow-md: 0 5px 20px #1926240d;
@@ -56,8 +57,8 @@
   --rose-ink: #ffa9b9;
   --coral-ink: #ffbd94;
   --amber-ink: #efcf88;
-  --action: #96d2af;
-  --action-hover: #b5e2c7;
+  --action: var(--product-rose);
+  --action-hover: #ff8598;
   --focus: #96d2af;
   --shadow-sm: 0 1px 2px #0002;
   --shadow-md: 0 5px 20px #0003;
@@ -75,7 +76,7 @@ body {
   color: var(--text);
   background: var(--bg);
   font:
-    13.5px/1.5 Inter,
+    14px/1.5 Inter,
     ui-sans-serif,
     system-ui,
     -apple-system,

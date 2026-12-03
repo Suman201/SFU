@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminLookupService } from '../../core/services/admin-lookup.service';
 import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
@@ -27,7 +28,7 @@ type ContactPriorityFilter = ContactSubmissionPriority | 'all';
 @Component({
   selector: 'sfu-contact-inbox',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
+  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './contact-inbox.html',
   styleUrl: './contact-inbox.scss',
   changeDetection: ChangeDetectionStrategy.Eager

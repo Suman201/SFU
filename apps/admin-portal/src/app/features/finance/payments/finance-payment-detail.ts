@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ import { ACCOUNT_LABELS, ENTRY_LABELS, money, paymentLabel, paymentTone, refundT
 @Component({
   selector: 'sfu-finance-payment-detail',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, FinanceTabs],
+  imports: [TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance-payment-detail.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

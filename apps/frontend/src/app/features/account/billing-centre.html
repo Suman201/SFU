@@ -14,7 +14,7 @@
         >Teacher earnings & payouts</a
       >
     }
-    <a class="ui-button" href="#billing-details">Edit billing details</a>
+    <a class="ui-button" [routerLink]="[]" queryParamsHandling="preserve" fragment="billing-details">Edit billing details</a>
   </header>
   <nav class="account-tabs" aria-label="Account">
     <a routerLink="/account/settings">Account settings</a
@@ -35,36 +35,36 @@
       aria-label="Payment totals table"
       style="--data-table-min-width: 480px"
     >
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Currency</th>
-            <th class="num">Original payments</th>
-            <th class="num">Confirmed refunds</th>
-            <th class="num">Refunds in progress</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Currency</th>
+            <th class="num" role="columnheader" scope="col">Original payments</th>
+            <th class="num" role="columnheader" scope="col">Confirmed refunds</th>
+            <th class="num" role="columnheader" scope="col">Refunds in progress</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for (row of history()?.summary ?? []; track row.currency) {
-            <tr>
-              <td>{{ row.currency }}</td>
-              <td class="num money">
+            <tr role="row">
+              <td role="cell" data-label="Currency">{{ row.currency }}</td>
+              <td class="num money" role="cell" data-label="Original payments">
                 {{ money(row.paidMinor, row.currency)
                 }}<small class="summary-count"
                   >{{ row.paidCount }}
                   {{ row.paidCount === 1 ? "payment" : "payments" }}</small
                 >
               </td>
-              <td class="num money">
+              <td class="num money" role="cell" data-label="Confirmed refunds">
                 {{ money(row.refundedMinor, row.currency) }}
               </td>
-              <td class="num money">
+              <td class="num money" role="cell" data-label="Refunds in progress">
                 {{ money(row.refundPendingMinor, row.currency) }}
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="4">No payments yet.</td>
+            <tr role="row">
+              <td colspan="4" role="cell" data-label="Currency">{{ loading() ? 'Loading payment totals…' : historyError() ? 'Payment totals are unavailable. Retry purchase history below.' : 'No payments yet.' }}</td>
             </tr>
           }
         </tbody>
@@ -98,6 +98,8 @@
         Refresh history
       </button>
     </div>
+    <details class="billing-filter-panel" [open]="!compact()">
+    <summary>Filter purchases</summary>
     <form class="billing-filters" (ngSubmit)="loadHistory(1)">
       <label
         >Purchase type<select
@@ -144,33 +146,34 @@
           [(ngModel)]="search" /></label
       ><button class="table-action" type="submit">Search history</button>
     </form>
+    </details>
     <div
       class="data-table-wrap"
       sfuTableScroll
       aria-label="Purchase history table"
       style="--data-table-min-width: 1050px"
     >
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Purchase</th>
-            <th>Date</th>
-            <th>Status</th>
-            <th>Currency</th>
-            <th class="num">Amount</th>
-            <th class="num">Refunded</th>
-            <th>Document</th>
-            <th>Actions</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Purchase</th>
+            <th role="columnheader" scope="col">Date</th>
+            <th role="columnheader" scope="col">Status</th>
+            <th role="columnheader" scope="col">Currency</th>
+            <th class="num" role="columnheader" scope="col">Amount</th>
+            <th class="num" role="columnheader" scope="col">Refunded</th>
+            <th role="columnheader" scope="col">Document</th>
+            <th role="columnheader" scope="col">Actions</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @if (loading()) {
-            <tr>
-              <td colspan="8" role="status">Loading purchase history…</td>
+            <tr role="row">
+              <td colspan="8" role="cell" data-label="Purchase"><span role="status">Loading purchase history…</span></td>
             </tr>
           } @else if (historyError()) {
-            <tr>
-              <td colspan="8">
+            <tr role="row">
+              <td colspan="8" role="cell" data-label="Purchase">
                 <p>{{ historyError() }}</p>
                 <button
                   class="table-action"
@@ -183,8 +186,8 @@
             </tr>
           } @else {
             @for (row of history()?.items ?? []; track row.id) {
-              <tr>
-                <td>
+              <tr role="row">
+                <td role="cell" data-label="Purchase">
                   <div class="cell-stack">
                     <strong>{{ row.title }}</strong
                     ><small
@@ -192,8 +195,8 @@
                     >
                   </div>
                 </td>
-                <td>{{ date(row.paidAt ?? row.createdAt) }}</td>
-                <td>
+                <td role="cell" data-label="Date">{{ date(row.paidAt ?? row.createdAt) }}</td>
+                <td role="cell" data-label="Status">
                   <div class="cell-stack">
                     <span class="data-pill {{ tone(row) }}">{{
                       status(row)
@@ -211,8 +214,8 @@
                     }
                   </div>
                 </td>
-                <td>{{ row.currency }}</td>
-                <td class="num money">
+                <td role="cell" data-label="Currency">{{ row.currency }}</td>
+                <td class="num money" role="cell" data-label="Amount">
                   {{ money(row.amountMinor, row.currency) }}
                   @if (row.source === "promotion" && !row.paidAt) {
                     <small class="summary-count"
@@ -220,11 +223,11 @@
                     >
                   }
                 </td>
-                <td class="num money">
+                <td class="num money" role="cell" data-label="Refunded">
                   {{ money(row.refundedMinor, row.currency) }}
                 </td>
-                <td>{{ row.document?.number ?? "—" }}</td>
-                <td>
+                <td role="cell" data-label="Document">{{ row.document?.number ?? "—" }}</td>
+                <td role="cell" data-label="Actions">
                   <div class="table-actions">
                     @if (row.document) {
                       <button
@@ -262,8 +265,8 @@
                 </td>
               </tr>
             } @empty {
-              <tr>
-                <td colspan="8">
+              <tr role="row">
+                <td colspan="8" role="cell" data-label="Purchase">
                   {{
                     source ||
                     filter !== "all" ||
@@ -319,20 +322,20 @@
         aria-label="Refund history table"
         style="--data-table-min-width: 720px"
       >
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Requested</th>
-              <th>Status</th>
-              <th class="num">Amount</th>
-              <th>Reason</th>
-              <th>Credit note</th>
+        <table class="data-table mobile-cards" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Requested</th>
+              <th role="columnheader" scope="col">Status</th>
+              <th class="num" role="columnheader" scope="col">Amount</th>
+              <th role="columnheader" scope="col">Reason</th>
+              <th role="columnheader" scope="col">Credit note</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @if (!refunds()) {
-              <tr>
-                <td colspan="5">
+              <tr role="row">
+                <td colspan="5" role="cell" data-label="Requested">
                   {{ refundError() || "Loading refund history…" }}
                   @if (refundError()) {
                     <button
@@ -347,14 +350,14 @@
               </tr>
             } @else {
               @for (refund of refunds()?.items ?? []; track refund.id) {
-                <tr>
-                  <td>{{ date(refund.completedAt ?? refund.createdAt) }}</td>
-                  <td>{{ refundStatus(refund.status) }}</td>
-                  <td class="num money">
+                <tr role="row">
+                  <td role="cell" data-label="Requested">{{ date(refund.completedAt ?? refund.createdAt) }}</td>
+                  <td role="cell" data-label="Status">{{ refundStatus(refund.status) }}</td>
+                  <td class="num money" role="cell" data-label="Amount">
                     {{ money(refund.amountMinor, refund.currency) }}
                   </td>
-                  <td>{{ refund.reason }}</td>
-                  <td>
+                  <td role="cell" data-label="Reason">{{ refund.reason }}</td>
+                  <td role="cell" data-label="Credit note">
                     @if (refund.creditNote) {
                       <button
                         class="table-action"
@@ -375,8 +378,8 @@
                   </td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="5">No refund requests for this purchase.</td>
+                <tr role="row">
+                  <td colspan="5" role="cell" data-label="Requested">No refund requests for this purchase.</td>
                 </tr>
               }
             }

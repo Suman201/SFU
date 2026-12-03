@@ -93,7 +93,7 @@
   .data-table td small {
     display: block;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 6px;
   }
   .data-table td strong {
@@ -114,7 +114,7 @@
     background: var(--line-soft);
     text-transform: capitalize;
     border-radius: 5px;
-    font-size: 10px;
+    font-size: 12px;
     display: inline-flex;
   }
   .data-pill[data-status='issued'] {
@@ -126,7 +126,7 @@
     color: var(--text);
   }
   .email-state {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
   }
   .email-failed,
@@ -177,7 +177,7 @@
   }
   .optional {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
   }
   input,
   select,
@@ -220,7 +220,7 @@
     margin-bottom: 0;
   }
   .section-heading > span {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
   }
   .line-editor {
@@ -249,7 +249,7 @@
   }
   .line-editor th {
     padding: 12px 5px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .line-editor td:first-child {
     padding-left: 0;
@@ -274,7 +274,7 @@
     margin: 12px 0 4px;
   }
   .currency-label {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
   }
   dl {
@@ -370,7 +370,7 @@
     letter-spacing: 1px;
   }
   .invoice-paper > header p {
-    font-size: 11px;
+    font-size: 12px;
     color: #65746b;
     margin: 0;
   }
@@ -381,7 +381,7 @@
     padding: 28px 0;
   }
   .invoice-paper h3 {
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 1px;
     color: #65746b;
     margin: 0 0 12px;
@@ -390,7 +390,7 @@
     font-size: 12px;
   }
   .billing-parties p {
-    font-size: 11px;
+    font-size: 12px;
     color: #65746b;
     line-height: 1.7;
     margin: 6px 0;
@@ -409,14 +409,14 @@
     display: grid;
     gap: 8px;
     margin: 0;
-    font-size: 11px;
+    font-size: 12px;
   }
   .invoice-dates dt {
-    font-size: 10px;
+    font-size: 12px;
     color: #65746b;
   }
   .reference {
-    font-size: 11px;
+    font-size: 12px;
     color: #65746b;
     margin: 0 0 20px;
   }
@@ -424,11 +424,11 @@
     border-collapse: collapse;
     width: 100%;
     min-width: 490px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .document-table th {
     background: #eff3ed;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 600;
     padding: 12px 9px;
   }
@@ -462,7 +462,7 @@
     margin-top: 22px;
   }
   .paper-note p {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.8;
     color: #65746b;
     overflow-wrap: anywhere;
@@ -491,13 +491,13 @@
   .delivery-attempt {
     display: grid;
     gap: 5px;
-    font-size: 11px;
+    font-size: 12px;
     padding: 12px 0;
     border-top: 1px solid var(--line);
     text-transform: capitalize;
   }
   .delivery-attempt time {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
   }
   .detail-sidebar .secondary-button {
@@ -581,22 +581,22 @@
       font-size: 15px;
     }
     .invoice-paper > header p {
-      font-size: 9px;
+      font-size: 12px;
     }
     .billing-parties {
       gap: 18px;
     }
     .billing-parties strong {
-      font-size: 11px;
+      font-size: 12px;
     }
     .billing-parties p {
-      font-size: 10px;
+      font-size: 12px;
     }
     .invoice-dates {
       gap: 10px;
     }
     .invoice-dates > div {
-      font-size: 10px;
+      font-size: 12px;
     }
     .data-table {
       min-width: 830px;

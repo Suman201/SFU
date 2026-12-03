@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { buildActiveFilterChips, type ActiveFilterChip } from '../../../shared/f
 @Component({
   selector: 'sfu-finance-payments',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, FinanceTabs, AdminIcon],
+  imports: [TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs, AdminIcon],
   templateUrl: './finance-payments.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

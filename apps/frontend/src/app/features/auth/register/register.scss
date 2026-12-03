@@ -13,7 +13,7 @@ header p {
   color: var(--muted);
 }
 header .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -34,7 +34,7 @@ input {
   min-height: 46px;
 }
 small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .primary {
   min-height: 46px;
@@ -69,3 +69,8 @@ a:hover {
   display: grid;
   gap: 6px;
 }
+.password-input-wrap { position: relative; }
+.password-input-wrap input { padding-right: 70px; }
+.password-toggle { position: absolute; inset: 1px 4px 1px auto; min-width: 54px; border: 0; background: transparent; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 600px) { input { font-size: 16px; } }

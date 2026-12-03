@@ -38,7 +38,7 @@
 <section class="create-panel" aria-labelledby="create-enrollment-title">
   <div>
     <p class="eyebrow">New enrollment</p>
-    <h2 id="create-enrollment-title">Add a student to a batch</h2>
+    <h2 id="create-enrollment-title">Add a student to a class group</h2>
     <p>
       Choose the student and class group to enroll them in.
     </p>
@@ -85,7 +85,7 @@
           type="search"
           class="data-table-search"
           formControlName="search"
-          placeholder="Student, email, or batch"
+          placeholder="Student, email, or class group"
           aria-label="Search"
         />
       </div>
@@ -159,13 +159,13 @@
   <p class="table-success" role="status">{{ success() }}</p>
   }
 
-  <div class="data-table-wrap" style="--data-table-min-width: 1120px">
+  <div class="data-table-wrap" style="--data-table-min-width: 1120px" sfuTableScroll aria-label="Enrollment roster table">
     <table class="data-table">
       <thead>
         <tr>
           <th>Student</th>
           <th>Course</th>
-          <th>Batch</th>
+          <th>Class group</th>
           <th>Status</th>
           <th>Class access</th>
           <th>Enrolled</th>

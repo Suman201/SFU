@@ -45,7 +45,7 @@
     <section class="metric-grid" aria-label="Student profile summary">
       <article>
         <span>{{ enrolledCount() }}</span>
-        <p>Enrolled batches</p>
+        <p>Your class groups</p>
       </article>
       <article>
         <span>{{ activeTeachers() }}</span>
@@ -210,14 +210,14 @@
     <section class="profile-panel">
       <header>
         <p class="eyebrow">Classes</p>
-        <h2>Enrolled batches</h2>
+        <h2>Your class groups</h2>
       </header>
       @if (profile.batches.length) {
         <div class="batch-list">
           @for (batch of profile.batches; track batch.id) {
             <article class="batch-row">
               <div>
-                <strong>{{ batch.title }}</strong>
+                <strong>{{ className(batch.title) }}</strong>
                 <span>{{ batch.subject || 'General course' }}</span>
               </div>
               <div>
@@ -231,9 +231,9 @@
         </div>
       } @else {
         <div class="empty-state">
-          <h3>No enrolled batches</h3>
-          <p>Explore active batches to start learning.</p>
-          <a routerLink="/student/explore">Explore batches</a>
+          <h3>No classes yet</h3>
+          <p>Find a teacher or explore classes to start learning.</p>
+          <a routerLink="/student/explore">Explore classes</a>
         </div>
       }
     </section>

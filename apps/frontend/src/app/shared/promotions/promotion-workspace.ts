@@ -1,3 +1,4 @@
+import { TableScroll } from '../table-scroll/table-scroll';
 import { Component, Input, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
@@ -5,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { EXPECTED_ERROR_STATUSES } from '@sapiovian/error-ui';
 import { formatMoneyWithCode, type PromotionPlan, type PromotionOrder, type PromotionAnalytics } from '@native-sfu/contracts';
-@Component({ selector: 'sfu-promotion-workspace', standalone: true, imports: [DatePipe, FormsModule], templateUrl: './promotion-workspace.html', styleUrl: './promotion-workspace.scss' })
+@Component({ selector: 'sfu-promotion-workspace', standalone: true, imports: [TableScroll, DatePipe, FormsModule], templateUrl: './promotion-workspace.html', styleUrl: './promotion-workspace.scss' })
 export class PromotionWorkspace implements OnInit, OnDestroy {
   @Input({ required: true }) apiBase = ''; @Input() admin = false; @Input() canContent = true; @Input() canConfigure = false; @Input() canFinanceRead = true; @Input() canFinanceWrite = false;
   private readonly http = inject(HttpClient); private alive = true;

@@ -120,43 +120,43 @@
     </div>
 
     @if (tab() === 'transactions') {
-      <div class="data-table-wrap" style="--data-table-min-width: 820px">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Activity</th>
-              <th>Class / student</th>
-              <th class="num">Lesson fee</th>
-              <th class="num">Platform fee</th>
-              <th class="num">Your balance</th>
+      <div class="data-table-wrap" style="--data-table-min-width: 820px" sfuTableScroll aria-label="Withdraw earnings table">
+        <table class="data-table mobile-cards" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Date</th>
+              <th role="columnheader" scope="col">Activity</th>
+              <th role="columnheader" scope="col">Class / student</th>
+              <th class="num" role="columnheader" scope="col">Lesson fee</th>
+              <th class="num" role="columnheader" scope="col">Platform fee</th>
+              <th class="num" role="columnheader" scope="col">Your balance</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (row of transactions(); track row.id) {
-              <tr>
-                <td>{{ row.occurredAt | date: 'mediumDate' }}</td>
-                <td>
+              <tr role="row">
+                <td role="cell" data-label="Date">{{ row.occurredAt | date: 'mediumDate' }}</td>
+                <td role="cell" data-label="Activity">
                   <div class="cell-stack">
                     <strong>{{ entryLabel(row.type) }}</strong>
                     <small>{{ row.description }}</small>
                   </div>
                 </td>
-                <td>
+                <td role="cell" data-label="Class / student">
                   <div class="cell-stack">
                     @if (row.bookingOrderId) { <a [routerLink]="['/bookings', row.bookingOrderId]">{{ row.batchName }}</a> } @else { <span>{{ row.batchName ?? '—' }}</span> }
                     @if (row.taxMinor) { <small>{{ money(row.taxMinor, row.currency) }} tax excluded from earnings</small> }
                     @if (row.studentName) { <small>{{ row.studentName }}</small> }
                   </div>
                 </td>
-                <td class="num money">{{ row.grossMinor !== undefined ? money(row.grossMinor, row.currency) : '—' }}</td>
-                <td class="num money">{{ row.commissionMinor !== undefined ? '−' + money(row.commissionMinor, row.currency) : '—' }}</td>
-                <td class="num money" [class.positive]="row.netMinor > 0" [class.negative]="row.netMinor < 0">
+                <td class="num money" role="cell" data-label="Lesson fee">{{ row.grossMinor !== undefined ? money(row.grossMinor, row.currency) : '—' }}</td>
+                <td class="num money" role="cell" data-label="Platform fee">{{ row.commissionMinor !== undefined ? '−' + money(row.commissionMinor, row.currency) : '—' }}</td>
+                <td class="num money" role="cell" data-label="Your balance" [class.positive]="row.netMinor > 0" [class.negative]="row.netMinor < 0">
                   {{ row.netMinor !== 0 ? signed(row.netMinor, row.currency) : movement(row) }}
                 </td>
               </tr>
             } @empty {
-              <tr class="empty-row"><td colspan="6">No earnings yet. Payments for your paid classes will appear here.</td></tr>
+              <tr class="empty-row" role="row"><td colspan="6" role="cell" data-label="Date">No earnings yet. Payments for your paid classes will appear here.</td></tr>
             }
           </tbody>
         </table>
@@ -169,43 +169,43 @@
         </div>
       </footer>
     } @else {
-      <div class="data-table-wrap" style="--data-table-min-width: 760px">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Requested</th>
-              <th class="num">Amount</th>
-              <th>Status</th>
-              <th>Notes</th>
-              <th class="actions-cell">Actions</th>
+      <div class="data-table-wrap" style="--data-table-min-width: 760px" sfuTableScroll aria-label="Withdraw earnings table">
+        <table class="data-table mobile-cards" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Requested</th>
+              <th class="num" role="columnheader" scope="col">Amount</th>
+              <th role="columnheader" scope="col">Status</th>
+              <th role="columnheader" scope="col">Notes</th>
+              <th class="actions-cell" role="columnheader" scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (row of payouts(); track row.id) {
-              <tr>
-                <td>{{ row.requestedAt | date: 'medium' }}</td>
-                <td class="num money">{{ money(row.amountMinor, row.currency) }}</td>
-                <td>
+              <tr role="row">
+                <td role="cell" data-label="Requested">{{ row.requestedAt | date: 'medium' }}</td>
+                <td class="num money" role="cell" data-label="Amount">{{ money(row.amountMinor, row.currency) }}</td>
+                <td role="cell" data-label="Status">
                   <div class="cell-stack">
                     <span class="data-pill {{ payoutPill(row.status) }}">{{ payoutLabel(row.status) }}</span>
                     @if (row.paidAt) { <small>Sent {{ row.paidAt | date: 'mediumDate' }}</small> }
                   </div>
                 </td>
-                <td>
+                <td role="cell" data-label="Notes">
                   <div class="cell-stack">
                     <span>{{ row.note || '—' }}</span>
                     @if (row.adminNote) { <small>Admin: {{ row.adminNote }}</small> }
                     @if (row.failureReason) { <small>{{ row.failureReason }}</small> }
                   </div>
                 </td>
-                <td class="actions-cell">
+                <td class="actions-cell" role="cell" data-label="Actions">
                   @if (row.status === 'requested') {
                     <button type="button" class="table-action danger" [disabled]="busy()" (click)="cancelPayout(row)">Cancel</button>
                   } @else { <span class="muted">—</span> }
                 </td>
               </tr>
             } @empty {
-              <tr class="empty-row"><td colspan="5">No payout requests yet.</td></tr>
+              <tr class="empty-row" role="row"><td colspan="5" role="cell" data-label="Requested">No payout requests yet.</td></tr>
             }
           </tbody>
         </table>

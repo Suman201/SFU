@@ -1,5 +1,5 @@
 <sfu-header />
-<main class="post-class-shell site-page">
+<main class="post-class-shell site-page" id="main-content">
   @if (loading()) {
     <section class="post-class-state">
       <h1>Loading class details</h1>
@@ -9,6 +9,7 @@
     <section class="post-class-state error">
       <h1>Unable to open this class</h1>
       <p>{{ error() }}</p>
+      <button class="button" type="button" (click)="load()">Retry class details</button>
       <a class="button" routerLink="/student/classes/completed">Back to history</a>
     </section>
   } @else if (detail(); as detail) {
@@ -17,7 +18,7 @@
         <p class="eyebrow">Completed class</p>
         <h1>{{ detail.session.title }}</h1>
         <p>
-          {{ detail.session.batchName }} · {{ detail.session.courseName || detail.session.courseId || 'Course' }}
+          {{ className(detail.session.batchName) }} · {{ detail.session.courseName || 'Course' }}
           · completed {{ formatDate(detail.session.completedAt) }}
         </p>
       </div>
@@ -38,6 +39,7 @@
       </div>
     </section>
 
+    <nav class="task-links" aria-label="Class review"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-playback">Recording</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-materials">Materials</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-homework">Homework</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="ask-teacher">Ask the teacher</a></nav>
     <section class="summary-grid" aria-label="Completed class summary">
       <article>
         <span>{{ detail.attendance.status }}</span>
@@ -58,7 +60,7 @@
     </section>
 
     <section class="detail-grid">
-      <article class="detail-card recording-card">
+      <article class="detail-card recording-card" id="class-playback">
         <header>
           <p class="eyebrow">Recording</p>
           <h2>Class playback</h2>
@@ -152,10 +154,10 @@
         }
       </article>
 
-      <article class="detail-card">
+      <article class="detail-card" id="class-materials">
         <header>
           <p class="eyebrow">Materials</p>
-          <h2>Lesson assets</h2>
+          <h2>Class materials</h2>
         </header>
         @if (detail.materials.length) {
           <div class="material-list">
@@ -171,7 +173,7 @@
         }
       </article>
 
-      <article class="detail-card">
+      <article class="detail-card" id="class-homework">
         <header>
           <p class="eyebrow">Homework</p>
           <h2>Related assignments</h2>
@@ -195,7 +197,7 @@
       <article class="detail-card">
         <header>
           <p class="eyebrow">Announcements</p>
-          <h2>Teacher broadcasts</h2>
+          <h2>Class updates</h2>
         </header>
         @if (detail.announcements.length) {
           <div class="message-list compact">
@@ -212,10 +214,11 @@
         }
       </article>
 
-      <article class="detail-card qna-card">
+      <article class="detail-card qna-card" id="ask-teacher">
         <header>
           <p class="eyebrow">Private Q&A</p>
           <h2>Ask the teacher</h2>
+          <p>Your question and your teacher’s reply stay private. Include the part of the lesson you need help with.</p>
         </header>
         <div class="message-list" #privateThread (scroll)="thread.markVisibleRead(privateThread)" aria-live="polite">
           @if (privateMessages().length) {
@@ -237,7 +240,10 @@
           <p class="form-alert" role="alert">{{ sendError() }}</p>
         }
         <form class="qna-composer" (submit)="sendQuestion($event)">
+          <label for="follow-up-question">Your question</label>
           <textarea
+            id="follow-up-question"
+            maxlength="5000"
             rows="3"
             placeholder="Ask a private follow-up question"
             [value]="draft()"

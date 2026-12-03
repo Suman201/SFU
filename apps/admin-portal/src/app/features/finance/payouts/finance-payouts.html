@@ -33,7 +33,7 @@
   @if (error()) { <p class="table-error" role="alert">{{ error() }}</p> }
   @if (success()) { <p class="table-success" role="status">{{ success() }}</p> }
 
-  <div class="data-table-wrap" style="--data-table-min-width: 1000px">
+  <div class="data-table-wrap" style="--data-table-min-width: 1000px" sfuTableScroll aria-label="Payout requests table">
     <table class="data-table">
       <thead>
         <tr>

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { timeZoneOptions } from '../../shared/preferences/preference-options';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-teacher-bookings',
   standalone: true,
-  imports: [FormsModule, RouterLink, Header, Footer],
+  imports: [TableScroll, FormsModule, RouterLink, Header, Footer],
   templateUrl: './teacher-bookings.html',
   styleUrl: './booking.scss',
 })
@@ -147,7 +148,7 @@ export class TeacherBookings {
   }
   protected publish(event: SubmitEvent): void {
     event.preventDefault();
-    if (this.busy() || !this.offerId) return;
+    if (this.busy() || !(event.target as HTMLFormElement).reportValidity() || !this.offerId) return;
     const candidates = this.instants();
     if (!candidates.length) {
       this.error.set(

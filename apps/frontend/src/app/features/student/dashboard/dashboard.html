@@ -12,10 +12,18 @@
         materials.
       </p>
     </div>
-    <a class="ui-button" routerLink="/student/explore"
+    @if(!firstLesson()){<a class="ui-button" routerLink="/student/explore"
       >Explore classes <sfu-ui-icon name="arrow-right"
     /></a>
+    }
   </section>
+  @if(firstLesson()) {
+    <section class="learning-welcome" aria-labelledby="welcome-title">
+      <div><p class="ui-kicker">Start learning</p><h2 id="welcome-title">No classes yet</h2><p>Choose a teacher or a class that fits your goal. Once you book, your next lesson and learning materials will appear here.</p><div class="welcome-actions"><a class="ui-button primary" routerLink="/teachers">Find a teacher <sfu-ui-icon name="arrow-right" /></a><a class="ui-button" routerLink="/student/explore">Explore classes</a></div></div>
+      <ol><li><strong>Choose your teacher</strong><span>Compare subjects, teaching experience and available lessons.</span></li><li><strong>Book a lesson or join a class</strong><span>Review the schedule and total price before confirming.</span></li><li><strong>Learn, practise and follow up</strong><span>Join from this dashboard, find homework and ask your teacher questions after class.</span></li></ol>
+    </section>
+    <section class="welcome-resources"><h2>Prepare for your first lesson</h2><p>Know what to bring, check your device and think about what you want to learn.</p><a class="ui-button" routerLink="/resources/prepare-for-your-first-lesson">Read the preparation guide</a></section>
+  } @else {
   <section class="learning-overview" aria-label="Learning overview">
     <article class="next-lesson">
       <p class="ui-kicker">Your next step</p>
@@ -109,7 +117,7 @@
       <a routerLink="/student/progress"
         >Review your progress <sfu-ui-icon name="arrow-right" /></a
       ><a routerLink="/student/classes/completed"
-        >Revisit a completed class <sfu-ui-icon name="arrow-right"
+        >Class review & follow-up questions <sfu-ui-icon name="arrow-right"
       /></a>
     </aside>
   </section>
@@ -227,7 +235,7 @@
       </div>
     } @else if (enrollment.enrolledBatchesError()) {
       <div class="empty-state">
-        <h3>Unable to load enrolled batches</h3>
+        <h3>Unable to load enrolled class groups</h3>
         <p>
           Your enrollments could not be loaded. Try again when the connection is
           stable.
@@ -249,7 +257,7 @@
     <header>
       <div>
         <p class="eyebrow">Homework</p>
-        <h2>Assignments due</h2>
+        <h2 id="homework">Assignments due</h2>
       </div>
       <span class="panel-count">{{ dueAssignments().length }} active</span>
     </header>
@@ -302,5 +310,6 @@
       </div>
     }
   </section>
+  }
 </main>
 <sfu-footer />

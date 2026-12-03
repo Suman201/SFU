@@ -236,7 +236,7 @@
               >
               @if (item.session) {
                 <button
-                  class="table-action primary"
+                  class="table-action"
                   type="button"
                   [disabled]="sessionActionDisabled(item.session)"
                   (click)="runSessionAction(item.batch)"
@@ -258,8 +258,8 @@
           </article>
         } @empty {
           <div class="empty-state compact">
-            <h3>No active batches</h3>
-            <p>Create or activate a batch to see its next class here.</p>
+            <h3>No active class groups</h3>
+            <p>Create or activate a class group to see its next class here.</p>
           </div>
         }
       </div>
@@ -360,7 +360,7 @@
                     <div class="table-actions">
                       @if (nextSession(batch)) {
                         <button
-                          class="table-action primary"
+                          class="table-action"
                           type="button"
                           [disabled]="
                             sessionActionLoadingId() === nextSession(batch)?.id
@@ -436,8 +436,8 @@
       </p>
     } @else {
       <div class="empty-state">
-        <h3>No batches yet</h3>
-        <p>Create a batch to generate the weekly session schedule.</p>
+        <h3>No class groups yet</h3>
+        <p>Create a class group to generate the weekly session schedule.</p>
         <button class="primary" type="button" (click)="openCreateDrawer()">
           Create a class group
         </button>
@@ -456,12 +456,12 @@
       <header>
         <div>
           <p class="eyebrow">Create</p>
-          <h2 id="create-batch-title">New batch</h2>
+          <h2 id="create-batch-title">New class group</h2>
         </div>
         <button
           class="icon-button"
           type="button"
-          aria-label="Close add batch form"
+          aria-label="Close add class group form"
           autofocus
           [disabled]="saving()"
           (click)="closeCreateDrawer()"
@@ -486,7 +486,7 @@
         }
 
         <label>
-          Batch name
+          Class group name
           <input
             [ngModel]="batchModel().name"
             (ngModelChange)="updateModel('name', $event)"
@@ -578,7 +578,7 @@
         </label>
 
         <div class="year-range">
-          <strong>Batch duration</strong>
+          <strong>Class group duration</strong>
           <span>{{ dateRangeLabel() }}</span>
         </div>
 
@@ -648,7 +648,7 @@
           type="submit"
           [disabled]="saving() || formInvalid()"
         >
-          {{ saving() ? "Creating..." : "Create batch" }}
+          {{ saving() ? "Creating..." : "Create class group" }}
         </button>
       </footer>
     </form>
@@ -706,8 +706,8 @@
           </div>
         } @else {
           <div class="empty-state compact">
-            <h3>No batch health yet</h3>
-            <p>Create a batch to begin tracking roster health.</p>
+            <h3>No class group health yet</h3>
+            <p>Create a class group to begin tracking roster health.</p>
           </div>
         }
       </article>

@@ -3,7 +3,7 @@
     <p class="eyebrow">Attendance analytics</p>
     <h1>Attendance</h1>
     <p>
-      Review attendance health across sessions, students, courses, batches, and
+      Review attendance health across sessions, students, courses, class groups, and
       teachers.
     </p>
   </div>
@@ -216,12 +216,12 @@
   @if (error()) {
   <p class="table-error" role="alert">{{ error() }}</p>
   } @if (activeTab() === 'sessions') {
-  <div class="data-table-wrap" style="--data-table-min-width: 1240px">
+  <div class="data-table-wrap" style="--data-table-min-width: 1240px" sfuTableScroll aria-label="Attendance report table">
     <table class="data-table">
       <thead>
         <tr>
           <th>Session</th>
-          <th>Batch / course</th>
+          <th>Class group / course</th>
           <th>Teacher</th>
           <th>Scheduled</th>
           <th>Status</th>
@@ -356,7 +356,7 @@
     <p class="table-error" role="alert">{{ detailError() }}</p>
     }
 
-    <div class="data-table-wrap" style="--data-table-min-width: 980px">
+    <div class="data-table-wrap" style="--data-table-min-width: 980px" sfuTableScroll aria-label="Attendance report table">
       <table class="data-table">
         <thead>
           <tr>
@@ -435,12 +435,12 @@
     </div>
   </section>
   } } @else {
-  <div class="data-table-wrap" style="--data-table-min-width: 1220px">
+  <div class="data-table-wrap" style="--data-table-min-width: 1220px" sfuTableScroll aria-label="Attendance report table">
     <table class="data-table">
       <thead>
         <tr>
           <th>Student</th>
-          <th>Batch / course</th>
+          <th>Class group / course</th>
           <th>Sessions</th>
           <th>Attendance</th>
           <th>Average duration</th>
@@ -526,7 +526,7 @@
             >} @if (auth.can('admin:teaching:read')) {<a
               class="table-action"
               [routerLink]="['/batches', row.batchId]"
-              >Batch</a
+              >Class group</a
             >}
           </td>
         </tr>

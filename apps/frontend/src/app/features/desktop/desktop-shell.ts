@@ -14,7 +14,7 @@ import { DesktopService } from './desktop.service';
         <a class="brand" routerLink="/desktop/upcoming"><sfu-brand-logo [tagline]="false" /></a>
         <nav aria-label="Main navigation">
           <a routerLink="/desktop/upcoming" routerLinkActive="active">Upcoming classes</a>
-          @if(auth.role()==='student'){<a routerLink="/desktop/batches" routerLinkActive="active">Explore batches</a>}
+          @if(auth.role()==='student'){<a routerLink="/desktop/batches" routerLinkActive="active">Explore classes</a>}
           <a routerLink="/desktop/calendar" routerLinkActive="active">Calendar</a>
           <a routerLink="/desktop/recordings" routerLinkActive="active">Recordings</a>
         </nav>

@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   color: var(--green-ink);
 }
@@ -104,7 +104,7 @@ input[aria-invalid='true'] {
   height: 38px;
   min-width: 49px;
   padding: 0 11px;
-  font-size: 11px;
+  font-size: 12px;
   border: 0;
   color: var(--muted);
   background: transparent;
@@ -135,7 +135,7 @@ input[aria-invalid='true'] {
   border: 1px solid var(--action);
   border-radius: 5px;
   background: var(--action);
-  color: var(--bg);
+  color: var(--on-action);
   font-weight: 600;
   font-size: 12px;
   box-shadow: none;
@@ -167,7 +167,7 @@ input[aria-invalid='true'] {
 .field-error {
   margin: 0;
   color: var(--rose-ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 .login-help {
   display: flex;
@@ -176,7 +176,7 @@ input[aria-invalid='true'] {
   gap: 6px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .login-help > admin-icon {
@@ -199,7 +199,7 @@ input[aria-invalid='true'] {
   height: 11px;
 }
 footer {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 @media (max-width: 500px) {

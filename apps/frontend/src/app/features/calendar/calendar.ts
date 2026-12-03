@@ -1,3 +1,4 @@
+import { displayClassName } from '../../shared/workspace/class-name';
 import { SearchSelect } from '../../shared/search-select/search-select';
 import { timeZoneOptions, timeZoneLabel } from '../../shared/preferences/preference-options';
 import { WtsCalendarAngularComponent } from '@wts-calendar/angular';
@@ -264,7 +265,11 @@ export class ClassCalendar {
           : 'list-week'
         : this.view();
       const date = this.anchor();
-      if (instance) instance.changeView(view, date);
+      if (!instance) return;
+      // Changing an already mounted day grid clears its accessibility metadata
+      // in the calendar adapter. Navigate dates without remounting that view.
+      if (instance.getView().type === view) instance.gotoDate(date);
+      else instance.changeView(view, date);
     });
     if (this.teacher()) this.googleStatus();
     const media = window.matchMedia('(max-width:600px)');
@@ -313,6 +318,7 @@ export class ClassCalendar {
     this.api.list(from, to, !showLoading).subscribe({
       next: (rows) => {
         if (version !== this.loadVersion) return;
+        rows = rows.map(item => ({ ...item, batchName: displayClassName(item.batchName) }));
         const visibleDays = new Set(
           this.dates().filter(
             (day) =>

@@ -26,7 +26,7 @@ const smokeRoutes = [
   { path: '/users/user-teacher', heading: 'Teacher One' },
   { path: '/courses', heading: 'Courses' },
   { path: '/courses/course-math', heading: 'Algebra Foundations' },
-  { path: '/batches', heading: 'Batches' },
+  { path: '/batches', heading: 'Class groups' },
   { path: '/batches/batch-alpha', heading: 'Alpha Batch' },
   { path: '/support', heading: 'Support queue' },
   { path: '/teacher-promotions', heading: 'Profile promotions' },
@@ -94,7 +94,7 @@ test.describe('admin portal runtime smoke', () => {
       await page.goto(origin + route);
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('[role="alert"]')).toHaveCount(0);
-      await expect(page.getByRole('button', {name:/^(Save|Create batch|Add enrollment|Activate$|Deactivate$|Pause$|Suspend$|Reactivate$|Complete$|Cancel$|Add day$|Remove$|Archive|Expire)/})).toHaveCount(0);
+      await expect(page.getByRole('button', {name:/^(Save|Create class group|Add enrollment|Activate$|Deactivate$|Pause$|Suspend$|Reactivate$|Complete$|Cancel$|Add day$|Remove$|Archive|Expire)/})).toHaveCount(0);
       for (const control of await page.locator('.permission-fieldset input, .permission-fieldset select, .permission-fieldset textarea').all()) await expect(control).toBeDisabled();
       await expect(page.locator('.create-shell')).toHaveCount(0);
     }

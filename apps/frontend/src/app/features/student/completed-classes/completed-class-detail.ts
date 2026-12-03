@@ -1,3 +1,4 @@
+import { displayClassName } from '../../../shared/workspace/class-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterEveryRender, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
@@ -28,6 +29,7 @@ import { Whiteboard } from '../../../shared/whiteboard/whiteboard';
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class StudentCompletedClassDetail implements OnInit {
+  protected readonly className = displayClassName;
   private readonly route = inject(ActivatedRoute);
   private readonly classSessions = inject(ClassSessionService);
 
@@ -46,9 +48,20 @@ export class StudentCompletedClassDetail implements OnInit {
   protected readonly threadElement = viewChild<ElementRef<HTMLElement>>('privateThread');
   private readonly destroyRef = inject(DestroyRef);
   private generation = 0;
+  private focusedSection = false;
 
   constructor() {
-    afterEveryRender(() => this.thread.markVisibleRead(this.threadElement()?.nativeElement));
+    afterEveryRender(() => {
+      this.thread.markVisibleRead(this.threadElement()?.nativeElement);
+      const fragment = this.route.snapshot.fragment;
+      if (this.loading() || this.focusedSection || !fragment || !['class-playback', 'class-materials', 'class-homework', 'ask-teacher'].includes(fragment)) return;
+      const target = document.getElementById(fragment);
+      if (target) {
+        this.focusedSection = true;
+        target.scrollIntoView({ block: 'start' });
+        target.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true });
+      }
+    });
   }
 
   private sessionId = '';
@@ -58,6 +71,7 @@ export class StudentCompletedClassDetail implements OnInit {
   ngOnInit(): void {
     combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([params, query]) => {
       this.generation++;
+      this.focusedSection = false;
       this.thread.close();
       this.detail.set(null);
       this.draft.set('');
@@ -79,7 +93,7 @@ export class StudentCompletedClassDetail implements OnInit {
     const generation = this.generation;
     this.loading.set(true);
     this.error.set('');
-    this.classSessions.getCompletedStudentSessionDetail(this.sessionId, this.batchId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.classSessions.getCompletedStudentSessionDetail(this.sessionId, this.batchId, true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (detail) => {
         if (generation !== this.generation) return;
         this.detail.set(detail);

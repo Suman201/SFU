@@ -1,3 +1,4 @@
+import { settlePresentation as settle } from './helpers/settle-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -6,20 +7,6 @@ import { startBuiltUiTestServer } from './helpers/admin-test-server';
 const { startBookingStack } = require('./helpers/booking-stack.cjs');
 const { Types } = require('mongoose');
 
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter(
-          (animation) =>
-            animation.effect?.getComputedTiming().iterations !== Infinity,
-        )
-        .map((animation) => animation.finished.catch(() => undefined)),
-    );
-  });
-}
 async function setTheme(page: Page, theme: string) {
   if ((await page.locator('html').getAttribute('data-theme')) === theme) return;
   const header = page.locator('sfu-header'),

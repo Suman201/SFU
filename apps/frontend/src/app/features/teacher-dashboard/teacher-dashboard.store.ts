@@ -325,19 +325,6 @@ export class TeacherDashboardStore {
     );
   }
 
-  updateStudentStatus(batchId: string, studentId: string, status: TeacherBatchStudentStatus): void {
-    this.batchesSignal.update((batches) =>
-      batches.map((batch) =>
-        batch.id === batchId
-          ? {
-              ...batch,
-              students: batch.students.map((student) => (student.id === studentId ? { ...student, status } : student))
-            }
-          : batch
-      )
-    );
-  }
-
   sessionBatch(sessionId: string): TeacherBatch | null {
     return this.batches().find((batch) => batch.sessions.some((session) => session.id === sessionId)) ?? null;
   }

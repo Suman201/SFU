@@ -362,7 +362,7 @@
   border-radius: 7px;
   background: var(--feedback-error-bg);
   color: var(--feedback-error);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   cursor: pointer;
 }
@@ -433,7 +433,7 @@
 
 .teacher-confirm-modal header .eyebrow {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -721,7 +721,7 @@ h2 {
 .media-menu-group-label {
   padding: 4px 4px 2px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 950;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -1020,7 +1020,7 @@ h2 {
 
 .media-summary-strip span:not(.media-dot) {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -1247,7 +1247,7 @@ h2 {
   border-radius: 8px;
   background: color-mix(in srgb, #458B73 8%, var(--panel));
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -1284,7 +1284,7 @@ h2 {
 .class-status-grid span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0;
   text-overflow: ellipsis;
@@ -1326,7 +1326,7 @@ h2 {
 .device-field span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   line-height: 1;
   text-overflow: ellipsis;
@@ -1367,7 +1367,7 @@ h2 {
 .device-current-label {
   overflow: hidden;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 760;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -1800,7 +1800,7 @@ h2 {
 .whiteboard-permission-panel span,
 .whiteboard-control-banner span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1808,7 +1808,7 @@ h2 {
   display: grid;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -1865,7 +1865,7 @@ h2 {
 .whiteboard-memory-head span,
 .whiteboard-memory-note {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -1903,7 +1903,7 @@ h2 {
   border-radius: 8px;
   background: color-mix(in srgb, #458B73 10%, var(--panel));
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -1945,7 +1945,7 @@ h2 {
 
 .whiteboard-memory-list button span {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -1955,7 +1955,7 @@ h2 {
   border-radius: 8px;
   background: color-mix(in srgb, #FFD150 13%, var(--panel-elevated));
   color: color-mix(in srgb, #FFD150 72%, var(--text));
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -1988,7 +1988,7 @@ h2 {
   border-color: color-mix(in srgb, #F26076 48%, var(--line-soft));
   background: color-mix(in srgb, #F26076 10%, var(--panel-elevated));
   color: #F26076;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -2001,7 +2001,7 @@ h2 {
   border-radius: 50%;
   background: color-mix(in srgb, #F26076 16%, var(--avatar-bg));
   color: var(--avatar-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -2025,7 +2025,7 @@ h2 {
 
 .hand-queue-item span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -2040,7 +2040,7 @@ h2 {
   border-color: color-mix(in srgb, #458B73 34%, var(--line-soft));
   background: color-mix(in srgb, #458B73 10%, var(--panel-elevated));
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -2242,7 +2242,7 @@ h2 {
   border-radius: 999px;
   background: var(--panel-soft);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
 }
@@ -2333,7 +2333,7 @@ h2 {
   border-radius: 999px;
   background: color-mix(in srgb, #458B73 11%, var(--panel-elevated));
   color: #458B73;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   line-height: 1;
 }
@@ -2361,7 +2361,7 @@ h2 {
   border-radius: 999px;
   background: color-mix(in srgb, #458B73 10%, var(--panel-elevated));
   color: #458B73;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   white-space: nowrap;
 }
@@ -2689,7 +2689,7 @@ h2 {
   .class-control-button {
     min-height: 32px;
     padding-inline: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .hand-raise-queue,
@@ -3201,7 +3201,7 @@ h2 {
 .lesson-recovery-notice button { padding: 6px 10px; border: 1px solid #458b73; border-radius: 7px; color: inherit; background: transparent; cursor: pointer; }
 
 /* The board stays mounted while a device source is presented, preserving pages and undo. */
-.teacher-board-workspace{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.teacher-board-content{position:relative;display:flex;flex:1;min-width:0;min-height:0}.teacher-board-content>sfu-whiteboard{flex:1;min-width:0;min-height:0;height:100%;width:100%}.device-whiteboard-presentation{position:absolute;inset:0;display:grid;place-items:center;background:#10231c;color:#ecf5ef;overflow:hidden}.device-whiteboard-presentation video{width:100%;height:100%;object-fit:contain}.device-presentation-label{position:absolute;left:16px;top:14px;padding:6px 9px;border-radius:6px;background:#10231cdd;font-size:12px}.device-whiteboard-presentation>button{position:absolute;right:16px;bottom:14px}.participant-device-sharing{display:flex;flex-wrap:wrap;gap:6px;padding:8px 2px 0;font-size:11px}.participant-device-sharing span{width:100%;color:#458b73;font-weight:700}.participant-device-sharing button{font:inherit;padding:5px 7px;cursor:pointer;border:1px solid var(--line-soft);border-radius:6px;background:var(--panel);color:var(--text)}
+.teacher-board-workspace{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.teacher-board-content{position:relative;display:flex;flex:1;min-width:0;min-height:0}.teacher-board-content>sfu-whiteboard{flex:1;min-width:0;min-height:0;height:100%;width:100%}.device-whiteboard-presentation{position:absolute;inset:0;display:grid;place-items:center;background:#10231c;color:#ecf5ef;overflow:hidden}.device-whiteboard-presentation video{width:100%;height:100%;object-fit:contain}.device-presentation-label{position:absolute;left:16px;top:14px;padding:6px 9px;border-radius:6px;background:#10231cdd;font-size:12px}.device-whiteboard-presentation>button{position:absolute;right:16px;bottom:14px}.participant-device-sharing{display:flex;flex-wrap:wrap;gap:6px;padding:8px 2px 0;font-size: 12px}.participant-device-sharing span{width:100%;color:#458b73;font-weight:700}.participant-device-sharing button{font:inherit;padding:5px 7px;cursor:pointer;border:1px solid var(--line-soft);border-radius:6px;background:var(--panel);color:var(--text)}
 
 .preflight-header .eyebrow { color: var(--muted); }
 

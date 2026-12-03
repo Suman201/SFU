@@ -491,7 +491,7 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
     ).toBeVisible();
     await expect(
       studentPage
-        .getByRole('link', { name: 'Explore batches', exact: true })
+        .getByRole('link', { name: 'Explore classes', exact: true })
         .first(),
     ).toBeVisible();
     await studentPage.screenshot({
@@ -499,7 +499,7 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
       fullPage: true,
     });
     await studentPage
-      .getByRole('link', { name: 'Explore batches', exact: true })
+      .getByRole('link', { name: 'Explore classes', exact: true })
       .first()
       .click();
     await expect(

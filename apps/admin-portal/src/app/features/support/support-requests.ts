@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminLookupService } from '../../core/services/admin-lookup.service';
 import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
@@ -21,7 +22,7 @@ type SupportIssueFilter = SupportIssueType | 'all';
 @Component({
   selector: 'sfu-admin-support-requests',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './support-requests.html',
   styleUrl: './support-requests.scss',
   changeDetection: ChangeDetectionStrategy.Eager

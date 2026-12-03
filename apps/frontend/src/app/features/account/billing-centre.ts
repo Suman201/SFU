@@ -1,6 +1,6 @@
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { countryOptions } from '../../shared/preferences/preference-options';
-import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -15,6 +15,8 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 const STATUS: Record<BillingPurchaseStatus, string> = { paid: 'Paid', partially_refunded: 'Partially refunded', refunded: 'Refunded', refund_pending: 'Refund in progress', awaiting_payment: 'Awaiting payment', processing: 'Processing', cancelled: 'Cancelled', expired: 'Expired', failed: 'Failed', review: 'Needs review' };
 @Component({ standalone: true, selector: 'sfu-billing-centre', imports: [TableScroll, FormsModule, RouterLink, Header, Footer], templateUrl: './billing-centre.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
 export class BillingCentre implements OnInit {
+  private readonly viewport = window.matchMedia('(max-width: 640px)');
+  protected readonly compact = signal(this.viewport.matches);
   protected readonly countryOptions = countryOptions;
   private readonly api = inject(BillingApi); protected readonly auth = inject(AuthService); private readonly confirm = inject(ConfirmDialogService);
   protected readonly profile = signal<CustomerBillingProfile | null>(null); protected readonly history = signal<BillingHistory | null>(null);
@@ -31,7 +33,11 @@ export class BillingCentre implements OnInit {
     return labels[status] ?? status.replaceAll('_', ' ').replace(/^./, value => value.toUpperCase());
   }
   private requestVersion = 0; private refundVersion = 0;
-  constructor() { effect(() => { if (!this.auth.user()) { this.requestVersion++; this.refundVersion++; this.profile.set(null); this.history.set(null); this.refunds.set(null); this.selected.set(null); this.name = ''; this.address = ''; this.countryCode = ''; this.vatNumber = ''; } }); }
+  constructor() {
+    const resized = () => this.compact.set(this.viewport.matches);
+    this.viewport.addEventListener('change', resized);
+    inject(DestroyRef).onDestroy(() => this.viewport.removeEventListener('change', resized));
+    effect(() => { if (!this.auth.user()) { this.requestVersion++; this.refundVersion++; this.profile.set(null); this.history.set(null); this.refunds.set(null); this.selected.set(null); this.name = ''; this.address = ''; this.countryCode = ''; this.vatNumber = ''; } }); }
   ngOnInit(): void { void this.reloadProfile(); void this.loadHistory(1); }
   protected money(value: number, currency: string): string { return formatPaymentMoney(value, currency, this.profile()?.locale); }
   protected date(value: string): string { return accountDate(value, this.profile()?.locale, this.profile()?.timezone); }

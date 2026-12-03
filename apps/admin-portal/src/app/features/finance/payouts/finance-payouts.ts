@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -14,7 +15,7 @@ type PayoutFilter = 'open' | 'paid' | 'rejected' | 'failed' | 'all';
 @Component({
   selector: 'sfu-finance-payouts',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, FinanceTabs],
+  imports: [TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance-payouts.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

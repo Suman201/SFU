@@ -184,7 +184,7 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
     const teacherPage = await teacherContext.newPage();
     await teacherPage.goto(ui.origin + '/teacher/bookings/availability');
     await expect(
-      teacherPage.getByRole('heading', { name: 'Lessons and availability.' }),
+      teacherPage.getByRole('heading', { name: 'Lessons and availability', exact: true }),
     ).toBeVisible();
     await expect(teacherPage.locator('table')).toContainText(
       'Mathematics confidence',

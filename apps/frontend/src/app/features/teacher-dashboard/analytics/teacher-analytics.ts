@@ -1,3 +1,5 @@
+import { TableScroll } from '../../../shared/table-scroll/table-scroll';
+import { displayClassName } from '../../../shared/workspace/class-name';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,12 +26,13 @@ interface AnalyticsMetric {
 @Component({
   selector: 'sfu-teacher-analytics',
   standalone: true,
-  imports: [DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './teacher-analytics.html',
   styleUrl: './teacher-analytics.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TeacherAnalytics implements OnInit {
+  protected readonly className = displayClassName;
   private readonly classSessions = inject(ClassSessionService);
   private readonly destroyRef = inject(DestroyRef);
   private searchRequest?: Subscription;

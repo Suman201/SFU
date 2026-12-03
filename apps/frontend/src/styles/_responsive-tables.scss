@@ -1,0 +1,90 @@
+// Opt-in: preserve a semantic table on desktop and readable records on mobile.
+// Callers provide visible column names via data-label and explicit table roles.
+@media (max-width: 640px) {
+  :is(.workspace-mode, .desktop-main) .data-table-wrap:has(> .mobile-cards) {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  :is(.workspace-mode, .desktop-main) table.data-table.mobile-cards {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    white-space: normal;
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+    tbody {
+      display: grid;
+      gap: 12px;
+      padding: 12px;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+    tbody td {
+      display: block;
+      min-width: 0;
+      width: auto;
+      padding: 8px 0;
+      border: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+      font-size: 14px;
+    }
+    tbody td::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    tbody td:first-child,
+    tbody td:last-child,
+    tbody td[colspan] {
+      grid-column: 1 / -1;
+    }
+    tbody td:first-child {
+      font-size: 16px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 4px;
+    }
+    tbody td:first-child::before,
+    tbody td[data-label='Actions']::before,
+    tbody td[data-label='Action']::before,
+    tbody td[data-label='Details']::before,
+    tbody td[colspan]::before {
+      display: none;
+    }
+    tbody td[colspan] {
+      border: 0;
+      font-weight: 400;
+      margin: 0;
+    }
+    .table-actions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .table-action {
+      min-height: 44px;
+    }
+  }
+}

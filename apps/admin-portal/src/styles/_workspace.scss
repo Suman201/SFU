@@ -38,7 +38,7 @@
   }
   .page-head p,
   .page-heading p {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     margin: 0;
     color: var(--muted);
@@ -47,7 +47,7 @@
   .page-head .eyebrow,
   .page-heading .eyebrow,
   .eyebrow {
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--green-ink);
     letter-spacing: 0.65px;
@@ -86,7 +86,7 @@
     font-variant-numeric: tabular-nums;
   }
   .summary-grid small {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
   }
   .data-table-shell {
@@ -135,7 +135,7 @@
     border-radius: 999px;
     background: var(--bg);
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -174,14 +174,14 @@
     width: auto;
     min-width: 0;
     max-width: 100%;
-    min-height: 36px;
-    height: 36px;
+    min-height: 40px;
+    height: 40px;
     padding: 0 11px;
     border: 1px solid var(--line);
     border-radius: 7px;
     background: var(--field);
     color: var(--text);
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 450;
     line-height: 1.4;
     transition:
@@ -248,7 +248,7 @@
     max-width: none;
   }
   .data-table-filters .filter-field > span {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
     line-height: 1.2;
@@ -258,7 +258,7 @@
   .data-table-filters label {
     display: grid;
     gap: 5px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
     line-height: 1.2;
@@ -275,11 +275,11 @@
   .data-table-filters .secondary-button,
   .data-table-filters .primary,
   .data-table-filters .secondary {
-    min-height: 36px;
-    height: 36px;
+    min-height: 40px;
+    height: 40px;
     padding: 0 13px;
     border-radius: 7px;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
   }
   .data-table-filters .filter-reset {
@@ -337,21 +337,21 @@
     box-shadow: var(--shadow-sm);
   }
   .advanced-filters {
-    font-size: 12.5px;
+    font-size: 14px;
   }
   .advanced-filters summary {
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
     gap: 7px;
-    min-height: 36px;
-    height: 36px;
+    min-height: 40px;
+    height: 40px;
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 7px;
     color: var(--text);
     background: var(--panel);
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     list-style: none;
@@ -389,7 +389,7 @@
     border-radius: 999px;
     background: var(--green-soft);
     color: var(--green-ink);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -431,7 +431,7 @@
     display: grid;
     align-content: start;
     gap: 5px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
   }
@@ -449,7 +449,7 @@
     background: var(--panel);
   }
   .active-filters-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
     margin-right: 2px;
@@ -464,7 +464,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--product-green) 9%, var(--panel));
     color: var(--text);
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.3;
     cursor: pointer;
     transition: border-color 140ms ease;
@@ -484,7 +484,7 @@
     padding: 3px 7px;
     background: transparent;
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
@@ -520,23 +520,23 @@
   .data-table th {
     background: var(--bg);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 550;
     text-transform: none;
     letter-spacing: 0;
     white-space: nowrap;
   }
   .data-table td {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text);
   }
   .data-table td strong {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 550;
   }
   .data-table td small,
   .data-table td code {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
     margin-top: 3px;
   }
@@ -561,7 +561,7 @@
     padding: 2px 8px;
     border: 1px solid transparent;
     border-radius: 4px;
-    font-size: 10.5px;
+    font-size: 12px;
     line-height: 1.4;
     font-weight: 550;
     text-transform: capitalize;
@@ -598,7 +598,7 @@
   .primary-button {
     background: var(--action);
     border-color: var(--action);
-    color: var(--bg);
+    color: var(--on-action);
   }
   .primary-action {
     background: var(--product-rose);
@@ -630,7 +630,7 @@
     border-radius: 50%;
     background: var(--green-soft);
     color: var(--green-ink);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
   }
   .table-footer {
@@ -642,7 +642,7 @@
     padding: 12px 16px;
     border-top: 1px solid var(--line);
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12px;
   }
   .table-footer > div {
     display: flex;
@@ -725,12 +725,12 @@
     box-shadow: none;
   }
   .detail-grid span {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     text-transform: none;
   }
   .detail-grid strong {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 550;
   }
   .create-panel,
@@ -775,7 +775,7 @@
   }
   .detail-state {
     padding: 24px;
-    font-size: 13px;
+    font-size: 14px;
     border-radius: 8px;
   }
   @media (max-width: 1100px) {
@@ -854,8 +854,8 @@
     .data-table-filters .secondary-button,
     .data-table-filters .primary,
     .data-table-filters .secondary {
-      min-height: 36px;
-      height: 36px;
+      min-height: 40px;
+      height: 40px;
     }
     .data-table-shell > .data-table-filters,
     .data-table-shell > form.data-table-filters,
@@ -878,4 +878,11 @@
       padding: 14px;
     }
   }
+}
+
+// Touch targets and readable form text across every administration screen.
+.admin-workspace :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='color']) { min-height: 40px; font-size: 14px; }
+@media (max-width: 600px) {
+  .admin-workspace :is(button, .table-action, .primary-button, .secondary-button, summary) { min-height: 44px; height: auto; }
+  .admin-workspace :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='color']) { min-height: 44px; height: auto; font-size: 16px; }
 }

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -27,7 +28,7 @@ type UserStatusFilter = AdminUserStatus | 'all';
 @Component({
   selector: 'sfu-admin-users-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [TableScroll, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './users-list.html',
   styleUrl: './users-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

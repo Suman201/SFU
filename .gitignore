@@ -75,3 +75,7 @@ coverage
 
 # Product readability and native browser zoom evidence.
 /reports/product-usability/
+
+# Full-product UX review evidence
+/reports/experience/
+/test-results/experience/

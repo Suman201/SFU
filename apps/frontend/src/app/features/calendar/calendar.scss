@@ -45,7 +45,7 @@ select:focus-visible {
   margin-bottom: 30px;
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.8px;
   color: var(--muted, #63736b);
@@ -120,7 +120,7 @@ h1 span {
   border-radius: 8px;
   padding: 9px 12px;
   background: var(--calendar-panel);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .toolbar .icon {
@@ -134,7 +134,7 @@ h1 span {
   background: transparent;
   border: 1px solid var(--calendar-line);
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 5px;
 }
 .view-switch {
@@ -158,7 +158,7 @@ h1 span {
   justify-content: space-between;
   align-items: center;
   padding: 0 20px 15px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted, #63736b);
 }
 .timezone-bar button,
@@ -166,7 +166,7 @@ h1 span {
 .error button {
   background: none;
   border: 0;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -185,7 +185,7 @@ h1 span {
   flex-wrap: wrap;
   gap: 10px;
   padding: 15px 18px;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted, #63736b);
 }
 .legend {
@@ -234,7 +234,7 @@ h1 span {
   font-size: 20px;
 }
 .status {
-  font-size: 9px;
+  font-size: 12px;
   text-transform: capitalize;
   display: inline-block;
   background: #458b731a;
@@ -250,7 +250,7 @@ dl {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr);
   gap: 15px 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 18px 0;
   border-top: 1px solid var(--calendar-line);
   border-bottom: 1px solid var(--calendar-line);
@@ -316,30 +316,30 @@ dd {
   min-width: 0;
 }
 .upcoming-class strong {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   display: block;
 }
 .upcoming-class small {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted, #63736b);
   line-height: 1.6;
   margin-top: 3px;
 }
 .date-tile {
   font-size: 17px;
-  color: #458b73;
-  background: #458b7312;
+  color: var(--success-ink);
+  background: var(--success-soft);
   border-radius: 7px;
   padding: 10px;
 }
 .hint {
-  font-size: 10px !important;
+  font-size: 12px !important;
   margin: 18px 0 0;
 }
 .timezone-settings label {
-  font-size: 10px;
+  font-size: 12px;
   display: block;
   margin: 16px 0 8px;
 }
@@ -349,7 +349,7 @@ dd {
   border: 1px solid var(--calendar-line);
   border-radius: 8px;
   padding: 11px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .timezone-settings button {
   width: 100%;
@@ -377,7 +377,7 @@ dd {
   border: 1px solid var(--feedback-error-line);
 }
 .no-classes {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted, #63736b);
   padding: 8px;
 }
@@ -413,7 +413,7 @@ dd {
 }
 .edit-dialog label {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   margin: 20px 0 8px;
 }
@@ -441,7 +441,7 @@ dd {
   background: none;
   border: 1px solid var(--calendar-line);
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px;
 }
 .edit-dialog .error {
@@ -562,13 +562,13 @@ dd {
     gap: 5px;
   }
   .class-event strong {
-    font-size: 10px;
+    font-size: 12px;
   }
   .class-event span {
     font-size: 12px;
   }
   .class-event small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .week .day {
     min-height: 0;
@@ -577,7 +577,7 @@ dd {
     display: flex;
   }
   .calendar-footer {
-    font-size: 9px;
+    font-size: 12px;
     padding: 15px;
     gap: 15px;
   }
@@ -620,7 +620,7 @@ dd {
 }
 
 .google-settings button {
-  font-size: 11px;
+  font-size: 12px;
   padding: 9px 12px;
   border: 1px solid var(--calendar-line);
   background: var(--calendar-panel);
@@ -628,7 +628,7 @@ dd {
   margin: 6px 6px 0 0;
 }
 .google-settings p.hint {
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 .google-settings h2 {
   margin-top: 12px;

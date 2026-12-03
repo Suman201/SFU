@@ -255,7 +255,7 @@ export class ClassSessionService {
     return this.postPostClassArtifact<ClassSessionPostClassWorkspace['whiteboard']>(sessionId, 'whiteboard/unpublish', request);
   }
 
-  listCompletedStudentSessions(options: { page?: number; limit?: number; batchId?: string; courseId?: string } = {}): Observable<StudentCompletedClassSessionListResponse> {
+  listCompletedStudentSessions(options: { page?: number; limit?: number; batchId?: string; courseId?: string; quiet?: boolean } = {}): Observable<StudentCompletedClassSessionListResponse> {
     const url = new URL(`${API_BASE_URL}/class-sessions/student/completed`);
     if (options.page) {
       url.searchParams.set('page', String(options.page));
@@ -270,23 +270,23 @@ export class ClassSessionService {
       url.searchParams.set('courseId', options.courseId);
     }
     return this.http
-      .get<StudentCompletedClassSessionListResponse | ApiEnvelope<StudentCompletedClassSessionListResponse>>(url.toString())
+      .get<StudentCompletedClassSessionListResponse | ApiEnvelope<StudentCompletedClassSessionListResponse>>(url.toString(), { context: new HttpContext().set(QUIET_ERROR, options.quiet ?? false) })
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 
-  getStudentProgress(): Observable<StudentProgressResponse> {
+  getStudentProgress(quiet = false): Observable<StudentProgressResponse> {
     return this.http
-      .get<StudentProgressResponse | ApiEnvelope<StudentProgressResponse>>(`${API_BASE_URL}/class-sessions/student/progress`)
+      .get<StudentProgressResponse | ApiEnvelope<StudentProgressResponse>>(`${API_BASE_URL}/class-sessions/student/progress`, { context: new HttpContext().set(QUIET_ERROR, quiet) })
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 
-  getCompletedStudentSessionDetail(sessionId: string, batchId?: string): Observable<StudentCompletedClassDetailResponse> {
+  getCompletedStudentSessionDetail(sessionId: string, batchId?: string, quiet = false): Observable<StudentCompletedClassDetailResponse> {
     const url = new URL(`${API_BASE_URL}/class-sessions/student/completed/${encodeURIComponent(sessionId)}`);
     if (batchId) {
       url.searchParams.set('batchId', batchId);
     }
     return this.http
-      .get<StudentCompletedClassDetailResponse | ApiEnvelope<StudentCompletedClassDetailResponse>>(url.toString())
+      .get<StudentCompletedClassDetailResponse | ApiEnvelope<StudentCompletedClassDetailResponse>>(url.toString(), { context: new HttpContext().set(QUIET_ERROR, quiet) })
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 
@@ -374,9 +374,9 @@ export class ClassSessionService {
     return this.http.get<StudentAssignmentListResponse | ApiEnvelope<StudentAssignmentListResponse>>(url.toString(), {context:new HttpContext().set(QUIET_ERROR,options.quiet ?? false)}).pipe(map((response) => this.unwrapResponse(response)));
   }
 
-  getStudentAssignment(assignmentId: string): Observable<AssignmentDetailResponse> {
+  getStudentAssignment(assignmentId: string, quiet = false): Observable<AssignmentDetailResponse> {
     return this.http
-      .get<AssignmentDetailResponse | ApiEnvelope<AssignmentDetailResponse>>(`${API_BASE_URL}/student/assignments/${encodeURIComponent(assignmentId)}`)
+      .get<AssignmentDetailResponse | ApiEnvelope<AssignmentDetailResponse>>(`${API_BASE_URL}/student/assignments/${encodeURIComponent(assignmentId)}`, { context: new HttpContext().set(QUIET_ERROR, quiet) })
       .pipe(map((response) => this.unwrapResponse(response)));
   }
 

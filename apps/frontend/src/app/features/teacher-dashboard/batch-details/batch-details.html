@@ -1,17 +1,17 @@
 <sfu-header />
 <main class="batch-details-shell site-page">
-  <a class="back-link" routerLink="/teacher/dashboard">Back to batches</a>
+  <a class="back-link" routerLink="/teacher/dashboard">Back to class groups</a>
 
   @if (batch(); as batch) {
     <section class="details-hero">
       <div>
-        <p class="eyebrow">Batch details</p>
-        <h1>{{ batch.name }}</h1>
+        <p class="eyebrow">Class group details</p>
+        <h1>{{ className(batch.name) }}</h1>
         <div class="hero-meta">
           <span>{{ batch.courseName }}</span>
           <span>{{ batch.cohortCode }}</span>
           <span class="money-value">{{ feeLabel(batch) }}</span>
-          <span>{{ scheduleLabel(batch.schedule) }}</span>
+          @if (batch.schedule.length) { <span>{{ scheduleLabel(batch.schedule) }}</span> }
         </div>
       </div>
       <div class="hero-actions">
@@ -20,11 +20,12 @@
         }
         <a class="button" routerLink="/teacher/analytics" [queryParams]="{ batchId: batch.id }">Analytics</a>
         <a class="button" [routerLink]="['/teacher/batches', batch.id, 'live-settings']">Live Settings</a>
-        <a class="button" routerLink="/teacher/dashboard">All batches</a>
+        <a class="button" routerLink="/teacher/dashboard">All class groups</a>
       </div>
     </section>
 
-    <section class="summary-grid" aria-label="Batch summary">
+    <nav class="task-links" aria-label="Manage this class group"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-students">Students</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-schedule">Schedule</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-homework">Homework</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-settings" (click)="groupSettings.open = true">Classroom settings</a></nav>
+    <section class="summary-grid" aria-label="Class group summary">
       <article>
         <span>{{ batch.enrolledCount }}/{{ batch.maxCapacity }}</span>
         <p>Students</p>
@@ -47,11 +48,11 @@
       <header>
         <div>
           <p class="eyebrow">Overview</p>
-          <h2>Batch information</h2>
+          <h2>Class group information</h2>
         </div>
         <span class="progress-label">{{ batchProgress(batch) }}% complete</span>
       </header>
-      <div class="progress-track" aria-label="Batch progress">
+      <div class="progress-track" role="progressbar" aria-label="Class group progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="batchProgress(batch)">
         <span [style.width.%]="batchProgress(batch)"></span>
       </div>
       <div class="overview-grid">
@@ -61,7 +62,7 @@
         </div>
         <div>
           <strong>Weekly schedule</strong>
-          <span>{{ scheduleLabel(batch.schedule) }}</span>
+          <span>{{ scheduleLabel(batch.schedule) || 'Individual lesson times' }}</span>
         </div>
         <div>
           <strong>Total sessions</strong>
@@ -82,7 +83,7 @@
       </div>
     </section>
 
-    <section class="panel calendar-panel">
+    <section class="panel calendar-panel" id="class-schedule">
       <header>
         <div>
           <p class="eyebrow">Calendar</p>
@@ -230,11 +231,12 @@
       }
     </section>
 
-    <section class="panel live-settings-panel">
+    <details class="panel live-settings-panel" id="class-settings" #groupSettings>
+      <summary><strong>Classroom settings</strong><span>Optional · media, access and recording</span></summary>
       <header>
         <div>
           <p class="eyebrow">Live settings</p>
-          <h2>Batch overrides</h2>
+          <h2>Class group overrides</h2>
         </div>
         <div class="live-settings-actions">
           <a class="button" routerLink="/teacher/live-settings">Global defaults</a>
@@ -257,7 +259,7 @@
       @if (liveSettingsLoading()) {
         <div class="empty-state compact">
           <h3>Loading live settings</h3>
-          <p>Resolving teacher defaults and batch overrides.</p>
+          <p>Preparing the saved settings for this class group.</p>
         </div>
       } @else {
         <div class="live-settings-grid">
@@ -799,9 +801,9 @@
           </div>
         </div>
       }
-    </section>
+    </details>
 
-    <section class="panel assignments-panel">
+    <section class="panel assignments-panel" id="class-homework">
       <header>
         <div>
           <p class="eyebrow">Homework</p>
@@ -828,7 +830,7 @@
           <label>
             <span>Related session</span>
             <select [value]="assignmentForm().sessionId" (change)="updateAssignmentField('sessionId', assignmentInputValue($event))">
-              <option value="">Batch-level assignment</option>
+              <option value="">Class group assignment</option>
               @for (session of sessions(); track session.id) {
                 <option [value]="session.id">{{ session.title }} · {{ calendarSessionStatusLabel(session) }}</option>
               }
@@ -874,7 +876,7 @@
       @if (assignmentsLoading()) {
         <div class="empty-state compact">
           <h3>Loading assignments</h3>
-          <p>Fetching homework for this batch.</p>
+          <p>Finding homework for this class group.</p>
         </div>
       } @else if (assignments().length) {
         <div class="assignment-table">
@@ -883,8 +885,8 @@
               <div>
                 <strong>{{ assignment.title }}</strong>
                 <small>
-                  {{ assignment.sessionTitle || 'Batch-level' }}
-                  · Due {{ assignment.dueAt ? formatDateTime(assignment.dueAt) : 'No due date' }}
+                  {{ assignment.sessionTitle || 'All sessions' }}
+                  · {{ assignment.dueAt ? 'Due ' + formatDateTime(assignment.dueAt) : 'No due date' }}
                 </small>
               </div>
               <span class="data-pill">Submitted {{ assignmentStatusCount(assignment, 'submitted') + assignmentStatusCount(assignment, 'late') }}</span>
@@ -896,7 +898,7 @@
       } @else {
         <div class="empty-state compact">
           <h3>No assignments yet</h3>
-          <p>Create homework for this batch or link it to a class session.</p>
+          <p>Create homework for the class group or link it to a specific lesson.</p>
         </div>
       }
 
@@ -949,7 +951,7 @@
       }
     </section>
 
-    <section class="panel students-panel">
+    <section class="panel students-panel" id="class-students">
       <header>
         <div>
           <p class="eyebrow">Students</p>
@@ -965,70 +967,26 @@
         <p class="form-alert">{{ actionError() }}</p>
       }
 
-      @if (messageTarget(); as target) {
-        <aside class="message-composer" aria-label="Send student message">
-          <form [formRoot]="messageForm" (submit)="submitMessage($event)">
-            <header>
-              <div>
-                <p class="eyebrow">Message</p>
-                <h3>{{ target.displayName }}</h3>
-              </div>
-              <button type="button" class="icon-button" aria-label="Close message composer" (click)="cancelMessage()">×</button>
-            </header>
-            <label>
-              Message
-              <textarea [formField]="messageForm.message" rows="4" placeholder="Write a message to this student"></textarea>
-            </label>
-            <footer>
-              <button type="button" (click)="cancelMessage()">Cancel</button>
-              <button class="primary" type="submit" [disabled]="messageForm().invalid()">Send message</button>
-            </footer>
-          </form>
-        </aside>
-      }
-
       @if (students().length) {
         <div class="data-table-shell">
-          <div class="data-table-toolbar">
-            <div class="table-view-tabs" aria-label="Student view mode">
-              <button class="active" type="button">Table</button>
-              <button type="button">Board</button>
-              <button type="button">List</button>
-            </div>
-            <div class="table-tools">
-              <button class="table-tool-button" type="button">Search</button>
-              <button class="table-tool-button" type="button">Hide</button>
-              <button class="table-tool-button" type="button">Customize</button>
-              <button class="table-tool-button" type="button">Export</button>
-            </div>
-          </div>
+          <div class="data-table-filters" aria-label="Student filters"><label>Find a student<input type="search" placeholder="Name or email" [value]="studentQuery()" (input)="updateStudentFilter('query', $event)" /></label><label>Enrollment status<select [value]="studentFilter()" (change)="updateStudentFilter('status', $event)"><option value="all">All students</option><option value="active">Active</option><option value="invited">Invited</option><option value="paused">Paused</option><option value="suspended">Suspended</option><option value="blocked">Blocked</option></select></label></div>
 
-          <div class="data-table-filters" aria-label="Student filters">
-            <button class="filter-chip active" type="button">Status</button>
-            <button class="filter-chip active" type="button">Attendance</button>
-            <button class="filter-chip add-filter" type="button">+ Add filter</button>
-          </div>
-
-          <div class="data-table-wrap">
-            <table class="data-table" style="--data-table-min-width: 820px">
-              <thead>
-                <tr>
-                  <th class="table-checkbox-cell" scope="col"><input class="table-checkbox" type="checkbox" aria-label="Select all students" /></th>
-                  <th scope="col">Full name</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Attendance</th>
-                  <th scope="col">Joined date</th>
-                  <th scope="col">Actions</th>
+          <div class="data-table-wrap" sfuTableScroll aria-label="Student list table">
+            <table class="data-table mobile-cards" role="table" style="--data-table-min-width: 820px">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Full name</th>
+                  <th scope="col" role="columnheader">Email</th>
+                  <th scope="col" role="columnheader">Status</th>
+                  <th scope="col" role="columnheader">Attendance</th>
+                  <th scope="col" role="columnheader">Joined date</th>
+                  <th scope="col" role="columnheader">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                @for (student of students(); track student.id) {
-                  <tr>
-                    <td class="table-checkbox-cell">
-                      <input class="table-checkbox" type="checkbox" [attr.aria-label]="'Select ' + student.displayName" />
-                    </td>
-                    <td>
+              <tbody role="rowgroup">
+                @for (student of filteredStudents(); track student.id) {
+                  <tr role="row">
+                    <td role="cell" data-label="Full name">
                       <div class="table-primary-cell">
                         <span class="table-avatar" aria-hidden="true">{{ student.displayName.slice(0, 1) }}</span>
                         <span class="table-primary-text">
@@ -1037,8 +995,8 @@
                         </span>
                       </div>
                     </td>
-                    <td><a [href]="'mailto:' + student.email">{{ student.email }}</a></td>
-                    <td>
+                    <td role="cell" data-label="Email"><a [href]="'mailto:' + student.email">{{ student.email }}</a></td>
+                    <td role="cell" data-label="Status">
                       <span
                         class="data-pill"
                         [class.success]="studentStatusTone(student.status) === 'success'"
@@ -1048,36 +1006,19 @@
                         {{ studentStatusLabel(student.status) }}
                       </span>
                     </td>
-                    <td><span class="data-pill auth">{{ attendanceLabel(student.attendanceRate) }}</span></td>
-                    <td>{{ formatDate(student.joinedAt) }}</td>
-                    <td class="row-menu-cell">
-                      <button
-                        class="table-menu-button"
-                        type="button"
-                        aria-label="Open student actions"
-                        [attr.aria-expanded]="openStudentMenuId() === student.id"
-                        (click)="toggleStudentMenu(student.id)"
-                      >
-                        ...
-                      </button>
-                      @if (openStudentMenuId() === student.id) {
-                        <div class="table-row-menu" role="menu">
-                          <button type="button" role="menuitem" (click)="openMessageComposer(student)">Send message</button>
-                          <button type="button" role="menuitem" (click)="copyProfileLink(student)">Copy profile link</button>
-                          <button type="button" role="menuitem" (click)="suspendStudent(student)">Suspend</button>
-                          <button class="danger" type="button" role="menuitem" (click)="blockStudent(student)">Block</button>
-                        </div>
-                      }
+                    <td role="cell" data-label="Attendance"><span class="data-pill auth">{{ attendanceLabel(student.attendanceRate) }}</span></td>
+                    <td role="cell" data-label="Joined date">{{ formatDate(student.joinedAt) }}</td>
+                    <td role="cell" data-label="Actions">
+                      <a class="table-action" routerLink="/teacher/analytics" [queryParams]="{ batchId: batch.id, studentId: student.id }">View learning activity</a>
                     </td>
                   </tr>
-                }
+                } @empty { <tr role="row"><td colspan="6" role="cell" data-label="Full name">No students match these filters. <button type="button" class="table-action" (click)="studentQuery.set(''); studentFilter.set('all')">Clear student filters</button></td></tr> }
               </tbody>
             </table>
           </div>
 
           <div class="data-table-footer">
-            <span>Rows per page 15</span>
-            <span>1-{{ students().length }} of {{ students().length }} students</span>
+            <span>{{ filteredStudents().length }} of {{ students().length }} students</span>
           </div>
         </div>
       } @else {
@@ -1088,42 +1029,42 @@
       }
     </section>
 
-    <section class="panel sessions-panel">
+    <section class="panel sessions-panel" id="class-session-list">
       <header>
         <div>
           <p class="eyebrow">Schedule</p>
-          <h2>Weekly sessions</h2>
+          <h2>All sessions</h2>
         </div>
       </header>
 
       @if (sessions().length) {
-        <div class="data-table-wrap">
-          <table class="data-table sessions-table" style="--data-table-min-width: 860px">
-            <thead>
-              <tr>
-                <th scope="col">Session</th>
-                <th scope="col">Scheduled</th>
-                <th scope="col">Duration</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+        <div class="data-table-wrap" sfuTableScroll aria-label="All sessions table">
+          <table class="data-table sessions-table mobile-cards" role="table" style="--data-table-min-width: 860px">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Session</th>
+                <th scope="col" role="columnheader">Scheduled</th>
+                <th scope="col" role="columnheader">Duration</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (session of sessions(); track session.id) {
-                <tr class="session-row" [class.live]="session.status === 'live'" [class.completed]="session.status === 'completed'">
-                  <td>
+                <tr class="session-row" [class.live]="session.status === 'live'" [class.completed]="session.status === 'completed'" role="row">
+                  <td role="cell" data-label="Session">
                     <div class="session-copy">
                       <strong>Session {{ session.sessionNumber }} · {{ session.title }}</strong>
                     </div>
                   </td>
-                  <td>{{ formatDateTime(session.scheduledAt) }}</td>
-                  <td>{{ session.durationMinutes }} minutes</td>
-                  <td>
+                  <td role="cell" data-label="Scheduled">{{ formatDateTime(session.scheduledAt) }}</td>
+                  <td role="cell" data-label="Duration">{{ session.durationMinutes }} minutes</td>
+                  <td role="cell" data-label="Status">
                     <span class="status-pill" [class.live]="session.status === 'live'" [class.completed]="session.status === 'completed'">
                       {{ statusLabel(session.status) }}
                     </span>
                   </td>
-                  <td class="row-menu-cell session-actions">
+                  <td class="row-menu-cell session-actions" role="cell" data-label="Actions">
                     @if (sessionActionItems(session).length) {
                       <button
                         class="table-menu-button"
@@ -1595,9 +1536,9 @@
     }
   } @else {
     <section class="empty-state">
-      <h1>Batch not found</h1>
-      <p>The batch may have been removed or is not available in this workspace.</p>
-      <a class="button primary" routerLink="/teacher/dashboard">Back to batches</a>
+      <h1>Class group not found</h1>
+      <p>This class group may have been removed or is not available in your workspace.</p>
+      <a class="button primary" routerLink="/teacher/dashboard">Back to class groups</a>
     </section>
   }
 </main>

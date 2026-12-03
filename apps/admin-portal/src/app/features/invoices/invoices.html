@@ -86,7 +86,7 @@
         </button>
       </div>
     </form>
-    <div class="data-table-wrap">
+    <div class="data-table-wrap" sfuTableScroll aria-label="Invoice list table">
       <table class="data-table">
         <thead>
           <tr>
@@ -268,7 +268,7 @@
             <h2>Services</h2>
             <span>Prices exclude tax</span>
           </div>
-          <div class="data-table-wrap">
+          <div class="data-table-wrap" sfuTableScroll aria-label="Services table">
             <table class="data-table line-editor">
               <thead>
                 <tr>
@@ -598,7 +598,7 @@
       @if(item.reference){
       <p class="reference">Reference: {{item.reference}}</p>
       }
-      <div class="data-table-wrap">
+      <div class="data-table-wrap" sfuTableScroll aria-label="{{item.status===&#x27;draft&#x27;?&#x27;DRAFT INVOICE&#x27;:item.status===&#x27;void&#x27;?&#x27;VOID INVOICE&#x27;:&#x27;INVOICE&#x27;}} table">
         <table class="document-table">
           <thead>
             <tr>

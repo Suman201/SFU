@@ -1,0 +1,175 @@
+// Consistent task pages across the website workspace and native renderer.
+// Classroom and whiteboard controls retain their dedicated layout.
+:is(.class-session-state, .student-session-state) .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+}
+:is(.class-session-state, .student-session-state) .button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+:is(.workspace-mode, .desktop-main) main.site-page {
+  padding-block: 16px 40px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  :is(h1, h2, h3):not(sfu-whiteboard *) {
+    color: var(--text);
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    font-weight: 650;
+  }
+  h1 {
+    font-size: clamp(28px, 3vw, 36px);
+  }
+  h2:not(sfu-whiteboard *) {
+    font-size: clamp(20px, 2vw, 24px);
+  }
+  h3:not(sfu-whiteboard *) {
+    font-size: 17px;
+  }
+  :is(.eyebrow, .ui-kicker) {
+    font-size: 12px;
+    color: var(--success-ink);
+    line-height: 1.5;
+  }
+  :is(
+    .page-heading,
+    .pay-head,
+    .history-heading,
+    .support-heading,
+    .assignment-heading,
+    .detail-heading
+  ) {
+    gap: 20px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  :is(
+    .panel,
+    .panel-card,
+    .support-card,
+    .assignment-card,
+    .detail-card,
+    .batch-card,
+    .empty-state,
+    .history-empty
+  ) {
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
+    padding: 24px;
+  }
+  :is(button, a.button, a.table-action, a.dashboard-link, a.quiet-link):not(
+    sfu-whiteboard *,
+    .calendar-host *
+  ) {
+    min-height: 44px;
+    line-height: 1.4;
+  }
+  :is(a.button, a.table-action, a.dashboard-link, a.quiet-link) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  :is(input, select, textarea):not(
+    [type='radio'],
+    [type='checkbox'],
+    sfu-whiteboard *
+  ) {
+    min-height: 44px;
+    border-color: var(--line-strong);
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  form label {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :is(.data-table, .data-table td) {
+    font-size: 14px;
+  }
+  .data-table th {
+    font-size: 12px;
+  }
+  :is(.data-table small, .data-pill, .status-pill) {
+    font-size: 12px;
+  }
+  :is(.empty-state, .history-empty, .assignment-state, .post-class-state) {
+    padding: clamp(24px, 4vw, 40px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+  }
+}
+.task-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.task-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.task-links a:hover {
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+:is(.workspace-mode, .desktop-main) [id] {
+  scroll-margin-top: 24px;
+}
+@media (max-width: 600px) {
+  :is(.workspace-mode, .desktop-main) main.site-page {
+    padding-block: 0 32px;
+    :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
+      padding: 20px;
+    }
+    :is(input, select, textarea):not(
+      [type='radio'],
+      [type='checkbox'],
+      sfu-whiteboard *
+    ) {
+      font-size: 16px;
+    }
+  }
+  .task-links {
+    gap: 8px;
+  }
+  .task-links a {
+    flex: 1 1 auto;
+    text-align: center;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import {
@@ -34,7 +35,7 @@ type Editor = Omit<InvoiceInput, 'lines'> & { lines: EditorLine[] };
 @Component({
   selector: 'sfu-invoices',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, AdminIcon],
+  imports: [TableScroll, FormsModule, RouterLink, DatePipe, AdminIcon],
   templateUrl: './invoices.html',
   styleUrl: './invoices.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
 import {
   teachingCategoryPath,
@@ -17,7 +18,7 @@ import { TeachingCatalogApi } from '../../core/services/teaching-catalog-api.ser
 @Component({
   selector: 'sfu-tutor-applications',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [TableScroll, FormsModule, DatePipe],
   templateUrl: './tutor-applications.html',
   styleUrl: './teaching-catalog.scss',
 })

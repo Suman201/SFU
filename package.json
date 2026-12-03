@@ -111,7 +111,8 @@
     "desktop:release:assemble": "node apps/desktop/scripts/release-bundle.cjs assemble",
     "desktop:release:publish": "node apps/desktop/scripts/release-bundle.cjs publish",
     "test:desktop:distribution:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.desktop-distribution.config.ts",
-    "test:desktop:hosting": "node --test tests/operations/desktop-distribution.test.cjs"
+    "test:desktop:hosting": "node --test tests/operations/desktop-distribution.test.cjs",
+    "test:experience:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.experience.config.ts"
   },
   "devDependencies": {
     "@angular/compiler": "22.3.0",

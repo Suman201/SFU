@@ -29,11 +29,11 @@ test('admin name search supports keyboard selection, new courses and private per
     const page = await context.newPage();
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await page.goto(ui.origin + '/batches');
-    await page.getByRole('button', { name: 'Create batch', exact: true }).click();
+    await page.getByRole('button', { name: 'Create class group', exact: true }).click();
     const form = page.locator('.create-panel');
     await form.getByRole('button', { name: 'New course', exact: true }).click();
     await form.getByLabel('New course name', { exact: true }).fill('Readable Science');
-    await form.getByLabel('Batch name', { exact: true }).fill('Science workshop');
+    await form.getByLabel('Class group name', { exact: true }).fill('Science workshop');
     const teacher = form.getByRole('combobox', { name: 'Teacher', exact: true });
     await teacher.fill('Zara');
     const option = page.getByRole('option', { name: 'Zara Lastpage · picker-59@example.test', exact: true });

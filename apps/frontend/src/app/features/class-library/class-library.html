@@ -38,7 +38,7 @@
       </label>
       <sfu-search-select label="Course" emptyLabel="All courses" [options]="filterOptions().courses ?? []"
         [value]="courseId()" (valueChange)="courseId.set($event)" [disabled]="filtersLoading()" />
-      <sfu-search-select label="Batch" emptyLabel="All batches" [options]="filterOptions().batches ?? []"
+      <sfu-search-select label="Class group" emptyLabel="All class groups" [options]="filterOptions().batches ?? []"
         [value]="batchId()" (valueChange)="batchId.set($event)" [disabled]="filtersLoading()" />
       <label>
         <span>Status</span>

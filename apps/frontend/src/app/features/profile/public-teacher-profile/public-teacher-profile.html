@@ -348,7 +348,7 @@
       <a class="ui-button" routerLink="/teachers">Explore more teachers</a>
       } @if(teacher.batches.length){<a
         class="class-link"
-        href="#profile-content"
+        [routerLink]="[]" queryParamsHandling="preserve" fragment="profile-content"
         (click)="selectTab('batches')"
         >Explore {{teacher.batches.length}}
         {{teacher.batches.length===1?'class':'classes'}}

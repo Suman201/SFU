@@ -57,7 +57,7 @@
           type="search"
           class="data-table-search"
           formControlName="search"
-          placeholder="Recording, session, or batch"
+          placeholder="Recording, session, or class group"
           aria-label="Search recordings"
         />
       </div>
@@ -154,12 +154,12 @@
   <p class="table-success" role="status">{{ success() }}</p>
   }
 
-  <div class="data-table-wrap" style="--data-table-min-width: 1280px">
+  <div class="data-table-wrap" style="--data-table-min-width: 1280px" sfuTableScroll aria-label="Recording library table">
     <table class="data-table">
       <thead>
         <tr>
           <th>Recording</th>
-          <th>Course / batch</th>
+          <th>Course / class group</th>
           <th>Teacher</th>
           <th>Status</th>
           <th>Started</th>

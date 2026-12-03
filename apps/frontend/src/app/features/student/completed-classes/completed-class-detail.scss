@@ -39,7 +39,7 @@
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #458b73;
+  color: var(--success-ink);
   font-size: 0.76rem;
   font-weight: 650;
   letter-spacing: 0;
@@ -72,7 +72,7 @@
 
 .summary-grid span {
   display: block;
-  color: #f26076;
+  color: var(--accent-strong);
   font-size: 1.35rem;
   font-weight: 700;
   text-transform: capitalize;
@@ -182,7 +182,7 @@
 
 .recording-progress.watched {
   background: rgba(69, 139, 115, 0.14);
-  color: #458b73;
+  color: var(--success-ink);
 }
 
 .recording-player {
@@ -194,7 +194,7 @@
 
 .recording-row a,
 .material-list a {
-  color: #f26076;
+  color: var(--accent-strong);
   font-weight: 650;
   text-decoration: none;
 }

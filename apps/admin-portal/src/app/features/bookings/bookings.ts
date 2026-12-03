@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,7 +28,7 @@ import {
 @Component({
   selector: 'sfu-admin-bookings',
   standalone: true,
-  imports: [FormsModule, RouterLink, AdminIcon],
+  imports: [TableScroll, FormsModule, RouterLink, AdminIcon],
   templateUrl: './bookings.html',
   styleUrl: '../../shared/admin-operations.scss',
 })

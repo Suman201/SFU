@@ -112,7 +112,7 @@
   <div class="data-table-toolbar">
     <div>
       <h2>Playback</h2>
-      <p>{{ playback()?.message || 'Guarded backend access only.' }}</p>
+      <p>{{ playback()?.message || 'Playback is available only to authorized accounts.' }}</p>
     </div>
     <div class="toolbar-actions">
       <button
@@ -236,7 +236,7 @@
       }
     </article>
     <article>
-      <span>Batch</span>
+      <span>Class group</span>
       @if (item.batchId) { @if (auth.can('admin:teaching:read')) {<a
         [routerLink]="['/batches', item.batchId]"
         >{{ item.batchName || item.batchId }}</a

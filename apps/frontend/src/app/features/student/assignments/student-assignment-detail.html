@@ -3,12 +3,13 @@
   @if (loading()) {
     <section class="assignment-state">
       <h1>Loading assignment</h1>
-      <p>Preparing your instructions and submission state.</p>
+      <p>Getting the instructions and your saved work ready.</p>
     </section>
   } @else if (error() && !assignment()) {
     <section class="assignment-state error">
       <h1>Unable to open assignment</h1>
       <p>{{ error() }}</p>
+      <button class="button" type="button" (click)="load()">Retry assignment</button>
       <a class="button" routerLink="/student/dashboard">Back to dashboard</a>
     </section>
   } @else if (assignment(); as assignment) {
@@ -16,7 +17,7 @@
       <div>
         <p class="eyebrow">Assignment</p>
         <h1>{{ assignment.title }}</h1>
-        <p>{{ assignment.batchName || 'Batch' }} · Due {{ formatDate(assignment.dueAt) }}</p>
+        <p>{{ className(assignment.batchName || 'Class group') }} · {{ assignment.dueAt ? 'Due ' + formatDate(assignment.dueAt) : 'No due date' }}</p>
       </div>
       <span class="status-pill">{{ statusLabel() }}</span>
     </section>
@@ -25,7 +26,7 @@
       <article class="assignment-card">
         <header>
           <p class="eyebrow">Instructions</p>
-          <h2>Teacher brief</h2>
+          <h2>What to do</h2>
         </header>
         <p>{{ assignment.instructions }}</p>
         @if (assignment.attachments.length) {
@@ -52,10 +53,10 @@
           </div>
         }
         @if (notice()) {
-          <p class="notice">{{ notice() }}</p>
+          <p class="notice" role="status">{{ notice() }}</p>
         }
         @if (error()) {
-          <p class="form-alert">{{ error() }}</p>
+          <p class="form-alert" role="alert">{{ error() }}</p>
         }
         @if (readOnly()) {
           <p class="notice">Your enrollment has ended. You can review this assignment and your saved work.</p>
@@ -70,7 +71,7 @@
           <form (submit)="submit($event)">
             @if (canUse('text')) {
               <label>
-                <span>Answer text</span>
+                <span>Your answer</span>
                 <textarea rows="7" [value]="text()" (input)="updateText($event)" placeholder="Write your response"></textarea>
               </label>
             }
@@ -81,7 +82,7 @@
                   <input type="text" [value]="linkTitle()" (input)="updateLinkTitle($event)" placeholder="Notebook, doc, reference" />
                 </label>
                 <label>
-                  <span>Link URL</span>
+                  <span>Web address</span>
                   <input type="url" [value]="linkUrl()" (input)="updateLinkUrl($event)" placeholder="https://..." />
                 </label>
               </div>

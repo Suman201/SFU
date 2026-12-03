@@ -4,11 +4,13 @@ import type { StudentCompletedClassSessionListItem, StudentCompletedClassSession
 import { ClassSessionService } from '../../class-session/class-session.service';
 import { Footer } from '../../../shared/footer/footer';
 import { Header } from '../../../shared/header/header';
+import { displayClassName } from '../../../shared/workspace/class-name';
+import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 
 @Component({
   selector: 'sfu-student-completed-classes',
   standalone: true,
-  imports: [Footer, Header, RouterLink],
+  imports: [Footer, Header, RouterLink, TableScroll],
   templateUrl: './completed-classes-list.html',
   styleUrl: './completed-classes-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -17,6 +19,7 @@ export class StudentCompletedClassesList implements OnInit {
   private readonly classSessions = inject(ClassSessionService);
 
   protected readonly loading = signal(true);
+  protected readonly search = signal('');
   protected readonly error = signal('');
   protected readonly response = signal<StudentCompletedClassSessionListResponse | null>(null);
 
@@ -27,7 +30,7 @@ export class StudentCompletedClassesList implements OnInit {
   protected load(): void {
     this.loading.set(true);
     this.error.set('');
-    this.classSessions.listCompletedStudentSessions({ limit: 50 }).subscribe({
+    this.classSessions.listCompletedStudentSessions({ limit: 50, quiet: true }).subscribe({
       next: (response) => {
         this.response.set(response);
         this.loading.set(false);
@@ -40,8 +43,11 @@ export class StudentCompletedClassesList implements OnInit {
   }
 
   protected rows(): StudentCompletedClassSessionListItem[] {
-    return this.response()?.items ?? [];
+    const query = this.search().trim().toLocaleLowerCase();
+    return (this.response()?.items ?? []).map(row => ({ ...row, batchName: displayClassName(row.batchName) })).filter(row =>
+      !query || `${row.title} ${row.batchName} ${row.teacherName} ${row.courseName ?? ''}`.toLocaleLowerCase().includes(query));
   }
+  protected searchClasses(event: Event): void { this.search.set((event.target as HTMLInputElement).value); }
 
   protected formatDate(value?: string): string {
     if (!value) return 'Not recorded';

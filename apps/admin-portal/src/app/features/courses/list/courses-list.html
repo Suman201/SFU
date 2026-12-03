@@ -46,7 +46,7 @@
           type="search"
           class="data-table-search"
           formControlName="search"
-          placeholder="Course name, ID, or batch"
+          placeholder="Course name, ID, or class group"
           aria-label="Search courses"
         />
       </div>
@@ -110,13 +110,13 @@
   <p class="table-error" role="alert">{{ error() }}</p>
   }
 
-  <div class="data-table-wrap" style="--data-table-min-width: 920px">
+  <div class="data-table-wrap" style="--data-table-min-width: 920px" sfuTableScroll aria-label="Course groups table">
     <table class="data-table">
       <thead>
         <tr>
           <th>Course</th>
           <th>Status</th>
-          <th>Batches</th>
+          <th>Class groups</th>
           <th>Students</th>
           <th>Teachers</th>
           <th>Updated</th>
@@ -170,7 +170,7 @@
                 class="table-action"
                 [routerLink]="['/batches']"
                 [queryParams]="{ courseId: row.courseId }"
-                >Batches</a
+                >Class groups</a
               >}
             </div>
           </td>

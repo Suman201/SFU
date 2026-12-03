@@ -1,3 +1,4 @@
+import { displayClassName } from '../../../shared/workspace/class-name';
 import { SearchSelect } from '../../../shared/search-select/search-select';
 import { formatOptions, formatExample, timeZoneOptions, timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -60,6 +61,7 @@ const EMPTY_SETTINGS_FORM: ProfileSettingsForm = {
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class StudentProfile implements OnInit {
+  protected readonly className = displayClassName;
   protected readonly formatOptions = formatOptions;
   protected readonly formatExample = formatExample;
   protected readonly timeZoneOptions = timeZoneOptions;

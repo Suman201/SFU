@@ -1,3 +1,4 @@
+import { settlePresentation } from './helpers/settle-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -7,7 +8,7 @@ const { startBookingStack } = require('./helpers/booking-stack.cjs');
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function audit(page: Page, selector = 'main') {
-  await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined))); });
+  await settlePresentation(page);
   const result = await new AxeBuilder({ page }).include(selector).withTags(tags).analyze();
   expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => ({ target: node.target, detail: node.failureSummary })) }))).toEqual([]);
 }
@@ -46,17 +47,16 @@ test('profiles and regional preferences use readable names, preserve API values 
         if (await close.isVisible()) await close.click();
       }
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined))); });
+      await settlePresentation(page);
       for (const width of [1366, 390, 640]) {
         await page.setViewportSize({ width, height: 1000 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         await audit(page);
         if (name === 'billing' && width === 390) {
           const totals = page.getByRole('region', { name: 'Payment totals table', exact: true });
-          await totals.focus(); await expect(totals).toBeFocused(); await totals.press('ArrowRight');
-          await expect.poll(() => totals.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
-          await totals.press('ArrowLeft');
-          await expect.poll(() => totals.evaluate(element => element.scrollLeft)).toBe(0);
+          // Mobile financial records expose every amount without sideways scrolling.
+          expect(await totals.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+          await expect(totals.getByRole('cell', { name: 'No payments yet.', exact: true })).toBeVisible();
         }
         if (width !== 640) {
           await page.evaluate(() => window.scrollTo(0, 0));

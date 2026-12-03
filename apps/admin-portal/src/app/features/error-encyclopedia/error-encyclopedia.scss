@@ -88,7 +88,7 @@ select:focus-visible {
 .eyebrow,
 .section-label {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.4px;
   line-height: 1.5;
   margin: 0 0 12px;
@@ -107,7 +107,7 @@ select:focus-visible {
 .overview-link span,
 .category-link span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .category-label {
   margin-top: 32px;
@@ -134,14 +134,14 @@ select:focus-visible {
   font-size: 12px;
 }
 .reference-note p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.8;
   margin: 8px 0 0;
 }
 .private-log-link {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   margin: 24px 12px;
   color: var(--muted);
 }
@@ -153,7 +153,7 @@ select:focus-visible {
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 3px 0 38px;
   overflow-wrap: anywhere;
@@ -197,7 +197,7 @@ h1 {
   display: grid;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   min-width: 0;
 }
 .search-field {
@@ -223,7 +223,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-bottom: 24px;
 }
@@ -234,7 +234,7 @@ input {
   border: 0;
   background: none;
   color: var(--guide-link);
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px;
 }
 h2 {
@@ -261,7 +261,7 @@ h2 {
   padding: 12px 18px;
   background: var(--bg);
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.2px;
 }
 .code-row {
@@ -277,7 +277,7 @@ h2 {
 }
 .code-row code {
   color: var(--guide-link);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -287,7 +287,7 @@ h2 {
   font-weight: 600;
 }
 .code-row p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--muted);
   margin: 6px 0 0;
@@ -312,7 +312,7 @@ h2 {
   overflow-wrap: anywhere;
 }
 .guide-kicker > span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .guide-intro {
@@ -327,7 +327,7 @@ h2 {
   margin: 24px 0;
 }
 .quick-message .nav-label {
-  font-size: 9px;
+  font-size: 12px;
   margin-bottom: 8px;
 }
 .quick-message p:last-child {
@@ -338,7 +338,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 22px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--guide-link);
   border-bottom: 1px solid var(--line);
   padding: 0 0 20px;
@@ -361,7 +361,7 @@ h2 {
   padding-left: 4px;
 }
 .section-label {
-  font-size: 9px;
+  font-size: 12px;
   margin-bottom: 8px;
 }
 .example {
@@ -373,7 +373,7 @@ h2 {
 }
 .example .nav-label {
   margin-bottom: 10px;
-  font-size: 9px;
+  font-size: 12px;
 }
 pre {
   margin: 0;
@@ -417,7 +417,7 @@ pre {
   white-space: nowrap;
 }
 .copy-feedback {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 8px;
 }
@@ -433,7 +433,7 @@ pre {
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 12px 14px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .related-links code {
   color: var(--guide-link);
@@ -464,7 +464,7 @@ pre {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   color: var(--muted);
 }
@@ -516,10 +516,10 @@ pre {
   }
   .header-actions {
     gap: 10px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .admin-link {
-    font-size: 10px;
+    font-size: 12px;
   }
   .docs-layout {
     padding: 24px 16px 0;

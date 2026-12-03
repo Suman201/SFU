@@ -3,17 +3,18 @@
   <a class="back-link" routerLink="/teacher/bookings">← Lesson bookings</a>
   <header class="page-heading">
     <p class="eyebrow">TEACH ON YOUR TERMS</p>
-    <h1>Lessons and availability.</h1>
-    <p>Publish real lesson offers and the times students can reserve.</p>
+    <h1>Lessons and availability</h1>
+    <p>Set your lesson price, then add times students can book.</p>
   </header>
   @if(error()){
   <p class="notice error" role="alert">{{error()}}</p>
   }@if(notice()){
   <p class="notice" role="status">{{notice()}}</p>
   }
+  <nav class="task-links" aria-label="Set up bookable lessons"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-offer">1. Create a lesson offer</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-time">2. Add available times</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="published-times">3. Review availability</a></nav>
   <div class="booking-layout">
     <section class="booking-main">
-      <section class="panel">
+      <section class="panel" id="lesson-offer">
         <h2>Add a lesson offer</h2>
         <form class="billing-form" (ngSubmit)="createOffer($event)">
           <label class="wide"
@@ -59,7 +60,7 @@
           </button>
         </form>
       </section>
-      <section class="panel">
+      <section class="panel" id="lesson-time">
         <h2>Publish an available time</h2>
         <form class="billing-form" (ngSubmit)="publish($event)">
           <label class="wide"
@@ -96,7 +97,7 @@
             </select></label
           >}
           <p class="muted wide">
-            Publish five-minute boundaries at least one hour ahead. Existing
+            Choose a time on a five-minute interval, at least one hour from now. Existing
             classes and reservations cannot overlap.
           </p>
           <button
@@ -139,12 +140,12 @@
       }
     </aside>
   </div>
-  <section class="data-table-shell">
+  <section class="data-table-shell" id="published-times">
     <div class="data-table-toolbar">
       <h2>Upcoming lesson availability</h2>
       <a class="secondary" routerLink="/teacher/bookings">View reservations</a>
     </div>
-    <div class="data-table-wrap">
+    <div class="data-table-wrap" sfuTableScroll aria-label="Upcoming lesson availability table">
       <table class="data-table">
         <thead>
           <tr>

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { paymentErrorMessage } from '../../core/services/payments.service';
 import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
-@Component({ standalone: true, selector: 'sfu-teacher-support', imports: [DatePipe, FormsModule, RouterLink, Header, Footer], templateUrl: './teacher-support.html', styleUrls: ['../payments/payment-pages.scss', './support-centre.scss'] })
+@Component({ standalone: true, selector: 'sfu-teacher-support', imports: [TableScroll, DatePipe, FormsModule, RouterLink, Header, Footer], templateUrl: './teacher-support.html', styleUrls: ['../payments/payment-pages.scss', './support-centre.scss'] })
 export class TeacherSupport implements OnInit {
   private readonly api = inject(SupportApi); private readonly auth = inject(AuthService); private readonly route = inject(ActivatedRoute);
   protected readonly list = signal<SupportRequestListResponse | null>(null); protected readonly selected = signal<SupportRequest | null>(null);

@@ -11,7 +11,8 @@
 
     <label>
       Email
-      <input [formField]="form.email" autocomplete="email">
+      <input type="email" inputmode="email" autocapitalize="none" spellcheck="false" [formField]="form.email" autocomplete="email" aria-describedby="login-email-help">
+      @if ((form.email().touched() || submitted()) && form.email().invalid()) { <small id="login-email-help" class="error">Enter a valid email address.</small> }
     </label>
 
     <div class="password-field">
@@ -22,6 +23,7 @@
           [type]="showPassword() ? 'text' : 'password'"
           [formField]="form.password"
           autocomplete="current-password"
+          aria-describedby="login-password-help"
         >
         <button
           type="button"
@@ -35,6 +37,7 @@
           </span>
         </button>
       </div>
+      @if ((form.password().touched() || submitted()) && form.password().invalid()) { <small id="login-password-help" class="error">Enter your password, using at least 10 characters.</small> }
     </div>
 
     <a routerLink="/forgot-password" [queryParams]="{role:expectedRole}">Forgot your password?</a>
@@ -46,7 +49,7 @@
       </label>
     </div>
 
-    <button class="primary" type="submit" [disabled]="form().invalid() || busy()">
+    <button class="primary" type="submit" [disabled]="busy()">
       {{ busy() ? 'Signing in…' : 'Log in' }}
     </button>
 
@@ -55,7 +58,7 @@
     }
 
     <p class="secondary-link">
-      New here? <a routerLink="/register">Create a student account</a>
+      @if(expectedRole === 'teacher'){New to teaching here? <a routerLink="/for-teachers">Teach on Sapiovian</a>}@else{New here? <a routerLink="/register">Create a student account</a>}
     </p>
   </form>
 </sfu-auth-layout>

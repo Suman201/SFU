@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { FinanceTabs } from './finance-tabs';
 import { AuthService } from '../../core/services/auth.service';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'sfu-admin-finance',
   standalone: true,
-  imports: [FormsModule, RouterLink, FinanceTabs],
+  imports: [TableScroll, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance.html',
   styleUrls: ['../../shared/admin-operations.scss', './booking-finance.scss'],
 })

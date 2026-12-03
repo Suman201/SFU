@@ -18,6 +18,15 @@
   <main class="student-session-state">
     <h1>{{ session()?.status === 'completed' ? i18n.text('classEnded') : i18n.text('waitingRoom') }}</h1>
     <p>{{ blockedMessage() }}</p>
+    @if(session()?.status === 'completed') {
+      <section class="after-class-actions" aria-label="Continue after class">
+        <p>Review what you learned, find published materials and ask a follow-up question.</p>
+        @if(desktopSession){<a class="button primary" routerLink="/desktop/recordings">Find class recordings</a>}@else{
+          <a class="button primary" [routerLink]="['/student/classes/completed', session()?.sessionId]" [queryParams]="{batchId: session()?.batchId}">Review this class</a>
+          <a class="button secondary" [routerLink]="['/student/classes/completed', session()?.sessionId]" [queryParams]="{batchId: session()?.batchId}" fragment="ask-teacher">Ask a follow-up question</a>
+        }
+      </section>
+    }
     @if (latestRecording(); as recording) {
       <div class="recording-playback-card" [class.failed]="recording.status === 'failed' || recordingExpired(recording)">
         <strong>
@@ -27,7 +36,7 @@
               : recording.status === 'failed'
                 ? 'Recording failed'
                 : recording.status === 'stopped'
-                  ? 'Recording manifest ready'
+                  ? 'Recording details available'
                   : 'Recording processing'
           }}
         </strong>
@@ -37,12 +46,12 @@
               ? 'This recording is past its retention window.'
               : recording.status === 'failed'
               ? recording.failureReason || 'The server could not finalize this recording.'
-              : 'Your authorized class recording manifest is available.'
+              : 'Published playback is available from your class review. This download contains the recording details.'
           }}
         </span>
         @if (recording.status === 'stopped' && !recordingExpired(recording)) {
           <button class="button secondary" type="button" [disabled]="downloadingRecording()" (click)="downloadLatestRecording()">
-            {{ downloadingRecording() ? 'Downloading...' : 'Download manifest' }}
+            {{ downloadingRecording() ? 'Downloading...' : 'Download recording details' }}
           </button>
         }
       </div>

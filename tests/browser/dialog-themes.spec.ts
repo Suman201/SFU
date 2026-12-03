@@ -213,19 +213,19 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
         .getByRole('button', { name: 'Create a class group', exact: true })
         .first();
       await open.click();
-      const drawer = workspace.getByRole('dialog', { name: 'New batch' });
+      const drawer = workspace.getByRole('dialog', { name: 'New class group' });
       await checkPanel(drawer, theme);
       await expect(
-        drawer.getByRole('textbox', { name: 'Batch name' }),
+        drawer.getByRole('textbox', { name: 'Class group name' }),
       ).toBeVisible();
       await expect(
-        drawer.getByRole('button', { name: 'Close add batch form' }),
+        drawer.getByRole('button', { name: 'Close add class group form' }),
       ).toBeFocused();
       await workspace
         .locator('sfu-header a.brand')
         .evaluate((element: HTMLElement) => element.focus());
       await expect(
-        drawer.getByRole('button', { name: 'Close add batch form' }),
+        drawer.getByRole('button', { name: 'Close add class group form' }),
       ).toBeFocused();
       await capture(workspace, `batch-drawer-${size}-${theme}`);
       const monday = drawer.getByRole('checkbox', {

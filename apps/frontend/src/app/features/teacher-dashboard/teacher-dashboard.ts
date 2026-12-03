@@ -106,7 +106,7 @@ export class TeacherDashboard {
   protected readonly metrics = computed<DashboardMetric[]>(() => [
     { label: 'Live now', value: `${this.liveSessions().length}`, tone: 'coral' },
     { label: "Today's sessions", value: `${this.todaySessions().length}`, tone: 'green' },
-    { label: 'Upcoming batches', value: `${this.nextBatchActions().filter((item) => item.session?.status === 'scheduled').length}`, tone: 'amber' },
+    { label: 'Upcoming class groups', value: `${this.nextBatchActions().filter((item) => item.session?.status === 'scheduled').length}`, tone: 'amber' },
     { label: 'Class enrollments', value: `${this.dashboard.totalStudents()}`, tone: 'rose' },
 
   ]);
@@ -121,7 +121,7 @@ export class TeacherDashboard {
           batch.enrolledCount === 0
             ? 'No active roster'
             : batch.enrolledCount >= batch.capacity
-              ? 'Batch at capacity'
+              ? 'Class group full'
               : this.dashboard.averageAttendance(batch) !== null && (this.dashboard.averageAttendance(batch) ?? 100) < 75
                 ? 'Attendance needs review'
                 : ''
@@ -455,7 +455,7 @@ export class TeacherDashboard {
   private validateForm(model: BatchFormModel): string[] {
     const errors: string[] = [];
     const schedule = this.scheduleFromModel(model);
-    if (!model.name.trim()) errors.push('Batch name is required.');
+    if (!model.name.trim()) errors.push('Class group name is required.');
     if (!model.year || Number(model.year) < 2000) errors.push('Year is required.');
     if (!model.maxCapacity || Number(model.maxCapacity) <= 0) errors.push('Max capacity must be greater than 0.');
     if (model.feeAmount === null || Number(model.feeAmount) < 0) errors.push('Fee must be zero or greater.');

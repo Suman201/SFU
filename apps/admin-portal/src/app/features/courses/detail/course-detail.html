@@ -26,7 +26,7 @@
 
 <section class="detail-grid">
   <article>
-    <span>Batches</span>
+    <span>Class groups</span>
     <strong>{{ item.batchCount }}</strong>
   </article>
   <article>
@@ -50,7 +50,7 @@
   <div class="data-table-toolbar">
     <div>
       <h2>Course label</h2>
-      <p>Renaming updates the course name on batches in this course group.</p>
+      <p>Renaming updates the course name on class groups in this course group.</p>
     </div>
   </div>
   <form class="edit-form" [formGroup]="form" (ngSubmit)="save()">
@@ -76,28 +76,28 @@
 <section class="data-table-shell">
   <div class="data-table-toolbar">
     <div>
-      <h2>Batches</h2>
-      <p>{{ item.batches.length }} batches in this course group</p>
+      <h2>Class groups</h2>
+      <p>{{ item.batches.length }} class groups in this course group</p>
     </div>
     <div class="toolbar-actions">
       @if (auth.can('admin:teaching:read')) {<a
         class="table-action"
         routerLink="/batches"
         [queryParams]="{ courseId: item.courseId }"
-        >Open batch manager</a
+        >Open class group manager</a
       >} @if (auth.can('admin:teaching:write')) {<a
         class="table-action primary"
         routerLink="/batches"
         [queryParams]="{ courseId: item.courseId, create: 1 }"
-        >Create batch</a
+        >Create class group</a
       >}
     </div>
   </div>
-  <div class="data-table-wrap" style="--data-table-min-width: 980px">
+  <div class="data-table-wrap" style="--data-table-min-width: 980px" sfuTableScroll aria-label="Class groups table">
     <table class="data-table">
       <thead>
         <tr>
-          <th>Batch</th>
+          <th>Class group</th>
           <th>Teacher</th>
           <th>Status</th>
           <th>Schedule</th>
@@ -139,7 +139,7 @@
         } @empty {
         <tr>
           <td colspan="7" class="empty-state">
-            No batches in this course group.
+            No class groups in this course group.
           </td>
         </tr>
         }

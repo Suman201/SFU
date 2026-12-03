@@ -1,3 +1,4 @@
+import { displayClassName } from '../../../shared/workspace/class-name';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { StudentProgressBatchSummary, StudentProgressResponse, StudentProgressReviewSignal } from '@native-sfu/contracts';
@@ -72,7 +73,7 @@ export class StudentProgress implements OnInit {
     ];
   });
 
-  protected readonly batches = computed(() => this.progress()?.batches ?? []);
+  protected readonly batches = computed(() => (this.progress()?.batches ?? []).map(row => ({ ...row, batchName: displayClassName(row.batchName) })));
   protected readonly signals = computed(() => this.progress()?.reviewSignals ?? []);
   protected readonly availabilityNotes = computed(() => {
     const availability = this.progress()?.availability;
@@ -89,7 +90,7 @@ export class StudentProgress implements OnInit {
   protected load(): void {
     this.loading.set(true);
     this.error.set('');
-    this.classSessions.getStudentProgress().subscribe({
+    this.classSessions.getStudentProgress(true).subscribe({
       next: (response) => {
         this.progress.set(response);
         this.loading.set(false);

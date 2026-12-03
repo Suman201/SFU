@@ -37,6 +37,8 @@ export class Register {
   private readonly router = inject(Router);
 
   protected readonly busy = signal(false);
+  protected readonly submitted = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly error = signal('');
   protected readonly formModel = signal<RegisterFormModel>({
     displayName: '',
@@ -54,6 +56,7 @@ export class Register {
 
   protected submit(event?: Event): void {
     event?.preventDefault();
+    this.submitted.set(true);
     this.form().markAsTouched();
 
     if (this.form().invalid()) {

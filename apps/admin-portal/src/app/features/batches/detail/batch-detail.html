@@ -1,15 +1,15 @@
 @if (auth.can('admin:teaching:read')) {<a
   class="back-link"
   routerLink="/batches"
-  >Back to batches</a
+  >Back to class groups</a
 >} @if (loading()) {
-<section class="detail-state">Loading batch...</section>
+<section class="detail-state">Loading class group...</section>
 } @else if(error() && !batch()) {
 <section class="detail-state error" role="alert">{{ error() }}</section>
 } @else if(batch(); as item) {
 <section class="detail-head">
   <div>
-    <p class="eyebrow">Batch</p>
+    <p class="eyebrow">Class group</p>
     <h1>{{ item.name }}</h1>
     <p>{{ item.courseName || item.courseId || 'Unassigned course' }}</p>
   </div>
@@ -249,7 +249,7 @@
 <section class="data-table-shell edit-shell">
   <div class="data-table-toolbar">
     <div>
-      <h2>Batch settings</h2>
+      <h2>Class group settings</h2>
       <p>
         Teacher, year, and schedule-sensitive changes are blocked after live or
         completed sessions.
@@ -262,7 +262,7 @@
       [disabled]="!auth.can('admin:teaching:write')"
     >
       <label>
-        <span>Batch name</span>
+        <span>Class group name</span>
         <input type="text" formControlName="name" />
       </label>
       <admin-record-picker formControlName="courseId" label="Course" kind="course" emptyLabel="Choose a course" (optionChange)="form.controls.courseName.setValue($event?.label ?? '')" />
@@ -426,7 +426,7 @@
       >Open enrollments</a
     >}
   </div>
-  <div class="data-table-wrap" style="--data-table-min-width: 760px">
+  <div class="data-table-wrap" style="--data-table-min-width: 760px" sfuTableScroll aria-label="Roster table">
     <table class="data-table">
       <thead>
         <tr>
@@ -484,7 +484,7 @@
       >Open reports</a
     >}
   </div>
-  <div class="data-table-wrap" style="--data-table-min-width: 920px">
+  <div class="data-table-wrap" style="--data-table-min-width: 920px" sfuTableScroll aria-label="Sessions table">
     <table class="data-table">
       <thead>
         <tr>

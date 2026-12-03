@@ -96,15 +96,15 @@ test('named filters, course creation and classroom materials work with keyboard,
     await test.step('create a named course and choose it for a subsequent batch', async () => {
       await navigate(teacher, '/teacher/dashboard');
       await teacher.getByRole('button', { name: 'Create a class group', exact: true }).first().click();
-      const dialog = teacher.getByRole('dialog', { name: 'New batch', exact: true });
-      await dialog.getByLabel('Batch name', { exact: true }).fill(`UI new batch ${randomUUID()}`);
+      const dialog = teacher.getByRole('dialog', { name: 'New class group', exact: true });
+      await dialog.getByLabel('Class group name', { exact: true }).fill(`UI new batch ${randomUUID()}`);
       await dialog.getByRole('button', { name: 'New course', exact: true }).click();
       const courseName = `UI Science ${randomUUID().slice(0, 8)}`;
       await dialog.getByLabel('New course name', { exact: true }).fill(courseName);
       await dialog.getByRole('checkbox', { name: 'Sunday', exact: true }).check();
       await dialog.getByLabel('Sunday start time', { exact: true }).fill('20:00');
       const saved = teacher.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/teacher/batches'));
-      await dialog.getByRole('button', { name: /Create batch|Save batch/i }).click();
+      await dialog.getByRole('button', { name: /Create class group|Save class group/i }).click();
       const response = await saved; expect(response.ok()).toBe(true);
       const body = await response.json(); const batch = body.data ?? body;
       expect(batch.courseName).toBe(courseName);
@@ -114,7 +114,7 @@ test('named filters, course creation and classroom materials work with keyboard,
       await choose(teacher, 'Course', courseName);
       await expect(dialog.getByLabel('Course ID', { exact: true })).toHaveCount(0);
       await dialog.screenshot({ path: path.join(evidence, 'course-picker.png') });
-      await dialog.getByRole('button', { name: 'Close add batch form' }).click();
+      await dialog.getByRole('button', { name: 'Close add class group form' }).click();
     });
     await test.step('material contrast follows the selected app theme, with keyboard upload and touch targets', async () => {
       await navigate(teacher, '/account/settings');

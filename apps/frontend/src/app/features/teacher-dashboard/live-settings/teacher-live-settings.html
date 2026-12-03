@@ -4,7 +4,7 @@
 
   <section class="settings-hero">
     <div>
-      <p class="eyebrow">{{ isBatchMode() ? 'Batch overrides' : 'Teacher defaults' }}</p>
+      <p class="eyebrow">{{ isBatchMode() ? 'Class group overrides' : 'Teacher defaults' }}</p>
       <h1>{{ pageTitle() }}</h1>
       <p>{{ pageDescription() }}</p>
       @if (isBatchMode()) {
@@ -41,27 +41,29 @@
     </article>
     <article>
       <span>{{ isBatchMode() ? totalFields - overriddenKeys().size : 0 }}</span>
-      <p>{{ isBatchMode() ? 'Inherited' : 'Batch overrides' }}</p>
+      <p>{{ isBatchMode() ? 'Inherited' : 'Class group overrides' }}</p>
     </article>
   </section>
 
   @if (error()) {
-    <div class="form-alert error">{{ error() }}</div>
+    <div class="form-alert error" role="alert">{{ error() }}</div>
   }
 
   @if (notice()) {
-    <div class="form-alert success">{{ notice() }}</div>
+    <div class="form-alert success" role="status">{{ notice() }}</div>
   }
 
   @if (loading()) {
     <section class="panel empty-state">
       <h2>Loading live settings</h2>
-      <p>{{ isBatchMode() ? 'Resolving teacher defaults and batch overrides.' : 'Loading your global live-class defaults.' }}</p>
+      <p>{{ isBatchMode() ? 'Preparing the saved settings for this class group.' : 'Loading your global live-class defaults.' }}</p>
     </section>
   } @else {
+    @if (isBatchMode()) { <sfu-classroom-policy-presets [disabled]="saving() || loading()" (presetSelected)="applyPolicyPreset($event)" /> }
+    <nav class="task-links" aria-label="Class settings sections">@for(section of sections; track section.title){<a [routerLink]="[]" queryParamsHandling="preserve" [fragment]="'settings-group-' + $index">{{ section.title }}</a>}</nav>
     <section class="settings-grid" aria-label="Live settings controls">
       @for (section of sections; track section.title) {
-        <article class="settings-panel">
+        <article class="settings-panel" [id]="'settings-group-' + $index">
           <header>
             <div>
               <p class="eyebrow">Live class</p>
@@ -69,7 +71,7 @@
               <p>{{ section.description }}</p>
             </div>
           </header>
-@if (isBatchMode()) { <sfu-classroom-policy-presets [disabled]="saving() || loading()" (presetSelected)="applyPolicyPreset($event)" /> }
+
 
 
           <div class="field-list">
@@ -77,7 +79,7 @@
               <div class="setting-row" [class.inherited]="isBatchMode() && !isOverridden(field.key)">
                 <div class="setting-copy">
                   <div>
-                    <strong>{{ field.label }}</strong>
+                    <strong [id]="'live-setting-' + field.key">{{ field.label }}</strong>
                     <p>{{ field.help }}</p>
                   </div>
                   <span class="inheritance-pill" [class.override]="isOverridden(field.key)">{{ inheritanceLabel(field) }}</span>
@@ -90,6 +92,7 @@
                         type="checkbox"
                         [checked]="isOverridden(field.key)"
                         [disabled]="loading() || saving() || resetting()"
+                        [attr.aria-label]="'Override ' + field.label"
                         (change)="toggleOverride(field, checkedValue($event))"
                       />
                       <span>Override</span>
@@ -100,6 +103,7 @@
                     <label class="toggle-control">
                       <input
                         type="checkbox"
+                        [attr.aria-labelledby]="'live-setting-' + field.key"
                         [checked]="booleanFieldValue(field)"
                         [disabled]="fieldDisabled(field)"
                         (change)="updateBooleanField(field, $event)"
@@ -112,6 +116,7 @@
                         type="number"
                         [min]="field.min ?? null"
                         [max]="field.max ?? null"
+                        [attr.aria-labelledby]="'live-setting-' + field.key"
                         [value]="numberFieldValue(field)"
                         [disabled]="fieldDisabled(field)"
                         (input)="updateNumberField(field, $event)"
@@ -121,7 +126,7 @@
                       }
                     </label>
                   } @else if (field.type === 'select') {
-                    <select [value]="stringFieldValue(field)" [disabled]="fieldDisabled(field)" (change)="updateSelectField(field, $event)">
+                    <select [attr.aria-labelledby]="'live-setting-' + field.key" [value]="stringFieldValue(field)" [disabled]="fieldDisabled(field)" (change)="updateSelectField(field, $event)">
                       @for (option of field.options ?? []; track option.value) {
                         <option [value]="option.value">{{ option.label }}</option>
                       }
@@ -130,6 +135,7 @@
                     <input
                       class="text-control"
                       type="text"
+                      [attr.aria-labelledby]="'live-setting-' + field.key"
                       [value]="stringFieldValue(field)"
                       [disabled]="fieldDisabled(field)"
                       (input)="updateTextField(field, $event)"

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ type View = 'refunds' | 'disputes';
 @Component({
   selector: 'sfu-finance-refunds',
   standalone: true,
-  imports: [DatePipe, RouterLink, FinanceTabs],
+  imports: [TableScroll, DatePipe, RouterLink, FinanceTabs],
   templateUrl: './finance-refunds.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

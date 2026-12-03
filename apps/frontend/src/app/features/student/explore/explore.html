@@ -16,7 +16,7 @@
     </div>
   </section>
 
-  <section class="batch-grid" aria-label="Available batches">
+  <section class="batch-grid" aria-label="Available classes">
     @if (enrollment.availableBatchesError()) {
       <div class="form-alert">{{ enrollment.availableBatchesError() }}</div>
     }
@@ -64,7 +64,7 @@
             <span>Starts {{ formatStart(batch.startsAt) }}</span>
           </div>
 
-          <div class="progress-track" aria-label="Batch enrollment">
+          <div class="progress-track" role="progressbar" aria-label="Class enrollment" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="enrollmentPercent(batch)">
             <span [style.width.%]="enrollmentPercent(batch)"></span>
           </div>
 

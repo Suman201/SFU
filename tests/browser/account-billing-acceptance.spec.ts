@@ -1,3 +1,4 @@
+import { settlePresentation } from './helpers/settle-presentation';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { io, type Socket } from 'socket.io-client';
@@ -77,7 +78,7 @@ test('account settings change preferences and verified credentials, and revoke d
     await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('dark');
     await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined))); });
+    await settlePresentation(page);
     expect((await new AxeBuilder({ page }).include('.account-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'account-settings-dark.png'), fullPage: true });
     const target = 'account-confirmed@example.com';
@@ -169,13 +170,16 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
       expect((await new AxeBuilder({ page }).include('.account-shell').withRules(['button-name', 'label', 'color-contrast', 'aria-valid-attr-value']).analyze()).violations).toEqual([]);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'billing-centre-' + width + '.png'), fullPage: true });
     }
-    await page.evaluate(async () => {
+    await page.evaluate(() => {
       localStorage.setItem('native-sfu-theme', 'dark'); document.documentElement.setAttribute('data-theme', 'dark');
-      await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined)));
     });
+    await settlePresentation(page);
     expect((await new AxeBuilder({ page }).include('.account-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'billing-centre-dark.png'), fullPage: true });
-    await page.getByRole('combobox', { name: 'Purchase currency', exact: true }).selectOption('JPY');
+    const purchaseCurrency = page.getByRole('combobox', { name: 'Purchase currency', exact: true });
+    if (!(await purchaseCurrency.isVisible())) await page.locator('.billing-filter-panel > summary').click();
+    await expect(purchaseCurrency).toBeVisible();
+    await purchaseCurrency.selectOption('JPY');
     await expect(page.getByRole('row').filter({ hasText: 'Billing algebra lesson' })).toHaveCount(0); await expect(page.getByRole('row').filter({ hasText: 'Billing yen lesson' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'All-time payment totals' })).toContainText('€120.00');
     await page.goto(web.origin + '/teachers/' + stack.users.teacher.id + '/book');

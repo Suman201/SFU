@@ -1,36 +1,41 @@
-<sfu-auth-layout role="student" title="Create your account">
+<sfu-auth-layout [role]="'student'" title="Create your account">
   <form class="auth-panel" [formRoot]="form" (submit)="submit($event)">
     <header>
       <h1>Create your account</h1>
       <p>Join classes and keep your learning materials in one place.</p>
     </header>
-    <sfu-social-buttons role="student" />
+    <sfu-social-buttons [role]="'student'" />
     <label
       >Your name<input
         [formField]="form.displayName"
         autocomplete="name"
         placeholder="Your full name"
+        aria-describedby="register-name-help"
     /></label>
+    @if ((form.displayName().touched() || submitted()) && form.displayName().invalid()) { <small id="register-name-help" class="error">Enter your name, using no more than 120 characters.</small> }
     <label
       >Email address<input
         [formField]="form.email"
+        type="email" inputmode="email" autocapitalize="none" spellcheck="false"
         autocomplete="email"
+        aria-describedby="register-email-help"
         placeholder="you@example.com"
     /></label>
+    @if ((form.email().touched() || submitted()) && form.email().invalid()) { <small id="register-email-help" class="error">Enter a valid email address.</small> }
     <div class="password-field">
       <label for="register-password">Password</label
-      ><input
+      ><div class="password-input-wrap"><input
         id="register-password"
-        type="password"
+        [type]="showPassword() ? 'text' : 'password'"
         [formField]="form.password"
         autocomplete="new-password"
         aria-describedby="password-help"
-      /><small id="password-help">Use at least 10 characters.</small>
+      /><button type="button" class="password-toggle" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Hide' : 'Show' }}</button></div><small id="password-help" [class.error]="(form.password().touched() || submitted()) && form.password().invalid()">Use at least 10 characters.</small>
     </div>
     <button
       class="primary"
       type="submit"
-      [disabled]="form().invalid() || busy()"
+      [disabled]="busy()"
     >
       {{ busy() ? 'Creating your account…' : 'Create account' }}
     </button>

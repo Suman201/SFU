@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ type StatusFilter = 'all' | 'paid' | 'open' | 'refunded' | 'unsuccessful';
 @Component({
   selector: 'sfu-student-payments',
   standalone: true,
-  imports: [DatePipe, Footer, Header, RouterLink],
+  imports: [TableScroll, DatePipe, Footer, Header, RouterLink],
   templateUrl: './student-payments.html',
   styleUrl: '../payment-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

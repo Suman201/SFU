@@ -1,4 +1,6 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -11,12 +13,12 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-my-bookings',
   standalone: true,
-  imports: [RouterLink, Header, Footer],
+  imports: [RouterLink, Header, Footer, FormsModule, TableScroll],
   template: ` <sfu-header />
-    <main class="booking-page site-page">
+    <main class="booking-page site-page" id="main-content">
       <div class="list-heading">
         <div>
-          <p class="eyebrow">YOUR LEARNING WORKSPACE</p>
+          <p class="eyebrow">{{ teacher ? 'Teaching' : 'Your learning' }}</p>
           <h1>{{ teacher ? 'Lesson bookings' : 'My bookings' }}</h1>
           <p>
             Reservations, confirmed lessons, payments and refunds in one place.
@@ -33,7 +35,10 @@ import { Footer } from '../../shared/footer/footer';
         </div>
       </div>
       @if (error()) {
-        <p class="notice error" role="alert">{{ error() }}</p>
+        <p class="notice error" role="alert">
+          {{ error() }}
+          <button type="button" (click)="load()">Retry bookings</button>
+        </p>
       }
       <section class="data-table-shell">
         <div class="data-table-toolbar">
@@ -47,22 +52,57 @@ import { Footer } from '../../shared/footer/footer';
             Refresh
           </button>
         </div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Lesson</th>
-                <th>{{ teacher ? 'Student' : 'Teacher' }}</th>
-                <th>Date and time</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Details</th>
+        <form class="data-table-filters" (ngSubmit)="applySearch()">
+          <label
+            >Find a recent booking<input
+              type="search"
+              name="query"
+              placeholder="Lesson, student or teacher"
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event)"
+          /></label>
+          <label
+            >Booking status<select
+              name="status"
+              [ngModel]="filter()"
+              (ngModelChange)="filter.set($event)"
+            >
+              <option value="all">All bookings</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="open">Awaiting payment or review</option>
+              <option value="refunds">Refunds</option>
+              <option value="closed">Cancelled or expired</option>
+            </select></label
+          >
+          @if (query().trim() || filter() !== 'all') {
+            <button type="button" (click)="resetFilters()">
+              Clear filters
+            </button>
+          }
+        </form>
+        <div
+          class="data-table-wrap"
+          sfuTableScroll
+          aria-label="Recent bookings table"
+          [attr.aria-busy]="loading()"
+        >
+          <table class="data-table mobile-cards" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Lesson</th>
+                <th role="columnheader" scope="col">
+                  {{ teacher ? 'Student' : 'Teacher' }}
+                </th>
+                <th role="columnheader" scope="col">Date and time</th>
+                <th role="columnheader" scope="col">Total</th>
+                <th role="columnheader" scope="col">Status</th>
+                <th role="columnheader" scope="col">Details</th>
               </tr>
             </thead>
-            <tbody>
-              @for (item of orders(); track item.id) {
-                <tr>
-                  <td>
+            <tbody role="rowgroup">
+              @for (item of visibleOrders(); track item.id) {
+                <tr role="row">
+                  <td role="cell" data-label="Lesson">
                     <strong>{{ item.title }}</strong
                     ><small>{{
                       item.kind === 'batch'
@@ -70,15 +110,21 @@ import { Footer } from '../../shared/footer/footer';
                         : 'One-to-one lesson'
                     }}</small>
                   </td>
-                  <td>{{ teacher ? item.studentName : item.teacherName }}</td>
-                  <td>{{ date(item.startsAt) }}</td>
-                  <td>{{ money.display(item.price) }}</td>
-                  <td>
+                  <td role="cell" data-label="Person">
+                    {{ teacher ? item.studentName : item.teacherName }}
+                  </td>
+                  <td role="cell" data-label="Date and time">
+                    {{ date(item.startsAt) }}
+                  </td>
+                  <td role="cell" data-label="Total">
+                    {{ money.display(item.price) }}
+                  </td>
+                  <td role="cell" data-label="Status">
                     <span class="data-pill">{{
                       item.status.replaceAll('_', ' ')
                     }}</span>
                   </td>
-                  <td>
+                  <td role="cell" data-label="Details">
                     <a
                       class="table-action"
                       [routerLink]="['/bookings', item.id]"
@@ -87,9 +133,19 @@ import { Footer } from '../../shared/footer/footer';
                   </td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="6">
-                    {{ loading() ? 'Loading bookings…' : 'No bookings yet.' }}
+                <tr role="row">
+                  <td colspan="6" role="cell" data-label="Lesson">
+                    {{
+                      loading()
+                        ? 'Loading bookings…'
+                        : error()
+                          ? 'Your bookings have not loaded. Use Retry bookings above.'
+                          : query().trim() || filter() !== 'all'
+                            ? 'No bookings match these filters.'
+                            : teacher
+                              ? 'No reservations yet. Publish a lesson offer and available times so students can book.'
+                              : 'No bookings yet. Find a teacher and choose a lesson time to get started.'
+                    }}
                   </td>
                 </tr>
               }
@@ -97,7 +153,7 @@ import { Footer } from '../../shared/footer/footer';
           </table>
         </div>
         <div class="data-table-footer">
-          {{ orders().length }} recent bookings
+          {{ visibleOrders().length }} of {{ orders().length }} recent bookings
         </div>
       </section>
     </main>
@@ -112,6 +168,36 @@ export class MyBookings {
   protected readonly orders = signal<BookingOrder[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly query = signal('');
+  protected readonly filter = signal('all');
+  protected readonly visibleOrders = computed(() => {
+    const query = this.query().trim().toLocaleLowerCase(),
+      filter = this.filter();
+    return this.orders().filter(
+      (item) =>
+        (!query ||
+          `${item.title} ${item.teacherName} ${item.studentName}`
+            .toLocaleLowerCase()
+            .includes(query)) &&
+        (filter === 'all' ||
+          (filter === 'confirmed' && item.status === 'confirmed') ||
+          (filter === 'open' &&
+            ['awaiting_payment', 'processing', 'payment_review'].includes(
+              item.status,
+            )) ||
+          (filter === 'refunds' &&
+            ['refund_pending', 'refunded'].includes(item.status)) ||
+          (filter === 'closed' &&
+            ['cancelled', 'expired'].includes(item.status))),
+    );
+  });
+  protected applySearch(): void {
+    /* Filters apply as the user types. */
+  }
+  protected resetFilters(): void {
+    this.query.set('');
+    this.filter.set('all');
+  }
   constructor() {
     this.load();
   }

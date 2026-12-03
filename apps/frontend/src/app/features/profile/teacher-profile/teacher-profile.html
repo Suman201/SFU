@@ -1325,7 +1325,7 @@
     <header class="edit-header">
       <div>
         <p class="eyebrow">Live class defaults</p>
-        <h2>Session policy for every batch</h2>
+        <h2>Session policy for every class group</h2>
       </div>
       <button
         class="primary-link button-link"
@@ -1398,7 +1398,7 @@
             [checked]="liveSettingsForm().teacherBroadcastEnabled"
             (change)="updateLiveSettingsForm('teacherBroadcastEnabled', checkedValue($event))"
           />
-          <span>Teacher broadcasts</span>
+          <span>Class updates</span>
         </label>
         <label class="toggle-row">
           <input
@@ -2239,8 +2239,8 @@
       </div>
       } @else {
       <div class="empty-state">
-        <h3>No batches created</h3>
-        <p>Create a batch from the teacher dashboard to show it here.</p>
+        <h3>No class groups created</h3>
+        <p>Create a class group from the teacher dashboard to show it here.</p>
         <a class="primary-link" routerLink="/teacher/dashboard"
           >Open dashboard</a
         >

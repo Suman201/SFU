@@ -1,3 +1,4 @@
+import { displayClassName } from '../../../shared/workspace/class-name';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,6 +26,7 @@ import { Header } from "../../../shared/header/header";
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class StudentAssignmentDetail implements OnInit {
+  protected readonly className = displayClassName;
   private readonly route = inject(ActivatedRoute);
   private readonly classSessions = inject(ClassSessionService);
 
@@ -56,7 +58,7 @@ export class StudentAssignmentDetail implements OnInit {
     this.loading.set(true);
     this.error.set("");
     this.classSessions
-      .getStudentAssignment(this.assignmentId)
+      .getStudentAssignment(this.assignmentId, true)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (detail) => {

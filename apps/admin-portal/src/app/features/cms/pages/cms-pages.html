@@ -123,7 +123,7 @@
   <p class="table-error" role="alert">{{ error() }}</p>
   }
 
-  <div class="data-table-wrap" style="--data-table-min-width: 960px">
+  <div class="data-table-wrap" style="--data-table-min-width: 960px" sfuTableScroll aria-label="Page library table">
     <table class="data-table">
       <thead>
         <tr>
@@ -457,7 +457,7 @@
   <div class="data-table-toolbar"><div><h2>Publication history</h2><p>Published copies are preserved. Restore creates a draft for review.</p></div><button type="button" class="table-action" [disabled]="historyLoading()" (click)="loadPublications()">Load publication history</button></div>
   @if (historyError()) { <p class="table-error" role="alert">{{ historyError() }}</p> }
   @if (publicationHistory(); as history) {
-    <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Version</th><th>Published</th><th>Integrity</th><th>Action</th></tr></thead><tbody>
+    <div class="data-table-wrap" sfuTableScroll aria-label="Publication history table"><table class="data-table"><thead><tr><th>Version</th><th>Published</th><th>Integrity</th><th>Action</th></tr></thead><tbody>
       @for (revision of history.items; track revision.revisionId) {
         <tr><td>Version {{ revision.version }}</td><td>{{ revision.publishedAt | date:'medium' }}</td><td><code>{{ revision.digest.slice(0, 16) }}…</code></td><td><button type="button" class="table-action" (click)="viewPublication(revision.revisionId)">View publication</button></td></tr>
       } @empty { <tr><td colspan="4">No versioned publications yet.</td></tr> }

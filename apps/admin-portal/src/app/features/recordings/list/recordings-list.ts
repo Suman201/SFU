@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
@@ -26,7 +27,7 @@ type RecordingStatusFilter = AdminRecordingStatus | 'all';
 @Component({
   selector: 'sfu-admin-recordings-list',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './recordings-list.html',
   styleUrl: './recordings-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

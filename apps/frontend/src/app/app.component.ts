@@ -6,8 +6,11 @@ import {
   ChangeDetectionStrategy,
   effect,
   inject,
+  afterNextRender,
+  Injector,
 } from '@angular/core';
-import { NavigationError, Router, RouterOutlet } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { NavigationEnd, NavigationError, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { ProfileService } from './core/services/profile.service';
 import { ThemeService } from './core/services/theme.service';
@@ -90,6 +93,10 @@ export class AppComponent {
   private readonly theme = inject(ThemeService);
 
   constructor() {
+    const document = inject(DOCUMENT);
+    const injector = inject(Injector);
+    const router = inject(Router);
+    let previousPath = router.url.split(/[?#]/)[0];
     const errors = inject(ErrorCenter);
     let previousAccount = this.auth.user()?.id ?? null;
     effect(() => {
@@ -99,11 +106,20 @@ export class AppComponent {
         errors.clear();
       }
     });
-    inject(Router)
+    router
       .events.pipe(takeUntilDestroyed())
       .subscribe((event) => {
         if (event instanceof NavigationError)
           errors.capture(event.error, { path: event.url });
+        if (event instanceof NavigationEnd) {
+          const path = event.urlAfterRedirects.split(/[?#]/)[0];
+          const changed = path !== previousPath;
+          previousPath = path;
+          if (changed && !event.urlAfterRedirects.includes('#')) afterNextRender(() => {
+            const main = document.querySelector<HTMLElement>('.workspace-mode main.site-page, .desktop-main main.site-page');
+            if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+          }, { injector });
+        }
       });
     this.auth.checkSession().subscribe((user) => {
       if (!user) {

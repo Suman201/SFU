@@ -42,7 +42,7 @@ const groups: { label: string; items: NavigationItem[] }[] = [
       { label: 'Whiteboards', path: '/whiteboards', icon: 'file' },
       { label: 'Class sessions', path: '/class-sessions', icon: 'calendar' },
       { label: 'Courses', path: '/courses', icon: 'book' },
-      { label: 'Batches', path: '/batches', icon: 'layers' },
+      { label: 'Class groups', path: '/batches', icon: 'layers' },
       { label: 'Enrollments', path: '/enrollments', icon: 'check' },
       { label: 'Attendance', path: '/attendance', icon: 'chart' },
       { label: 'Recordings', path: '/recordings', icon: 'video' },
@@ -68,7 +68,7 @@ const groups: { label: string; items: NavigationItem[] }[] = [
   {
     label: 'Finance',
     items: [
-      { label: 'Financial overview', path: '/finance', icon: 'chart', exact: true },
+      { label: 'Finance workspace', path: '/finance', icon: 'chart', exact: true },
       { label: 'Finance overview', path: '/finance/overview', icon: 'chart', exact: true },
       { label: 'Payments', path: '/finance/payments', icon: 'wallet' },
       { label: 'Payouts', path: '/finance/payouts', icon: 'send' },

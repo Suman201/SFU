@@ -74,7 +74,7 @@
 @if (legacyTotal() > 0) {
   <section class="data-table-shell" aria-label="Historical booking earnings">
     <div class="data-table-toolbar"><div><h2>Historical paid bookings</h2><p>These payments predate booking earnings. A super administrator must approve their commission policy.</p></div></div>
-    <div class="data-table-wrap" style="--data-table-min-width: 850px"><table class="data-table">
+    <div class="data-table-wrap" style="--data-table-min-width: 850px" sfuTableScroll aria-label="Historical paid bookings table"><table class="data-table">
       <thead><tr><th>Paid</th><th>Booking / teacher</th><th>Lesson fee</th><th>Tax</th><th>Refunded</th><th>Actions</th></tr></thead>
       <tbody>@for (order of legacyBookings(); track order.orderId) { <tr>
         <td>{{ order.paidAt | date: 'mediumDate' }}</td><td><div class="cell-stack"><strong>{{ order.title }}</strong><small>{{ order.teacherName }}</small><small>{{ order.currency }}</small></div></td>
@@ -112,7 +112,7 @@
       }
     </div>
   </div>
-  <div class="data-table-wrap" style="--data-table-min-width: 900px">
+  <div class="data-table-wrap" style="--data-table-min-width: 900px" sfuTableScroll aria-label="Gateway events table">
     <table class="data-table">
       <thead><tr><th>Received</th><th>Type</th><th>Status</th><th>Attempts</th><th>Last error</th><th class="actions-cell">Actions</th></tr></thead>
       <tbody>
@@ -154,7 +154,7 @@
       </select>
     </label>
   </div>
-  <div class="data-table-wrap" style="--data-table-min-width: 980px">
+  <div class="data-table-wrap" style="--data-table-min-width: 980px" sfuTableScroll aria-label="Journal table">
     <table class="data-table">
       <thead><tr><th>Date</th><th>Entry</th><th>Lines (account · debit · credit)</th><th class="actions-cell">Source</th></tr></thead>
       <tbody>

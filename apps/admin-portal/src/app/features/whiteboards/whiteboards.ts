@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import {
   Component,
   DestroyRef,
@@ -26,7 +27,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 @Component({
   selector: 'sfu-admin-whiteboards',
   standalone: true,
-  imports: [FormsModule, RouterLink, Whiteboard, AdminIcon],
+  imports: [TableScroll, FormsModule, RouterLink, Whiteboard, AdminIcon],
   templateUrl: './whiteboards.html',
   styleUrls: ['../../shared/admin-operations.scss', './whiteboards.scss'],
 })

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -44,7 +45,7 @@ const ENTRY_LABELS: Record<LedgerEntryType, string> = {
 @Component({
   selector: 'sfu-teacher-earnings',
   standalone: true,
-  imports: [DatePipe, FormsModule, Footer, Header, RouterLink],
+  imports: [TableScroll, DatePipe, FormsModule, Footer, Header, RouterLink],
   templateUrl: './teacher-earnings.html',
   styleUrl: '../payment-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

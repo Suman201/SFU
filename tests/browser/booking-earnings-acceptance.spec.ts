@@ -1,3 +1,4 @@
+import { settlePresentation } from './helpers/settle-presentation';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
@@ -109,7 +110,7 @@ test('booking earnings, currency payouts and reviewed historical policies use re
     const header = teacher.locator('sfu-header');
     await header.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
     await expect(teacher.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await teacher.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined))); });
+    await settlePresentation(teacher);
     expect((await new AxeBuilder({ page: teacher }).include('.pay-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await teacher.screenshot({ path: path.join(folder, 'teacher-earnings-dark.png'), fullPage: true });
     await staff.setViewportSize({ width: 390, height: 1000 });

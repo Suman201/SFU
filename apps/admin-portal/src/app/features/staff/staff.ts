@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -17,7 +18,7 @@ import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-admin-staff',
   standalone: true,
-  imports: [FormsModule, AdminIcon],
+  imports: [TableScroll, FormsModule, AdminIcon],
   templateUrl: './staff.html',
   styleUrl: '../../shared/admin-operations.scss',
 })

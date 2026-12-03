@@ -1,21 +1,10 @@
+import { settlePresentation as settle } from './helpers/settle-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type BrowserContext } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { startBuiltUiTestServer } from './helpers/admin-test-server';
 const { startBookingStack } = require('./helpers/booking-stack.cjs');
-
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    );
-  });
-}
 
 test('P1 workspaces prioritize real lessons and support keyboard navigation, resources and billing', async ({
   browser,
@@ -405,11 +394,11 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
       .first()
       .click();
     await expect(
-      teacher.getByRole('dialog', { name: 'New batch', exact: true }),
+      teacher.getByRole('dialog', { name: 'New class group', exact: true }),
     ).toBeVisible();
     await teacher.keyboard.press('Escape');
     await expect(
-      teacher.getByRole('dialog', { name: 'New batch', exact: true }),
+      teacher.getByRole('dialog', { name: 'New class group', exact: true }),
     ).not.toBeVisible();
     await teacher.setViewportSize({ width: 1440, height: 1000 });
     await teacher.locator('.group-menu summary').last().click();

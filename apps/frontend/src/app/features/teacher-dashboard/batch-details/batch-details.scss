@@ -125,35 +125,6 @@ h3 {
   color: #f26076;
 }
 
-.message-composer {
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--panel-soft);
-}
-
-.message-composer form {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-}
-
-.message-composer header,
-.message-composer footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.message-composer label {
-  display: grid;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(150px, 1fr));
@@ -265,8 +236,8 @@ h3 {
 }
 
 .calendar-tabs button.active {
-  background: #458b73;
-  color: #fff;
+  background: var(--success-soft);
+  color: var(--success-ink);
 }
 
 .calendar-toolbar {
@@ -391,7 +362,7 @@ h3 {
 
 .calendar-event span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -414,13 +385,13 @@ h3 {
 .status-rescheduled {
   border-color: rgb(255 209 80 / 0.58);
   background: rgb(255 209 80 / 0.2);
-  color: #7b5a00;
+  color: var(--warning);
 }
 
 .status-completed {
   border-color: rgb(255 209 80 / 0.55);
   background: rgb(255 209 80 / 0.16);
-  color: #7b5a00;
+  color: var(--warning);
 }
 
 .status-cancelled {
@@ -589,7 +560,7 @@ h3 {
 
 .settings-group label small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -605,7 +576,7 @@ h3 {
   color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 8px;
 }
@@ -708,7 +679,7 @@ h3 {
 }
 
 .sessions-panel .sessions-table tbody tr.completed {
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .sessions-panel .sessions-table tbody tr.live {
@@ -1021,8 +992,8 @@ h3 {
   height: 36px;
   place-items: center;
   border-radius: 999px;
-  background: #458b73;
-  color: #fff;
+  background: var(--success-soft);
+  color: var(--success-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1526,3 +1497,15 @@ h3 {
     background: #fff;
   }
 }
+
+.live-settings-panel > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; min-height: 44px; color: var(--text); cursor: pointer; }
+.live-settings-panel > summary strong { font-size: 18px; }
+.live-settings-panel > summary span { color: var(--muted); font-size: 14px; }
+.live-settings-panel[open] > summary { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.students-panel .data-table-filters { padding: 16px; gap: 16px; }
+.students-panel .data-table-filters label { display: grid; gap: 8px; flex: 1; min-width: 140px; }
+@media (max-width: 640px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.live-settings-panel > summary::after { content: ''; width: 9px; height: 9px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.live-settings-panel[open] > summary::after { transform: rotate(225deg); }
+
+@media (max-width: 640px) { .sessions-table .session-copy strong { white-space: normal; overflow: visible; text-overflow: clip; } }

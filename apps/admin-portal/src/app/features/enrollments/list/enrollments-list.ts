@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
@@ -26,7 +27,7 @@ type EnrollmentStatusFilter = AdminEnrollmentStatus | 'all';
 @Component({
   selector: 'sfu-admin-enrollments-list',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './enrollments-list.html',
   styleUrl: './enrollments-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

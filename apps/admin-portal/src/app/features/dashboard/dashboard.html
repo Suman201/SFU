@@ -1,15 +1,14 @@
-@if(auth.can('admin:finance:read')){<a
-  class="table-action"
-  style="margin: 20px 26px 0; display: inline-flex"
-  routerLink="/finance"
-  >Open financial overview →</a
->}
 <section class="page-head">
   <div>
     <p class="eyebrow">Your workspace at a glance</p>
     <h1>Dashboard</h1>
     <p>Today’s classes, platform activity and the work that needs attention.</p>
   </div>
+  <div class="table-toolbar-actions">@if(auth.can('admin:finance:read')){<a
+  class="table-action"
+  routerLink="/finance"
+  >Open financial overview →</a
+>}
   <button
     type="button"
     class="table-action"
@@ -18,6 +17,7 @@
   >
     <admin-icon name="refresh" />{{ loading() ? 'Refreshing…' : 'Refresh' }}
   </button>
+  </div>
 </section>
 @if (error()) {
 <p class="table-error" role="alert">{{ error() }}</p>
@@ -98,11 +98,11 @@
         >View all<admin-icon name="arrow" /></a
       >}
     </div>
-    <div class="data-table-wrap" style="--data-table-min-width: 590px">
+    <div class="data-table-wrap" style="--data-table-min-width: 590px" sfuTableScroll aria-label="Live now table">
       <table class="data-table">
         <thead>
           <tr>
-            <th>Class / batch</th>
+            <th>Class / group</th>
             <th>Teacher</th>
             <th>Started</th>
             <th>Actions</th>
@@ -218,7 +218,7 @@
     [attr.tabindex]="auth.can('admin:teaching:read') ? null : -1"
     ><span>Active enrollments</span
     ><strong>{{ summary()?.activeEnrollments ?? '—' }}</strong
-    ><small>Across all active batches</small></a
+    ><small>Across all active class groups</small></a
   >
   <a
     [routerLink]="auth.can('admin:teaching:read') ? '/courses' : null"
@@ -228,7 +228,7 @@
     ><span>Teaching catalog</span
     ><strong
       >{{ summary()?.activeCourses ?? '—' }} <small>courses</small></strong
-    ><small>{{ summary()?.activeBatches ?? '—' }} active batches</small></a
+    ><small>{{ summary()?.activeBatches ?? '—' }} active class groups</small></a
   >
   <a
     [routerLink]="auth.can('admin:recordings:read') ? '/recordings' : null"
@@ -253,7 +253,7 @@
       ><admin-icon name="shield" />Tutor applications<admin-icon
         name="arrow" /></a
     >}@if (auth.can('admin:teaching:read')) {<a routerLink="/batches"
-      ><admin-icon name="layers" />Manage batches<admin-icon name="arrow" /></a
+      ><admin-icon name="layers" />Manage class groups<admin-icon name="arrow" /></a
     >}@if (auth.can('admin:finance:read')) {<a routerLink="/invoices"
       ><admin-icon name="receipt" />Invoices<admin-icon name="arrow" /></a
     >}@if (auth.can('admin:audit:read')) {<a routerLink="/audit-logs"

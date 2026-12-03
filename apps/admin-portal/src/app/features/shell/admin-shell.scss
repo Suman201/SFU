@@ -60,13 +60,13 @@
 }
 .sidebar-caption small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 2px;
 }
 .workspace-role {
   margin-left: auto;
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.5px;
   color: var(--muted);
 }
@@ -76,7 +76,7 @@
   gap: 7px;
   margin: 0 12px 12px;
   padding: 0 9px;
-  height: 33px;
+  height: 42px;
   border: 1px solid var(--line);
   border-radius: 6px;
   color: var(--muted);
@@ -122,7 +122,7 @@ nav {
 .nav-group h2 {
   margin: 12px 10px 6px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.75px;
   text-transform: uppercase;
@@ -131,13 +131,13 @@ nav a {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 33px;
+  min-height: 42px;
   margin: 2px 0;
   padding: 7px 10px;
   border-radius: 5px;
   color: var(--nav-text);
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 450;
   line-height: 1.35;
 }
@@ -170,7 +170,7 @@ nav a.active admin-icon {
   margin: 0 12px;
   padding: 12px 2px;
   border-top: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .sidebar-footer > admin-icon {
@@ -249,14 +249,14 @@ nav a.active admin-icon {
   width: 31px;
   height: 31px;
   border-radius: 50%;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--green-ink);
   background: var(--green-soft);
 }
 .account strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   max-width: 180px;
   overflow: hidden;
@@ -265,7 +265,7 @@ nav a.active admin-icon {
 }
 .account small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 2px;
   color: var(--muted);
 }
@@ -401,3 +401,5 @@ nav a.active admin-icon {
     padding: 20px 14px 28px;
   }
 }
+
+@media (max-width: 960px) { nav a, .icon-button { min-height: 44px; } .icon-button { min-width: 44px; } }

@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { CmsMediaPicker } from '../media/cms-media-picker';
 import type { CmsMedia } from '@native-sfu/contracts';
 import { AuthService } from '../../../core/services/auth.service';
@@ -29,7 +30,7 @@ type AudienceFilter = CmsAudience | 'all';
 @Component({
   selector: 'sfu-cms-pages',
   standalone: true,
-  imports: [CmsMediaPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
+  imports: [TableScroll, CmsMediaPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './cms-pages.html',
   styleUrl: './cms-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager

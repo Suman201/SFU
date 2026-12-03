@@ -12,12 +12,12 @@
   </main>
 } @else if (!sessionLive() && !privatePreparation()) {
   <main class="class-session-state">
-    <h1>{{ session()?.status === 'scheduled' ? 'Ready to start' : 'Session is not live' }}</h1>
+    <h1>{{ session()?.status === 'scheduled' ? 'Ready to start' : session()?.status === 'completed' ? 'Class ended' : 'Class is not live' }}</h1>
     <p>
       {{
         session()?.status === 'scheduled'
           ? 'Check your camera, microphone, and connection before starting this class.'
-          : 'This session cannot be entered right now.'
+          : session()?.status === 'completed' ? 'Review your class group to manage recordings, materials, homework and student follow-up questions.' : 'This class cannot be entered right now. Check its schedule or return to your class group.'
       }}
     </p>
     @if (session()?.status === 'scheduled') {
@@ -32,7 +32,7 @@
               : recording.status === 'failed'
                 ? 'Recording failed'
                 : recording.status === 'stopped'
-                  ? 'Recording manifest ready'
+                  ? 'Recording details available'
                   : 'Recording processing'
           }}
         </strong>
@@ -42,17 +42,17 @@
               ? 'This recording is past its retention window.'
               : recording.status === 'failed'
               ? recording.failureReason || 'The server could not finalize this recording.'
-              : 'Server-side recording manifest is available for this class.'
+              : 'Review and publish playback from your class group. This download contains the recording details.'
           }}
         </span>
         @if (recording.status === 'stopped' && !recordingExpired(recording)) {
           <button class="button secondary" type="button" [disabled]="downloadingRecording()" (click)="downloadLatestRecording()">
-            {{ downloadingRecording() ? 'Downloading...' : 'Download manifest' }}
+            {{ downloadingRecording() ? 'Downloading...' : 'Download recording details' }}
           </button>
         }
       </div>
     }
-    <a class="button primary" [routerLink]="desktopSession ? ['/desktop/upcoming'] : ['/teacher/dashboard/batches', session()?.batchId]">{{ desktopSession ? 'Back to classes' : 'Back to batch' }}</a>
+    <a class="button primary" [routerLink]="desktopSession ? ['/desktop/upcoming'] : ['/teacher/dashboard/batches', session()?.batchId]">{{ desktopSession ? 'Back to classes' : 'Review class group' }}</a>
   </main>
 } @else {
 @if (privatePreparation() && !sessionLive()) {

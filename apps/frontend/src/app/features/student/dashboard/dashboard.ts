@@ -45,6 +45,7 @@ export class StudentDashboard implements OnInit {
   protected readonly activeEnrolledBatches = computed(() =>
     this.enrolledBatches().filter((batch) => this.isActiveEnrollment(batch)),
   );
+  protected readonly firstLesson = computed(() => this.enrollment.enrolledBatchesLoaded() && !this.enrollment.loadingEnrolledBatches() && !this.enrollment.enrolledBatchesError() && this.enrolledBatches().length === 0);
   protected readonly nextLesson = computed(
     () =>
       this.activeEnrolledBatches()

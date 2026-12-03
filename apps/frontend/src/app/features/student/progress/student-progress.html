@@ -19,13 +19,15 @@
   @if (loading()) {
     <section class="progress-empty">
       <h2>Loading progress</h2>
-      <p>Pulling your enrolled batch history and learning records from the server.</p>
+      <p>Preparing your attendance, assignments and learning activity.</p>
     </section>
+  } @else if (error()) {
+    <section class="progress-empty"><h2>Progress is unavailable</h2><p>Your learning records are saved. Try loading this page again.</p><button type="button" (click)="load()">Retry progress</button></section>
   } @else if (!progress()?.batches?.length) {
     <section class="progress-empty">
       <h2>No progress records yet</h2>
-      <p>Your progress will appear after you enroll in batches and complete classes or assignments.</p>
-      <a routerLink="/student/explore">Explore batches</a>
+      <p>Your progress will appear as you attend classes and work on assignments.</p>
+      <a routerLink="/student/explore">Explore classes</a>
     </section>
   } @else {
     <section class="metric-grid" aria-label="Student progress summary">
@@ -41,8 +43,8 @@
     <section class="progress-panel">
       <header>
         <div>
-          <p class="eyebrow">Batches</p>
-          <h2>Progress by batch</h2>
+          <p class="eyebrow">Class groups</p>
+          <h2>Progress by class group</h2>
         </div>
         <button type="button" [disabled]="loading()" (click)="load()">Refresh</button>
       </header>
@@ -53,12 +55,12 @@
             <div class="batch-card-head">
               <div>
                 <h3>{{ batch.batchName }}</h3>
-                <p>{{ batch.courseName || batch.courseId || 'Course' }} · {{ batch.teacherName || 'Teacher' }}</p>
+                <p>{{ batch.courseName || 'Course' }} · {{ batch.teacherName || 'Teacher' }}</p>
               </div>
               <span>{{ attendanceLabel(batch) }}</span>
             </div>
 
-            <div class="progress-bars" aria-label="Batch progress">
+            <div class="progress-bars" role="group" aria-label="Class group progress">
               <div>
                 <span>Attendance</span>
                 <div class="bar"><i [style.width.%]="batch.attendanceRate"></i></div>

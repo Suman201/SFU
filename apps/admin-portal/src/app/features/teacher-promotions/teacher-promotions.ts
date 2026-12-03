@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminLookupService } from '../../core/services/admin-lookup.service';
 import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
@@ -25,7 +26,7 @@ type PromotionAction = 'approve' | 'pause' | 'cancel' | 'reject';
 @Component({
   selector: 'sfu-admin-teacher-promotions',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './teacher-promotions.html',
   styleUrl: './teacher-promotions.scss',
   changeDetection: ChangeDetectionStrategy.Eager

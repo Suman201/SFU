@@ -27,7 +27,7 @@
       <p class="filter-error" role="alert">{{ filterError() }} <button type="button" class="table-action" (click)="loadFilterOptions()">Retry names</button></p>
     }
     <div class="data-table-filters analytics-filter-grid" aria-label="Teacher analytics filters">
-      <sfu-search-select label="Batch" emptyLabel="All batches" [options]="filterOptions().batches ?? []"
+      <sfu-search-select label="Class group" emptyLabel="All class groups" [options]="filterOptions().batches ?? []"
         [value]="batchId()" (valueChange)="batchId.set($event)" [disabled]="filtersLoading()" />
       <sfu-search-select label="Course" emptyLabel="All courses" [options]="filterOptions().courses ?? []"
         [value]="courseId()" (valueChange)="courseId.set($event)" [disabled]="filtersLoading()" />
@@ -90,7 +90,7 @@
                     <li>{{ reason }}</li>
                   }
                 </ul>
-                <a class="table-action" [routerLink]="['/teacher/dashboard/batches', risk.batchId]">Open batch</a>
+                <a class="table-action" [routerLink]="['/teacher/dashboard/batches', risk.batchId]">Open class group</a>
               </article>
             }
           </div>
@@ -159,16 +159,16 @@
     <section class="data-table-shell">
       <div class="data-table-toolbar">
         <div>
-          <h2>Batch rollup</h2>
-          <p>{{ data.summary.batchCount }} batches · generated {{ data.generatedAt | date: 'medium' }}</p>
+          <h2>Class group summary</h2>
+          <p>{{ data.summary.batchCount }} class groups · generated {{ data.generatedAt | date: 'medium' }}</p>
         </div>
       </div>
       @if (batches().length) {
-        <div class="data-table-wrap">
+        <div class="data-table-wrap" sfuTableScroll aria-label="Class group summary table">
           <table class="data-table" style="--data-table-min-width: 1320px">
             <thead>
               <tr>
-                <th scope="col">Batch</th>
+                <th scope="col">Class group</th>
                 <th scope="col">Classes</th>
                 <th scope="col">Attendance</th>
                 <th scope="col">Participation</th>
@@ -186,8 +186,8 @@
                     <a class="table-primary-cell" [routerLink]="['/teacher/dashboard/batches', batch.batchId]">
                       <span class="table-avatar" aria-hidden="true">{{ batch.batchName.slice(0, 1) }}</span>
                       <span class="table-primary-text">
-                        <strong>{{ batch.batchName }}</strong>
-                        <span>{{ batch.courseName || batch.courseId || 'Course not set' }}</span>
+                        <strong>{{ className(batch.batchName) }}</strong>
+                        <span>{{ batch.courseName || 'Course not set' }}</span>
                       </span>
                     </a>
                   </td>
@@ -234,7 +234,7 @@
       } @else {
         <div class="empty-state compact">
           <h3>No analytics found</h3>
-          <p>No owned batches or source records matched the selected filters.</p>
+          <p>No classes match these filters. Choose a different class or date range.</p>
         </div>
       }
     </section>

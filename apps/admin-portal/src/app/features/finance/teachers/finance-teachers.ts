@@ -1,3 +1,4 @@
+import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { AdminIcon } from '../../../shared/admin-icon';
 @Component({
   selector: 'sfu-finance-teachers',
   standalone: true,
-  imports: [FormsModule, RouterLink, FinanceTabs, AdminIcon],
+  imports: [TableScroll, FormsModule, RouterLink, FinanceTabs, AdminIcon],
   templateUrl: './finance-teachers.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

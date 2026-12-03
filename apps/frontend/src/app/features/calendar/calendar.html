@@ -13,7 +13,7 @@
     <a
       class="quiet-link"
       [routerLink]="desktop?(teacher()?'/desktop/upcoming':'/desktop/batches'):teacher()?'/teacher/dashboard':'/student/explore'"
-      >{{teacher()?'Manage batches':'Explore batches'}}
+      >{{teacher()?'Manage class groups':'Explore classes'}}
       <span aria-hidden="true">↗</span></a
     >
   </header>
@@ -177,8 +177,8 @@
           ><span aria-hidden="true">↗</span></button
         >}@empty{
         <p>
-          No upcoming classes in this view. Choose another month or explore your
-          batches.
+          No upcoming classes in this view. Choose another month or explore available
+          classes.
         </p>
         }
         <p class="hint">
@@ -266,7 +266,7 @@
     </header>
     <p>
       {{edit()==='cancel'?'Enrolled students will receive a cancellation notice.
-      Other classes in this batch stay on the timetable.':'Move this class only.
+      Other classes in this group stay on the timetable.':'Move this class only.
       Enrolled students will receive the updated time.'}}
     </p>
     @if(edit()==='reschedule'){<label for="new-time"
