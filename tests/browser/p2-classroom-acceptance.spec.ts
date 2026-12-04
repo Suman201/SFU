@@ -42,10 +42,15 @@ test('classroom presets enforce server permissions and accessible English/Hindi 
     await api(h.studentTokens.accessToken, settings + '/preset', 'POST', { presetId: 'teaching' }, 403);
     await api(h.teacherTokens.accessToken, settings + '/preset', 'POST', { presetId: 'unknown' }, 400);
     await teacher.goto(runtimeUrl(stack.frontendBaseUrl, stack.nodeAUrl, '/teacher/dashboard/batches/' + fixture.batchId));
-    await teacher.getByRole('button', { name: 'Apply Controlled entry preset', exact: true }).click();
+    const classroomSettings = teacher.locator('details#class-settings');
+    await classroomSettings.locator('summary').focus();
+    await teacher.keyboard.press('Enter');
+    await expect(classroomSettings).toHaveAttribute('open', '');
+    await classroomSettings.getByRole('button', { name: 'Apply Controlled entry preset', exact: true }).click();
     await expect.poll(async () => (await api(h.teacherTokens.accessToken, settings)).overrides.chat?.studentChatInitiallyLocked).toBe(true);
     const controlled = await api(h.teacherTokens.accessToken, settings);
     expect(controlled.overrides.access.lockClassAfterTeacherStarts).toBe(true);
+    await teacher.screenshot({ path: path.join(folder, 'controlled-entry-settings.png'), fullPage: true });
     // Explicit customization keeps the class locked but uses direct entry after the teacher unlocks it.
     await api(h.teacherTokens.accessToken, settings, 'PATCH', { ...controlled.overrides, access: { ...controlled.overrides.access, waitingRoomEnabled: false } });
     await teacher.goto(h.urlFor('teacher'));
