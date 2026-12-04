@@ -5,12 +5,13 @@ umask 077
 
 BACKUP_ROOT="${BACKUP_ROOT:-./backups}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
-BACKUP_ID="$(date -u +%Y%m%dT%H%M%SZ)"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/native-sfu-backup.XXXXXX")"
-PLAIN_BUNDLE="${BACKUP_ROOT}/native-sfu-${BACKUP_ID}.tar.gz"
+PUBLISH_DIR=""
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cleanup() {
   rm -rf "${WORK_DIR}"
+  if [[ -n "${PUBLISH_DIR}" ]]; then rm -rf "${PUBLISH_DIR}"; fi
 }
 trap cleanup EXIT
 
@@ -37,9 +38,9 @@ read_secret() {
 
 checksum_files() {
   if command -v sha256sum >/dev/null 2>&1; then
-    (cd "${WORK_DIR}" && sha256sum mongo.archive.gz assets/*.tar.gz > SHA256SUMS)
+    (cd "${WORK_DIR}" && sha256sum MANIFEST.txt mongo.archive.gz assets/*.tar.gz > SHA256SUMS)
   else
-    (cd "${WORK_DIR}" && shasum -a 256 mongo.archive.gz assets/*.tar.gz > SHA256SUMS)
+    (cd "${WORK_DIR}" && shasum -a 256 MANIFEST.txt mongo.archive.gz assets/*.tar.gz > SHA256SUMS)
   fi
 }
 
@@ -56,12 +57,18 @@ archive_directory() {
 
 require_command mongodump
 require_command tar
+require_command python3
+if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then require_command age; fi
 mkdir -p "${BACKUP_ROOT}"
+PUBLISH_DIR="$(mktemp -d "${BACKUP_ROOT}/.native-sfu-backup.XXXXXX")"
+BACKUP_ID="$(date -u +%Y%m%dT%H%M%SZ)-${PUBLISH_DIR##*.}"
+PLAIN_BUNDLE="${PUBLISH_DIR}/bundle.tar.gz"
 
 MONGO_URI="$(read_secret "${MONGODB_URI:-}" "${MONGODB_URI_FILE:-}")" || {
   echo "MONGODB_URI or MONGODB_URI_FILE is required" >&2
   exit 1
 }
+DATABASE_NAME="$(RECOVERY_MONGO_URI="${MONGO_URI}" python3 "${SCRIPT_DIR}/recovery-archive.py" database)"
 
 echo "Creating MongoDB archive..."
 mongodump --uri="${MONGO_URI}" --archive="${WORK_DIR}/mongo.archive.gz" --gzip
@@ -75,6 +82,8 @@ archive_directory tutor-intro-videos "${TUTOR_INTRO_VIDEO_LOCAL_PATH:-${PROFILE_
 archive_directory tutor-verification "${TUTOR_VERIFICATION_LOCAL_PATH:-${PROFILE_MEDIA_LOCAL_PATH:-./profile-media}/tutor-verification}"
 
 cat > "${WORK_DIR}/MANIFEST.txt" <<EOF
+format_version=2
+database_name=${DATABASE_NAME}
 backup_id=${BACKUP_ID}
 created_at=${BACKUP_ID}
 database=mongodb
@@ -87,12 +96,18 @@ checksum_files
 tar -C "${WORK_DIR}" -czf "${PLAIN_BUNDLE}" .
 
 OUTPUT_BUNDLE="${PLAIN_BUNDLE}"
+OUTPUT_NAME="native-sfu-${BACKUP_ID}.tar.gz"
 if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then
   require_command age
   age --recipient "${BACKUP_AGE_RECIPIENT}" --output "${PLAIN_BUNDLE}.age" "${PLAIN_BUNDLE}"
   rm -f "${PLAIN_BUNDLE}"
   OUTPUT_BUNDLE="${PLAIN_BUNDLE}.age"
+  OUTPUT_NAME="${OUTPUT_NAME}.age"
 fi
+
+# Publish a completed file atomically; failed encryption leaves no public bundle.
+ln "${OUTPUT_BUNDLE}" "${BACKUP_ROOT}/${OUTPUT_NAME}"
+OUTPUT_BUNDLE="${BACKUP_ROOT}/${OUTPUT_NAME}"
 
 if [[ "${BACKUP_RETENTION_DAYS}" =~ ^[0-9]+$ ]]; then
   find "${BACKUP_ROOT}" -maxdepth 1 -type f -name 'native-sfu-*.tar.gz*' -mtime "+${BACKUP_RETENTION_DAYS}" -delete

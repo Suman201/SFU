@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 umask 077
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [[ "${RESTORE_CONFIRMATION:-}" != "restore-production-data" ]]; then
   echo "Set RESTORE_CONFIRMATION=restore-production-data to acknowledge this restore." >&2
@@ -56,53 +57,38 @@ command -v tar >/dev/null 2>&1 || {
   echo "tar is required." >&2
   exit 1
 }
+command -v python3 >/dev/null 2>&1 || { echo "python3 is required for recovery preflight." >&2; exit 1; }
+command -v mongosh >/dev/null 2>&1 || { echo "mongosh is required to verify the restore target." >&2; exit 1; }
 
-if tar -tzf "${ARCHIVE}" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
-  echo "Backup archive contains an unsafe path." >&2
-  exit 1
-fi
-tar -C "${WORK_DIR}" -xzf "${ARCHIVE}"
-
-if command -v sha256sum >/dev/null 2>&1; then
-  (cd "${WORK_DIR}" && sha256sum --check SHA256SUMS)
-else
-  (cd "${WORK_DIR}" && shasum -a 256 --check SHA256SUMS)
-fi
+SOURCE_DATABASE="$(python3 "${SCRIPT_DIR}/recovery-archive.py" prepare "${ARCHIVE}" "${WORK_DIR}")"
+python3 "${SCRIPT_DIR}/recovery-archive.py" destinations "${WORK_DIR}"
 
 MONGO_URI="$(read_secret "${MONGODB_URI:-}" "${MONGODB_URI_FILE:-}")" || {
   echo "MONGODB_URI or MONGODB_URI_FILE is required" >&2
   exit 1
 }
+TARGET_DATABASE="$(RECOVERY_MONGO_URI="${MONGO_URI}" python3 "${SCRIPT_DIR}/recovery-archive.py" database)"
+TARGET_COLLECTIONS="$(mongosh "${MONGO_URI}" --quiet --eval 'db.getCollectionInfos().length')"
+if [[ ! "${TARGET_COLLECTIONS}" =~ ^[0-9]+$ ]]; then
+  echo "Could not verify the target database is empty." >&2
+  exit 1
+fi
+if [[ "${TARGET_COLLECTIONS}" != "0" && "${RESTORE_DROP_EXISTING:-false}" != "true" ]]; then
+  echo "Restore requires an empty target database. Existing data was not changed." >&2
+  exit 1
+fi
 
-MONGO_RESTORE_ARGS=(--uri="${MONGO_URI}" --archive="${WORK_DIR}/mongo.archive.gz" --gzip)
+MONGO_RESTORE_ARGS=(--uri="${MONGO_URI}" --archive="${WORK_DIR}/mongo.archive.gz" --gzip --stopOnError
+  --nsInclude="${SOURCE_DATABASE}.*" --nsFrom="${SOURCE_DATABASE}.*" --nsTo="${TARGET_DATABASE}.*")
 if [[ "${RESTORE_DROP_EXISTING:-false}" == "true" ]]; then
   MONGO_RESTORE_ARGS+=(--drop)
 fi
+mongorestore "${MONGO_RESTORE_ARGS[@]}" --dryRun
 
 echo "Restore the database only while backend writers are stopped. Continuing in 5 seconds..."
 sleep 5
 mongorestore "${MONGO_RESTORE_ARGS[@]}"
 
-restore_directory() {
-  local label="$1"
-  local target="$2"
-  if tar -tzf "${WORK_DIR}/assets/${label}.tar.gz" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
-    echo "Artifact archive ${label} contains an unsafe path." >&2
-    exit 1
-  fi
-  mkdir -p "${target}"
-  tar -C "${target}" -xzf "${WORK_DIR}/assets/${label}.tar.gz"
-}
-
-restore_directory recordings "${RECORDING_LOCAL_PATH:-./recordings}"
-restore_directory chat-attachments "${CHAT_ATTACHMENT_LOCAL_PATH:-./chat-attachments}"
-restore_directory class-materials "${CLASS_MATERIAL_LOCAL_PATH:-./class-materials}"
-restore_directory profile-media "${PROFILE_MEDIA_LOCAL_PATH:-./profile-media}"
-if [[ -f "${WORK_DIR}/assets/tutor-intro-videos.tar.gz" ]]; then
-  restore_directory tutor-intro-videos "${TUTOR_INTRO_VIDEO_LOCAL_PATH:-${PROFILE_MEDIA_LOCAL_PATH:-./profile-media}/tutor-introductions}"
-fi
-if [[ -f "${WORK_DIR}/assets/tutor-verification.tar.gz" ]]; then
-  restore_directory tutor-verification "${TUTOR_VERIFICATION_LOCAL_PATH:-${PROFILE_MEDIA_LOCAL_PATH:-./profile-media}/tutor-verification}"
-fi
+python3 "${SCRIPT_DIR}/recovery-archive.py" extract-all "${WORK_DIR}"
 
 echo "Restore complete. Start Redis clean, then start backend nodes and verify health before admitting traffic."

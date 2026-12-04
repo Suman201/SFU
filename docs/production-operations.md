@@ -153,7 +153,11 @@ BACKUP_AGE_RECIPIENT=age1... \
 npm run backup:production
 ```
 
-The output contains a gzipped Mongo archive, separate artifact archives, a manifest, and SHA-256 checksums. When `BACKUP_AGE_RECIPIENT` is set, the final bundle is encrypted with `age` and the plaintext bundle is removed.
+The host needs MongoDB Database Tools, `mongosh`, Python 3, `tar` and, for encrypted bundles, `age`. Keep `scripts/recovery-archive.py` alongside both shell scripts. `MONGODB_URI` must name the application database explicitly; system databases and names outside letters/digits/underscores/hyphens are rejected. A URI that only selects an instance is not accepted.
+
+The output contains a gzipped Mongo archive, six artifact archives, a versioned manifest with the source database name, and SHA-256 checksums covering the manifest and every payload. Each backup has a timestamp and unique suffix. A completed bundle is published atomically on the backup filesystem. Failed encryption removes private staging files and leaves earlier completed backups intact. Use a filesystem supporting hard links for `BACKUP_ROOT`, then copy the completed encrypted bundle to approved off-host storage.
+
+This is a database-scoped logical backup plus filesystem archives; it does not capture/replay the oplog or provide a coordinated live snapshot. Quiesce database and artifact writers for the backup cut, including recording uploads and background jobs. For uninterrupted backups, use a separately validated coordinated snapshot/PITR procedure. The [MongoDB backup documentation](https://www.mongodb.com/docs/database-tools/mongodump/) describes the consistency implications of concurrent writes and oplog-based alternatives. The isolated drill keeps its source quiescent and does not establish production backup consistency.
 
 Redis is intentionally excluded. Presence, ownership, rate-limit, and coordination keys are transient; after restore, start Redis clean and let nodes rebuild runtime state. When recording storage uses S3, protect the bucket with versioning, lifecycle retention, encryption, and provider backup independently.
 
@@ -171,7 +175,7 @@ Stop backend writers and restore into an isolated environment first:
 
 ```bash
 RESTORE_CONFIRMATION=restore-production-data \
-BACKUP_BUNDLE=/secure-backups/native-sfu/native-sfu-YYYYMMDDTHHMMSSZ.tar.gz.age \
+BACKUP_BUNDLE=/secure-backups/native-sfu/native-sfu-YYYYMMDDTHHMMSSZ-UNIQUE.tar.gz.age \
 BACKUP_AGE_IDENTITY_FILE=/run/secrets/backup_age_identity \
 MONGODB_URI_FILE=/run/secrets/restore_mongodb_uri \
 RECORDING_LOCAL_PATH=/restore/recordings \
@@ -181,7 +185,15 @@ PROFILE_MEDIA_LOCAL_PATH=/restore/profile-media \
 npm run restore:production
 ```
 
-The restore validates checksums before writing. It does not drop existing MongoDB data unless `RESTORE_DROP_EXISTING=true` is explicitly set. After restore:
+The restore URI must name a fresh, empty application database on the approved restore instance. The archive's source namespace is explicitly mapped into that database using MongoDB's [`--nsFrom`/`--nsTo`](https://www.mongodb.com/docs/database-tools/mongorestore/) options. Selecting a different database in a URI alone is not treated as sufficient namespace mapping.
+
+Before database writes, the script validates outer and nested archive paths, regular-file types, gzip metadata, complete checksum coverage and all artifact destination directories. Links, special/sparse files, repeated/conflicting artifact paths and incomplete bundles are rejected. It also checks the target database, runs MongoDB's archive dry run and enables `--stopOnError`. Artifact destinations must be absent or empty, including when an existing database replacement is explicitly requested. Restored files receive private permissions without adopting archive ownership, executable bits or extended attributes; arrange the correct backend service ownership on the new restored directories before reopening traffic.
+
+Version 1 bundles remain supported with `RESTORE_SOURCE_DATABASE` explicitly set to their original application database. Version 2 bundles carry that value in the checksummed manifest; a contradictory override is rejected. This application-data restore does not provision system databases, database users or infrastructure secret mounts.
+
+`RESTORE_DROP_EXISTING=true` retains the explicit replacement option for an independently authorized incident procedure. It drops restored collections only; unrelated target collections can remain. Use a new empty database and fresh artifact directories for recovery proof. The script does not make MongoDB and filesystem writes one transaction: a runtime storage/database error can leave a partial target. Keep writers stopped, discard that isolated attempt and restore into a new target; never reopen a failed restore as healthy.
+
+After restore:
 
 1. verify collection counts and representative authorized downloads
 2. start a clean Redis instance
@@ -190,6 +202,20 @@ The restore validates checksums before writing. It does not drop existing MongoD
 5. undrain, then add remaining nodes gradually
 
 Record elapsed restore time, data timestamp, exceptions, and evidence in the incident/change ticket.
+
+## Recovery proof and its limits
+
+Run `npm run test:p0:operations` for the real encrypted restore and alert drill. It uses only labelled, isolated containers, synthetic records and temporary keys. `reports/p0/operations.json` records source-file hashes, tool/image versions, a run identifier, restore durations, guard results, alert receipts and cleanup verification. `P0_REPORT_DIR` can select another evidence directory. The safety regressions run before the Docker drill.
+
+The drill restores into a different database name while preserving a sentinel in the original namespace. It checks documents, indexes, an empty collection, all six local artifact directories and decryption of private evidence. A write made after the backup is excluded from the recovered state. Wrong keys, corruption and a checksum-valid unsafe artifact must fail before altering the protected target. Populated database/artifact destinations are tested separately. Actual Alertmanager delivers both warning and critical firing/resolved notifications to an isolated receiver; only the drill's grouping timers are shortened.
+
+Run `npm run test:p1:browser` with the owned P0 services for bounded two-node recovery, native media-pipe, drain and private-thread acceptance. The local soak uses three churn cycles and room steps 2/4. These figures describe test inputs, not a supported production class size or expected-duration media capacity. Worker replacement and drain/reconnect evidence do not prove transparent migration of an active room or compatibility of a previous deployment image.
+
+To close deployment recovery, record the approved source backup and last protected write, restore-only database/storage targets, retained key reference, outage start, verified application-ready time, actual alert receiver receipt and operator. Calculate RPO from the last protected write to the incident and RTO from incident start to verified service availability. A small synthetic archive's restore duration is not deployment RTO. Reconcile external payment/refund state before enabling financial writes.
+
+Rollback also needs the actual previous image/config digests and an approved compatibility/drain procedure. An independent operator must execute it against staging and record the result and named escalation contacts in the private release record. No deployment, production receiver delivery, target RPO/RTO, production capacity or operator signoff is inferred from local reports.
+
+Local verification on 4 December 2026 passed 16 recovery/readiness regressions, the real encrypted restore/critical-and-warning alert drill, all 13 worker lifecycle tests and all six P1 browser/native-media scenarios. The protected source namespace, all six restored artifact directories and private-file decryption matched; the negative restores left existing data unchanged. Alertmanager delivered four firing/resolved notifications. The small synthetic fixture's measured backup and restore phases were 258 ms and 6607 ms, including the restore script's five-second operator delay; these are not application or deployment RPO/RTO. The two-node soak recorded readiness rejection during drain, worker replacement, fresh-room admission and zero final room/transport baselines. Source hashes in `reports/operational-recovery/verified/operations.json` match the recovery scripts; detailed two-node results are in `reports/p1/multi-node/`. Contract and release-documentation checks also passed. Target-environment inputs and independent signoff remain outstanding.
 
 ## Production Compose
 

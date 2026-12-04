@@ -83,7 +83,7 @@
     "setup:payments": "node scripts/setup-payments.cjs",
     "test:p0:backend": "npm test -w @native-sfu/backend -- --runInBand",
     "test:p0:frontend": "npm exec -w @native-sfu/frontend -- ng test --watch=false --browsers=ChromeHeadlessCI",
-    "test:p0:operations": "node --test tests/operations/launch-readiness.test.cjs && node scripts/p0-operations-drill.cjs",
+    "test:p0:operations": "node --test tests/operations/launch-readiness.test.cjs tests/operations/recovery-scripts.test.cjs && node scripts/p0-operations-drill.cjs",
     "build:p0:classroom": "npm run build -w @native-sfu/frontend -- --configuration development --output-path dist/p0-frontend",
     "test:p0:browser": "node scripts/p0-browser.cjs",
     "test:p0:whiteboard": "node scripts/p0-browser.cjs --whiteboard",

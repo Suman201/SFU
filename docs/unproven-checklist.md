@@ -6,6 +6,8 @@ Use it as a backlog after staging so the team can close the remaining confidence
 
 Updated local evidence and remaining deployment gates: [P0 release readiness](p0-release-readiness.md) and [P1 release readiness](p1-release-readiness.md), 26 November 2026.
 
+The 4 December operational pass adds complete archive preflight, explicit database remapping, fresh-target protection and atomic backup publication. Its encrypted restore, critical/warning alert receipt and bounded two-node worker/drain recovery passed locally. Commands, evidence and compatibility details are in [Production Operations](production-operations.md#recovery-proof-and-its-limits). The deployment checkboxes below remain open; synthetic local timing is not target RPO/RTO or image-rollback proof.
+
 ## How To Use This Checklist
 
 - Mark an item done only when it is backed by real evidence, not inference.

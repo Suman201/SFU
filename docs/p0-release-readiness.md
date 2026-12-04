@@ -68,6 +68,10 @@ Supply `STAGING_BASE_URL`, `NODE_A_URL`, operator and QA account access through 
 
 The staging preflight now unwraps the API response envelope correctly and labels its scope `server-preflight-only`. It always reports `controlledRolloutReady: false`; missing authenticated TURN proof exits 2. Run the existing staging browser/TURN and load/drain suites with approved environment access, then attach their actual reports. Local results do not measure deployment RPO/RTO or establish a supported class size.
 
+## Recovery preflight
+
+The recovery scripts now validate complete bundles and artifact destinations before database writes, explicitly remap the source namespace into an empty restore database, and publish only completed backup files. Python 3 and `mongosh` are required by the recovery preflight. Version 1 bundles need an explicit `RESTORE_SOURCE_DATABASE`; new version 2 manifests include it. See [operational recovery proof and limits](production-operations.md#recovery-proof-and-its-limits) for the commands, compatibility details and deployment evidence still required.
+
 ## Payment index deployment step
 
 After the backend is built, run `npm run setup:payments` with the reviewed database's `MONGODB_URI` or `MONGODB_URI_FILE`. A remote database also requires `-- --allow-remote`. The command creates missing ledger/idempotency/payout collections and indexes without deleting or rewriting existing records. Duplicate existing records cause index creation to fail; investigate them instead of removing the uniqueness constraint. Production disables automatic index creation, so this is an explicit deployment prerequisite.

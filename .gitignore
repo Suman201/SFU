@@ -32,6 +32,7 @@ coverage
 
 # P0 release verification artifacts.
 /reports/p0/
+/reports/operational-recovery/
 /test-results/p0/
 
 # P1 verification artifacts.
