@@ -18,6 +18,7 @@ export const routes: Routes = [
   { path: 'for-teachers', data: { slug: 'for-teachers' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'classroom', data: { slug: 'classroom' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'pricing', data: { slug: 'pricing' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
+  { path: 'lesson-delivery', data: { slug: 'lesson-delivery' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'resources', data: { slug: 'resources' }, loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'resources/:slug', loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'pages/:slug', loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },

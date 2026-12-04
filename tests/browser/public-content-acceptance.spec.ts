@@ -38,9 +38,12 @@ test('public guides, searchable FAQs and contact work with real CMS publication 
     await settle(page);
   };
   try {
-    for (const route of ['/', '/about', '/how-it-works', '/for-teachers', '/classroom', '/pricing', '/help', '/faq', '/contact-us', '/terms', '/privacy-policy', '/refund-policy', '/resources', ...RESOURCE_INDEX.map(item => '/resources/' + item.slug)]) {
+    for (const route of ['/', '/about', '/how-it-works', '/for-teachers', '/classroom', '/pricing', '/lesson-delivery', '/help', '/faq', '/contact-us', '/terms', '/privacy-policy', '/refund-policy', '/resources', ...RESOURCE_INDEX.map(item => '/resources/' + item.slug)]) {
       await open(route);
       await expect(page.locator('main')).not.toContainText(/Static fallback copy|published CMS|admin contact inbox|backend provider/i);
+      if (['/terms', '/privacy-policy', '/refund-policy'].includes(route)) {
+        await expect(page.getByRole('complementary', { name: 'Policy status', exact: true })).toContainText('Draft for review');
+      }
       await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content', /\S.{30}/);
       for (const mode of ['light', 'dark'] as const) {
         await page.setViewportSize({ width: mode === 'light' ? 1440 : 390, height: 1000 });
@@ -108,7 +111,23 @@ test('public guides, searchable FAQs and contact work with real CMS publication 
     await expect(page).toHaveURL(/\/help#classroom-help$/);
     await expect(page.locator('#classroom-help')).toBeVisible();
 
-    await open('/contact-us');
+    await open('/pricing');
+    await page.getByRole('link', { name: 'Lesson delivery and access', exact: true }).click();
+    await expect(page).toHaveURL(/\/lesson-delivery$/);
+    await expect(page.locator('main')).toContainText('There is no physical shipment');
+    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Report a lesson that was not delivered as expected', exact: true }).click();
+    await expect(page).toHaveURL(/#delivery-problem$/);
+    await page.locator('#delivery-problem').getByRole('link', { name: 'Contact the team', exact: true }).click();
+    await expect(page).toHaveURL(/\/contact-us#send-message$/);
+    await expect(page.getByRole('heading', { name: 'Send us a message', exact: true })).toBeInViewport();
+    await open('/privacy-policy');
+    await page.getByRole('link', { name: 'Make a privacy request', exact: true }).click();
+    await expect(page).toHaveURL(/\/contact-us#privacy-requests$/);
+    await expect(page.locator('#privacy-requests')).toContainText('Privacy request');
+    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Make a complaint or request a further review', exact: true }).click();
+    await expect(page.locator('#complaints')).toContainText('original reference');
+    await page.getByRole('link', { name: 'Send a message', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Send us a message', exact: true })).toBeInViewport();
     await page.getByLabel('Name', { exact: true }).fill('Content acceptance learner');
     await page.getByLabel('Email', { exact: true }).fill('content-reader@example.test');
     await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Teaching on Sapiovian' });
