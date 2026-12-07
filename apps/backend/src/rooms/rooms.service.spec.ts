@@ -3655,11 +3655,6 @@ describe('RoomsService', () => {
       pageId: 'page-1',
       element: { id: 'stroke-1', type: 'stroke', points: [{ x: 1, y: 2 }] }
     };
-    const normalizedCommand = {
-      type: 'upsert' as const,
-      element: command.element,
-      pageId: 'page-1'
-    };
 
     const delivery = await service.sendWhiteboardCommand('room-1', 'teacher-participant', command, 'op-1', 0);
 

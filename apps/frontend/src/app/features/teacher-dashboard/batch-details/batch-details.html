@@ -838,7 +838,7 @@
           </label>
           <label>
             <span>Due date</span>
-            <input type="datetime-local" [value]="assignmentForm().dueAt" (input)="updateAssignmentField('dueAt', assignmentInputValue($event))" />
+            <input sfuDateTime type="datetime-local" [value]="assignmentForm().dueAt" (input)="updateAssignmentField('dueAt', assignmentInputValue($event))" />
           </label>
           <label class="wide">
             <span>Instructions</span>

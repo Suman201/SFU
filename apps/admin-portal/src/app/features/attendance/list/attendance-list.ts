@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
@@ -32,7 +33,7 @@ type AttendanceTab = 'sessions' | 'students';
 @Component({
   selector: 'sfu-admin-attendance-list',
   standalone: true,
-  imports: [TableScroll, AdminRecordPicker, DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './attendance-list.html',
   styleUrl: './attendance-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

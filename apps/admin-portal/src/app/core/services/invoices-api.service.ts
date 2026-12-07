@@ -63,8 +63,8 @@ export class InvoicesApi {
   pdf(id: string) {
     return this.http.get(`${this.base}/${id}/pdf`, { responseType: 'blob' });
   }
-  error(error: any) {
-    const message = error?.error?.message;
+  error(error: unknown) {
+    const message = (error as { error?: { message?: unknown } } | null)?.error?.message;
     return Array.isArray(message)
       ? message.join(' ')
       : typeof message === 'string'

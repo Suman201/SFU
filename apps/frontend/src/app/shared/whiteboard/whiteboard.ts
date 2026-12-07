@@ -11450,7 +11450,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const movingY = [next.y, next.y + next.height / 2, next.y + next.height];
     const others = this.elements.filter((element) => !selectedIds.includes(element.id)).map((element) => this.boundsForElement(element));
     const guides: AlignmentGuide[] = [];
-    let adjusted = { ...delta };
+    const adjusted = { ...delta };
     for (const other of others) {
       const otherX = [other.x, other.x + other.width / 2, other.x + other.width];
       const otherY = [other.y, other.y + other.height / 2, other.y + other.height];
@@ -12469,7 +12469,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private pdfTextLiteral(text: string): string {
-    const safeText = text.replace(/[^\x09\x0A\x0D\x20-\x7E]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    const safeText = text.replace(/[^\t\n\r\x20-\x7E]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
     return `(${safeText})`;
   }
 

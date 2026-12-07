@@ -310,7 +310,7 @@ export class ProfilesService {
       throw new BadRequestException('Update subjects through your teaching areas to keep levels and languages together.');
     }
     if (Object.keys(update).length) {
-      const changed = isTeacher && Object.entries(update).some(([key,value]) => !['publicProfileEnabled', 'phone', 'timezone', 'name'].includes(key) && JSON.stringify(doc.get ? doc.get(key) : (doc as any)[key]) !== JSON.stringify(value));
+      const changed = isTeacher && Object.entries(update).some(([key,value]) => !['publicProfileEnabled', 'phone', 'timezone', 'name'].includes(key) && JSON.stringify(doc.get ? doc.get(key) : (doc as unknown as Record<string, unknown>)[key]) !== JSON.stringify(value));
       Object.assign(doc, update);
       if (request.introVideoUrl?.trim()) doc.tutorIntroVideo = undefined;
       if (changed) invalidateTutorReview(doc);

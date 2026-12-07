@@ -34,11 +34,11 @@
   <form class="data-table-filters" (ngSubmit)="load()">
     <label class="filter-field">
       <span>From</span>
-      <input type="date" name="from" aria-label="From" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+      <input sfuDateTime type="date" name="from" aria-label="From" [ngModel]="from()" (ngModelChange)="from.set($event)" />
     </label>
     <label class="filter-field">
       <span>To</span>
-      <input type="date" name="to" aria-label="To" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+      <input sfuDateTime type="date" name="to" aria-label="To" [ngModel]="to()" (ngModelChange)="to.set($event)" />
     </label>
     <label class="filter-field">
       <span>Currency</span>

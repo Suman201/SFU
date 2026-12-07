@@ -15,7 +15,6 @@ import type {
   AssignmentSubmission,
   AssignmentSubmissionListResponse,
   AssignmentSubmissionLinkRequest,
-  AssignmentSubmissionStatus,
   AssignmentSubmissionSummary,
   AssignmentSubmissionType,
   CreateAssignmentRequest,

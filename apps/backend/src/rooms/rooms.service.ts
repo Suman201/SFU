@@ -5157,7 +5157,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     return actor;
   }
 
-  private async whiteboardRealtimeTargets(roomId: string, actor: ParticipantMongoDocument): Promise<SocketDeliveryTarget[]> {
+  private async whiteboardRealtimeTargets(roomId: string, _actor: ParticipantMongoDocument): Promise<SocketDeliveryTarget[]> {
     const participants = await this.participants
       .find({
         roomId,

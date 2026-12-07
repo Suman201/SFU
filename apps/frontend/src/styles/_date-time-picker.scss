@@ -1,0 +1,149 @@
+// WTS renders outside Angular's component style scope, inside a native dialog.
+.sfu-date-input {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  align-items: stretch;
+}
+.sfu-date-input > input[sfuDateTime] {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding-inline-end: 44px;
+}
+.sfu-date-input > input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.sfu-date-input > .sfu-date-input__trigger {
+  position: absolute;
+  inset-inline-end: 2px;
+  top: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 36px;
+  padding: 8px;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sfu-date-input__trigger svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sfu-date-input__trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+.sfu-date-input__trigger:disabled { cursor: default; opacity: .45; }
+.sfu-date-input__trigger:focus-visible,
+.sfu-date-dialog button:focus-visible {
+  outline: 2px solid var(--focus, var(--accent, #458b73));
+  outline-offset: 2px;
+}
+.sfu-date-dialog {
+  --wts-date-time-picker-width: 100%;
+  --wts-date-time-picker-color: var(--text);
+  --wts-date-time-picker-muted: var(--muted);
+  --wts-date-time-picker-background: var(--panel);
+  --wts-date-time-picker-border: var(--line);
+  --wts-date-time-picker-accent: #b32658;
+  --wts-date-time-picker-day-selected-background: #b32658;
+  --wts-date-time-picker-day-selected-color: #fff;
+  --wts-date-time-picker-day-hover-background: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --wts-date-time-picker-day-hover-color: var(--text);
+  --wts-date-time-picker-day-hover-border-color: var(--line);
+  --wts-date-time-picker-day-muted-color: var(--muted);
+  --wts-date-time-picker-day-today-color: var(--text);
+  --wts-date-time-picker-day-today-background: color-mix(in srgb, #458b73 18%, var(--panel));
+  --wts-date-time-picker-day-today-border-color: #458b73;
+  --wts-date-time-picker-day-min-height: 40px;
+  --wts-date-time-picker-label-font-size: 14px;
+  --wts-date-time-picker-time-row-align-items: start;
+  --wts-date-time-picker-weekday-font-size: 13px;
+  --wts-date-time-picker-status-color: var(--muted);
+  --wts-date-time-picker-status-font-size: 14px;
+  --wts-date-time-picker-nav-color: var(--text);
+  --wts-date-time-picker-nav-background: var(--panel);
+  --wts-date-time-picker-nav-hover-background: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --wts-date-time-picker-nav-hover-color: var(--text);
+  --wts-date-time-picker-dropdown-option-hover-background: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --wts-date-time-picker-dropdown-option-hover-color: var(--text);
+  --wts-date-time-picker-dropdown-option-selected-background: #b32658;
+  --wts-date-time-picker-dropdown-option-selected-color: #fff;
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  margin: auto;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 70px #0005;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sfu-date-dialog::backdrop { background: #09132599; }
+.sfu-date-dialog h2 { margin: 0; color: var(--text); font-size: 18px; line-height: 1.4; }
+.sfu-date-dialog__hint { margin: 8px 0 16px; color: var(--muted); font-size: 14px; }
+.sfu-date-dialog .wts-date-time-picker__field { display: none; }
+.sfu-date-dialog__week { display: contents; }
+.sfu-date-dialog .wts-date-time-picker__panel {
+  position: static;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+// Flow open time options inside the dialog so short/mobile dialogs never clip
+// the list. The dialog itself scrolls if a combined picker exceeds the viewport.
+.sfu-date-dialog .wts-date-time-picker__dropdown-list {
+  position: static;
+  margin-top: 6px;
+  max-height: min(180px, 25dvh);
+}
+.sfu-date-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.sfu-date-dialog__actions button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sfu-date-dialog__actions button:first-child { margin-inline-end: auto; }
+.sfu-date-dialog__actions .sfu-date-dialog__apply {
+  background: var(--accent, var(--action));
+  color: var(--on-accent, var(--on-action));
+  border-color: transparent;
+  font-weight: 650;
+}
+.sfu-date-dialog__actions button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 420px) {
+  .sfu-date-dialog { padding: 16px; }
+  .sfu-date-dialog { --wts-date-time-picker-day-min-height: 36px; }
+}

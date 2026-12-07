@@ -1,6 +1,6 @@
 import { ClassroomLocaleService } from '../../../core/services/classroom-locale.service';
 import { isDialogBackdropClick } from '../../../shared/confirm-dialog/dialog-backdrop';
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormField, FormRoot, form as signalForm } from '@angular/forms/signals';
 import type {
   ChatAttachment,
@@ -9,7 +9,6 @@ import type {
   ChatMessageScope,
   ChatReadReceiptEvent,
   ChatReadState,
-  ChatThreadSummary,
   ChatThreadSummaryResponse,
   SendChatAttachment,
   SendChatMessageRequest
@@ -275,7 +274,7 @@ export class SessionChat {
     }
   }
 
-  protected startDrag(event: PointerEvent, chatElement: HTMLElement): void {
+  protected startDrag(event: PointerEvent, _chatElement: HTMLElement): void {
     if (this.docked() || event.button !== 0 || this.isMobileTouchSheet(event)) {
       return;
     }
@@ -814,7 +813,7 @@ export class SessionChat {
 
   private markActiveViewRead(force = false): void {
     const sessionId = this.sessionId();
-    const batchId = this.batchId();
+    this.batchId(); // Preserve the read-receipt effect's class-group dependency.
     const roomId = this.roomId();
     if (!sessionId || !roomId || !this.joined() || this.isCollapsed() || !this.visibleMessages().length) {
       return;
@@ -839,7 +838,7 @@ export class SessionChat {
 
   private markRead(scope: ChatMessageScope, participantId: string | undefined, force = false): void {
     const sessionId = this.sessionId();
-    const batchId = this.batchId();
+    this.batchId(); // Track group changes when this method runs in an effect.
     const roomId = this.roomId();
     const latestReadAt = this.latestReadAtFor(scope, participantId);
     if (!sessionId || !roomId || !latestReadAt) {

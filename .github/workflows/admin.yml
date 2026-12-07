@@ -52,6 +52,8 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Build learning portal, admin and backend dependencies
         run: npm run build:admin-ci
+      - name: Lint backend and portals
+        run: npm run lint
       - name: Detect public contract drift
         run: npm run contracts:check
       - name: Verify release documentation and environment inventory
@@ -127,6 +129,7 @@ jobs:
           name: admin-ci-evidence
           path: |
             reports/admin-ci/
+            reports/date-time-picker/
             test-results/admin/
             reports/desktop-distribution/
             test-results/desktop-distribution/

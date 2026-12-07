@@ -309,8 +309,8 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
       teacherPage.getByRole('heading', { name: 'Class calendar.' }),
     ).toBeVisible();
     await teacherPage
-      .getByLabel('Choose month')
-      .fill(item.scheduledAt.slice(0, 7));
+      .getByLabel('Go to date')
+      .fill(item.scheduledAt.slice(0, 10));
     await expect(teacherPage.locator('[data-class-id]').first()).toBeVisible();
     await teacherPage.locator('h1').click();
     await teacherPage.screenshot({
@@ -342,8 +342,8 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
       .getByRole('button', { name: 'Month', exact: true })
       .click();
     await teacherPage
-      .getByLabel('Choose month')
-      .fill(item.scheduledAt.slice(0, 7));
+      .getByLabel('Go to date')
+      .fill(item.scheduledAt.slice(0, 10));
     // Several recurring classes share a clock time. Select the intended calendar day.
 
     await teacherPage.locator(`[data-class-id="${item.id}"]`).first().click();
@@ -406,7 +406,7 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
       )
       .toBe(true);
     await studentPage.reload();
-    await studentPage.getByLabel('Choose month').fill(newDay.slice(0, 7));
+    await studentPage.getByLabel('Go to date').fill(newDay.slice(0, 10));
     await studentPage
       .getByRole('combobox', { name: 'Time zone', exact: true })
       .fill('Kolkata');

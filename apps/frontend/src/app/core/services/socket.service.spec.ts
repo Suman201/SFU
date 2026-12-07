@@ -66,7 +66,7 @@ describe('Socket error-code propagation', () => {
     const service = new SocketService({} as never, { capture } as never);
     spyOn(service, 'connect').and.returnValue({
       timeout: () => ({
-        emit: (_event: unknown, _payload: unknown, ack: Function) =>
+        emit: (_event: unknown, _payload: unknown, ack: (error: unknown, response: unknown) => void) =>
           ack(timeout ?? null, response),
       }),
     } as never);

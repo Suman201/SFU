@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { AdminFormFeedback } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
@@ -42,7 +43,7 @@ interface SchedulePreviewItem {
 @Component({
   selector: 'sfu-admin-batch-detail',
   standalone: true,
-  imports: [AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DateTimePicker, AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './batch-detail.html',
   styleUrl: './batch-detail.scss',
   changeDetection: ChangeDetectionStrategy.Eager

@@ -65,7 +65,7 @@ export class TutorVerificationDocumentsController {
   upload(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('kind') kind: string,
-    @UploadedFile() file: any,
+    @UploadedFile() file: Parameters<VerificationDocumentsService['upload']>[2],
   ) {
     return this.documents.upload(actor, kind, file);
   }

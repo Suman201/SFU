@@ -597,7 +597,7 @@
                 {{ weekday.label }}
               </label>
               @if (isWeekdaySelected(weekday.value)) {
-                <input
+                <input sfuDateTime
                   type="time"
                   [value]="weekdayTime(weekday.value)"
                   (input)="

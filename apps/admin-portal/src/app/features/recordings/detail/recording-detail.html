@@ -190,7 +190,7 @@
     >
       <label>
         <span>Expires at</span>
-        <input type="datetime-local" formControlName="retentionExpiresAt" />
+        <input sfuDateTime type="datetime-local" formControlName="retentionExpiresAt" />
       </label>
       @if (auth.can('admin:recordings:write')) {<button
         type="submit"

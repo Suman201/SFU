@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { displayClassName } from '../../../shared/workspace/class-name';
 import { ClassroomPolicyPresetsComponent } from '../../../shared/classroom-policy/classroom-policy-presets';
@@ -257,7 +258,7 @@ const EMPTY_LIVE_SETTINGS_FORM: LiveSettingsForm = {
   selector: 'sfu-batch-details',
   providers: [PostClassThreadStore],
   standalone: true,
-  imports: [TableScroll, ClassroomPolicyPresetsComponent, Footer, Header, RouterLink, TitleCasePipe],
+  imports: [DateTimePicker, TableScroll, ClassroomPolicyPresetsComponent, Footer, Header, RouterLink, TitleCasePipe],
   templateUrl: './batch-details.html',
   styleUrl: './batch-details.scss',
   changeDetection: ChangeDetectionStrategy.Eager

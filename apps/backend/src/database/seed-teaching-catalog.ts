@@ -5,6 +5,7 @@ import mongoose, { type Model } from 'mongoose';
 import {
   TeachingCatalogDocument,
   TeachingCatalogSchema,
+  type TeachingCatalogMongo,
 } from '../teaching-catalog/catalog.schema';
 import { TeachingCatalogService } from '../teaching-catalog/catalog.service';
 import {
@@ -48,13 +49,14 @@ async function main() {
         AuditLogSchema,
       ) as unknown as Model<AuditLogMongoDocument>,
     );
-    const catalog = new TeachingCatalogService(entries as any, audit);
+    const catalog = new TeachingCatalogService(entries as unknown as Model<TeachingCatalogMongo>, audit);
     await catalog.starter({
       sub: 'catalogue-seed',
       email: '',
       roles: ['SUPER_ADMIN'],
       permissions: [],
-    } as any);
+      tokenId: 'catalogue-seed',
+    });
     const counts = await entries.aggregate([
       { $group: { _id: '$kind', count: { $sum: 1 } } },
     ]);

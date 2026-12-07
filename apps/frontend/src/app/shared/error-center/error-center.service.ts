@@ -147,8 +147,9 @@ export class ErrorCenter {
       errorReference(body['requestId']) ??
       errorReference(http?.headers.get('x-request-id'));
     const fields: ErrorField[] = Array.isArray(body['errors'])
-      ? body['errors'].slice(0, 30).flatMap((entry: any) =>
-          entry &&
+      ? body['errors'].slice(0, 30).flatMap((entry: unknown) =>
+          entry && typeof entry === 'object' &&
+          'field' in entry && 'message' in entry &&
           typeof entry.field === 'string' &&
           typeof entry.message === 'string'
             ? [

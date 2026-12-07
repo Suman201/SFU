@@ -9,7 +9,6 @@ import {
   IsIn,
   IsInt,
   IsMongoId,
-  IsOptional,
   IsString,
   Max,
   MaxLength,

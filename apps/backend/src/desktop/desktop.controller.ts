@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, Param, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
@@ -44,7 +45,7 @@ export class DesktopController {
   // This route accepts only a short-lived, recording-scoped capability. It rechecks
   // the account, login session, publication, retention and enrollment on every request.
   @Get('recordings/:recordingId/content')
-  async content(@Param('recordingId') id: string, @Query('ticket') ticket: string, @Headers('range') range: string | undefined, @Res() response: any) {
+  async content(@Param('recordingId') id: string, @Query('ticket') ticket: string, @Headers('range') range: string | undefined, @Res() response: Response) {
     return this.desktop.stream(id, ticket, range, response);
   }
 

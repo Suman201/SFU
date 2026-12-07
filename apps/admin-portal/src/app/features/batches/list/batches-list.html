@@ -101,7 +101,7 @@
       <option value="SATURDAY">Saturday</option>
       <option value="SUNDAY">Sunday</option>
     </select></label>
-    <label><span>Start time</span><input type="time" formControlName="startTime" aria-label="Start time" /></label>
+    <label><span>Start time</span><input sfuDateTime type="time" formControlName="startTime" aria-label="Start time" /></label>
     @if (auth.can('admin:teaching:write')) {<button
       type="submit"
       class="table-action primary"
@@ -164,14 +164,14 @@
         <admin-record-picker formControlName="teacherId" label="Teacher" kind="teacher" emptyLabel="All teachers" />
         <label
           ><span>Date from</span
-          ><input
+          ><input sfuDateTime
             type="date"
             formControlName="dateFrom"
             aria-label="Date from"
         /></label>
         <label
           ><span>Date to</span
-          ><input type="date" formControlName="dateTo" aria-label="Date to"
+          ><input sfuDateTime type="date" formControlName="dateTo" aria-label="Date to"
         /></label>
         <label
           ><span>Sort class groups</span

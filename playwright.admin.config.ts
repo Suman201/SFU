@@ -10,6 +10,7 @@ export default defineConfig({
     'admin-name-picker.spec.ts',
     'payment-merge.spec.ts',
     'admin-usability-acceptance.spec.ts',
+    'date-time-picker-acceptance.spec.ts',
   ],
   projects: base.projects?.filter((project) =>
     ['chromium', 'firefox', 'webkit'].includes(project.name!),

@@ -11,6 +11,14 @@ import type {
   TutorReviewRequest,
 } from '@native-sfu/contracts';
 import { API_BASE_URL } from './app-environment';
+export interface TutorOnboardingReadiness {
+  checkedAt: string;
+  technicalReady: boolean;
+  checks: Record<string, boolean>;
+  unapprovedContentCount: number;
+  notificationDeliveryFailures: number;
+  manualLaunchChecks: string[];
+}
 @Injectable({ providedIn: 'root' })
 export class TeachingCatalogApi {
   private readonly http = inject(HttpClient);
@@ -21,7 +29,7 @@ export class TeachingCatalogApi {
   }
   readiness() {
     return this.http
-      .get<any>(`${API_BASE_URL}/admin/tutor-onboarding/readiness`)
+      .get<TutorOnboardingReadiness | { data: TutorOnboardingReadiness }>(`${API_BASE_URL}/admin/tutor-onboarding/readiness`)
       .pipe(map((r) => this.unwrap(r)));
   }
   approveContent(
@@ -118,8 +126,8 @@ export class TeachingCatalogApi {
       >(`${API_BASE_URL}/admin/tutor-applications/${id}/review`, body)
       .pipe(map((r) => this.unwrap(r)));
   }
-  error(error: any): string {
-    const message = error?.error?.message;
+  error(error: unknown): string {
+    const message = (error as { error?: { message?: unknown } } | null)?.error?.message;
     return typeof message === 'string'
       ? message
       : 'The request could not be completed. Check your entries and try again.';

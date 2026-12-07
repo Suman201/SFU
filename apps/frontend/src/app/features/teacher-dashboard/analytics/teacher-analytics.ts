@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { displayClassName } from '../../../shared/workspace/class-name';
 import { DatePipe, TitleCasePipe } from '@angular/common';
@@ -26,7 +27,7 @@ interface AnalyticsMetric {
 @Component({
   selector: 'sfu-teacher-analytics',
   standalone: true,
-  imports: [TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [DateTimePicker, TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './teacher-analytics.html',
   styleUrl: './teacher-analytics.scss',
   changeDetection: ChangeDetectionStrategy.Eager

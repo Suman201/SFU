@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { displayClassName } from '../../shared/workspace/class-name';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { DatePipe, TitleCasePipe } from '@angular/common';
@@ -16,7 +17,7 @@ import { Header } from '../../shared/header/header';
 @Component({
   selector: 'sfu-class-library',
   standalone: true,
-  imports: [UiIcon, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [DateTimePicker, UiIcon, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager

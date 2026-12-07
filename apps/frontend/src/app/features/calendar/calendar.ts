@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { displayClassName } from '../../shared/workspace/class-name';
 import { SearchSelect } from '../../shared/search-select/search-select';
 import { timeZoneOptions, timeZoneLabel } from '../../shared/preferences/preference-options';
@@ -38,7 +39,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-calendar',
   standalone: true,
-  imports: [SearchSelect, FormsModule, RouterLink, Header, Footer, WtsCalendarAngularComponent],
+  imports: [DateTimePicker, SearchSelect, FormsModule, RouterLink, Header, Footer, WtsCalendarAngularComponent],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -358,9 +359,9 @@ export class ClassCalendar {
     this.selected.set(null);
     this.refresh();
   }
-  protected month(value: string) {
-    if (!/^\d{4}-\d{2}$/.test(value)) return;
-    this.anchor.set(value + '-01');
+  protected goToDate(value: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+    this.anchor.set(value);
     this.selected.set(null);
     this.refresh();
   }

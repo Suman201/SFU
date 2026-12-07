@@ -63,7 +63,7 @@ export class TutorIntroVideoController {
       limits: { files: 1, fileSize: INTRO_VIDEO_MAX_BYTES },
     }),
   )
-  upload(@CurrentUser() actor: AuthenticatedUser, @UploadedFile() file: any) {
+  upload(@CurrentUser() actor: AuthenticatedUser, @UploadedFile() file: Parameters<IntroVideoService['upload']>[1]) {
     return this.videos.upload(actor.sub, file);
   }
   @Delete() remove(@CurrentUser() actor: AuthenticatedUser) {

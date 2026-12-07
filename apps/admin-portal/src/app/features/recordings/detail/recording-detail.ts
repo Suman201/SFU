@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -11,7 +12,7 @@ import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dia
 @Component({
   selector: 'sfu-admin-recording-detail',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DateTimePicker, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './recording-detail.html',
   styleUrl: './recording-detail.scss',
   changeDetection: ChangeDetectionStrategy.Eager

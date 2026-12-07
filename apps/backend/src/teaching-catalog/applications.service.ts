@@ -16,7 +16,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import type {
   TutorApplication,
-  TutorReviewStatus,
 } from '@native-sfu/contracts';
 import { UserDocument, UserMongoDocument } from '../database/schemas';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';

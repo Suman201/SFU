@@ -35,11 +35,11 @@
         [value]="studentId()" (valueChange)="studentId.set($event)" [disabled]="filtersLoading()" />
       <label>
         <span>From</span>
-        <input type="date" [value]="dateFrom()" (input)="updateText('dateFrom', $event)" />
+        <input sfuDateTime type="date" [value]="dateFrom()" (input)="updateText('dateFrom', $event)" />
       </label>
       <label>
         <span>To</span>
-        <input type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
+        <input sfuDateTime type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
       </label>
     </div>
   </section>

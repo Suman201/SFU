@@ -16,7 +16,6 @@ import {
   CalendarNoticeDocument,
 } from './calendar-notice.schema';
 import { NotificationsService } from '../notifications/notifications.service';
-import { ScheduleEvent } from './schedule-event';
 @Injectable()
 export class ClassCommunicationsService
   implements OnModuleInit, OnModuleDestroy
@@ -451,7 +450,7 @@ export class ClassCommunicationsService
             $unset: { leaseToken: '', leaseUntil: '' },
           },
         );
-      } catch (error) {
+      } catch {
         const attempts = notice.attempts + 1;
         await this.notices.updateOne(
           { _id: notice.id, leaseToken: token },

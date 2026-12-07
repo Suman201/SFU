@@ -731,7 +731,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
           if (requestGeneration !== this.whiteboardMemoryRequestId) this.applyLiveWhiteboardStateToDrawer();
         }
       })
-      .catch((error) => {
+      .catch(() => {
         this.pendingLocalWhiteboardCommands.delete(operationId);
         this.whiteboardControlNotice.set('Your unsynchronized writing is saved on this device. Retry it when you have board access again.');
         void this.checkRecoveredStrokes();

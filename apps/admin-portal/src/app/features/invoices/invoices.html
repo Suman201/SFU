@@ -229,20 +229,20 @@
           <h2>Invoice details</h2>
           <div class="form-grid three">
             <label
-              >Invoice date<input
+              >Invoice date<input sfuDateTime
                 name="invoiceDate"
                 type="date"
                 [(ngModel)]="form.invoiceDate"
                 required /></label
             ><label
-              >Due date<input
+              >Due date<input sfuDateTime
                 name="dueDate"
                 type="date"
                 [min]="form.invoiceDate"
                 [(ngModel)]="form.dueDate"
                 required /></label
             ><label
-              >Supply date<input
+              >Supply date<input sfuDateTime
                 name="supplyDate"
                 type="date"
                 [(ngModel)]="form.supplyDate"
@@ -718,7 +718,7 @@
             money.
           </p>
           <label
-            >Payment date<input
+            >Payment date<input sfuDateTime
               type="date"
               name="paidDate"
               [(ngModel)]="paymentDate"

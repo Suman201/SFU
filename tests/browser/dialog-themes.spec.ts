@@ -244,7 +244,7 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
 
     await workspace.setViewportSize({ width: 1440, height: 960 });
     await workspace.goto(stack.frontendBaseUrl + '/calendar');
-    await workspace.getByLabel('Choose month').fill(scheduledAt.slice(0, 7));
+    await workspace.getByLabel('Go to date').fill(scheduledAt.slice(0, 10));
     await workspace
       .locator(`[data-class-id="${fixture.sessionId}"]`)
       .first()

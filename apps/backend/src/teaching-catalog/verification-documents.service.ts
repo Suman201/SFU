@@ -250,7 +250,7 @@ export class VerificationDocumentsService
     if (
       documents.some(
         (d) =>
-          d.kind === kind && (d as any).checksum === checksum && !d.purgedAt,
+          d.kind === kind && (d as StoredVerificationDocument).checksum === checksum && !d.purgedAt,
       )
     )
       throw new ConflictException('This document is already uploaded.');

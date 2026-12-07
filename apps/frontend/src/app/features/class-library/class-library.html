@@ -49,11 +49,11 @@
       </label>
       <label>
         <span>From</span>
-        <input type="date" [value]="dateFrom()" (input)="updateText('dateFrom', $event)" />
+        <input sfuDateTime type="date" [value]="dateFrom()" (input)="updateText('dateFrom', $event)" />
       </label>
       <label>
         <span>To</span>
-        <input type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
+        <input sfuDateTime type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
       </label>
       <button class="library-apply ui-button primary" type="button" (click)="submit(); filtersOpen.set(false)">Apply filters</button>
     </div>

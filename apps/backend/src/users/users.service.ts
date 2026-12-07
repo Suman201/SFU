@@ -8,7 +8,6 @@ import type {
   AdminUserListResponse,
   AdminUserRole,
   AdminUserSort,
-  AdminUserStatus,
   AdminUserSummary,
   AdminUserUpdateRequest
 } from '@native-sfu/contracts';

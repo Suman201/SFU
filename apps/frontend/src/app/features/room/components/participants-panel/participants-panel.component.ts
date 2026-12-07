@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
-import type { Participant, Role } from '@native-sfu/contracts';
+import type { Participant } from '@native-sfu/contracts';
 
 @Component({
   selector: 'sfu-participants-panel',

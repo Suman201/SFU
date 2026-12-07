@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { FinanceTabs } from './finance-tabs';
 import { AuthService } from '../../core/services/auth.service';
@@ -19,7 +20,7 @@ import {
 @Component({
   selector: 'sfu-admin-finance',
   standalone: true,
-  imports: [TableScroll, FormsModule, RouterLink, FinanceTabs],
+  imports: [DateTimePicker, TableScroll, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance.html',
   styleUrls: ['../../shared/admin-operations.scss', './booking-finance.scss'],
 })

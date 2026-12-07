@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { SearchSelect } from '../../../shared/search-select/search-select';
 import { formatOptions, formatExample, timeZoneOptions, timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { formatMoneyWithCode, isCurrencyCode } from '@native-sfu/contracts';
@@ -376,7 +377,7 @@ const EMPTY_PROMOTION_FORM: PromotionForm = {
 @Component({
   selector: 'sfu-teacher-profile',
   standalone: true,
-  imports: [
+  imports: [DateTimePicker,
     SearchSelect,
     DatePipe,
     Footer,

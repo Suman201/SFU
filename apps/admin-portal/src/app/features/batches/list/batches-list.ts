@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { AdminFormFeedback, manageInlineEditorFocus } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
@@ -31,7 +32,7 @@ type BatchStatusFilter = AdminBatchStatus | 'all';
 @Component({
   selector: 'sfu-admin-batches-list',
   standalone: true,
-  imports: [AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [DateTimePicker, AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './batches-list.html',
   styleUrl: './batches-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

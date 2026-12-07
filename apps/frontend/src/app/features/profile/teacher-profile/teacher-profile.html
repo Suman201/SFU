@@ -129,7 +129,7 @@
         </fieldset>
         <label>
           <span>Start date and time</span>
-          <input
+          <input sfuDateTime
             type="datetime-local"
             [value]="promotionForm().startsAt"
             (input)="updatePromotionForm('startsAt', inputValue($event))"
@@ -137,7 +137,7 @@
         </label>
         <label>
           <span>End date and time</span>
-          <input
+          <input sfuDateTime
             type="datetime-local"
             [value]="promotionForm().endsAt"
             (input)="updatePromotionForm('endsAt', inputValue($event))"

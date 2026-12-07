@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { displayClassName } from '../../shared/workspace/class-name';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
@@ -57,7 +58,7 @@ interface NextBatchAction {
 @Component({
   selector: 'sfu-teacher-dashboard',
   standalone: true,
-  imports: [UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
+  imports: [DateTimePicker, UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
   templateUrl: './teacher-dashboard.html',
   styleUrl: './teacher-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager

@@ -28,6 +28,7 @@ coverage
 
 # Generated admin CI evidence.
 /reports/admin-ci/
+/reports/date-time-picker/
 /test-results/admin/
 
 # P0 release verification artifacts.

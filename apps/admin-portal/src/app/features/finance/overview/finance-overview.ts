@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { isoDay, money } from '../finance-shared';
 @Component({
   selector: 'sfu-finance-overview',
   standalone: true,
-  imports: [FormsModule, RouterLink, FinanceTabs],
+  imports: [DateTimePicker, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance-overview.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

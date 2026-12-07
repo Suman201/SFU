@@ -579,7 +579,7 @@ function createHarness(config: Record<string, string | number | boolean> = {}) {
     metrics,
     configService,
     emitRoomClosed: async (roomId: string) => {
-      roomClosedListener?.(roomId);
+      await roomClosedListener?.(roomId);
       await Promise.resolve();
       await new Promise<void>((resolve) => setImmediate(resolve));
     }

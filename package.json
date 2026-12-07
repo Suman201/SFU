@@ -115,13 +115,17 @@
     "test:experience:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.experience.config.ts"
   },
   "devDependencies": {
+    "@angular-devkit/core": "22.3.0",
     "@angular/compiler": "22.3.0",
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.61.1",
-    "@angular-devkit/core": "22.3.0",
     "@babel/core": "7.29.0",
-    "chokidar": "6.0.0",
+    "@babel/helper-define-polyfill-provider": "0.6.8",
+    "@eslint/js": "9.39.4",
+    "@playwright/test": "1.61.1",
+    "@typescript-eslint/eslint-plugin": "8.61.0",
+    "@typescript-eslint/parser": "8.61.0",
     "babel-plugin-polyfill-corejs3": "0.13.0",
-    "@babel/helper-define-polyfill-provider": "0.6.8"
+    "chokidar": "6.0.0",
+    "eslint": "9.39.4"
   }
 }

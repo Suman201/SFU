@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { timeZoneOptions } from '../../shared/preferences/preference-options';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -22,7 +23,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-teacher-bookings',
   standalone: true,
-  imports: [TableScroll, FormsModule, RouterLink, Header, Footer],
+  imports: [DateTimePicker, TableScroll, FormsModule, RouterLink, Header, Footer],
   templateUrl: './teacher-bookings.html',
   styleUrl: './booking.scss',
 })

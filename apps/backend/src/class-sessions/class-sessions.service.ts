@@ -516,7 +516,6 @@ export class ClassSessionsService {
       rosterByBatch.set(batch.id, filteredStudentId ? roster.filter((student) => student.userId === filteredStudentId) : roster);
     });
 
-    const batchMap = new Map(batches.map((batch) => [batch.id, batch]));
     const sessionsByBatch = this.groupBy(sessions, (session) => session.batchId);
     const sessionIds = sessions.map((session) => session.id);
     const [activityEvents, recordings, postClassStates, whiteboardStates] = await Promise.all([
@@ -557,7 +556,6 @@ export class ClassSessionsService {
           })
           .exec()
       : [];
-    const submissionsByAssignment = this.groupBy(submissions, (submission) => submission.assignmentId);
     const submissionsByBatch = this.groupBy(submissions, (submission) => submission.batchId);
     const qnaStatesByBatch = this.groupBy(postClassStates, (state) => state.batchId);
 

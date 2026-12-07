@@ -11,7 +11,7 @@ import {
   type AcademicAssessmentTask,
   type TeachingCatalogEntry,
 } from '@native-sfu/contracts';
-import { TeachingCatalogApi } from '../../core/services/teaching-catalog-api.service';
+import { TeachingCatalogApi, type TutorOnboardingReadiness } from '../../core/services/teaching-catalog-api.service';
 import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-teaching-catalog',
@@ -145,7 +145,7 @@ export class TeachingCatalogAdmin implements OnInit {
     this.editor.set(true);
     this.error.set('');
   }
-  protected readonly readiness = signal<any | null>(null);
+  protected readonly readiness = signal<TutorOnboardingReadiness | null>(null);
   protected readonly checkingReadiness = signal(false);
   protected readonly readinessChecks = [
     { key: 'catalogue', label: 'Teaching catalogue' },

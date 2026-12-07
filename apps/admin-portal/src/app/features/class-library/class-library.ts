@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { AdminLookupService } from '../../core/services/admin-lookup.service';
 import { AdminRecordPicker } from '../../shared/admin-record-picker';
 import { AuthService } from '../../core/services/auth.service';
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'sfu-admin-class-library',
   standalone: true,
-  imports: [AdminRecordPicker, DatePipe, RouterLink, TitleCasePipe, AdminIcon],
+  imports: [DateTimePicker, AdminRecordPicker, DatePipe, RouterLink, TitleCasePipe, AdminIcon],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager

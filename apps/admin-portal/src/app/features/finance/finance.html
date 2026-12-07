@@ -38,11 +38,11 @@
     <form class="data-table-filters" (ngSubmit)="apply()">
       <label class="filter-field">
         <span>From (UTC)</span>
-        <input type="date" name="dateFrom" [(ngModel)]="dateFrom" required />
+        <input sfuDateTime type="date" name="dateFrom" [(ngModel)]="dateFrom" required />
       </label>
       <label class="filter-field">
         <span>To (UTC)</span>
-        <input type="date" name="dateTo" [(ngModel)]="dateTo" required />
+        <input sfuDateTime type="date" name="dateTo" [(ngModel)]="dateTo" required />
       </label>
       <div class="filter-actions">
         <button class="table-action primary" type="submit" [disabled]="loading()">

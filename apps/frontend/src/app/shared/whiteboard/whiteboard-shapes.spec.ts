@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Whiteboard, type WhiteboardCommand, type WhiteboardElement, type WhiteboardShapeElement } from './whiteboard';
+import { Whiteboard, type WhiteboardCommand, type WhiteboardShapeElement } from './whiteboard';
 import { SHAPE_LIBRARY, shapeIcon, shapePath, shapePdfPath } from './shape-library';
 
 describe('Whiteboard shape library and attached connectors', () => {

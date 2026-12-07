@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { Model } from 'mongoose';
+import type { Writable } from 'node:stream';
 import { RecordingsService } from '../recordings/recordings.service';
 import { planClassSessions } from '../class-sessions/class-session-planner';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
@@ -30,6 +31,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[a-zA-Z0-9_-]{16,100}$/;
 export interface FinalizeRecordingRequest { chunkCount: number; durationSeconds: number; mimeType: string; }
 export interface PlaybackProgressRequest { positionSeconds: number; durationSeconds?: number; event?: 'play' | 'pause' | 'seek' | 'timeupdate' | 'ended'; }
+export interface RecordingStreamResponse extends Writable {
+  status(code: number): this;
+  set(headers: Record<string, string>): this;
+}
 interface PlaybackTicket { recordingId: string; sub: string; tokenId: string; expiresAt: number; }
 type Role = 'teacher' | 'student';
 type DesktopSession = Pick<ClassSessionMongoDocument, 'id' | 'batchId' | 'title' | 'scheduledAt' | 'durationMinutes' | 'status'> & { updatedAt?: Date; rescheduledAt?: Date; originalScheduledAt?: Date };
@@ -218,7 +223,7 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
     return { recordingId: id, lastPositionSeconds: row?.lastPositionSeconds ?? position, durationSeconds };
   }
 
-  async stream(recordingId: string, ticketValue: string, range: string | undefined, response: any): Promise<void> {
+  async stream(recordingId: string, ticketValue: string, range: string | undefined, response: RecordingStreamResponse): Promise<void> {
     const ticket = this.verifyTicket(recordingId, ticketValue);
     const [account, login] = await Promise.all([
       this.users.findOne({ _id: ticket.sub, status: 'active', disabled: { $ne: true } }).exec(),

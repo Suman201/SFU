@@ -1,3 +1,4 @@
+@use '../../frontend/src/styles/date-time-picker';
 @use '../../frontend/src/styles/overlays';
 @use './styles/workspace';
 @layer admin-pages;
@@ -163,6 +164,7 @@ input[type='radio'] {
     transition-duration: 0.01ms !important;
   }
 }
+@import 'wts-date-time-picker/styles.css';
 
 // Native fieldset semantics preserve each control's own disabled state.
 .permission-fieldset { display: contents; border: 0; padding: 0; margin: 0; min-width: 0; }

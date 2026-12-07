@@ -31,11 +31,11 @@
     </label>
     <label class="filter-field">
       <span>From</span>
-      <input type="date" name="from" aria-label="Created from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+      <input sfuDateTime type="date" name="from" aria-label="Created from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
     </label>
     <label class="filter-field">
       <span>To</span>
-      <input type="date" name="to" aria-label="Created to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+      <input sfuDateTime type="date" name="to" aria-label="Created to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
     </label>
     <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>

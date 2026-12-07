@@ -1,8 +1,10 @@
+@use './styles/date-time-picker';
 @use './styles/overlays';
 @use './styles/discovery';
 @use './styles/workspace';
 @use './styles/experience';
 @use './styles/responsive-tables';
+@import 'wts-date-time-picker/styles.css';
 
 @import '@wts-calendar/core/styles/calendar.css';
 

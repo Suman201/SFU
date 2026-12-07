@@ -52,11 +52,11 @@
         <div class="tools">
           <button type="button" (click)="today()">Today</button
           ><label class="month-picker"
-            ><span class="sr-only">Choose month</span
-            ><input
-              type="month"
-              [ngModel]="anchor().slice(0,7)"
-              (ngModelChange)="month($event)"
+            ><span class="sr-only">Go to date</span
+            ><input sfuDateTime
+              type="date"
+              [ngModel]="anchor()"
+              (ngModelChange)="goToDate($event)"
           /></label>
           <div class="view-switch" aria-label="Calendar view">
             <button
@@ -271,7 +271,7 @@
     </p>
     @if(edit()==='reschedule'){<label for="new-time"
       >New date and time · {{timeZoneLabel(zone())}}</label
-    ><input
+    ><input sfuDateTime
       id="new-time"
       type="datetime-local"
       name="localTime"
