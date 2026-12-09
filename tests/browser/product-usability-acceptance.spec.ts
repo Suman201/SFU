@@ -1,3 +1,4 @@
+import { selectAccountSection } from './helpers/settings-navigation';
 import { settlePresentation } from './helpers/settle-presentation';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
@@ -71,6 +72,7 @@ test('profiles and regional preferences use readable names, preserve API values 
     const existing = await request.patch(stack.origin + '/api/v1/account/preferences', { headers: { authorization: 'Bearer ' + token }, data: { locale: 'fr-FR' } });
     expect(existing.ok()).toBe(true);
     await student.goto(web.origin + '/account/settings');
+    await selectAccountSection(student, 'preferences');
     const format = student.getByRole('combobox', { name: 'Date and number format', exact: true });
     await expect(format).toHaveValue('fr-FR');
     await expect(format.locator('option:checked')).toContainText('French');
@@ -79,6 +81,7 @@ test('profiles and regional preferences use readable names, preserve API values 
     await student.getByRole('button', { name: 'Save preferences', exact: true }).click();
     expect((await preferences).request().postDataJSON().locale).toBe('en-IN');
     await expect(student.getByRole('status')).toContainText('Preferences saved');
+    await selectAccountSection(student, 'details');
     await namedZone(student, 'Paris');
     const details = student.waitForResponse(response => response.url().endsWith('/account/profile') && response.request().method() === 'PATCH');
     await student.getByRole('button', { name: 'Save account details', exact: true }).click();
@@ -87,6 +90,7 @@ test('profiles and regional preferences use readable names, preserve API values 
     await review(student, 'account-settings');
 
     await student.goto(web.origin + '/account/billing');
+    await student.getByRole('link', { name: 'Edit billing details', exact: true }).click();
     await expect(student.getByRole('combobox', { name: 'Billing country', exact: true })).toBeVisible();
     await student.getByLabel('Billing name', { exact: true }).fill('Regional Learner');
     await student.getByLabel('Billing address', { exact: true }).fill('12 Readable Street, London');
@@ -101,7 +105,7 @@ test('profiles and regional preferences use readable names, preserve API values 
     await student.getByRole('button', { name: 'Save billing details', exact: true }).click();
     expect((await billing).request().postDataJSON().countryCode).toBe('GB');
     await expect(student.getByRole('status')).toContainText('Billing details saved');
-    await student.reload(); await expect(student.getByRole('combobox', { name: 'Billing country', exact: true })).toHaveValue('GB');
+    await student.reload(); await student.getByRole('link', { name: 'Edit billing details', exact: true }).click(); await expect(student.getByRole('combobox', { name: 'Billing country', exact: true })).toHaveValue('GB');
     await review(student, 'billing');
 
     await student.goto(web.origin + '/student/profile');
@@ -118,9 +122,10 @@ test('profiles and regional preferences use readable names, preserve API values 
     await expect(teacher.getByRole('heading', { name: 'Help learners get to know you', exact: true })).toBeVisible();
     await review(teacher, 'teacher-profile-editor');
     await teacher.getByRole('button', { name: 'Preferences', exact: true }).click();
+    await teacher.getByRole('link', { name: 'Open account preferences', exact: true }).click();
     await teacher.getByRole('combobox', { name: 'Date and number format', exact: true }).selectOption({ label: 'Canada (English)' });
-    await teacher.getByRole('button', { name: 'Save settings', exact: true }).click();
-    await expect(teacher.getByRole('status')).toContainText('Settings updated');
+    await teacher.getByRole('button', { name: 'Save preferences', exact: true }).click();
+    await expect(teacher.getByRole('status')).toContainText('Preferences saved');
     await review(teacher, 'teacher-preferences');
     await student.goto(web.origin + '/teachers/' + stack.users.teacher.id);
     await expect(student.getByRole('heading', { name: 'Avery Morgan', exact: true })).toBeVisible();

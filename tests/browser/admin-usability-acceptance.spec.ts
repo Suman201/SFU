@@ -202,7 +202,23 @@ test('staff can navigate, correct forms, create teaching records and recover fro
     await expect(
       page.getByRole('button', { name: 'List', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.calendar-list-row')).toHaveCount(10);
+    const firstSessionTitle = await page.locator('.calendar-list-row strong').first().textContent();
+    await page.locator('[aria-label="Session calendar pagination"]').getByRole('button', { name: 'Next sessions', exact: true }).click();
+    await expect(page.locator('.calendar-list-row strong').first()).not.toHaveText(firstSessionTitle!);
+    await page.locator('[aria-label="Session calendar pagination"]').getByRole('button', { name: 'Previous sessions', exact: true }).click();
+    await expect(page.locator('.calendar-list-row strong').first()).toHaveText(firstSessionTitle!);
+    await expect(page.locator('.edit-shell')).not.toHaveAttribute('open', '');
+    await page.locator('.edit-summary').click();
+    await expect(page.getByLabel('Class group name', { exact: true })).toHaveValue('Staff readiness group');
+    await page.locator('.edit-summary').click();
     await review('class-group-calendar');
+    await page.goto(server.origin + '/finance');
+    await page.getByRole('combobox', { name: 'Finance section', exact: true }).selectOption('/finance/payments');
+    await expect(page).toHaveURL(server.origin + '/finance/payments');
+    await expect(page.getByRole('combobox', { name: 'Finance section', exact: true })).toHaveValue('/finance/payments');
+    await review('finance-payments');
+    await page.goto(server.origin + '/batches/' + group.id);
     await page
       .getByRole('button', { name: 'Open navigation', exact: true })
       .click();

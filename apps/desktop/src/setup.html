@@ -12,6 +12,7 @@
   </head>
   <body>
     <main>
+      <p class="eyebrow">SAPIOVIAN CLASSROOM</p>
       <h1>Connect your classroom</h1>
       <p>
         Enter the server address provided by your institution. You only need to
@@ -24,8 +25,9 @@
           type="url"
           placeholder="https://classroom.yourschool.com"
           required
+          aria-describedby="server-hint error"
           autofocus
-        /><label for="website">Website address (if different)</label
+        /><p class="hint" id="server-hint">Use the full address, including https://.</p><label for="website">Website address (if different)</label
         ><input id="website" type="url" placeholder="https://yourschool.com" />
         <footer>
           <button class="primary" type="submit">Continue to sign in</button>

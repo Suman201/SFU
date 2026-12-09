@@ -5,8 +5,9 @@
   .catalog-page {
     display: grid;
     gap: 20px;
+    width: 100%;
     max-width: 1400px;
-    margin: auto;
+    margin: 0;
   }
   .page-heading,
   .data-table-toolbar,

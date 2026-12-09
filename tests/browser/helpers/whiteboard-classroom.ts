@@ -51,6 +51,7 @@ export async function startAcceptanceStack(
     PAYMENTS_STRIPE_WEBHOOK_SECRET: '',
     PAYMENTS_STRIPE_WEBHOOK_SECRET_FILE: '',
     CLASS_MATERIAL_LOCAL_PATH: materialDirectory,
+    RECORDING_LOCAL_PATH: path.join(materialDirectory, 'recordings'),
     ...(options.localSmtpPort
       ? {
           SMTP_HOST: '127.0.0.1',

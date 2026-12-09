@@ -7,6 +7,7 @@ import { finalize } from 'rxjs';
 import { ProfileService } from '../../../core/services/profile.service';
 import { Footer } from '../../../shared/footer/footer';
 import { Header } from '../../../shared/header/header';
+import { SectionNavigation } from '../../../shared/section-navigation/section-navigation';
 import { TeacherDashboardStore } from '../teacher-dashboard.store';
 import {
   EMPTY_LIVE_SETTINGS_FORM,
@@ -23,7 +24,7 @@ import {
 @Component({
   selector: 'sfu-teacher-live-settings',
   standalone: true,
-  imports: [ClassroomPolicyPresetsComponent, Footer, Header, RouterLink],
+  imports: [SectionNavigation, ClassroomPolicyPresetsComponent, Footer, Header, RouterLink],
   templateUrl: './teacher-live-settings.html',
   styleUrl: './teacher-live-settings.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -35,15 +36,19 @@ export class TeacherLiveSettings implements OnInit {
 
   private readonly paramMap = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   protected readonly sections = LIVE_SETTINGS_SECTIONS;
+  protected readonly sectionLinks = LIVE_SETTINGS_SECTIONS.map((section, index) => ({ id: String(index), label: section.title }));
+  protected readonly activeSection = signal('0');
+  private readonly savedSignature = signal('');
+  protected readonly hasUnsavedChanges = computed(() => !!this.savedSignature() && this.savedSignature() !== this.settingsSignature());
   protected readonly batchId = computed(() => this.paramMap().get('batchId') ?? '');
   protected readonly isBatchMode = computed(() => Boolean(this.batchId()));
   protected readonly batch = computed(() => this.dashboard.batches().find((item) => item.id === this.batchId()) ?? null);
   protected readonly batchTitle = computed(() => this.batch()?.name ?? (this.batchId() ? `Batch ${this.batchId()}` : 'Global defaults'));
-  protected readonly pageTitle = computed(() => (this.isBatchMode() ? 'Batch live settings' : 'Live settings'));
+  protected readonly pageTitle = computed(() => (this.isBatchMode() ? 'Class group settings' : 'Classroom defaults'));
   protected readonly pageDescription = computed(() =>
     this.isBatchMode()
-      ? 'Override teacher defaults only where this batch needs different live-class behavior.'
-      : 'Set global teacher defaults for future live classes. Batch overrides can still customize specific fields.'
+      ? 'Choose the settings that differ from your classroom defaults for this class group.'
+      : 'Set participation, teaching tools and recording preferences for your classes. You can customize individual class groups.'
   );
   protected readonly backLink = computed(() => (this.isBatchMode() ? ['/teacher/dashboard/batches', this.batchId()] : ['/teacher/dashboard']));
   protected readonly totalFields = LIVE_SETTINGS_SECTIONS.reduce((total, section) => total + section.fields.length, 0);
@@ -57,17 +62,22 @@ export class TeacherLiveSettings implements OnInit {
   protected readonly error = signal('');
 
   ngOnInit(): void {
+    const index = this.route.snapshot.fragment?.replace('settings-group-', '');
+    if (index && this.sectionLinks.some(item => item.id === index)) this.activeSection.set(index);
     if (this.isBatchMode()) {
       this.dashboard.loadBatches();
     }
     this.loadSettings();
   }
 
+  private settingsSignature(): string { return JSON.stringify([this.form(), [...this.overriddenKeys()].sort()]); }
+  private rememberSaved(): void { this.savedSignature.set(this.settingsSignature()); }
+
   protected applyPolicyPreset(presetId: ClassroomPolicyPresetId): void {
     if (!this.isBatchMode() || this.saving()) return;
     this.saving.set(true); this.error.set('');
     this.dashboard.applyBatchPolicyPreset(this.batchId(), presetId).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: response => { this.form.set(liveSettingsFormFromSettings(response.resolved)); this.inheritedForm.set(liveSettingsFormFromSettings(response.teacherDefaults)); this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides)); this.notice.set('Classroom policy saved for future classes.'); },
+      next: response => { this.form.set(liveSettingsFormFromSettings(response.resolved)); this.inheritedForm.set(liveSettingsFormFromSettings(response.teacherDefaults)); this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides)); this.rememberSaved(); this.notice.set('Classroom policy saved for future classes.'); },
       error: error => this.error.set(this.profiles.errorMessage(error))
     });
   }
@@ -85,7 +95,7 @@ export class TeacherLiveSettings implements OnInit {
           next: (response) => {
             this.inheritedForm.set(liveSettingsFormFromSettings(response.teacherDefaults));
             this.form.set(liveSettingsFormFromSettings(response.resolved));
-            this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides));
+            this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides)); this.rememberSaved();
           },
           error: (error) => this.error.set(this.profiles.errorMessage(error))
         });
@@ -100,6 +110,7 @@ export class TeacherLiveSettings implements OnInit {
           this.inheritedForm.set(null);
           this.form.set(liveSettingsFormFromSettings(response.settings));
           this.overriddenKeys.set(new Set());
+          this.rememberSaved();
         },
         error: (error) => this.error.set(this.profiles.errorMessage(error))
       });
@@ -122,7 +133,7 @@ export class TeacherLiveSettings implements OnInit {
           next: (response) => {
             this.inheritedForm.set(liveSettingsFormFromSettings(response.teacherDefaults));
             this.form.set(liveSettingsFormFromSettings(response.resolved));
-            this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides));
+            this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides)); this.rememberSaved();
             this.notice.set('Batch live settings saved.');
           },
           error: (error) => this.error.set(this.profiles.errorMessage(error))
@@ -135,7 +146,7 @@ export class TeacherLiveSettings implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (response) => {
-          this.form.set(liveSettingsFormFromSettings(response.settings));
+          this.form.set(liveSettingsFormFromSettings(response.settings)); this.rememberSaved();
           this.notice.set('Global live settings saved.');
         },
         error: (error) => this.error.set(this.profiles.errorMessage(error))
@@ -158,7 +169,7 @@ export class TeacherLiveSettings implements OnInit {
         next: (response) => {
           this.inheritedForm.set(liveSettingsFormFromSettings(response.teacherDefaults));
           this.form.set(liveSettingsFormFromSettings(response.resolved));
-          this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides));
+          this.overriddenKeys.set(liveSettingsOverrideKeysFromPatch(response.overrides)); this.rememberSaved();
           this.notice.set('Batch overrides reset to global defaults.');
         },
         error: (error) => this.error.set(this.profiles.errorMessage(error))

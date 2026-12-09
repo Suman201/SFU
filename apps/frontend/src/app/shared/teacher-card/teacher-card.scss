@@ -194,3 +194,6 @@ footer {
     font-size: 20px;
   }
 }
+
+:host(.featured) { .teacher-card { box-shadow: none; } .portrait { width: 104px; height: 120px; } .price-row strong { font-size: 26px; color: var(--success-ink); } .lesson-preview > p { font-size: 14px; } .duration { font-size: 14px; } }
+@media(max-width:440px) { :host(.featured) .portrait { width: 88px; height: 104px; } }

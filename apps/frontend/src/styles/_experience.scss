@@ -33,10 +33,10 @@
     font-weight: 650;
   }
   h1 {
-    font-size: clamp(28px, 3vw, 36px);
+    font-size: var(--page-title-size);
   }
   h2:not(sfu-whiteboard *) {
-    font-size: clamp(20px, 2vw, 24px);
+    font-size: clamp(20px, 1.7vw, 22px);
   }
   h3:not(sfu-whiteboard *) {
     font-size: 17px;
@@ -68,7 +68,7 @@
     .empty-state,
     .history-empty
   ) {
-    border-radius: 14px;
+    border-radius: var(--radius);
     box-shadow: none;
   }
   :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
@@ -93,7 +93,7 @@
   ) {
     min-height: 44px;
     border-color: var(--line-strong);
-    border-radius: 10px;
+    border-radius: 7px;
     font-size: 14px;
   }
   form label {
@@ -112,10 +112,18 @@
   :is(.empty-state, .history-empty, .assignment-state, .post-class-state) {
     padding: clamp(24px, 4vw, 40px);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: var(--panel);
   }
 }
+.settings-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; align-items: start; }
+.settings-layout > sfu-section-navigation { position: sticky; top: 24px; }
+.settings-content { min-width: 0; }
+[role=tabpanel][hidden] { display: none !important; }
+[role=tabpanel]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.settings-content > [role=tabpanel] { margin: 0; }
+.settings-save-state { color: var(--warning); font-size: 14px; }
+@media (max-width: 700px) { .settings-layout { grid-template-columns: minmax(0,1fr); gap: 20px; } .settings-layout > sfu-section-navigation { position: static; } }
 .task-links {
   display: flex;
   flex-wrap: wrap;

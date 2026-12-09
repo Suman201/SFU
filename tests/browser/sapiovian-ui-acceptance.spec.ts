@@ -381,7 +381,7 @@ test('global discovery and teacher/student UI work with the real backend', async
       ],
       ['/teacher/analytics', 'Batch learning signals', 'teacher-analytics'],
       ['/teacher/profile', 'Your teaching profile', 'teacher-profile-editor'],
-      ['/teacher/live-settings', 'Live settings', 'teacher-settings'],
+      ['/teacher/live-settings', 'Classroom defaults', 'teacher-settings'],
     ]);
     await page.setViewportSize({ width: 820, height: 550 });
     for (const theme of ['light', 'dark'] as const) {
@@ -581,7 +581,7 @@ test('global discovery and teacher/student UI work with the real backend', async
             );
             await expect(desktopPage.locator('.desktop-header')).toHaveCSS(
               'background-color',
-              'rgb(14, 30, 56)',
+              'rgb(23, 37, 31)',
             );
             await expect(
               desktopPage.locator('.desktop-header .wordmark'),
@@ -597,7 +597,7 @@ test('global discovery and teacher/student UI work with the real backend', async
             ).toBeVisible();
             await expect(desktopPage.locator('.login-card')).toHaveCSS(
               'background-color',
-              'rgb(14, 30, 56)',
+              'rgb(23, 37, 31)',
             );
             if (role === 'teacher')
               await desktopPage.screenshot({

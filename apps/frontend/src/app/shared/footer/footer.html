@@ -1,4 +1,5 @@
-<footer class="site-footer">
+<footer class="site-footer" [class.compact]="compact()">
+  @if (!compact()) {
   <div class="footer-inner">
     <section class="footer-brand" aria-label="Sapiovian">
       <a class="footer-logo" routerLink="/"><sfu-brand-logo /></a>
@@ -28,9 +29,11 @@
       ><a routerLink="/contact-us">Contact us</a>
     </nav>
   </div>
+  }
   <div class="footer-bottom">
     <span>© {{ year }} Sapiovian. All rights reserved.</span>
     <div>
+      @if (compact()) { <a routerLink="/help">Help center</a> }
       <a routerLink="/lesson-delivery">Lesson delivery</a><a routerLink="/privacy-policy">Privacy</a><a routerLink="/terms">Terms</a
       ><a routerLink="/refund-policy">Refund policy</a>
     </div>

@@ -87,7 +87,7 @@
     </div>
   </div>
 
-  <div class="calendar-toolbar">
+  <div class="calendar-toolbar" [hidden]="calendarView() === 'list'">
     <button
       type="button"
       class="table-action"
@@ -171,7 +171,7 @@
   </div>
   } @else {
   <div class="calendar-list" aria-label="Session list">
-    @for (session of item.sessions; track session.id) {
+    @for (session of calendarListSessions(); track session.id) {
     <button
       type="button"
       class="calendar-list-row"
@@ -191,6 +191,10 @@
     <div class="empty-state">No sessions are planned.</div>
     }
   </div>
+  <footer class="table-footer" aria-label="Session calendar pagination">
+    <span>Page {{ calendarListPage() }} · {{ item.sessions.length }} sessions</span>
+    <div class="table-actions"><button class="table-action" type="button" [disabled]="calendarListPage() === 1" (click)="calendarListPage.update(previousPage)">Previous sessions</button><button class="table-action" type="button" [disabled]="calendarListPage() * sessionPageSize >= item.sessions.length" (click)="calendarListPage.update(nextPage)">Next sessions</button></div>
+  </footer>
   } @if (selectedCalendarSession(); as selectedSession) {
   <aside class="calendar-detail" aria-label="Session details">
     <header>
@@ -249,16 +253,8 @@
   }
 </section>
 
-<section class="data-table-shell edit-shell">
-  <div class="data-table-toolbar">
-    <div>
-      <h2>Class group settings</h2>
-      <p>
-        Teacher, year, and schedule-sensitive changes are blocked after live or
-        completed sessions.
-      </p>
-    </div>
-  </div>
+<details class="data-table-shell edit-shell">
+  <summary class="edit-summary"><strong>Class group settings</strong><span>Edit the teacher, fee, capacity and schedule</span></summary>
   <form class="edit-form" [formGroup]="form" (ngSubmit)="save()">
     <admin-form-feedback [labels]="{name:'Class group name',teacherId:'Teacher',year:'Year',maxCapacity:'Capacity',feeAmount:'Fee',schedule:'Schedule'}" />
     <fieldset
@@ -415,7 +411,7 @@
       Cancel</button
     >} }
   </div>
-</section>
+</details>
 
 <section class="data-table-shell">
   <div class="data-table-toolbar">
@@ -479,7 +475,7 @@
   <div class="data-table-toolbar">
     <div>
       <h2>Sessions</h2>
-      <p>{{ item.sessions.length }} planned and persisted sessions</p>
+      <p>{{ item.sessions.length }} planned and completed sessions</p>
     </div>
     @if (auth.can('admin:teaching:read')) {<a
       class="table-action"
@@ -501,7 +497,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (session of item.sessions; track trackBySession($index, session)) {
+        @for (session of visibleSessions(); track trackBySession($index, session)) {
         <tr>
           <td>
             <strong>{{ session.title }}</strong>
@@ -552,5 +548,6 @@
       </tbody>
     </table>
   </div>
+  <footer class="table-footer" aria-label="Session table pagination"><span>Page {{ sessionPage() }} · {{ item.sessions.length }} sessions</span><div class="table-actions"><button class="table-action" type="button" [disabled]="sessionPage() === 1" (click)="sessionPage.update(previousPage)">Previous records</button><button class="table-action" type="button" [disabled]="sessionPage() * sessionPageSize >= item.sessions.length" (click)="sessionPage.update(nextPage)">Next records</button></div></footer>
 </section>
 }

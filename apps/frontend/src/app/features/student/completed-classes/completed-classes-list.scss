@@ -76,6 +76,9 @@
   color: var(--muted, #61706a);
   font-size: 0.88rem;
 }
+.history-actions { min-width: 172px; width: 172px; }
+.history-actions .table-action { white-space: nowrap; overflow-wrap: normal; margin: 3px 0; }
+.history-heading > a { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 7px; text-decoration: none; font-size: 14px; }
 
 @media (max-width: 760px) {
   .student-history-shell {

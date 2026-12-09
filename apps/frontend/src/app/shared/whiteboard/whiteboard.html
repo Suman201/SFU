@@ -1007,11 +1007,19 @@
           [style.left.px]="draft.x" [style.top.px]="draft.y">
           <textarea #textEditor class="text-editor" [class.equation-editor]="draft.mode === 'equation'"
             [value]="draft.value"
+            [attr.wrap]="draft.mode === 'text' ? 'off' : null"
             placeholder="Type text..."
             [style.fontSize.px]="draft.mode === 'equation' ? null : fontSize()"
-            [style.color]="draft.mode === 'equation' ? null : strokeColor()"
+            [style.fontFamily]="draft.mode === 'text' ? selectionTextFontFamily(draft.format) : null"
+            [style.fontWeight]="draft.mode === 'text' ? selectionTextWeight(draft.format) : null"
+            [style.fontStyle]="draft.format?.italic ? 'italic' : null"
+            [style.textDecoration]="draft.format?.underline ? 'underline' : null"
+            [style.lineHeight]="draft.mode === 'text' ? selectionLineHeight(draft.format) : null"
+            [style.textAlign]="draft.align ?? 'left'"
+            [style.color]="draft.mode === 'text' ? boardInkColor(strokeColor(), fillEnabled() ? fillColor() : undefined) : draft.mode === 'equation' ? null : strokeColor()"
+            [style.backgroundColor]="draft.mode === 'text' && fillEnabled() ? fillColor() : null"
             [style.width.px]="draft.width ?? (draft.mode === 'diagram-label' ? 140 : 260)"
-            [style.minHeight.px]="draft.height ?? (draft.mode === 'diagram-label' ? 38 : 42)"
+            [style.minHeight.px]="textEditorHeight(draft)"
             [attr.aria-label]="draft.mode === 'equation' ? 'Whiteboard equation' : 'Whiteboard text'"
             (input)="updateTextDraft($event)" (keydown.escape)="cancelTextDraft()"
             (keydown)="onTextEditorKeydown($event)"
@@ -1226,9 +1234,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
         <span class="zoom-divider"></span>
-        <button type="button" class="zoom-btn fit-btn" title="Reset View (Ctrl+0)"
-          (mouseenter)="showTooltip($event, 'Reset View', 'Ctrl+0', 'top')" (mouseleave)="hideTooltip()"
-          (click)="resetView(); hideTooltip()">
+        <button type="button" class="zoom-btn fit-btn" title="Fit content" aria-label="Fit content"
+          (mouseenter)="showTooltip($event, 'Fit content', '', 'top')" (mouseleave)="hideTooltip()"
+          (click)="fitContent(); hideTooltip()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
         </button>
       </div>
@@ -1274,6 +1282,53 @@
           <span class="hud-title">Diagram</span>
           <span class="hud-hint">Double-click any label to edit</span>
           <button type="button" class="primary-pill" (click)="editSelectedDiagramLabels()">Edit Labels</button>
+        }
+      </div>
+      }
+
+      @if (selectionToolbarVisible()) {
+      <div #selectionToolbar class="selection-toolbar" role="toolbar" aria-label="Selection formatting"
+        [style.left.px]="selectionToolbarPosition().left" [style.top.px]="selectionToolbarPosition().top"
+        [style.width.px]="selectionToolbarPosition().width" (pointerdown)="selectionToolbarPointer($event)"
+        (click)="$event.stopPropagation()" (contextmenu)="$event.stopPropagation()" (wheel)="$event.stopPropagation()"
+        (keydown)="selectionToolbarKeydown($event)" (focusout)="onTextEditorBlur()">
+        @if (!selectionTextItems().length && textDraft()?.mode !== 'text') {
+          <span class="selection-count">{{selectionItems().length}} selected</span>
+        }
+        @if ((selectionTextItems().length || textDraft()?.mode === 'text') && canUseTool('text')) {
+          <select class="selection-font" aria-label="Text font" [value]="selectionTextFormat().fontFamily ?? 'sans'" (change)="setSelectionFontFamily($event)">
+            <option value="sans">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option>
+          </select>
+          <input class="selection-size" type="number" aria-label="Selected text size" min="8" max="96" step="1" [value]="selectionTextSize()" (change)="setSelectionTextSize($event)" />
+          <button type="button" aria-label="Bold" title="Bold (Ctrl/⌘ B)" [attr.aria-pressed]="selectionToggleState('bold')" (click)="toggleSelectionTextFormat('bold')"><strong>B</strong></button>
+          <button type="button" aria-label="Italic" title="Italic (Ctrl/⌘ I)" [attr.aria-pressed]="selectionToggleState('italic')" (click)="toggleSelectionTextFormat('italic')"><em>I</em></button>
+          <button type="button" aria-label="Underline" title="Underline (Ctrl/⌘ U)" [attr.aria-pressed]="selectionToggleState('underline')" (click)="toggleSelectionTextFormat('underline')"><span class="underline-glyph">U</span></button>
+          <select class="selection-alignment" aria-label="Text alignment" [value]="selectionTextAlignment()" (change)="setSelectionAlignment($event)">
+            <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+          </select>
+          <select class="selection-leading" aria-label="Line spacing" [value]="selectionLineHeight()" (change)="setSelectionLineHeight($event)">
+            <option value="1">1× lines</option><option value="1.25">1.25× lines</option><option value="1.5">1.5× lines</option><option value="2">2× lines</option>
+          </select>
+        }
+        @if (selectionHasInk()) {
+          <label class="selection-color" title="Text or outline color"><span aria-hidden="true">A</span><input type="color" aria-label="Selection color" [value]="strokeColor()" (change)="setSelectionInk($event)" /></label>
+        }
+        @if (selectionHasFill()) {
+          <label class="selection-color selection-fill" title="Background or fill color"><span aria-hidden="true" [style.background]="fillEnabled() ? fillColor() : 'transparent'"></span><input type="color" aria-label="Selection fill color" [value]="fillColor()" (change)="setSelectionFill($event)" /></label>
+          <button type="button" aria-label="Toggle selection fill" title="Background fill" [attr.aria-pressed]="fillEnabled()" (click)="toggleSelectionFill()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 8-8 8-8-8zM3 21h18" /></svg></button>
+        }
+        @if (textDraft()?.mode === 'text') {
+          <button type="button" class="selection-finish" (click)="commitTextDraft()" aria-label="Finish text">Done</button>
+          <button type="button" (click)="cancelTextDraft()" aria-label="Cancel text">Cancel</button>
+          <small class="selection-hint">Enter to finish · Shift+Enter for a new line</small>
+        } @else {
+          @if (canEditSelectedTextBlock()) { <button type="button" (click)="selectionAction('edit')" aria-label="Edit selected text" title="Edit text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 11-11 4 4L8 20H4zM13 7l4 4" /></svg></button> }
+          <button type="button" (click)="selectionAction('duplicate')" aria-label="Duplicate selection" title="Duplicate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM4 16V4h12" /></svg></button>
+          <button type="button" class="selection-delete" (click)="selectionAction('delete')" aria-label="Delete selection" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" /></svg></button>
+          <select class="selection-actions" aria-label="Object actions" (change)="selectionActionFromEvent($event)">
+            <option value="">More…</option><option value="front">Bring to front</option><option value="back">Send to back</option>
+            <option value="group" [disabled]="!canGroupSelected()">Group</option><option value="ungroup" [disabled]="!canUngroupSelected()">Ungroup</option>
+          </select>
         }
       </div>
       }

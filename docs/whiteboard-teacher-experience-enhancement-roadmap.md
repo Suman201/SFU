@@ -243,6 +243,18 @@ Success means:
 
 ## Real Classroom Acceptance
 
+### Contextual selection and text formatting
+
+Selecting an object opens a floating toolbar beside it. Text selections expose font family, size, bold, italic, underline, alignment, line spacing, foreground color and background fill. Other selections expose applicable colors and object actions. Duplicate, delete, layer order and grouping reuse the existing board commands and permissions.
+
+The text editor keeps its draft open while a teacher uses these controls. Done or Enter commits the draft; Shift+Enter inserts a new line, and Cancel discards draft changes. Ctrl/Cmd+B, I and U work while editing or selecting text. Arrow keys move between toolbar buttons; Escape returns focus to the editor or canvas. The toolbar wraps, stays within the canvas and reserves space for zoom controls on narrow screens. Neutral text and its underline follow the paper theme without changing the saved color; colored text and explicit fills retain their chosen colors.
+
+Formatting is stored on each text element and travels through the existing upsert, history, snapshot and classroom synchronization paths. Older text retains its existing appearance. Undo and Redo preserve selection for objects that still exist; holding Space for a temporary pan also preserves the selection when returning to the select tool. PNG exports use the canvas renderer; hybrid PDF exports rasterize pages containing formatted text to preserve font appearance and layer order.
+
+`whiteboard-selection.spec.ts` covers draft commit/cancel, permissions, multiple selections, canvas fonts, PDF rendering, synchronization, history and reload. `whiteboard-selection-acceptance.spec.ts` exercises a real teacher/student lesson, saved checkpoints, keyboard focus and light/dark desktop, tablet and phone layouts. Screenshots are written to `reports/p0-whiteboard/selection`.
+
+This pass does not add rotation handles, rich text within a single text object, bulleted/numbered lists or clickable text links. Those remain separate interaction and document-model work.
+
 The browser acceptance suite runs separate teacher/student Chromium contexts against the actual local NestJS API, Socket.IO gateway, MongoDB, Redis and in-process SFU. Camera/microphone inputs are synthetic; classroom requests and media forwarding are real. Component/unit regressions are separate from this acceptance coverage.
 
 Coverage includes drawing and editing tool families, permission modes and student attempts, rendered student ink, teacher/student reconnect, checkpoints and previous-class restore, a 30-page/1,500-stroke board, imports/exports, presentation, static whiteboard video with a fresh receiver, and desktop/phone viewport checks. This does not replace hardware touch/stylus testing, a teacher usability study, cross-browser validation, staging network tests or a classroom load/soak test.

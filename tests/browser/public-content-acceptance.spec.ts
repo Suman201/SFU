@@ -124,14 +124,15 @@ test('public guides, searchable FAQs and contact work with real CMS publication 
     await page.getByRole('link', { name: 'Make a privacy request', exact: true }).click();
     await expect(page).toHaveURL(/\/contact-us#privacy-requests$/);
     await expect(page.locator('#privacy-requests')).toContainText('Privacy request');
-    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Make a complaint or request a further review', exact: true }).click();
+    await page.locator('#complaints > summary').click();
     await expect(page.locator('#complaints')).toContainText('original reference');
     await page.getByRole('link', { name: 'Send a message', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Send us a message', exact: true })).toBeInViewport();
     await page.getByLabel('Name', { exact: true }).fill('Content acceptance learner');
     await page.getByLabel('Email', { exact: true }).fill('content-reader@example.test');
-    await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Teaching on Sapiovian' });
-    await page.getByLabel('Subject', { exact: true }).fill('Synthetic content acceptance');
+    await page.getByLabel('Topic', { exact: true }).selectOption({ label: 'Teaching on Sapiovian' });
+    await page.locator('.contact-extra > summary').click();
+    await page.getByLabel('Subject (optional)', { exact: true }).fill('Synthetic content acceptance');
     await page.getByLabel('Message', { exact: true }).fill('Synthetic test of the teacher inquiry category, stored only in the isolated acceptance database.');
     const submission = page.waitForResponse(response => response.url().endsWith('/contact/submissions') && response.request().method() === 'POST');
     await page.getByRole('button', { name: 'Send message', exact: true }).click();

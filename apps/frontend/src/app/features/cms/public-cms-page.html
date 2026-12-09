@@ -1,31 +1,50 @@
 <sfu-header />
-<main id="main-content" class="cms-page" [attr.aria-busy]="loading()">
-  <section class="cms-hero" aria-labelledby="page-title">
-    @if (parentLink(); as parent) { <a class="parent-link" [routerLink]="internalUrl(parent.url)">← {{ parent.label }}</a> }
-    <p class="eyebrow">{{ eyebrow() }}</p>
-    <h1 id="page-title">{{ title() }}</h1>
-    <p>{{ summary() }}</p>
-    @if (actions().length) {
-      <div class="cms-links">
-        @for (link of actions(); track link.url) {
-          <a [routerLink]="internalUrl(link.url)" [href]="link.url.startsWith('/') ? null : link.url">{{ link.label }}</a>
+<main id="main-content" class="cms-page" [class.about-page]="isAboutPage()" [class.contact-page]="isContactPage()" [attr.data-layout]="pageKind()" [attr.aria-busy]="loading()">
+  @if (isAboutPage()) {
+    <section class="about-hero" aria-labelledby="page-title"><div class="about-hero-copy"><ng-container [ngTemplateOutlet]="pageHeading" /></div>
+      @if (!page()) { <figure><img src="/assets/images/sapiovian-classroom-v2.png" width="1200" height="800" alt="A worked algebra example on the Sapiovian whiteboard" fetchpriority="high" /><figcaption>Room for questions. Space to work through them.</figcaption></figure> }
+    </section>
+  } @else { <section class="cms-hero" aria-labelledby="page-title"><ng-container [ngTemplateOutlet]="pageHeading" /></section> }
+  @if (isContactPage()) {
+    <div class="contact-workspace"><ng-container [ngTemplateOutlet]="contactFormTemplate" />
+      <aside class="contact-routes" aria-labelledby="contact-routes-title"><p class="eyebrow">Find the right help</p><h2 id="contact-routes-title">What brings you here?</h2>
+        @for (route of contactRoutes; track route.value) { <button type="button" [attr.aria-pressed]="contactForm.controls.category.value === route.value" aria-controls="contact-topic" (click)="chooseContactTopic(route.value)"><span><strong>{{ route.title }}</strong><small>{{ route.description }}</small></span><sfu-ui-icon name="arrow-right" /></button> }
+        <div class="contact-self-service"><h3>A question about your lesson?</h3><p>Your teacher can help with a topic or worked example after class.</p><a routerLink="/student/classes/completed">Ask your teacher <sfu-ui-icon name="arrow-right" /></a><a routerLink="/help">Visit the help center <sfu-ui-icon name="arrow-right" /></a></div>
+        <p class="contact-receipt-note">After sending, keep your confirmation reference for any follow-up.</p>
+      </aside>
+    </div>
+    <section class="contact-guidance" aria-labelledby="contact-guidance-title"><header><p class="eyebrow">Useful details</p><h2 id="contact-guidance-title">Before and after you get in touch</h2></header>
+      @if (body()) { <div class="body-copy">@for (paragraph of body().split('\n\n'); track $index) { <p>{{ paragraph }}</p> }</div> }
+      <ng-container [ngTemplateOutlet]="faqSearch" />
+      <div class="contact-disclosures">@for (section of sections(); track $index; let i = $index) { <details [id]="anchorId(section,i)" [open]="fragment() === anchorId(section,i)"><summary>{{ section.title || 'More information' }}</summary><div class="contact-guidance-body"><ng-container [ngTemplateOutlet]="blockContent" [ngTemplateOutletContext]="{ $implicit: section, index: i, showTitle: false }" /></div></details> }</div>
+      <a class="contact-return" routerLink="/contact-us" fragment="send-message">Send a message <sfu-ui-icon name="arrow-right" /></a>
+    </section>
+  } @else {
+    <div class="cms-body">
+      @if (!isAboutPage() && !resourceCatalogue() && sections().length > 1) { <ng-container [ngTemplateOutlet]="topicNavigation" /> }
+      <div class="cms-reading-content">
+        @if (notice()) { <aside class="policy-notice" aria-label="Policy status"><p>{{ notice() }}</p></aside> }
+        @if (resourceCatalogue()) { <sfu-resource-catalogue /> } @else {
+          @if (body()) { <div class="body-copy">@for (paragraph of body().split('\n\n'); track $index) { <p>{{ paragraph }}</p> }</div> }
+          <ng-container [ngTemplateOutlet]="faqSearch" />
+          <div class="cms-sections">@for (section of sections(); track $index; let i = $index) {
+            @if (section.type !== 'faq_list' || visibleItems(section).length) { <section class="cms-block" [id]="anchorId(section,i)" [attr.data-type]="section.type" [attr.data-section]="section.blockId" [attr.aria-labelledby]="section.title ? anchorId(section,i) + '-title' : null"><ng-container [ngTemplateOutlet]="blockContent" [ngTemplateOutletContext]="{ $implicit: section, index: i, showTitle: true }" />@if (isAboutPage() && !page() && section.blockId === 'talk-to-us') { <a class="about-contact-link" routerLink="/contact-us">Contact the team <sfu-ui-icon name="arrow-right" /></a> }</section> }
+          }</div>
         }
       </div>
-    }
-    @if (updatedAt()) {
-      <div class="cms-meta"><span>Updated {{ updatedAt() | date: 'mediumDate' }}</span></div>
-    }
-  </section>
+    </div>
+  }
+</main>
+<sfu-footer />
 
-  <div class="cms-body">
-    @if (notice()) { <aside class="policy-notice" aria-label="Policy status"><p>{{ notice() }}</p></aside> }
-    @if(resourceCatalogue()){<sfu-resource-catalogue />} @else {
-    @if (body()) {
-      <div class="body-copy">
-        @for (paragraph of body().split('\n\n'); track $index) { <p>{{ paragraph }}</p> }
-      </div>
-    }
-    @if (sections().length > 1) {
+<ng-template #pageHeading>
+  @if (parentLink(); as parent) { <a class="parent-link" [routerLink]="internalUrl(parent.url)">← {{ parent.label }}</a> }
+  <p class="eyebrow">{{ eyebrow() }}</p><h1 id="page-title">{{ title() }}</h1><p class="page-summary">{{ summary() }}</p>
+  @if (actions().length) { <div class="cms-links">@for (link of actions(); track link.url) { <a [routerLink]="internalUrl(link.url)" [href]="link.url.startsWith('/') ? null : link.url">{{ link.label }}</a> }</div> }
+  @if (updatedAt()) { <div class="cms-meta"><span>Updated {{ updatedAt() | date: 'mediumDate' }}</span></div> }
+</ng-template>
+
+<ng-template #topicNavigation>
       <nav class="topic-nav" aria-label="On this page">
         <h2>On this page</h2>
         <ul>
@@ -36,7 +55,9 @@
           }
         </ul>
       </nav>
-    }
+</ng-template>
+
+<ng-template #faqSearch>
     @if (hasFaq()) {
       <div class="faq-search">
         <label for="faq-search">Search questions</label>
@@ -47,12 +68,12 @@
         }
       </div>
     }
-    <div class="cms-sections">
-      @for (section of sections(); track $index; let i = $index) {
-        @if (section.type !== 'faq_list' || visibleItems(section).length) {
-          <section class="cms-block" [id]="anchorId(section, i)" [attr.data-type]="section.type" [attr.aria-labelledby]="section.title ? anchorId(section, i) + '-title' : null">
+
+</ng-template>
+
+<ng-template #blockContent let-section let-i="index" let-showTitle="showTitle">
             @if (section.eyebrow) { <p class="eyebrow">{{ section.eyebrow }}</p> }
-            @if (section.title) { <h2 [id]="anchorId(section, i) + '-title'">{{ section.title }}</h2> }
+            @if (showTitle && section.title) { <h2 [id]="anchorId(section, i) + '-title'">{{ section.title }}</h2> }
             @if (section.body) { @for (paragraph of section.body.split('\n\n'); track $index) { <p>{{ paragraph }}</p> } }
             @if (section.imageUrl) { <img loading="lazy" [src]="mediaUrl(section.imageUrl)" [alt]="section.imageAlt ?? section.title ?? title()" /> }
             @if (section.items?.length) {
@@ -87,36 +108,23 @@
                 }
               </div>
             }
-          </section>
-        }
-      }
-    </div>
+</ng-template>
 
-    }
-    @if (isContactPage()) {
-      <section id="send-message" class="contact-form-section" aria-labelledby="contact-title">
-        <div>
-          <p class="eyebrow">Contact form</p>
-          <h2 id="contact-title">Send us a message</h2>
-          <p>Fields are required unless marked optional. Include a class or order reference when relevant. Do not send passwords, payment codes, full card details or identity documents.</p>
-        </div>
-        @if (contactSuccess()) { <p class="form-success" role="status">{{ contactSuccess() }}</p> }
-        @if (contactError()) { <p class="form-error" role="alert">{{ contactError() }}</p> }
-        <form [formGroup]="contactForm" (ngSubmit)="submitContact()">
-          <div class="contact-grid">
-            <label><span>Name</span><input type="text" formControlName="name" autocomplete="name" maxlength="160" required /></label>
-            <label><span>Email</span><input type="email" formControlName="email" autocomplete="email" maxlength="254" required /></label>
-            <label><span>Phone (optional)</span><input type="tel" formControlName="phone" autocomplete="tel" maxlength="40" /></label>
-            <label><span id="contact-category-label">Category</span><select formControlName="category" aria-labelledby="contact-category-label">
-              @for (category of contactCategories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }
-            </select></label>
-          </div>
-          <label><span>Subject</span><input type="text" formControlName="subject" maxlength="180" required /></label>
-          <label><span>Message</span><textarea rows="6" formControlName="message" maxlength="5000" required></textarea></label>
-          <button type="submit" [disabled]="submittingContact()">{{ submittingContact() ? 'Sending…' : 'Send message' }}</button>
-        </form>
-      </section>
-    }
-  </div>
-</main>
-<sfu-footer />
+<ng-template #contactFormTemplate>
+  <section id="send-message" class="contact-form-section" aria-labelledby="contact-title">
+    <header><h2 id="contact-title">Send us a message</h2><p>Choose a topic and tell us how we can help. We’ll use your email for any reply.</p></header>
+    @if (contactSuccess()) { <p class="form-success" role="status">{{ contactSuccess() }}</p> }
+    @if (contactError()) { <p class="form-error" role="alert">{{ contactError() }}</p> }
+    <form [formGroup]="contactForm" (ngSubmit)="submitContact()" novalidate>
+      <div class="contact-grid">
+        <div class="contact-field"><label for="contact-name">Name</label><input id="contact-name" type="text" formControlName="name" autocomplete="name" maxlength="160" required [attr.aria-invalid]="contactInvalid('name')" [attr.aria-describedby]="contactInvalid('name') ? 'contact-name-error' : null" />@if (contactInvalid('name')) { <p class="field-error" id="contact-name-error">Enter your name.</p> }</div>
+        <div class="contact-field"><label for="contact-email">Email</label><input id="contact-email" type="email" formControlName="email" autocomplete="email" maxlength="254" required [attr.aria-invalid]="contactInvalid('email')" [attr.aria-describedby]="contactInvalid('email') ? 'contact-email-error' : null" />@if (contactInvalid('email')) { <p class="field-error" id="contact-email-error">Enter a valid email address.</p> }</div>
+      </div>
+      <div class="contact-field"><label for="contact-topic">Topic</label><select id="contact-topic" formControlName="category">@for (category of contactCategories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }</select></div>
+      <div class="contact-field"><label for="contact-message">Message</label><textarea id="contact-message" rows="5" formControlName="message" maxlength="5000" required [attr.aria-invalid]="contactInvalid('message')" [attr.aria-describedby]="contactInvalid('message') ? 'contact-message-error contact-privacy-note' : 'contact-privacy-note'"></textarea>@if (contactInvalid('message')) { <p class="field-error" id="contact-message-error">Tell us what you need help with.</p> }</div>
+      <details class="contact-extra"><summary>Add a subject or phone number (optional)</summary><div class="contact-grid"><div class="contact-field"><label for="contact-subject">Subject (optional)</label><input id="contact-subject" type="text" formControlName="subject" maxlength="180" /></div><div class="contact-field"><label for="contact-phone">Phone (optional)</label><input id="contact-phone" type="tel" formControlName="phone" autocomplete="tel" maxlength="40" /></div></div></details>
+      <p id="contact-privacy-note" class="contact-privacy-note">Include a class or order reference if relevant. Keep passwords, payment codes and identity documents out of your message. <a routerLink="/privacy-policy">Privacy policy</a></p>
+      <button type="submit" [disabled]="submittingContact()">{{ submittingContact() ? 'Sending…' : 'Send message' }}</button>
+    </form>
+  </section>
+</ng-template>

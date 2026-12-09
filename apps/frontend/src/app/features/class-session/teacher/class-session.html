@@ -62,7 +62,7 @@
   <div class="lesson-recovery-notice" role="status"><span>A local draft from this class was recovered. Restoring it replaces the currently displayed board.</span><button type="button" (click)="restoreLocalDraft()">Restore local draft</button><button type="button" (click)="discardLocalDraft()">Keep saved board</button></div>
 }
 @if (lessonRecorder.notice()) { <p class="lesson-recovery-notice" role="status">{{ lessonRecorder.notice() }}</p> }
-<main class="class-session-shell">
+<main class="class-session-shell" [attr.data-mobile-panel]="mobilePanel()">
   <section class="teacher-board-workspace" aria-label="Whiteboard workspace">
     <sfu-whiteboard-source [source]="whiteboardSource()" [disabled]="!roomJoined()" [busy]="mediaBusy()" [sharing]="screenSharing()" [presenter]="devicePresenterName()" [notice]="mediaError()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareScreen()" (stop)="useClassroomWhiteboard()" />
     <div class="teacher-board-content">
@@ -87,6 +87,11 @@
     </div>
   </section>
 
+  <nav class="mobile-class-panels" aria-label="Classroom panels">
+    <button type="button" [attr.aria-pressed]="mobilePanel() === 'chat'" (click)="mobilePanel.set('chat')">Chat</button>
+    <button type="button" [attr.aria-pressed]="mobilePanel() === 'materials'" (click)="mobilePanel.set('materials')">Materials</button>
+    <button type="button" [attr.aria-pressed]="mobilePanel() === 'class'" (click)="mobilePanel.set('class')">Class & participants</button>
+  </nav>
   <aside
     #rightSidebar
     class="session-sidebar"

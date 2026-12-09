@@ -1,6 +1,7 @@
 /* One unlayered workspace foundation. Feature-specific layouts live in admin-pages. */
 .admin-workspace {
   > :not(router-outlet) {
+    width: 100%;
     display: grid;
     min-width: 0;
     gap: 20px;
@@ -804,12 +805,16 @@
       font-size: 23px;
     }
     .summary-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 0;
+      border-block: 1px solid var(--line);
     }
     .summary-grid article {
-      min-height: 79px;
-      padding: 12px;
+      min-height: 68px;
+      padding: 10px 8px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
     }
     .summary-grid strong {
       font-size: 24px;
@@ -885,4 +890,9 @@
 @media (max-width: 600px) {
   .admin-workspace :is(button, .table-action, .primary-button, .secondary-button, summary) { min-height: 44px; height: auto; }
   .admin-workspace :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='color']) { min-height: 44px; height: auto; font-size: 16px; }
+}
+
+@media(max-width:600px) {
+  .admin-workspace .detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; border-block: 1px solid var(--line); }
+  .admin-workspace .detail-grid article { padding: 12px 8px; border: 0; border-radius: 0; background: transparent; }
 }

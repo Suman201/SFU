@@ -81,7 +81,7 @@ footer {
   display: grid;
   gap: 8px;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
 }
 .source img {
   width: 100%;
@@ -123,3 +123,13 @@ footer {
     background: #182e22;
   }
 }
+
+.eyebrow { color:#356b59; font-size:12px; font-weight:700; letter-spacing:1.2px; margin:0 0 18px; }
+.hint { font-size:13px; margin:6px 0 0; }
+.source span { overflow-wrap:anywhere; line-height:1.5; }
+#error:empty { display:none; }
+@media(max-width:620px) { main { padding:24px; } .sources { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(prefers-color-scheme:dark) { .eyebrow { color:#91c9b4; } #error { color:#ff9aae; } }
+
+.source-preview { display:grid; place-items:center; min-height:108px; border-radius:4px; background:#e6ede8; color:#53665d; font-size:13px; }
+@media(prefers-color-scheme:dark) { .source-preview { background:#182e22; color:#b1c3b8; } }

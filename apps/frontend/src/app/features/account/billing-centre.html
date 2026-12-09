@@ -14,7 +14,7 @@
         >Teacher earnings & payouts</a
       >
     }
-    <a class="ui-button" [routerLink]="[]" queryParamsHandling="preserve" fragment="billing-details">Edit billing details</a>
+    <a class="ui-button" [routerLink]="[]" queryParamsHandling="preserve" fragment="billing-details" (click)="openBillingDetails(billingEditor)">Edit billing details</a>
   </header>
   <nav class="account-tabs" aria-label="Account">
     <a routerLink="/account/settings">Account settings</a
@@ -26,6 +26,102 @@
   @if (success()) {
     <p class="notice success" role="status">{{ success() }}</p>
   }
+  <details #billingEditor
+    id="billing-details"
+    class="panel-card saved-billing"
+    aria-labelledby="billing-details-title"
+  >
+    <summary id="billing-details-title">Saved billing details<span>Contact and address details for future purchases</span></summary>
+    @if (profile(); as p) {
+      <form ngNativeValidate class="account-form" (ngSubmit)="save()">
+        <label
+          >Billing name<input
+            name="billingName"
+            autocomplete="billing name"
+            required
+            minlength="2"
+            maxlength="150"
+            [(ngModel)]="name"
+        /></label>
+        <label
+          >Billing email<input
+            name="billingEmail"
+            type="email"
+            autocomplete="billing email"
+            readonly
+            [value]="p.email"
+        /></label>
+        <p class="muted small">
+          Use <a routerLink="/account/settings">account settings</a> to change
+          your sign-in and billing email.
+        </p>
+        <label
+          >Billing address<textarea
+            name="billingAddress"
+            autocomplete="billing street-address"
+            required
+            minlength="5"
+            maxlength="500"
+            [(ngModel)]="address"
+          ></textarea>
+        </label>
+        <div class="billing-fields">
+          <label
+            >Billing country<select
+              name="billingCountry"
+              autocomplete="billing country"
+              required
+              [(ngModel)]="countryCode"
+            >
+              <option value="" disabled>Choose a country</option>
+              @for (option of countryOptions(countryCode); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select></label
+          ><label
+            >VAT number (optional)<input
+              name="vatNumber"
+              autocomplete="off"
+              maxlength="50"
+              [(ngModel)]="vatNumber"
+          /></label>
+        </div>
+        <div class="table-actions">
+          <button class="action-button" type="submit" [disabled]="!!busy()">
+            Save billing details</button
+          ><button
+            class="table-action"
+            type="button"
+            [disabled]="!!busy()"
+            (click)="reloadProfile()"
+          >
+            Reload saved details
+          </button>
+          @if (p.saved) {
+            <button
+              class="table-action"
+              type="button"
+              [disabled]="!!busy()"
+              (click)="clear()"
+            >
+              Clear saved details
+            </button>
+          }
+        </div>
+      </form>
+    } @else {
+      @if (profileLoading()) {
+        <p role="status">Loading saved details…</p>
+      } @else {
+        <div role="alert">
+          <p>Saved billing details could not be loaded.</p>
+          <button class="ui-button" type="button" (click)="reloadProfile()">
+            Retry billing details
+          </button>
+        </div>
+      }
+    }
+  </details>
   <section class="panel-card" aria-labelledby="billing-summary-title">
     <h2 id="billing-summary-title">All-time payment totals</h2>
     <p>Each currency is shown separately. Amounts include any tax charged.</p>
@@ -70,6 +166,7 @@
         </tbody>
       </table>
     </div>
+    <details class="billing-document-help"><summary>About refunds and billing documents</summary>
     <p class="muted small">
       Bank disputes are shown on the related purchase. They are separate from
       confirmed refunds.
@@ -79,6 +176,7 @@
       Class payments provide receipts. Promotion invoices and credit notes open
       securely with Stripe. Card details remain with the payment provider.
     </p>
+    </details>
   </section>
   <section class="data-table-shell" aria-labelledby="purchase-title">
     <div class="data-table-toolbar">
@@ -413,105 +511,6 @@
       }
     </section>
   }
-  <section
-    id="billing-details"
-    class="panel-card saved-billing"
-    aria-labelledby="billing-details-title"
-  >
-    <h2 id="billing-details-title">Saved billing details</h2>
-    <p>
-      Save details to prefill future bookings. You can review them before each
-      purchase.
-    </p>
-    @if (profile(); as p) {
-      <form ngNativeValidate class="account-form" (ngSubmit)="save()">
-        <label
-          >Billing name<input
-            name="billingName"
-            autocomplete="billing name"
-            required
-            minlength="2"
-            maxlength="150"
-            [(ngModel)]="name"
-        /></label>
-        <label
-          >Billing email<input
-            name="billingEmail"
-            type="email"
-            autocomplete="billing email"
-            readonly
-            [value]="p.email"
-        /></label>
-        <p class="muted small">
-          Use <a routerLink="/account/settings">account settings</a> to change
-          your sign-in and billing email.
-        </p>
-        <label
-          >Billing address<textarea
-            name="billingAddress"
-            autocomplete="billing street-address"
-            required
-            minlength="5"
-            maxlength="500"
-            [(ngModel)]="address"
-          ></textarea>
-        </label>
-        <div class="billing-fields">
-          <label
-            >Billing country<select
-              name="billingCountry"
-              autocomplete="billing country"
-              required
-              [(ngModel)]="countryCode"
-            >
-              <option value="" disabled>Choose a country</option>
-              @for (option of countryOptions(countryCode); track option.id) {
-                <option [value]="option.id">{{ option.label }}</option>
-              }
-            </select></label
-          ><label
-            >VAT number (optional)<input
-              name="vatNumber"
-              autocomplete="off"
-              maxlength="50"
-              [(ngModel)]="vatNumber"
-          /></label>
-        </div>
-        <div class="table-actions">
-          <button class="action-button" type="submit" [disabled]="!!busy()">
-            Save billing details</button
-          ><button
-            class="table-action"
-            type="button"
-            [disabled]="!!busy()"
-            (click)="reloadProfile()"
-          >
-            Reload saved details
-          </button>
-          @if (p.saved) {
-            <button
-              class="table-action"
-              type="button"
-              [disabled]="!!busy()"
-              (click)="clear()"
-            >
-              Clear saved details
-            </button>
-          }
-        </div>
-      </form>
-    } @else {
-      @if (profileLoading()) {
-        <p role="status">Loading saved details…</p>
-      } @else {
-        <div role="alert">
-          <p>Saved billing details could not be loaded.</p>
-          <button class="ui-button" type="button" (click)="reloadProfile()">
-            Retry billing details
-          </button>
-        </div>
-      }
-    }
-  </section>
+
 </main>
 <sfu-footer />

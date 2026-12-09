@@ -81,3 +81,11 @@ coverage
 # Full-product UX review evidence
 /reports/experience/
 /test-results/experience/
+
+# Enterprise portal UI evidence
+/reports/enterprise-ui/
+
+reports/desktop-native/
+
+/reports/desktop-classroom/
+/test-results/desktop-classroom/

@@ -14,7 +14,8 @@
     "test": "node --test",
     "icons": "node scripts/generate-icons.cjs",
     "test:native": "node scripts/acceptance.cjs",
-    "build:frontend": "npm run build -w @native-sfu/frontend -- --configuration desktop"
+    "build:frontend": "npm run build -w @native-sfu/frontend -- --configuration desktop",
+    "test:ui": "node scripts/ui-acceptance.cjs"
   },
   "dependencies": {
     "electron-updater": "6.8.11"

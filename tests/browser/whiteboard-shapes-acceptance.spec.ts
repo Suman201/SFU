@@ -1,3 +1,4 @@
+import { selectAccountSection } from './helpers/settings-navigation';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -37,6 +38,7 @@ test('expanded shape library, attached connectors and exports work in a shared l
       await teacher.keyboard.press('Escape');
       await teacher.setViewportSize({width:1440,height:1000});
       await teacher.goto(new URL('/account/settings',urlFor('teacher')).toString());
+      await selectAccountSection(teacher, 'preferences');
       await teacher.getByRole('combobox',{name:'Appearance',exact:true}).selectOption(theme);
       await teacher.getByRole('button',{name:'Save preferences',exact:true}).click();
       await expect(teacher.getByRole('status')).toContainText('Preferences saved');

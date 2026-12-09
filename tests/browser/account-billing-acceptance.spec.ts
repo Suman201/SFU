@@ -1,3 +1,4 @@
+import { selectAccountSection } from './helpers/settings-navigation';
 import { settlePresentation } from './helpers/settle-presentation';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -41,16 +42,20 @@ test('account settings change preferences and verified credentials, and revoke d
     await page.getByRole('option', { name: /^Paris —/ }).click();
     await page.getByRole('button', { name: 'Save account details', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Account details saved');
+    await selectAccountSection(page, 'preferences');
     await page.getByRole('combobox', { name: 'Date and number format', exact: true }).selectOption({ label: 'United Kingdom (English)' });
     await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Preferences saved');
+    await selectAccountSection(page, 'notifications');
     await page.getByLabel('Chat messages', { exact: true }).uncheck();
     await page.getByRole('button', { name: 'Save notifications', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Notification preferences saved');
     await page.reload(); await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Account learner');
+    await selectAccountSection(page, 'notifications');
     await expect(page.getByLabel('Chat messages', { exact: true })).not.toBeChecked();
     const socket = io(stack.origin + '/sfu', { transports: ['websocket'], reconnection: false, auth: { token: other.accessToken, protocolVersion: SFU_PROTOCOL_VERSION } }); sockets.push(socket);
     await new Promise<void>((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
+    await selectAccountSection(page, 'devices');
     await page.getByRole('button', { name: 'Sign out other devices', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out other devices', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Other devices signed out');
@@ -61,12 +66,14 @@ test('account settings change preferences and verified credentials, and revoke d
       const callback = stack.origin + '/api/v1/auth/social/google/callback?' + new URLSearchParams({ state, code: 'browser-consent-code' });
       await route.fulfill({ status: 200, contentType: 'text/html', body: '<script>location.replace(' + JSON.stringify(callback) + ')</script>' });
     });
+    await selectAccountSection(page, 'security');
     await page.getByLabel('Current password for sign-in methods', { exact: true }).fill(stack.password);
     await page.getByRole('button', { name: 'Connect Google', exact: true }).click();
     await expect(page).toHaveURL(web.origin + '/account/link-provider');
     await page.getByRole('button', { name: 'Connect sign-in method', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Sign-in method connected');
     await page.getByRole('link', { name: 'Return to account settings', exact: true }).click();
+    await selectAccountSection(page, 'security');
     await expect(page.getByRole('button', { name: 'Disconnect Google', exact: true })).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'account-settings-desktop.png'), fullPage: true });
     for (const width of [768, 390]) {
@@ -75,6 +82,7 @@ test('account settings change preferences and verified credentials, and revoke d
       expect((await new AxeBuilder({ page }).include('.account-shell').withRules(['button-name', 'label', 'color-contrast', 'aria-valid-attr-value']).analyze()).violations).toEqual([]);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'account-settings-' + width + '.png'), fullPage: true });
     }
+    await selectAccountSection(page, 'preferences');
     await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('dark');
     await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -82,6 +90,7 @@ test('account settings change preferences and verified credentials, and revoke d
     expect((await new AxeBuilder({ page }).include('.account-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'account-settings-dark.png'), fullPage: true });
     const target = 'account-confirmed@example.com';
+    await selectAccountSection(page, 'security');
     await page.getByLabel('Email to verify', { exact: true }).fill(target);
     await page.getByLabel('Current password for email verification', { exact: true }).fill(stack.password);
     await page.getByRole('button', { name: 'Send verification email', exact: true }).click();
@@ -98,6 +107,7 @@ test('account settings change preferences and verified credentials, and revoke d
     await login('student', target);
     await page.evaluate(token => sessionStorage.setItem('native-sfu.auth.accessToken', token), tokens.student);
     await page.goto(web.origin + '/account/settings');
+    await selectAccountSection(page, 'security');
     await page.getByLabel('Current password', { exact: true }).fill(stack.password);
     await page.getByLabel('New password', { exact: true }).fill('AccountBrowserChanged@123');
     await page.getByLabel('Confirm new password', { exact: true }).fill('AccountBrowserChanged@123');
@@ -147,12 +157,13 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
     await page.goto(web.origin + '/account/billing');
     await expect(page.getByRole('heading', { name: 'Billing centre', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Edit billing details', exact: true }).click();
     await page.getByLabel('Billing name', { exact: true }).fill('Saved Billing Company');
     await page.getByLabel('Billing address', { exact: true }).fill('999 Saved Defaults Street');
     await page.getByRole('combobox', { name: 'Billing country', exact: true }).selectOption({ label: 'United Kingdom' });
     await page.getByRole('button', { name: 'Save billing details', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Billing details saved');
-    await page.reload(); await expect(page.getByLabel('Billing name', { exact: true })).toHaveValue('Saved Billing Company');
+    await page.reload(); await page.getByRole('link', { name: 'Edit billing details', exact: true }).click(); await expect(page.getByLabel('Billing name', { exact: true })).toHaveValue('Saved Billing Company');
     const euroRow = page.getByRole('row').filter({ hasText: 'Billing algebra lesson' });
     await expect(euroRow).toContainText('Partially refunded'); await expect(euroRow).toContainText('€24.00');
     const pdf = page.waitForEvent('download'); await euroRow.getByRole('button', { name: 'Invoice PDF', exact: true }).click();
@@ -190,7 +201,7 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
     await page.route('**/api/v1/billing/profile', async route => { const response = await route.fetch(); await delayed; await route.fulfill({ response }); });
     await page.reload(); await page.getByLabel('Billing name', { exact: true }).fill('Edited Before Defaults'); const defaultsResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/billing/profile')); release(); await defaultsResponse; await page.waitForLoadState('networkidle');
     await expect(page.getByLabel('Billing name', { exact: true })).toHaveValue('Edited Before Defaults'); await page.unroute('**/api/v1/billing/profile');
-    await page.goto(web.origin + '/account/billing'); await page.getByRole('button', { name: 'Clear saved details', exact: true }).click();
+    await page.goto(web.origin + '/account/billing'); await page.getByRole('link', { name: 'Edit billing details', exact: true }).click(); await page.getByRole('button', { name: 'Clear saved details', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Clear saved details', exact: true }).click(); await expect(page.getByRole('status')).toContainText('Saved billing details cleared');
     await expect(page.getByRole('row').filter({ hasText: 'Billing algebra lesson' }).getByRole('button', { name: 'Invoice PDF', exact: true })).toBeVisible();
     await api('other', 'GET', 'billing/purchases/booking/' + euro._id + '/refunds', undefined, 404);

@@ -15,10 +15,12 @@ import { PromotionTrackingDirective } from '../promotions/promotion-tracking';
   imports: [UiIcon, RouterLink, PromotionTrackingDirective],
   templateUrl: './teacher-card.html',
   styleUrl: './teacher-card.scss',
+  host: { '[class.featured]': "presentation === 'featured'" },
 })
 export class TeacherCard {
   @Input({ required: true }) teacher!: PublicTeacherListItem;
   @Input() preview?: TeacherBookingPreview;
+  @Input() presentation: 'standard' | 'featured' = 'standard';
   @Input() headingLevel: 2 | 3 = 2;
   @Input() subjects: string[] = [];
   protected readonly money = inject(CurrencyService);

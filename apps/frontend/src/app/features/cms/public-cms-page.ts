@@ -1,7 +1,9 @@
 import { ResourceCatalogue } from '../content/resource-catalogue';
 import { API_BASE_URL } from '../../core/services/app-environment';
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { UiIcon } from '../../shared/ui-icon/ui-icon';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { CmsPage, CmsPageBlock, ContactSubmissionCategory } from '@native-sfu/contracts';
@@ -17,10 +19,10 @@ import { PublicPageMetadata } from '../content/public-page-metadata';
 @Component({
   selector: 'sfu-public-cms-page',
   standalone: true,
-  imports: [ResourceCatalogue, DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, UiIcon, ResourceCatalogue, DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
   providers: [PublicPageMetadata],
   templateUrl: './public-cms-page.html',
-  styleUrl: './public-cms-page.scss',
+  styleUrls: ['./public-cms-page.scss', './public-brand-pages.scss'],
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class PublicCmsPage implements OnInit {
@@ -31,6 +33,17 @@ export class PublicCmsPage implements OnInit {
   private readonly router = inject(Router);
   private readonly metadata = inject(PublicPageMetadata);
   private readonly cms = inject(CmsService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly fragment = toSignal(this.route.fragment, {initialValue: this.route.snapshot.fragment});
+  protected readonly contactRoutes: {value: ContactSubmissionCategory; title: string; description: string}[] = [
+    {value:'support',title:'Accounts & payments',description:'Access, bookings or billing questions'},
+    {value:'teacher_interest',title:'Teach on Sapiovian',description:'Teacher access and getting started'},
+    {value:'partnership',title:'Work with us',description:'Partnerships and other opportunities'},
+  ];
+  protected chooseContactTopic(value: ContactSubmissionCategory): void { this.contactForm.controls.category.setValue(value); }
+  protected contactInvalid(field: 'name' | 'email' | 'message'): boolean { const control=this.contactForm.controls[field]; return control.touched && control.invalid; }
+  protected isAboutPage(): boolean { return this.slug() === 'about'; }
+
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly page = signal<CmsPage | null>(null);
@@ -51,12 +64,12 @@ export class PublicCmsPage implements OnInit {
   ];
 
   protected readonly contactForm = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(160)]],
+    name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(160)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     phone: ['', Validators.maxLength(40)],
     category: ['general' as ContactSubmissionCategory],
-    subject: ['', [Validators.required, Validators.maxLength(180)]],
-    message: ['', [Validators.required, Validators.maxLength(5000)]]
+    subject: ['', [Validators.maxLength(180)]],
+    message: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(5000)]]
   });
 
   ngOnInit(): void {
@@ -67,6 +80,13 @@ export class PublicCmsPage implements OnInit {
       switchMap(slug => this.cms.getPublishedPage(slug, 'en', true).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(page => { this.page.set(page); this.loading.set(false); this.updateMetadata(); });
+  }
+
+  protected pageKind(): string {
+    if (['terms', 'privacy-policy', 'refund-policy', 'lesson-delivery'].includes(this.slug())) return 'policy';
+    if (this.fallback().parent?.url === '/resources') return 'editorial';
+    if (['help', 'faq', 'contact-us'].includes(this.slug())) return 'help';
+    return 'marketing';
   }
 
   protected resourceCatalogue(): boolean { return this.slug() === 'resources' && !this.page() && !this.loading(); }
@@ -151,23 +171,25 @@ export class PublicCmsPage implements OnInit {
   }
 
   protected submitContact(): void {
+    if (this.submittingContact()) return;
     this.contactError.set('');
     this.contactSuccess.set('');
     if (this.contactForm.invalid) {
       this.contactForm.markAllAsTouched();
-      this.contactError.set('Please complete your name, email, subject, and message.');
+      this.contactError.set('Check the highlighted fields and try again.');
+      requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus());
       return;
     }
     this.submittingContact.set(true);
     const value = this.contactForm.getRawValue();
     this.cms
       .submitContactSubmission({
-        name: value.name,
-        email: value.email,
-        phone: value.phone,
+        name: value.name.trim(),
+        email: value.email.trim(),
+        phone: value.phone.trim(),
         category: value.category,
-        subject: value.subject,
-        message: value.message,
+        subject: value.subject.trim() || this.contactCategories.find(item => item.value === value.category)?.label || 'General question',
+        message: value.message.trim(),
         sourcePageSlug: 'contact-us'
       })
       .pipe(finalize(() => this.submittingContact.set(false)), takeUntilDestroyed(this.destroyRef))

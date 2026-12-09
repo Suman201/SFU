@@ -170,7 +170,7 @@ select {
   align-items: center;
 }
 .account-shell .pay-head h1 {
-  font-size: clamp(30px, 3.4vw, 44px);
+  font-size: var(--page-title-size);
 }
 .account-shell .panel-card {
   box-shadow: none;
@@ -270,3 +270,16 @@ select {
   .billing-filter-panel > summary::after { content: '+'; margin-left: auto; }
   .billing-filter-panel[open] > summary::after { content: '−'; }
 }
+
+.account-tabs { border-bottom: 1px solid var(--line); gap: 24px; padding-bottom: 0; }
+.account-tabs a { border: 0; border-radius: 0; background: transparent; padding: 12px 0; border-bottom: 2px solid transparent; }
+.account-tabs a[aria-current=page] { background: transparent; color: var(--text); border-color: var(--brand-base); }
+.settings-content .panel-card { max-width: 900px; padding: 28px; }
+.settings-content .account-form { max-width: 680px; gap: 18px; }
+.security-panels { display: grid; gap: 24px; }
+.saved-billing > summary { cursor: pointer; min-height: 48px; font-size: 18px; font-weight: 650; }
+.saved-billing > summary span { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin: 6px 0; }
+.saved-billing[open] > summary { margin-bottom: 24px; }
+.billing-document-help { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.billing-document-help summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+@media(max-width:700px) { .settings-content .panel-card { padding: 20px; } }

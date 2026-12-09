@@ -97,63 +97,7 @@
     }
 
     <section class="profile-panel settings-panel">
-      <header>
-        <p class="eyebrow">Settings</p>
-        <h2>Your preferences</h2>
-      </header>
-      <div class="form-grid settings-grid">
-        <label>
-          <span>Appearance</span>
-          <select [value]="settingsForm().theme" (change)="updateSettingsForm('theme', themeValue($event))">
-            <option value="system">Use device setting</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <label>
-          <span id="student-format-label">Date and number format</span>
-          <select aria-labelledby="student-format-label" aria-describedby="student-format-example" [value]="settingsForm().locale" (change)="updateSettingsForm('locale', selectValue($event))">
-            @for(option of formatOptions(settingsForm().locale); track option.id){<option [value]="option.id">{{option.label}}</option>}
-          </select>
-          <small id="student-format-example" class="format-example">Example: {{formatExample(settingsForm().locale)}}</small>
-        </label>
-
-        <div class="settings-group">
-          <strong>Notifications</strong>
-          <label class="toggle-row">
-            <input type="checkbox" [checked]="settingsForm().notificationEmail" (change)="updateSettingsForm('notificationEmail', checkedValue($event))" />
-            <span>Email notifications</span>
-          </label>
-          <label class="toggle-row">
-            <input type="checkbox" [checked]="settingsForm().notificationClassReminders" (change)="updateSettingsForm('notificationClassReminders', checkedValue($event))" />
-            <span>Class reminders</span>
-          </label>
-          <label class="toggle-row">
-            <input type="checkbox" [checked]="settingsForm().notificationChatMessages" (change)="updateSettingsForm('notificationChatMessages', checkedValue($event))" />
-            <span>Chat messages</span>
-          </label>
-          <label class="toggle-row">
-            <input type="checkbox" [checked]="settingsForm().notificationAnnouncements" (change)="updateSettingsForm('notificationAnnouncements', checkedValue($event))" />
-            <span>Announcements</span>
-          </label>
-          <label class="toggle-row">
-            <input type="checkbox" [checked]="settingsForm().notificationRecordingReady" (change)="updateSettingsForm('notificationRecordingReady', checkedValue($event))" />
-            <span>Recording ready</span>
-          </label>
-          <p class="settings-note">Choose the updates you want to receive. You can change these preferences at any time.</p>
-        </div>
-
-        <div class="settings-group">
-          <strong>Privacy</strong>
-          <label class="toggle-row">
-            <input type="checkbox" [checked]="settingsForm().privacyAllowTeacherMessages" (change)="updateSettingsForm('privacyAllowTeacherMessages', checkedValue($event))" />
-            <span>Allow direct class messages</span>
-          </label>
-        </div>
-      </div>
-      <footer class="editor-actions">
-        <button type="button" [disabled]="savingSettings()" (click)="saveSettings()">{{ savingSettings() ? 'Saving...' : 'Save settings' }}</button>
-      </footer>
+      <h2>Your preferences</h2><p>Manage appearance, notifications and privacy in your private account settings.</p><a class="primary-link" routerLink="/account/settings" [queryParams]="{section: 'preferences'}">Open account preferences</a>
     </section>
 
     <section class="profile-panel">

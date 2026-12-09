@@ -287,6 +287,7 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
     ).toBeVisible();
 
     await student.goto(web.origin + '/account/billing');
+    await student.getByRole('link', { name: 'Edit billing details', exact: true }).click();
     await expect(
       student.getByRole('heading', { name: 'Purchase history', exact: true }),
     ).toBeVisible();

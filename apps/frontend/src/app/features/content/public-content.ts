@@ -21,33 +21,23 @@ const question = (title: string, body: string) => ({ title, body });
 /** Curated public guidance used when no published CMS page exists. Published pages remain authoritative. */
 export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
   about: {
-    title: 'Learning works better when you can work through it together.',
-    summary: 'Sapiovian brings teacher discovery, live lessons and the work between classes into one learning space.',
-    eyebrow: 'About Sapiovian', pageType: 'page',
-    body: 'Finding a teacher is only the beginning. Students also need a clear way to book, a place to ask questions during a lesson, and a way to return to the work afterward. Teachers need tools for explaining an idea, organizing their classes and supporting the next step.\n\nSapiovian connects those parts of online learning. Browse public teacher profiles, explore their available lessons and use a live classroom built around video, conversation and a shared whiteboard. Your dashboard brings together the classes and learning resources you can access.',
-    actions: [link('Find a teacher', '/teachers'), link('See how learning works', '/how-it-works')],
+    title: 'Good teaching makes room for your questions.',
+    summary: 'Sapiovian connects learners and teachers through live lessons, a shared whiteboard and the work between classes.',
+    eyebrow: 'About Sapiovian', pageType: 'page', body: '',
+    actions: [link('Find a teacher', '/teachers'), link('Talk to the team', '/contact-us')],
     sections: [
-      section('learning-journey', 'Support for the whole lesson', 'A useful online learning experience starts before the call and continues after it ends.', [
-        { title: 'Make an informed choice', body: 'Read a teacher’s background, subjects and teaching languages. Look at the published lesson options and any demo material, then compare the schedule, duration and price with your needs.' },
-        { title: 'Make ideas visible', body: 'Talk through a problem, draw a diagram or annotate teaching material together. Teacher controls keep participation appropriate to the class, whether students are listening, discussing or working on the board.' },
-        { title: 'Continue with context', body: 'Revisit shared resources, complete assigned work and ask a private question connected to a class. Recordings appear when the teacher records and publishes them, subject to your access.' },
+      section('our-purpose', 'Understanding takes more than an answer.', 'A learner may know the formula and still be unsure where to begin. A teacher needs space to see that uncertainty, ask a useful question and work through an idea with them.\n\nSapiovian brings that work into one place. Learners can find a teacher, meet in a live classroom and return to the resources and questions connected to their lesson.', [], 'rich_text'),
+      section('lesson-example', 'An explanation you can work with.', 'Imagine a lesson about the equation 2x + 3 = 11. The goal is to understand each move well enough to try the next problem.', [
+        {title: 'Start with the question', body: 'The learner points out the step that feels unclear: why do we subtract 3 from both sides?'},
+        {title: 'Make the reasoning visible', body: 'Teacher and learner use the board to show the same change on each side: 2x = 8, then x = 4.'},
+        {title: 'Try the next step', body: 'The learner tries 3x + 2 = 14 and explains their reasoning. A private question after class can keep the conversation connected to the work.'},
+      ], 'rich_text'),
+      section('our-approach', 'What matters in a useful lesson.', 'The tools support the conversation. The learner’s next step gives it direction.', [
+        {title:'Space to ask', body:'Bring the question, example or attempted solution you want to understand. A precise starting point helps a teacher respond.'},
+        {title:'Thinking made visible', body:'Use drawings, equations and shared material to explain an idea and practise it together.'},
+        {title:'A way to continue', body:'Return to shared resources, assigned work and private class questions as you prepare for the next lesson.'},
       ]),
-      section('who-it-is-for', 'For learners and the people who teach them', 'The platform supports individual lessons and classes with a shared schedule. The options you can book depend on what each teacher has published.', [
-        { title: 'Students', body: 'Bring a topic, a question or a learning goal. Use teacher profiles to find a suitable starting point and keep your bookings, class work and follow-up questions together.' },
-        { title: 'Teachers', body: 'Present your teaching experience, organize lesson offers and availability, prepare a whiteboard and manage class resources. Your teaching workspace also provides access to eligible earnings and payout information.' },
-      ]),
-      section('learning-principles', 'What a useful lesson should make clear', 'The platform brings the practical pieces together; the learning goal gives them a purpose.', [
-        { title: 'A starting point you can explain', body: 'A teacher can work more precisely with an attempted example than with a broad label such as “I find this subject hard”. Bring the last step you understand and the point where you get stuck.' },
-        { title: 'A chance to try the idea', body: 'An explanation becomes easier to assess when you attempt a related task. Use the classroom to show your reasoning and ask why a particular step is needed.' },
-        { title: 'A next step you can start', body: 'Leave with a specific piece of practice, a resource to review or a question to resolve. Your completed lesson keeps the available material and private questions connected to that class.' },
-      ]),
-      { blockId: 'learning-guides', type: 'cta', title: 'Make a useful start before you book', body: 'Our learning resources include teacher selection, lesson preparation, study routines and worked examples. Teacher guides cover writing a profile, planning a class and explaining with the shared whiteboard.', links: [link('Browse learning and teaching guides', '/resources')] },
-      section('clear-expectations', 'Clear expectations help everyone', 'Before you choose a lesson, check the details that matter to you: the teaching language, level, schedule, class format, total payable amount and applicable cancellation terms. A profile or listing helps you assess fit; it is not a promise of a particular result. Progress also depends on preparation, attendance and practice.', [], 'rich_text'),
-      { blockId: 'explore', type: 'link_list', title: 'Get to know the platform', items: [
-        { title: 'Inside the classroom', body: 'See the tools for explaining, practicing and sharing work.', label: 'Explore classroom tools', url: '/classroom' },
-        { title: 'Understanding payments', body: 'Know what to check before checkout and where to find billing documents.', label: 'Read the pricing guide', url: '/pricing' },
-        { title: 'Teaching on Sapiovian', body: 'Learn about teacher access and preparing your teaching workspace.', label: 'Read the teacher guide', url: '/for-teachers' },
-      ] },
+      section('talk-to-us', 'Get to know Sapiovian.', 'Have a question about the platform, teaching access or working with us? Contact the team through the enquiry form.', [], 'cta'),
     ],
   },
   'how-it-works': {
@@ -285,8 +275,8 @@ export const PUBLIC_CONTENT: Record<string, PublicContentPage> = {
     title: 'Tell us what you need help with.',
     summary: 'Contact the Sapiovian team about your account, a payment, teacher access or a platform question.',
     eyebrow: 'Contact us', pageType: 'page',
-    body: 'Choose the category that fits your message and use an email address where you can receive a reply. If you are contacting us about an existing account, use the email associated with it. After sending, keep the reference shown on this page.',
-    actions: [link('Send a message', '/contact-us#send-message'), link('Check the help center', '/help')],
+    body: 'Choose a topic and use the email linked to your account, if you have one. Keep your confirmation reference for any follow-up.',
+    actions: [link('Check the help center', '/help')],
     sections: [
       section('before-contacting', 'Get your question to the right place', 'A few details help the team understand what happened without asking you to repeat the basics.', [
         { title: 'A question about your lesson', body: 'Open the completed lesson and use “Ask the teacher” to ask a private question. Include the topic, example and the step you need help with.', label: 'Find your completed lesson', url: '/student/classes/completed' },

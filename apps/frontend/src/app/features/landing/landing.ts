@@ -51,15 +51,15 @@ export class Landing implements OnInit {
   protected readonly steps = [
     {
       title: 'Choose a teacher',
-      body: 'Start with a subject and your learning goal. Compare teaching background, languages, lesson format and any published demo. Check the duration and available schedule to find a useful match.',
+      body: 'Compare subjects, teaching backgrounds and published lesson options to find a teacher for your goal.',
     },
     {
       title: 'Book and prepare',
-      body: 'Review the lesson, time zone and final price before booking or enrolling. Complete payment when required and check your confirmation. Bring your questions and test your microphone and camera before class.',
+      body: 'Check the time, duration and final price. Confirm your booking, then bring a question you want to work through.',
     },
     {
       title: 'Keep learning',
-      body: 'Join the live lesson from your dashboard. Afterward, return to shared resources and assigned work, or ask a private question linked to the class. Recordings are available when your teacher records and publishes them.',
+      body: 'Join your live lesson, practise together and return to shared resources or a private question after class.',
     },
   ];
   protected readonly featuredResources = RESOURCE_INDEX.filter((item) =>
@@ -165,7 +165,7 @@ export class Landing implements OnInit {
   protected heroLead(): string {
     return (
       this.cmsHome()?.summary ||
-      'Find a teacher for your goals, book a live lesson and work through difficult topics with video and a shared whiteboard. Keep available class resources and private follow-up questions connected to your learning.'
+      'Choose a teacher, work through ideas together and keep your questions connected after class.'
     );
   }
   private updateMetadata(): void {

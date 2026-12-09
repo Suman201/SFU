@@ -6,8 +6,10 @@
   @if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
   @if (loading()) { <p role="status">Loading account settings…</p> }
   @if (data(); as account) {
-    <div class="split">
-      <section class="panel-card" aria-labelledby="account-details-title"><h2 id="account-details-title">Account details</h2>
+    <div class="settings-layout">
+      <sfu-section-navigation prefix="account" label="Account settings section" [items]="sections" [active]="activeSection()" (activeChange)="activeSection.set($event)" />
+      <div class="settings-content">
+      <section class="panel-card" id="account-panel-details" role="tabpanel" aria-labelledby="account-tab-details" tabindex="0" [hidden]="activeSection() !== 'details'"><h2 id="account-details-title">Account details</h2><p>Keep your contact details and class times up to date.</p>
         <form ngNativeValidate (ngSubmit)="saveDetails()" class="account-form">
           <label>Display name<input name="displayName" autocomplete="name" required minlength="2" maxlength="120" [(ngModel)]="displayName" /></label>
           <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" [(ngModel)]="phone" /></label>
@@ -16,7 +18,7 @@
           <button class="action-button" type="submit" [disabled]="!!busy()">Save account details</button>
         </form>
       </section>
-      <section class="panel-card" aria-labelledby="preferences-title"><h2 id="preferences-title">Preferences</h2>
+      <section class="panel-card" id="account-panel-preferences" role="tabpanel" aria-labelledby="account-tab-preferences" tabindex="0" [hidden]="activeSection() !== 'preferences'"><h2 id="preferences-title">Preferences</h2>
         <form ngNativeValidate (ngSubmit)="savePreferences()" class="account-form">
           <label>Appearance<select name="appearance" [(ngModel)]="themePreference"><option value="system">Use device setting</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
           <label>Date and number format<select name="locale" [(ngModel)]="locale">@for (option of formatOptions(locale); track option.id) { <option [value]="option.id">{{ option.label }}</option> }</select></label>
@@ -28,7 +30,7 @@
         <p class="muted small">Display currency saves automatically. Payments retain their original currency.</p>
         @if (currency.notice()) { <p class="notice attention" role="status">{{ currency.notice() }}</p> }
       </section>
-      <section class="panel-card" aria-labelledby="notification-title"><h2 id="notification-title">Notifications</h2>
+      <section class="panel-card" id="account-panel-notifications" role="tabpanel" aria-labelledby="account-tab-notifications" tabindex="0" [hidden]="activeSection() !== 'notifications'"><h2 id="notification-title">Notifications</h2>
         <form ngNativeValidate (ngSubmit)="saveNotifications()" class="account-form">
           <label class="check-row"><input name="notificationEmail" type="checkbox" [(ngModel)]="notificationEmail" /> Email notifications</label>
           <label class="check-row"><input name="classReminders" type="checkbox" [(ngModel)]="classReminders" /> Class reminders</label>
@@ -39,11 +41,12 @@
           <button class="action-button" type="submit" [disabled]="!!busy()">Save notifications</button>
         </form>
       </section>
-      <section class="panel-card" aria-labelledby="privacy-title"><h2 id="privacy-title">Privacy</h2><form ngNativeValidate (ngSubmit)="savePrivacy()" class="account-form">
+      <section class="panel-card" id="account-panel-privacy" role="tabpanel" aria-labelledby="account-tab-privacy" tabindex="0" [hidden]="activeSection() !== 'privacy'"><h2 id="privacy-title">Privacy</h2><form ngNativeValidate (ngSubmit)="savePrivacy()" class="account-form">
         @if (auth.role() === 'teacher') { <label class="check-row"><input name="showEmail" type="checkbox" [(ngModel)]="showEmail" /> Show email on my public teacher profile</label> }
         <label class="check-row"><input name="allowMessages" type="checkbox" [(ngModel)]="allowMessages" /> Allow teacher messages</label>
         <button class="action-button" type="submit" [disabled]="!!busy()">Save privacy preferences</button>
       </form><a routerLink="/privacy-policy">Privacy policy</a></section>
+      <div class="security-panels" id="account-panel-security" role="tabpanel" aria-labelledby="account-tab-security" tabindex="0" [hidden]="activeSection() !== 'security'">
       <section class="panel-card" aria-labelledby="email-title"><h2 id="email-title">Sign-in email</h2><p class="account-email">{{ account.security.email }}</p><p>{{ account.security.emailVerified ? 'Verified' : 'Not verified yet' }}</p>
         @if (!account.security.emailDeliveryAvailable) { <p class="notice attention">Email verification is not available yet. Contact support if you need an email change.</p> }
         @if (account.security.hasPassword) { <form ngNativeValidate (ngSubmit)="requestEmail()" class="account-form">
@@ -64,7 +67,6 @@
         </form> } @else { <p>You use Google or Apple to sign in. Use account recovery to add a password to this account.</p> }
         <a routerLink="/forgot-password" [queryParams]="{ role: account.profile.primaryRole }">Set or recover a password</a>
       </section>
-    </div>
     <section class="panel-card" aria-labelledby="sign-in-method-title"><h2 id="sign-in-method-title">Connected sign-in methods</h2><p>Add Google or Apple sign-in after confirming your password.</p>
       @if (account.security.hasPassword) { <label>Current password for sign-in methods<input name="providerPassword" type="password" autocomplete="current-password" maxlength="128" [(ngModel)]="providerPassword" /></label> }
       @if (desktop) { <p class="notice attention">Add Google or Apple sign-in from account settings on the website.</p> }
@@ -73,11 +75,14 @@
         @else { <span>{{ (provider === 'google' ? providers().google : providers().apple) ? 'Not connected' : 'Not available yet' }}</span><button class="table-action" type="button" [disabled]="desktop || !!busy() || !account.security.hasPassword || !providerPassword || !(provider === 'google' ? providers().google : providers().apple)" (click)="connect($any(provider))">Connect {{ provider === 'google' ? 'Google' : 'Apple' }}</button> }
       </div> }</div>
     </section>
-    <section class="data-table-shell" aria-labelledby="sessions-title"><div class="data-table-toolbar"><div><h2 id="sessions-title">Signed-in devices</h2><p>{{ sessions()?.total ?? 0 }} active sessions</p></div><div class="table-actions"><button class="table-action" type="button" [disabled]="!!busy()" (click)="loadSessions(sessions()?.page)">Refresh devices</button><button class="table-action" type="button" [disabled]="!!busy()" (click)="revokeOthers()">Sign out other devices</button></div></div>
-      <div class="data-table-wrap" sfuTableScroll aria-label="Signed-in devices table" style="--data-table-min-width: 700px"><table class="data-table"><thead><tr><th>Device</th><th>IP address</th><th>Signed in</th><th>Expires</th><th>Action</th></tr></thead><tbody>
-        @for (row of sessions()?.items ?? []; track row.id) { <tr><td><div class="cell-stack"><strong>{{ row.device }}</strong>@if (row.current) { <small>This device</small> }</div></td><td>{{ row.ipAddress ?? 'Unavailable' }}</td><td>{{ date(row.signedInAt) }}</td><td>{{ date(row.expiresAt) }}</td><td><button class="table-action" type="button" [disabled]="!!busy()" (click)="revoke(row)">Sign out {{ row.current ? 'this device' : 'device' }}</button></td></tr> }
+      </div>
+    <section class="data-table-shell" id="account-panel-devices" role="tabpanel" aria-labelledby="account-tab-devices" tabindex="0" [hidden]="activeSection() !== 'devices'"><div class="data-table-toolbar"><div><h2 id="sessions-title">Signed-in devices</h2><p>{{ sessions()?.total ?? 0 }} active sessions</p></div><div class="table-actions"><button class="table-action" type="button" [disabled]="!!busy()" (click)="loadSessions(sessions()?.page)">Refresh devices</button><button class="table-action" type="button" [disabled]="!!busy()" (click)="revokeOthers()">Sign out other devices</button></div></div>
+      <div class="data-table-wrap" sfuTableScroll aria-label="Signed-in devices table" style="--data-table-min-width: 700px"><table class="data-table mobile-cards" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Device</th><th scope="col" role="columnheader">IP address</th><th scope="col" role="columnheader">Signed in</th><th scope="col" role="columnheader">Expires</th><th scope="col" role="columnheader">Action</th></tr></thead><tbody role="rowgroup">
+        @for (row of sessions()?.items ?? []; track row.id) { <tr role="row"><td role="cell" data-label="Device"><div class="cell-stack"><strong>{{ row.device }}</strong>@if (row.current) { <small>This device</small> }</div></td><td role="cell" data-label="IP address">{{ row.ipAddress ?? 'Unavailable' }}</td><td role="cell" data-label="Signed in">{{ date(row.signedInAt) }}</td><td role="cell" data-label="Expires">{{ date(row.expiresAt) }}</td><td role="cell" data-label="Action"><button class="table-action" type="button" [disabled]="!!busy()" (click)="revoke(row)">Sign out {{ row.current ? 'this device' : 'device' }}</button></td></tr> }
       </tbody></table></div>
       @if (sessions(); as list) { <footer class="data-table-footer"><span>Page {{ list.page }} · {{ list.total }} devices</span><div class="table-actions"><button class="table-action" type="button" [disabled]="list.page === 1 || !!busy()" (click)="loadSessions(list.page - 1)">Previous devices</button><button class="table-action" type="button" [disabled]="list.page * list.limit >= list.total || !!busy()" (click)="loadSessions(list.page + 1)">Next devices</button></div></footer> }
     </section>
+      </div>
+    </div>
   }
 </main><sfu-footer />

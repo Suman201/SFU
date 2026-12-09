@@ -696,8 +696,10 @@ async function setup() {
   return new Promise((resolve) => {
     setupWindow = new BrowserWindow({
       width: 550,
-      height: 440,
-      resizable: false,
+      height: 540,
+      minWidth: 480,
+      minHeight: 480,
+      resizable: true,
       title: "Connect your classroom",
       webPreferences: {
         ...nativeOptions,

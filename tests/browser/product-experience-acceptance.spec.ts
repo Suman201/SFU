@@ -316,6 +316,12 @@ test('users can recover forms, manage mobile purchases and ask a private lesson 
     await expect(
       student.getByText('Review fractions together', { exact: true }),
     ).toBeVisible();
+    const historyActions = student.locator('.history-actions .table-action');
+    for (const action of await historyActions.all()) {
+      const box = await action.boundingBox();
+      expect(box?.height).toBeLessThanOrEqual(48);
+      expect(await action.evaluate(element => getComputedStyle(element).whiteSpace)).toBe('nowrap');
+    }
     await review(student, folder, 'class-history');
     await student.setViewportSize({ width: 390, height: 1000 });
     await student

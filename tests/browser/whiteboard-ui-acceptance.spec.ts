@@ -1,3 +1,4 @@
+import { selectAccountSection } from './helpers/settings-navigation';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -118,7 +119,8 @@ test('named filters, course creation and classroom materials work with keyboard,
     });
     await test.step('material contrast follows the selected app theme, with keyboard upload and touch targets', async () => {
       await navigate(teacher, '/account/settings');
-      await teacher.getByLabel(/Appearance/).selectOption('dark');
+      await selectAccountSection(teacher, 'preferences');
+      await teacher.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('dark');
       await teacher.getByRole('button', { name: 'Save preferences', exact: true }).click();
       await expect(teacher.getByText('Preferences saved.', { exact: true })).toBeVisible();
       await teacher.emulateMedia({ colorScheme: 'light' });
@@ -161,6 +163,13 @@ test('named filters, course creation and classroom materials work with keyboard,
       expect(targets.filter((target) => target.width < 43 || target.height < 43)).toEqual([]);
       await teacher.screenshot({ path: path.join(evidence, 'materials-tablet-dark.png'), fullPage: true });
       await teacher.setViewportSize({ width: 390, height: 844 });
+      const panels = teacher.getByRole('navigation', { name: 'Classroom panels', exact: true });
+      await expect(teacher.locator('.chat-pane')).toBeVisible();
+      expect((await teacher.locator('.whiteboard-surface').boundingBox())!.height).toBeGreaterThanOrEqual(360);
+      await panels.getByRole('button', { name: 'Class & participants', exact: true }).click();
+      await expect(teacher.getByRole('button', { name: 'Open class actions', exact: true })).toBeVisible();
+      await panels.getByRole('button', { name: 'Materials', exact: true }).click();
+      await expect(teacher.locator('.chat-pane')).toBeHidden();
       await materials.getByRole('button', { name: 'Refresh', exact: true }).scrollIntoViewIfNeeded();
       await expect(materials.getByRole('button', { name: 'Refresh', exact: true })).toBeInViewport();
       await audit('sfu-session-materials');
@@ -168,7 +177,8 @@ test('named filters, course creation and classroom materials work with keyboard,
       await archive.scrollIntoViewIfNeeded(); await expect(archive).toBeInViewport();
       await teacher.screenshot({ path: path.join(evidence, 'materials-phone-dark.png'), fullPage: true });
       await navigate(teacher, '/account/settings');
-      await teacher.getByLabel(/Appearance/).selectOption('light');
+      await selectAccountSection(teacher, 'preferences');
+      await teacher.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('light');
       await teacher.getByRole('button', { name: 'Save preferences', exact: true }).click();
       await expect(teacher.getByText('Preferences saved.', { exact: true })).toBeVisible();
       await teacher.emulateMedia({ colorScheme: 'dark' });
@@ -178,9 +188,11 @@ test('named filters, course creation and classroom materials work with keyboard,
       await expect(teacher.locator('.teacher-preflight-backdrop')).toHaveCount(0);
       await waitJoined(teacher, 'teacher');
       await expect(teacher.locator('html')).toHaveAttribute('data-theme', 'light');
+      await panels.getByRole('button', { name: 'Materials', exact: true }).click();
       await expect(materials.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
       await expect(materials.getByRole('button', { name: 'Archive keyboard notes' })).toHaveCount(1);
       await audit('sfu-session-materials');
+      await panels.getByRole('button', { name: 'Chat', exact: true }).click();
       const history = teacher.getByRole('log', { name: 'Class messages', exact: true });
       const beforeHistoryKeys = await board(teacher);
       await history.focus(); await expect(history).toBeFocused(); await history.press('End'); await history.press('n'); await history.press('ArrowDown');

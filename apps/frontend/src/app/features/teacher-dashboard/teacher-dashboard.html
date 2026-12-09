@@ -37,7 +37,7 @@
         {{
           focusSession()?.status === "live"
             ? "Your classroom is live"
-            : "Up next"
+            : batches().length ? "Up next" : "Getting started"
         }}
       </p>
       @if (focusSession(); as session) {
@@ -52,14 +52,14 @@
           {{
             loading()
               ? "Getting your schedule ready."
-              : "Your next class starts here."
+              : batches().length ? "Your next class starts here." : "Build your teaching workspace"
           }}
         </h2>
         <p>
           {{
             loading()
               ? "Checking your published class sessions…"
-              : "Create a class group or manage your individual lesson availability."
+              : "Organize your students in a class group or publish individual lesson times."
           }}
         </p>
       }
@@ -95,6 +95,14 @@
     </div>
   </section>
 
+  @if (!loading() && !batches().length) {
+  <ol class="workspace-setup" aria-label="Teaching setup">
+    <li><span>01</span><div><strong>Create a class group</strong><p>Choose a course, add your schedule and invite your students.</p></div></li>
+    <li><span>02</span><div><strong>Prepare your lessons</strong><p>Keep teaching materials and classroom defaults ready.</p></div></li>
+    <li><span>03</span><div><strong>Teach and follow up</strong><p>Open your next class, share notes and answer student questions.</p></div></li>
+  </ol>
+  }
+  @if (loading() || batches().length) {
   <section class="metric-grid" aria-label="Teacher operations summary">
     @for (metric of metrics(); track metric.label) {
       <article
@@ -272,9 +280,9 @@
         <p class="eyebrow">Manage</p>
         <h2>Class groups</h2>
       </div>
-      <button type="button" (click)="openCreateDrawer()">
+      @if (batches().length) { <button type="button" (click)="openCreateDrawer()">
         Create a class group
-      </button>
+      </button> }
     </header>
 
     @if (loading()) {
@@ -438,12 +446,12 @@
       <div class="empty-state">
         <h3>No class groups yet</h3>
         <p>Create a class group to generate the weekly session schedule.</p>
-        <button class="primary" type="button" (click)="openCreateDrawer()">
-          Create a class group
-        </button>
+        <a class="ui-button" routerLink="/resources/plan-your-first-online-class">Read the teaching guide</a>
       </div>
     }
   </section>
+
+  }
 
   <dialog
     #createDrawer
@@ -653,6 +661,7 @@
       </footer>
     </form>
   </dialog>
+  @if (batches().length) {
   <details class="teaching-details">
     <summary>
       Class health, recordings and messages <sfu-ui-icon name="arrow-down" />
@@ -779,5 +788,6 @@
       </article>
     </section>
   </details>
+  }
 </main>
 <sfu-footer />

@@ -5,21 +5,20 @@
   min-width: 0;
   width: 100%;
   align-items: stretch;
+  gap: 4px;
 }
 .sfu-date-input > input[sfuDateTime] {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  padding-inline-end: 44px;
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 44px;
+  padding-inline-end: 8px;
 }
 .sfu-date-input > input::-webkit-calendar-picker-indicator {
   display: none;
 }
 .sfu-date-input > .sfu-date-input__trigger {
-  position: absolute;
-  inset-inline-end: 2px;
-  top: 2px;
-  bottom: 2px;
+  position: static;
+  flex: 0 0 40px;
   display: grid;
   place-items: center;
   width: 40px;

@@ -28,9 +28,7 @@
         /></a>
         }
       </nav>
-      <p class="existing-account">
-        Already learning with us? <a routerLink="/student/login">Log in</a>
-      </p>
+
     </div>
     <figure class="hero-banner">
       <img
@@ -58,7 +56,7 @@
     <header class="section-heading">
       <div>
         <p class="ui-kicker">Find your starting point</p>
-        <h2 id="teachers-title">Teachers to explore.</h2>
+        <h2 id="teachers-title">Find someone to learn with.</h2>
         <p>
           Compare teaching backgrounds, lesson options and published
           availability.
@@ -84,6 +82,7 @@
       @for (teacher of teachers(); track teacher.teacherId) {
       <sfu-teacher-card
         [headingLevel]="3"
+        presentation="featured"
         [teacher]="teacher"
         [preview]="previews()[teacher.teacherId]"
       />
@@ -157,10 +156,10 @@
   <section class="classroom-section section" aria-labelledby="classroom-title">
     <figure class="classroom-preview">
       <img
-        src="/assets/images/sapiovian-classroom.webp"
-        alt="Sapiovian’s whiteboard showing equivalent fractions, drawing tools and lesson pages"
-        width="1030"
-        height="824"
+        src="/assets/images/sapiovian-classroom-v2.png"
+        alt="Sapiovian’s current whiteboard with a worked algebra example and contextual formatting tools"
+        width="1200"
+        height="800"
         loading="lazy"
       />
       <figcaption>The Sapiovian whiteboard · Example lesson</figcaption>
@@ -219,11 +218,9 @@
   >
     <div>
       <p class="ui-kicker">For teachers</p>
-      <h2 id="teacher-title">Your teaching. One connected workspace.</h2>
+      <h2 id="teacher-title">Bring your teaching to Sapiovian.</h2>
       <p>
-        Present your experience, organize lessons and teach with a shared
-        whiteboard. Keep class resources, student questions and eligible
-        earnings information together.
+        Organize lessons, explain ideas and support your students between classes.
       </p>
     </div>
     <div class="teacher-actions">

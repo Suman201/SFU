@@ -1,5 +1,5 @@
 import { BrandLogo } from '../brand-mark/brand-logo';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -11,5 +11,6 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Footer {
+  readonly compact = input(false);
   protected readonly year = new Date().getFullYear();
 }

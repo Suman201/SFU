@@ -2681,7 +2681,7 @@ h1 {
   padding: 3px 6px;
   border: 1.5px dashed var(--wb-primary);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--canvas-bg);
   backdrop-filter: blur(8px);
   box-shadow: 0 4px 20px rgba(7, 28, 65, 0.14);
 
@@ -5125,3 +5125,95 @@ h1 {
 @media(max-width:600px) { .shape-properties { bottom: 66px; max-height: 46%; } }
 
 @media(max-width:420px) { .shape-library-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+// Selection tools live in screen space; the object itself stays in board space.
+.selection-toolbar {
+  position: absolute;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 12px;
+  background: var(--panel-elevated, var(--panel));
+  color: var(--text);
+  box-shadow: 0 5px 22px #0002;
+  pointer-events: auto;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  button, select, input {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 36px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: var(--control-bg, var(--panel));
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    flex: 0 0 auto;
+    padding: 6px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled), select:hover { background: var(--panel-muted, var(--bg)); transform: none; }
+  button[aria-pressed='true'], button[aria-pressed='mixed'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-border, var(--line-strong));
+    color: var(--accent-strong, var(--text));
+  }
+  :is(button, select, input):focus-visible { outline: 2px solid #458b73; outline-offset: 1px; }
+  button:disabled { opacity: .5; cursor: default; }
+  select { width: 82px; padding: 6px 4px; cursor: pointer; }
+  input.selection-size { width: 54px; padding: 6px 4px; border-color: var(--line); }
+  .selection-font { width: 106px; }
+  .selection-leading { width: 92px; }
+  .selection-actions { width: 82px; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+  .underline-glyph { text-decoration: underline; }
+  .selection-delete { color: var(--danger, var(--text)); }
+  .selection-finish { width: auto; padding-inline: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+  button[aria-label='Cancel text'] { width: auto; padding-inline: 10px; }
+}
+.selection-count { padding-inline: 6px; color: var(--muted); font-size: 13px; }
+.selection-color {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  span { font-size: 18px; font-weight: 700; text-decoration: underline; }
+  input[type='color'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  &:focus-within { outline: 2px solid #458b73; outline-offset: 1px; }
+}
+.selection-fill span { width: 18px; height: 18px; border: 1px solid var(--line-strong); border-radius: 3px; }
+.selection-hint { width: 100%; padding: 2px 4px; color: var(--muted); font-size: 13px; }
+@media (max-width: 650px) {
+  .selection-toolbar { gap: 4px; border-radius: 10px; }
+  .selection-toolbar button, .selection-toolbar input, .selection-toolbar select { min-height: 40px; }
+  .selection-toolbar .selection-color { height: 40px; }
+}
+
+.whiteboard-pane { background: var(--panel); box-shadow: none; }
+@media(max-width:640px) {
+  .tool-ribbon { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .tool-ribbon .ribbon-row { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; min-width: 0; max-width: 100%; padding-bottom: 3px; scrollbar-width: thin; }
+  .tool-ribbon .tool-cluster { flex: 0 0 auto; flex-wrap: nowrap; }
+}

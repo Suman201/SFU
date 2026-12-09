@@ -140,6 +140,14 @@ export interface WhiteboardShapeElement extends WhiteboardElementBase {
 
 interface ShapeLabelLayout { lines: string[]; fontSize: number; x: number; y: number; width: number; lineHeight: number; }
 
+export interface WhiteboardTextFormat {
+  fontFamily?: 'sans' | 'serif' | 'mono';
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  lineHeight?: number;
+}
+
 export interface WhiteboardTextElement extends WhiteboardElementBase {
   type: 'text';
   color: string;
@@ -150,6 +158,7 @@ export interface WhiteboardTextElement extends WhiteboardElementBase {
   width?: number;
   height?: number;
   align?: WhiteboardTextAlignment;
+  format?: WhiteboardTextFormat;
 }
 
 export interface WhiteboardEquationElement extends WhiteboardElementBase {
@@ -408,6 +417,7 @@ interface TextDraft {
   width?: number;
   height?: number;
   align?: WhiteboardTextAlignment;
+  format?: WhiteboardTextFormat;
 }
 
 interface GraphDraft {
@@ -1883,6 +1893,41 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly selectedElementIds = signal<string[]>([]);
   protected readonly selectedEquationForPopover = computed(() => this.singleSelectedEquation());
   protected readonly selectedTextForPopover = computed(() => this.singleSelectedText());
+  protected readonly selectionItems = computed(() => this.selectedElements());
+  protected readonly selectionTextItems = computed(() => this.selectionItems().filter((element): element is WhiteboardTextElement => element.type === 'text'));
+  protected readonly selectionToolbarVisible = computed(() => this.canUseTool('select') &&
+    (this.textDraft()?.mode === 'text' || (this.activeTool() === 'select' && this.selectionItems().length > 0)));
+  protected readonly selectionTextFormat = computed(() => this.textDraft()?.mode === 'text'
+    ? this.textDraft()?.format ?? {} : this.selectionTextItems()[0]?.format ?? {});
+  protected readonly selectionTextSize = computed(() => this.textDraft()?.mode === 'text' ? this.fontSize() : this.selectionTextItems()[0]?.fontSize ?? this.fontSize());
+  protected readonly selectionTextAlignment = computed(() => this.textDraft()?.mode === 'text' ? this.textDraft()?.align ?? 'left' : this.selectionTextItems()[0]?.align ?? 'left');
+  protected readonly selectionHasInk = computed(() => this.textDraft()?.mode === 'text' || this.selectionItems().some(element => element.type !== 'file'));
+  protected readonly selectionHasFill = computed(() => this.textDraft()?.mode === 'text' || this.selectionItems().some(element => this.canElementReceiveFill(element)));
+  protected readonly selectionSurfaceSize = signal({ width: 800, height: 600 });
+  private readonly selectionToolbarHeight = signal(112);
+  private selectionToolbarObserver?: ResizeObserver;
+  @ViewChild('selectionToolbar')
+  set selectionToolbarElement(ref: ElementRef<HTMLElement> | undefined) {
+    this.selectionToolbarObserver?.disconnect();
+    if (!ref) return;
+    this.selectionToolbarObserver = new ResizeObserver(() => this.selectionToolbarHeight.set(ref.nativeElement.offsetHeight));
+    this.selectionToolbarObserver.observe(ref.nativeElement);
+  }
+  protected readonly selectionToolbarPosition = computed(() => {
+    const draft = this.textDraft();
+    const bounds = draft?.mode === 'text' ? { x: draft.x, y: draft.y, width: draft.width ?? 260, height: this.textEditorHeight(draft) }
+      : this.boundsForElements(this.selectedElementIds());
+    const surface = this.selectionSurfaceSize();
+    const width = Math.max(0, Math.min(this.selectionTextItems().length || draft?.mode === 'text' ? 840 : 480, surface.width - 24));
+    const height = this.selectionToolbarHeight();
+    const objectTop = bounds.y * this.zoom() + this.panY();
+    const preferredTop = objectTop >= height + 12 ? objectTop - height - 12 : objectTop + bounds.height * this.zoom() + 16;
+    return {
+      width,
+      left: Math.max(12, Math.min(surface.width - width - 12, (bounds.x + bounds.width / 2) * this.zoom() + this.panX() - width / 2)),
+      top: Math.max(12, Math.min(surface.height - height - 76, preferredTop)),
+    };
+  });
   protected readonly selectedMatrixTableForPopover = computed(() => this.singleSelectedMatrixTable());
   protected readonly mathEquationActionLabel = computed(() => {
     if (this.selectedEquationForPopover()) {
@@ -2085,6 +2130,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.closeMathTools();
     this.stopMediaCapture();
     this.resizeObserver?.disconnect();
+    this.selectionToolbarObserver?.disconnect();
     this.themeObserver?.disconnect();
     if (this.resizeFrame) {
       window.cancelAnimationFrame(this.resizeFrame);
@@ -2202,6 +2248,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
     const key = event.key.toLowerCase();
     const usesModifier = event.ctrlKey || event.metaKey;
+    if (!this.readOnly() && usesModifier && ['b', 'i', 'u'].includes(key) && this.selectionTextItems().length) {
+      event.preventDefault();
+      this.toggleSelectionTextFormat(key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline');
+      return;
+    }
 
     if (!usesModifier && !this.textDraft()) {
       if (key === 'p') { this.selectPenTool(); return; }
@@ -3764,6 +3815,22 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.setZoom(this.zoom() + 0.1);
   }
 
+  protected fitContent(): void {
+    if (!this.elements.length) { this.resetView(); return; }
+    const bounds = this.boundsForElements(this.elements.map(element => element.id));
+    const surface = this.selectionSurfaceSize();
+    const padding = 32;
+    const top = this.selectedElementIds().length ? this.selectionToolbarHeight() + 16 : padding;
+    const width = Math.max(1, surface.width - padding * 2);
+    const height = Math.max(1, surface.height - top - 80);
+    const scale = Math.max(0.3, Math.min(2.5, width / bounds.width, height / bounds.height));
+    this.zoom.set(scale);
+    this.panX.set(Math.round(padding + (width - bounds.width * scale) / 2 - bounds.x * scale));
+    this.panY.set(Math.round(top + (height - bounds.height * scale) / 2 - bounds.y * scale));
+    this.persistActivePageView();
+    this.render();
+  }
+
   protected resetView(): void {
     this.zoom.set(1);
     this.panX.set(0);
@@ -3787,7 +3854,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.pages.set(next);
     this.ensureActivePage();
     this.applyPageView(this.activePage());
-    this.selectedElementIds.set([]);
+    this.selectedElementIds.update(ids => ids.filter(id => this.elements.some(element => element.id === id)));
+    this.syncStyleFromSelection();
     this.bumpHistoryVersion();
     this.pruneImageCache();
     this.render();
@@ -3809,7 +3877,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.pages.set(next);
     this.ensureActivePage();
     this.applyPageView(this.activePage());
-    this.selectedElementIds.set([]);
+    this.selectedElementIds.update(ids => ids.filter(id => this.elements.some(element => element.id === id)));
+    this.syncStyleFromSelection();
     this.bumpHistoryVersion();
     this.pruneImageCache();
     this.render();
@@ -4202,7 +4271,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     try {
       return pages.map((page) => {
         // Rasterize the whole page when transparency or non-Latin labels need exact compositing/font rendering.
-        if (page.elements.some(element => (element.type === 'stroke' && this.strokeOpacity(element)<1) || (element.type === 'shape' && ((element.opacity ?? 1)<1 || /[^\x20-\x7e\n]/.test(element.text ?? ''))))) {
+        if (page.elements.some(element => (element.type === 'text' && !!element.format) || (element.type === 'stroke' && this.strokeOpacity(element)<1) || (element.type === 'shape' && ((element.opacity ?? 1)<1 || /[^\x20-\x7e\n]/.test(element.text ?? ''))))) {
           return {jpegDataUrl:this.renderPageImage(page.id,'image/jpeg',0.95),width,height};
         }
         page = {...page,elements:this.resolveConnectorBindings(page.elements)};
@@ -4271,10 +4340,21 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.addElement(element, this.activePageId(), false);
     }
     this.textDraft.set(null);
+    if (draft.mode === 'text' && this.canUseTool('select')) {
+      this.activeTool.set('select');
+      this.setSelection([element.id]);
+    }
   }
 
   protected cancelTextDraft(): void {
     this.textDraft.set(null);
+    this.syncStyleFromSelection();
+  }
+
+  protected textEditorHeight(draft: TextDraft): number {
+    return draft.mode === 'text'
+      ? Math.max(draft.height ?? 42, draft.value.split('\n').length * this.fontSize() * this.selectionLineHeight(draft.format ?? {}) + 16)
+      : draft.height ?? (draft.mode === 'diagram-label' ? 38 : 42);
   }
 
   protected handleWheel(event: WheelEvent): void {
@@ -4323,6 +4403,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected onTextEditorKeydown(keyEvent: KeyboardEvent): void {
+    if (this.textDraft()?.mode === 'text' && (keyEvent.ctrlKey || keyEvent.metaKey) && ['b', 'i', 'u'].includes(keyEvent.key.toLowerCase())) {
+      keyEvent.preventDefault(); keyEvent.stopPropagation();
+      const key = keyEvent.key.toLowerCase();
+      this.toggleSelectionTextFormat(key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline');
+      return;
+    }
     if (keyEvent.key !== 'Enter') return;
     if (this.textDraft()?.mode === 'diagram-label' || (!keyEvent.shiftKey && this.textDraft()?.mode === 'shape-text') || (!keyEvent.shiftKey && this.textDraft()?.mode === 'text')) {
       keyEvent.preventDefault();
@@ -4337,7 +4423,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const draft = this.textDraft();
     if (draft) {
       window.setTimeout(() => {
-        if (this.textDraft()) {
+        if (this.textDraft() && document.activeElement !== this.textEditor?.nativeElement && !this.whiteboardSurface?.nativeElement.querySelector('.selection-toolbar')?.contains(document.activeElement)) {
           this.commitTextDraft();
         }
       }, 150);
@@ -4544,6 +4630,135 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     return this.selectedElements().some((element) => element.type === 'text' || element.type === 'equation');
   }
 
+  protected selectionTextFontFamily(format = this.selectionTextFormat()): string {
+    return format.fontFamily === 'serif' ? 'Georgia, "Times New Roman", serif'
+      : format.fontFamily === 'mono' ? '"Courier New", monospace' : CANVAS_FONT_FAMILY;
+  }
+
+  protected selectionTextWeight(format = this.selectionTextFormat()): number {
+    return format.bold === true ? 700 : format.bold === false ? 400 : 600;
+  }
+
+  protected selectionLineHeight(format = this.selectionTextFormat()): number {
+    return Number.isFinite(format.lineHeight) ? this.clampNumber(format.lineHeight!, 1, 2) : 1.25;
+  }
+
+  protected selectionToggleState(key: 'bold' | 'italic' | 'underline'): boolean | 'mixed' {
+    if (this.textDraft()?.mode === 'text') return this.selectionTextFormat()[key] === true;
+    const values = this.selectionTextItems().map(item => item.format?.[key] === true);
+    return values.some(Boolean) && !values.every(Boolean) ? 'mixed' : values.every(Boolean);
+  }
+
+  protected toggleSelectionTextFormat(key: 'bold' | 'italic' | 'underline'): void {
+    this.applySelectionTextFormat({ [key]: this.selectionToggleState(key) !== true });
+  }
+
+  protected setSelectionFontFamily(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === 'sans' || value === 'serif' || value === 'mono') this.applySelectionTextFormat({ fontFamily: value });
+  }
+
+  protected setSelectionLineHeight(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if ([1, 1.25, 1.5, 2].includes(value)) this.applySelectionTextFormat({ lineHeight: value });
+  }
+
+  private applySelectionTextFormat(patch: Partial<WhiteboardTextFormat>): void {
+    if (!this.canUseTool('select') || !this.canUseTool('text')) return;
+    if (this.textDraft()?.mode === 'text') {
+      this.textDraft.update(draft => draft ? { ...draft, format: { ...draft.format, ...patch } } : draft);
+      return;
+    }
+    const changed = this.selectionTextItems().flatMap(element => {
+      const format = { ...element.format, ...patch };
+      return JSON.stringify(format) === JSON.stringify(element.format ?? {}) ? [] : [{ ...element, format }];
+    });
+    this.commitSelectionTextUpdates(changed);
+  }
+
+  private commitSelectionTextUpdates(changed: WhiteboardTextElement[]): void {
+    if (!changed.length) return;
+    this.pushHistory();
+    const updates = new Map(changed.map(element => [element.id, element]));
+    this.elements = this.elements.map(element => updates.get(element.id) ?? element);
+    changed.forEach(element => this.emitElementUpsert(element));
+    this.render();
+  }
+
+  protected setSelectionTextSize(event: Event): void {
+    if (!this.canUseTool('select') || !this.canUseTool('text')) return;
+    const value = Number((event.target as HTMLInputElement).value);
+    if (!Number.isFinite(value) || value < 8 || value > 96) return;
+    if (this.textDraft()?.mode === 'text') { this.fontSize.set(value); return; }
+    this.commitSelectionTextUpdates(this.selectionTextItems().filter(element => element.fontSize !== value).map(element => ({ ...element, fontSize: value })));
+  }
+
+  protected setSelectionAlignment(event: Event): void {
+    if (!this.canUseTool('select') || !this.canUseTool('text')) return;
+    const value = (event.target as HTMLSelectElement).value;
+    if (value !== 'left' && value !== 'center' && value !== 'right') return;
+    if (this.textDraft()?.mode === 'text') this.textDraft.update(draft => draft ? { ...draft, align: value } : draft);
+    else this.setSelectedTextAlignment(value);
+  }
+
+  protected setSelectionInk(event: Event): void {
+    if (!this.canUseTool('select')) return;
+    if (this.textDraft()?.mode === 'text') this.strokeColor.set((event.target as HTMLInputElement).value);
+    else this.setCustomStrokeColor(event);
+  }
+
+  protected setSelectionFill(event: Event): void {
+    if (!this.canUseTool('select')) return;
+    if (this.textDraft()?.mode === 'text') {
+      this.fillColor.set((event.target as HTMLInputElement).value);
+      this.fillEnabled.set(true);
+    } else this.setCustomFillColor(event);
+  }
+
+  protected toggleSelectionFill(): void {
+    if (!this.canUseTool('select')) return;
+    if (this.textDraft()?.mode === 'text') this.fillEnabled.update(value => !value);
+    else this.toggleFill();
+  }
+
+  protected selectionAction(action: 'edit' | 'duplicate' | 'delete' | 'front' | 'back' | 'group' | 'ungroup'): void {
+    if (!this.canUseTool('select') || this.textDraft()) return;
+    if (action === 'edit') this.editSelectedTextBlock();
+    if (action === 'duplicate') this.duplicateSelected();
+    if (action === 'delete') this.deleteSelected();
+    if (action === 'front') this.bringSelectedToFront();
+    if (action === 'back') this.sendSelectedToBack();
+    if (action === 'group') this.groupSelected();
+    if (action === 'ungroup') this.ungroupSelected();
+  }
+
+  protected selectionActionFromEvent(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const value = select.value;
+    select.value = '';
+    if (value === 'edit' || value === 'duplicate' || value === 'delete' || value === 'front' || value === 'back' || value === 'group' || value === 'ungroup') this.selectionAction(value);
+  }
+
+  protected selectionToolbarPointer(event: PointerEvent): void {
+    event.stopPropagation();
+    if (this.textDraft() && event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+  }
+
+  protected selectionToolbarKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation();
+      (this.textDraft() ? this.textEditor?.nativeElement : this.whiteboardCanvas?.nativeElement)?.focus();
+      return;
+    }
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !(event.target instanceof HTMLButtonElement)) return;
+    const toolbar = event.currentTarget as HTMLElement;
+    const buttons = Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')).filter(button => button.getClientRects().length > 0);
+    const index = buttons.indexOf(event.target);
+    if (index < 0 || !buttons.length) return;
+    event.preventDefault(); event.stopPropagation();
+    buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+  }
+
   protected canAlignSelectedObjects(): boolean {
     return this.selectedElementIds().length > 1;
   }
@@ -4612,6 +4827,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected setSelectedTextAlignment(alignment: WhiteboardTextAlignment): void {
+    if (!this.canUseTool('select')) return;
     const selectedIds = this.selectedElementIds();
     if (!selectedIds.length) {
       return;
@@ -5540,7 +5756,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.movingSelection = false;
     this.transformStart = null;
     this.alignmentGuides.set([]);
-    if (this.activeTool() !== 'select') {
+    if (this.activeTool() !== 'select' && !(this.isSpacePressed && this.previousToolBeforeSpace === 'select')) {
       this.selectedElementIds.set([]);
     }
     this.render();
@@ -5574,6 +5790,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
     const bounds = surface.getBoundingClientRect();
+    this.selectionSurfaceSize.set({ width: bounds.width, height: bounds.height });
     const dpr = window.devicePixelRatio || 1;
     const width = Math.max(1, Math.floor(bounds.width));
     const height = Math.max(1, Math.floor(bounds.height));
@@ -7119,14 +7336,22 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (element.fillColor) {
       this.drawRoundedBlock(context, bounds, element.fillColor);
     }
-    context.fillStyle = element.color;
-    context.font = `600 ${element.fontSize}px ${CANVAS_FONT_FAMILY}`;
+    const inkColor = this.boardInkColor(element.color, element.fillColor);
+    context.fillStyle = inkColor;
+    context.font = this.textCanvasFont(element);
     context.textBaseline = 'top';
-    const lineHeight = element.fontSize * 1.25;
+    const lineHeight = element.fontSize * this.selectionLineHeight(element.format ?? {});
     for (const [index, line] of element.text.split('\n').entries()) {
       const lineWidth = context.measureText(line).width;
       const x = this.alignedInlineX(lineWidth, bounds.x, bounds.width, element.align ?? 'left');
       context.fillText(line, x, element.position.y + index * lineHeight);
+      if (element.format?.underline === true) {
+        context.beginPath();
+        context.strokeStyle = inkColor;
+        context.lineWidth = Math.max(1, element.fontSize / 18);
+        const y = element.position.y + index * lineHeight + element.fontSize * 1.05;
+        context.moveTo(x, y); context.lineTo(x + lineWidth, y); context.stroke();
+      }
     }
     context.restore();
   }
@@ -9910,7 +10135,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       text,
       width: draft.width,
       height: draft.height,
-      align: draft.align ?? 'left'
+      align: draft.align ?? 'left',
+      ...(draft.format ? { format: structuredClone(draft.format) } : {})
     };
   }
 
@@ -10405,7 +10631,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       elementId: element.id,
       width: bounds.width,
       height: bounds.height,
-      align: element.align ?? 'left'
+      align: element.align ?? 'left',
+      ...(element.type === 'text' && element.format ? { format: structuredClone(element.format) } : {})
     });
     this.strokeColor.set(element.color);
     if (element.fillColor) {
@@ -11177,7 +11404,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const context = this.context;
     const lines = element.text.split('\n');
     const width = context ? this.measureTextWidth(context, element) : Math.max(...lines.map((line) => line.length)) * element.fontSize * 0.58;
-    const height = Math.max(1, lines.length) * element.fontSize * 1.25;
+    const height = Math.max(1, lines.length) * element.fontSize * this.selectionLineHeight(element.format ?? {});
     return {
       x: element.position.x,
       y: element.position.y,
@@ -11763,10 +11990,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   private measureTextWidth(context: CanvasRenderingContext2D, element: WhiteboardTextElement): number {
     context.save();
-    context.font = `${element.fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+    context.font = this.textCanvasFont(element);
     const width = Math.max(...element.text.split('\n').map((line) => context.measureText(line).width));
     context.restore();
     return width;
+  }
+
+  private textCanvasFont(element: WhiteboardTextElement): string {
+    const format = element.format ?? {};
+    return `${format.italic === true ? 'italic' : 'normal'} ${this.selectionTextWeight(format)} ${element.fontSize}px ${this.selectionTextFontFamily(format)}`;
   }
 
   private distanceToSegment(point: WhiteboardPoint, start: WhiteboardPoint, end: WhiteboardPoint): number {
@@ -11847,7 +12079,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   /** Neutral default ink follows the paper theme; other palette colors and stored values stay intact. */
-  private boardInkColor(color: string, fillColor?: string | null): string {
+  protected boardInkColor(color: string, fillColor?: string | null): string {
     if (color.toLowerCase() !== '#071c41') return color;
     return this.isDarkFillColor(fillColor ?? this.boardPaperColor) ? '#f1f5f9' : color;
   }

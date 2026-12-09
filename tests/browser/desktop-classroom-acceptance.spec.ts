@@ -2,6 +2,7 @@ import { expect, test, chromium, type Page } from '@playwright/test';
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { randomUUID } from 'node:crypto';
 import { startAcceptanceStack, seedClassroom, login, draw, board, elementCount, assertBoardsEqual, classroomState, waitJoined, takeOffline, largeBoard } from './helpers/whiteboard-classroom';
 import { runtimeUrl } from './helpers/local-ui-stack';
 
@@ -15,7 +16,7 @@ test.describe('Desktop classroom with the real backend', () => {
     const studentContext = await browser.newContext({ viewport: { width: 1680, height: 1100 }, permissions: ['camera', 'microphone'] });
     const teacher = await teacherContext.newPage(); const student = await studentContext.newPage();
     teacher.setDefaultTimeout(25_000); student.setDefaultTimeout(25_000);
-    const fixture = await seedClassroom();
+    const fixture = await seedClassroom({ batchName: 'Desktop acceptance ' + randomUUID() });
     const evidence: Array<Record<string, unknown>> = [{ step: 'real stack', frontend: stack.frontendBaseUrl, backend: stack.nodeAUrl, fixture, mockedApis: false, mediaDevices: 'Chromium synthetic camera and microphone' }];
     let teacherToken = ''; let studentToken = ''; let recordingId = ''; let playbackUrl = ''; let materialTitle = '';
     for (const [role, page] of [['teacher', teacher], ['student', student]] as const) {
@@ -104,7 +105,7 @@ test.describe('Desktop classroom with the real backend', () => {
         await waitJoined(student, 'student');
         await student.locator('.student-whiteboard-button').click();
         await assertBoardsEqual(teacher, student);
-        await expect(student.getByRole('button', { name: 'Pen: solid', exact: true })).toHaveCount(0);
+        await expect(student.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ })).toHaveCount(0);
       });
       await step('both classroom settings dialogs preserve live media and room synchronization', async () => {
         await student.getByRole('button', { name: 'Close whiteboard', exact: true }).click();
@@ -144,7 +145,7 @@ test.describe('Desktop classroom with the real backend', () => {
       });
       await step('student control and reconnect use the real socket and persistence services', async () => {
         await teacher.getByRole('button', { name: /^Allow .+ to control the whiteboard$/ }).click();
-        await expect(student.getByRole('button', { name: 'Pen: solid', exact: true })).toBeEnabled();
+        await expect(student.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ })).toBeEnabled();
         await draw(student, 2); await expect.poll(() => elementCount(teacher)).toBe(4);
         await assertBoardsEqual(teacher, student);
         await teacher.getByRole('button', { name: /^Revoke whiteboard control for / }).click();
@@ -185,7 +186,7 @@ test.describe('Desktop classroom with the real backend', () => {
       });
       await step('recording upload recovers after the teacher loses network access', async () => {
         await takeOffline(teacher, teacherContext, 'teacher');
-        await expect(teacher.getByRole('button', { name: 'Pen: solid', exact: true })).toHaveCount(0);
+        await expect(teacher.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ })).toHaveCount(0);
         expect(await elementCount(teacher)).toBe(1500);
         await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate((element) => { const capture = (window as any).ng.getComponent(element).lessonRecorder.capture; return capture ? capture.chunkCount - capture.uploadedCount : 0; }), { timeout: 15_000 }).toBeGreaterThan(0);
         await teacherContext.setOffline(false); await waitJoined(teacher, 'teacher');
@@ -258,10 +259,16 @@ test.describe('Desktop classroom with the real backend', () => {
           const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
           let brightness = 0; let lit = 0;
           for (let index = 0; index < pixels.length; index += 4) { const value = (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3; brightness += value; if (value > 40) lit++; }
-          return { width: element.videoWidth, height: element.videoHeight, readyState: element.readyState, currentTime: element.currentTime, presentedFrames: frame.presentedFrames, mediaTime: frame.mediaTime, meanBrightness: brightness / (pixels.length / 4), litPixelFraction: lit / (pixels.length / 4) };
+          // Inspect the teaching surface separately from the webcam picture-in-picture.
+          // This proves visible lesson marks in both light and dark board themes.
+          const teaching: number[] = [];
+          for (let y=0;y<72;y++) for (let x=18;x<143;x++) { const i=(y*160+x)*4;teaching.push((pixels[i]+pixels[i+1]+pixels[i+2])/3); }
+          teaching.sort((a,b)=>a-b);const median=teaching[Math.floor(teaching.length/2)];
+          const teachingContrastPixels=teaching.filter(value=>Math.abs(value-median)>40).length;
+          return { width: element.videoWidth, height: element.videoHeight, readyState: element.readyState, currentTime: element.currentTime, presentedFrames: frame.presentedFrames, mediaTime: frame.mediaTime, meanBrightness: brightness / (pixels.length / 4), litPixelFraction: lit / (pixels.length / 4), teachingContrastPixels, teachingLuminanceRange:teaching.at(-1)!-teaching[0] };
         });
         expect(rendered.width).toBe(1600); expect(rendered.height).toBe(900);
-        expect(rendered.presentedFrames).toBeGreaterThan(0); expect(rendered.meanBrightness).toBeGreaterThan(40); expect(rendered.litPixelFraction).toBeGreaterThan(0.2);
+        expect(rendered.presentedFrames).toBeGreaterThan(0); expect(rendered.meanBrightness).toBeGreaterThan(10); expect(rendered.teachingContrastPixels).toBeGreaterThan(5); expect(rendered.teachingLuminanceRange).toBeGreaterThan(60);
         evidence.push({ step: 'student decoded recording frame', ...rendered });
         await video.screenshot({ path: testInfo.outputPath('student-recording-frame.png') });
         await student.screenshot({ path: testInfo.outputPath('student-recording.png'), fullPage: true });
@@ -269,7 +276,7 @@ test.describe('Desktop classroom with the real backend', () => {
         await student.getByRole('button', { name: 'View whiteboard notes', exact: true }).click();
         await expect(student.getByRole('button', { name: 'Hide whiteboard notes', exact: true })).toBeVisible();
         await expect(student.locator('sfu-whiteboard')).toBeVisible();
-        await expect(student.getByRole('button', { name: 'Pen: solid', exact: true })).toHaveCount(0);
+        await expect(student.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ })).toHaveCount(0);
         const downloadPromise = student.waitForEvent('download');
         await student.getByRole('button', { name: materialTitle, exact: true }).click();
         const download = await downloadPromise; const worksheet = testInfo.outputPath('lesson-worksheet.txt'); await download.saveAs(worksheet);
@@ -286,7 +293,7 @@ test.describe('Desktop classroom with the real backend', () => {
           await page.goto(runtimeUrl(stack.frontendBaseUrl, stack.nodeAUrl, '/desktop/login') + `&returnUrl=${encodeURIComponent(target)}`);
           await uiLogin(page, 'student.two@example.com', false);
           await expect(page.getByRole('heading', { name: 'Unable to open this class' })).toBeVisible();
-          await expect(page.getByRole('alert')).toContainText(/access|allowed|enrolled/i);
+          await expect(page.locator('sfu-desktop-join').getByRole('alert')).toContainText(/access|allowed|enrolled/i);
         } finally { await guest.close(); }
       });
       expect(evidence.filter((item) => item.type === 'pageerror'), JSON.stringify(evidence.filter((item) => item.type === 'pageerror'))).toHaveLength(0);

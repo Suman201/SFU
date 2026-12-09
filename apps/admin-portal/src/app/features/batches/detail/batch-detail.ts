@@ -62,6 +62,13 @@ export class BatchDetail implements OnInit {
   private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly batch = signal<AdminBatchDetail | null>(null);
+  protected readonly previousPage = (page: number) => Math.max(1, page - 1);
+  protected readonly nextPage = (page: number) => page + 1;
+  protected readonly sessionPage = signal(1);
+  protected readonly calendarListPage = signal(1);
+  protected readonly sessionPageSize = 10;
+  protected readonly visibleSessions = computed(() => (this.batch()?.sessions ?? []).slice((this.sessionPage() - 1) * this.sessionPageSize, this.sessionPage() * this.sessionPageSize));
+  protected readonly calendarListSessions = computed(() => (this.batch()?.sessions ?? []).slice((this.calendarListPage() - 1) * this.sessionPageSize, this.calendarListPage() * this.sessionPageSize));
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly pendingAction = signal<string | null>(null);
@@ -169,6 +176,8 @@ export class BatchDetail implements OnInit {
       .subscribe({
         next: (updated) => {
           this.batch.set(updated);
+          this.sessionPage.set(1);
+          this.calendarListPage.set(1);
           this.patchForm(updated);
           this.success.set(`${updated.name} updated.`);
         },
@@ -235,6 +244,8 @@ export class BatchDetail implements OnInit {
       .subscribe({
         next: (updated) => {
           this.batch.set(updated);
+          this.sessionPage.set(1);
+          this.calendarListPage.set(1);
           this.patchForm(updated);
           this.success.set(`${updated.name} is now ${updated.status.toLowerCase()}.`);
         },

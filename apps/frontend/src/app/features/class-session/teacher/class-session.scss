@@ -3226,3 +3226,17 @@ h2 {
 .board-history-actions { display: grid; gap: 6px; margin-top: 6px; }
 .whiteboard-permission-panel select { min-height: 44px; font-size: 13px; }
 @media(max-width: 640px) { .participants-header-actions { width: 100%; justify-content: flex-start; } }
+
+.mobile-class-panels { display: none; }
+@media(max-width:640px) and (orientation:portrait) {
+  .class-session-shell { grid-template-rows: auto auto auto; align-content: start; }
+  .teacher-board-workspace .teacher-board-content > sfu-whiteboard { --whiteboard-min-canvas-height: clamp(360px,50dvh,560px); }
+  .mobile-class-panels { display: flex; gap: 0; padding-inline: 12px; border-block: 1px solid var(--line); background: var(--panel); }
+  .mobile-class-panels button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 12px 4px; min-height: 48px; font: inherit; font-size: 14px; color: var(--muted); background: transparent; }
+  .mobile-class-panels button[aria-pressed=true] { border-color: var(--brand-base); color: var(--text); font-weight: 650; }
+  .class-session-shell .session-sidebar { display: block; min-height: 320px; }
+  .class-session-shell .sidebar-resizer { display: none; }
+  [data-mobile-panel=chat] .participants-pane, [data-mobile-panel=materials] .chat-pane, [data-mobile-panel=class] .chat-pane { display: none; }
+  [data-mobile-panel=materials] .participants-pane > :not(sfu-session-materials) { display: none; }
+  [data-mobile-panel=class] sfu-session-materials { display: none; }
+}

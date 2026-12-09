@@ -103,3 +103,17 @@ To withdraw public downloads, remove/replace the backend catalogue configuration
 ## Google and Apple sign-in
 
 Desktop students and teachers can use enabled Google/Apple providers through their system browser. The backend and desktop sign-in implementation share existing website credentials, role checks, identity linking and session storage. Installers contain no provider secrets. Deploy the updated backend before the desktop installer. See [social sign-in](social-sign-in.md#native-desktop-sign-in) for the temporary loopback handshake, automated evidence and real macOS/Windows acceptance checklist. Email/password login remains available while providers are disabled.
+
+
+## Desktop interface acceptance
+
+Build the desktop renderer with `npm run build:frontend -w @native-sfu/desktop`.
+
+- `npm run test:ui -w @native-sfu/desktop` checks the native connection dialog, invalid-address recovery, sandboxed login bridge, failed sign-in, website recovery handoff and the native screen picker. It runs without database services. The screen source catalogue and OS dialogs are fixtures; Electron windows and sandboxed preloads are real and remain hidden.
+- `node scripts/admin-ci-services.cjs up`, followed by `npm run test:native -w @native-sfu/desktop`, adds the real isolated Nest/Mongo/Redis backend. It checks both providers for both roles, explicit account linking, cancellation, every role-appropriate desktop destination at 900px and 1440px in both themes, class invitation states, persisted reminder preferences, problem report saving/cancellation, institution-managed update messaging and reopening the saved institution. Provider verification is synthetic at the provider boundary; PKCE, ticket exchange and linking use the backend. The signed-provider suite remains responsible for JWT/provider verification.
+- `npm run build:p0:classroom`, `node scripts/p0-ci-services.cjs up` and `npm run test:desktop:classroom` verify the shared desktop lesson runtime: private preparation, teacher/student media, device checks, collaborative drawing, chat, reconnect, a 30-page board, interrupted upload recovery, indexed video/audio playback, seeking, progress, whiteboard notes, materials and enrollment/publication boundaries. Recording files stay in an owned temporary directory.
+- `npm test -w @native-sfu/desktop` verifies platform policy, permissions, routing, update lifecycle, proxy behavior, social callbacks and release configuration.
+
+Use the corresponding service script's `down` command after acceptance. Native screenshots and the HTML index are written to `reports/desktop-native/<platform>`. Lesson screenshots, media proof and traces are in `test-results/desktop-classroom`; its browser report is in `reports/desktop-classroom`.
+
+The desktop workflow runs the native chrome checks on macOS and Windows and the full backend/native and lesson journeys on Linux. All runs preserve evidence. Automated consent/save/source fixtures do not validate physical microphones, operating-system consent prompts, a real screen catalogue, signed installer interaction or notarization. Those remain release/device checks.

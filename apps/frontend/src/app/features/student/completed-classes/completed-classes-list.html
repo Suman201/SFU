@@ -46,7 +46,7 @@
               <th role="columnheader" scope="col">Notes / Materials</th>
               <th role="columnheader" scope="col">Q&A</th>
               <th role="columnheader" scope="col">Attendance</th>
-              <th class="row-menu-cell" role="columnheader" scope="col">Action</th>
+              <th class="history-actions" role="columnheader" scope="col">Actions</th>
             </tr>
           </thead>
           <tbody role="rowgroup">
@@ -78,7 +78,7 @@
                 <td role="cell" data-label="Attendance">
                   <span class="data-pill" [class.success]="row.attendance.status === 'present'">{{ attendanceLabel(row) }}</span>
                 </td>
-                <td class="row-menu-cell" role="cell" data-label="Action">
+                <td class="history-actions" role="cell" data-label="Actions">
                   <a class="table-action primary" [routerLink]="['/student/classes/completed', row.sessionId]" [queryParams]="{ batchId: row.batchId }">
                     Review class
                   </a>

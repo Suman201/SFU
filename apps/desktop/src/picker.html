@@ -12,13 +12,16 @@
   </head>
   <body>
     <main>
+      <p class="eyebrow">SCREEN SHARING</p>
       <h1>Choose what to share</h1>
       <p>
         Only the screen or window you select will be shared with the classroom.
       </p>
+      <p id="source-status" class="hint" role="status">Loading available screens and windows…</p>
       <div
         id="sources"
         class="sources"
+        role="group"
         aria-label="Available screens and windows"
       ></div>
       <label class="check"

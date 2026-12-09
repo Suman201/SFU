@@ -13,6 +13,7 @@
     </div>
 
     <div class="hero-actions">
+      @if (hasUnsavedChanges()) { <span class="settings-save-state" role="status">Unsaved changes</span> }
       @if (isBatchMode()) {
         <a class="button" routerLink="/teacher/live-settings">Global defaults</a>
         <button class="button" type="button" [disabled]="loading() || resetting()" (click)="resetAllOverrides()">
@@ -26,24 +27,6 @@
     </div>
   </section>
 
-  <section class="settings-summary" aria-label="Live settings summary">
-    <article>
-      <span>{{ totalFields }}</span>
-      <p>Controls</p>
-    </article>
-    <article>
-      <span>{{ sections.length }}</span>
-      <p>Groups</p>
-    </article>
-    <article>
-      <span>{{ isBatchMode() ? overriddenKeys().size : totalFields }}</span>
-      <p>{{ isBatchMode() ? 'Overrides' : 'Global values' }}</p>
-    </article>
-    <article>
-      <span>{{ isBatchMode() ? totalFields - overriddenKeys().size : 0 }}</span>
-      <p>{{ isBatchMode() ? 'Inherited' : 'Class group overrides' }}</p>
-    </article>
-  </section>
 
   @if (error()) {
     <div class="form-alert error" role="alert">{{ error() }}</div>
@@ -60,10 +43,12 @@
     </section>
   } @else {
     @if (isBatchMode()) { <sfu-classroom-policy-presets [disabled]="saving() || loading()" (presetSelected)="applyPolicyPreset($event)" /> }
-    <nav class="task-links" aria-label="Class settings sections">@for(section of sections; track section.title){<a [routerLink]="[]" queryParamsHandling="preserve" [fragment]="'settings-group-' + $index">{{ section.title }}</a>}</nav>
+    <div class="settings-layout">
+    <sfu-section-navigation prefix="live" label="Class settings section" [items]="sectionLinks" [active]="activeSection()" (activeChange)="activeSection.set($event)" />
+    <div class="settings-content">
     <section class="settings-grid" aria-label="Live settings controls">
-      @for (section of sections; track section.title) {
-        <article class="settings-panel" [id]="'settings-group-' + $index">
+      @for (section of sections; track section.title; let index = $index) {
+        <article class="settings-panel" [id]="'live-panel-' + index" role="tabpanel" [attr.aria-labelledby]="'live-tab-' + index" tabindex="0" [hidden]="activeSection() !== '' + index">
           <header>
             <div>
               <p class="eyebrow">Live class</p>
@@ -148,6 +133,8 @@
         </article>
       }
     </section>
+    </div>
+    </div>
   }
 </main>
 <sfu-footer />

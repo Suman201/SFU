@@ -110,3 +110,6 @@ h2 {
     gap: 14px;
   }
 }
+
+.site-footer.compact { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 20px 0; background: transparent; }
+.compact .footer-bottom { border: 0; padding: 0; }

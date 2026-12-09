@@ -4,7 +4,8 @@ import { formatOptions, formatExample, timeZoneOptions } from '../../shared/pref
 import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { isDesktopSession } from '../../core/services/desktop-bridge';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SectionNavigation } from '../../shared/section-navigation/section-navigation';
 import { firstValueFrom } from 'rxjs';
 import type { AccountOverview, AccountSession, AccountSessionPage, ProfileSettings } from '@native-sfu/contracts';
 import { AccountApi, accountDate } from '../../core/services/account-api.service';
@@ -17,8 +18,18 @@ import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 
-@Component({ standalone: true, selector: 'sfu-account-settings', imports: [TableScroll, SearchSelect, FormsModule, RouterLink, Header, Footer], templateUrl: './account-settings.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
+@Component({ standalone: true, selector: 'sfu-account-settings', imports: [SectionNavigation, TableScroll, SearchSelect, FormsModule, RouterLink, Header, Footer], templateUrl: './account-settings.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
 export class AccountSettings implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  protected readonly sections = [
+    { id: 'details', label: 'Personal details', description: 'Name, phone and time zone' },
+    { id: 'preferences', label: 'Preferences', description: 'Appearance, formats and currency' },
+    { id: 'notifications', label: 'Notifications' },
+    { id: 'privacy', label: 'Privacy' },
+    { id: 'security', label: 'Sign-in and security', description: 'Email, password and connected accounts' },
+    { id: 'devices', label: 'Signed-in devices' },
+  ];
+  protected readonly activeSection = signal('details');
   protected readonly formatOptions = formatOptions;
   protected readonly formatExample = formatExample;
   protected readonly timeZoneOptions = timeZoneOptions;
@@ -45,6 +56,8 @@ export class AccountSettings implements OnInit {
   protected email = ''; protected emailPassword = ''; protected providerPassword = '';
   constructor() { effect(() => { if (!this.auth.user()) { this.data.set(null); this.sessions.set(null); this.displayName = ''; this.phone = ''; this.timezone = ''; this.email = ''; this.currentPassword = ''; this.newPassword = ''; this.confirmPassword = ''; this.emailPassword = ''; this.providerPassword = ''; } }); }
   ngOnInit(): void {
+    const section = this.route.snapshot.queryParamMap.get('section');
+    if (this.sections.some(item => item.id === section)) this.activeSection.set(section!);
     void this.load(); this.social.providers().subscribe({ next: value => this.providers.set(value), error: () => undefined });
   }
   private async load(): Promise<void> {

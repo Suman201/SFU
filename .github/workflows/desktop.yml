@@ -2,11 +2,17 @@ name: Classroom desktop builds
 on:
   push:
     branches: [main]
-    paths: ['apps/desktop/**', 'apps/frontend/**', 'packages/contracts/**', 'scripts/desktop.cjs', 'tests/operations/desktop-distribution.test.cjs', '.github/workflows/desktop*.yml', 'package*.json']
+    paths: ['apps/desktop/**', 'apps/frontend/**', 'apps/backend/**', 'tests/browser/helpers/booking-stack.cjs', 'packages/contracts/**', 'scripts/desktop.cjs', 'tests/operations/desktop-distribution.test.cjs', 'tests/browser/desktop-classroom-acceptance.spec.ts', 'tests/browser/helpers/whiteboard-classroom.ts', 'scripts/p0-browser.cjs', 'playwright.desktop-classroom.config.ts', '.github/workflows/desktop*.yml', 'package*.json']
   workflow_dispatch:
   pull_request:
     paths:
       - "apps/desktop/**"
+      - "apps/backend/**"
+      - "tests/browser/helpers/booking-stack.cjs"
+      - "tests/browser/desktop-classroom-acceptance.spec.ts"
+      - "tests/browser/helpers/whiteboard-classroom.ts"
+      - "scripts/p0-browser.cjs"
+      - "playwright.desktop-classroom.config.ts"
       - "scripts/desktop.cjs"
       - "apps/frontend/**"
       - "packages/contracts/**"
@@ -53,6 +59,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test -w @native-sfu/desktop
+      - run: npm run build:frontend -w @native-sfu/desktop
+      - run: npm run test:ui -w @native-sfu/desktop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: desktop-ui-${{ matrix.os }}
+          path: reports/desktop-native/
+          if-no-files-found: error
+          retention-days: 7
       - run: npm run ${{ matrix.package }} -w @native-sfu/desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -68,3 +83,58 @@ jobs:
             apps/desktop/release/*.blockmap
           if-no-files-found: error
           retention-days: 7
+
+  native-backend:
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      NG_BUILD_MAX_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22.22.3"
+          cache: npm
+      - run: npm ci
+      - name: Install Electron display dependencies
+        run: |
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            if [ -f "$source" ] && grep -Eq 'https?://packages[.]microsoft[.]com/' "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
+          npx playwright install-deps chromium
+      - name: Build backend dependencies
+        run: |
+          npm run build -w @native-sfu/contracts
+          npm run build -w @native-sfu/media-ingest
+          npm run build -w @native-sfu/sfu-core
+          npm run build -w @native-sfu/nest-sfu
+          npm run build -w @native-sfu/backend
+      - run: npm run build:frontend -w @native-sfu/desktop
+      - run: node scripts/admin-ci-services.cjs up
+      - name: Verify all desktop routes and native UI against the real backend
+        run: xvfb-run -a npm run test:ui -w @native-sfu/desktop -- --real-backend
+      - name: Install recording and playback verification tools
+        run: |
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          npx playwright install chromium
+      - run: npm run build:p0:classroom
+      - run: node scripts/p0-ci-services.cjs up
+      - run: npm run test:desktop:classroom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: desktop-real-backend-ui
+          path: |
+            reports/desktop-native/
+            reports/desktop-classroom/
+            test-results/desktop-classroom/
+          if-no-files-found: error
+          retention-days: 7
+      - run: node scripts/p0-ci-services.cjs down
+        if: always()
+      - run: node scripts/admin-ci-services.cjs down
+        if: always()

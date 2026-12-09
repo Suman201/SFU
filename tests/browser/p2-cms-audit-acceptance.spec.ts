@@ -110,7 +110,8 @@ test('versioned CMS, readonly history, contact delivery and audit privacy use re
     const secret = 'Private support request ' + nonce;
     await contact.getByLabel('Name', { exact: true }).fill('Local acceptance');
     await contact.getByLabel('Email', { exact: true }).fill('local@p2.test');
-    await contact.getByLabel('Subject', { exact: true }).fill(subject);
+    await contact.locator('.contact-extra > summary').click();
+    await contact.getByLabel('Subject (optional)', { exact: true }).fill(subject);
     await contact.getByLabel('Message', { exact: true }).fill(secret);
     const submissionResponse = contact.waitForResponse(r => r.url().includes('/contact/submissions') && r.request().method() === 'POST');
     await contact.getByRole('button', { name: 'Send message', exact: true }).click();

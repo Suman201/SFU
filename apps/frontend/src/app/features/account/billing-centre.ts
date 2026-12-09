@@ -39,6 +39,10 @@ export class BillingCentre implements OnInit {
     inject(DestroyRef).onDestroy(() => this.viewport.removeEventListener('change', resized));
     effect(() => { if (!this.auth.user()) { this.requestVersion++; this.refundVersion++; this.profile.set(null); this.history.set(null); this.refunds.set(null); this.selected.set(null); this.name = ''; this.address = ''; this.countryCode = ''; this.vatNumber = ''; } }); }
   ngOnInit(): void { void this.reloadProfile(); void this.loadHistory(1); }
+  protected openBillingDetails(editor: HTMLDetailsElement): void {
+    editor.open = true;
+    requestAnimationFrame(() => editor.querySelector<HTMLInputElement>('input:not([readonly])')?.focus({ preventScroll: true }));
+  }
   protected money(value: number, currency: string): string { return formatPaymentMoney(value, currency, this.profile()?.locale); }
   protected date(value: string): string { return accountDate(value, this.profile()?.locale, this.profile()?.timezone); }
   protected status(row: BillingPurchase): string { return row.status === 'paid' && row.amountMinor === 0 ? 'No charge' : STATUS[row.status] ?? row.status; }

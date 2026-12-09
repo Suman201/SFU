@@ -249,6 +249,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly selectedWhiteboardPermissionLevel = signal<WhiteboardPermissionLevel>('annotate');
   protected readonly whiteboardControllerPermissionLevel = signal<WhiteboardPermissionLevel>('view_only');
   protected readonly whiteboardControllerPageId = signal('');
+  protected readonly mobilePanel = signal<'chat' | 'materials' | 'class'>('chat');
   protected readonly chatCollapsed = signal(false);
   protected readonly mediaDrawerOpen = signal(false);
   protected readonly mediaDrawerMode = signal<MediaDrawerMode>('devices');
