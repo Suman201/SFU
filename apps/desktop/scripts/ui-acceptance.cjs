@@ -72,6 +72,7 @@ async function size(width, height, target = page) {
     width,
     height
   });
+  await expect.poll(() => target.evaluate(() => ({width:innerWidth,height:innerHeight}))).toEqual({width,height});
 }
 async function theme(mode) {
   await app.evaluate(({
@@ -138,9 +139,10 @@ async function launch(fixture) {
   }));
   await fs.writeFile(path.join(fixture, 'harness.cjs'), `
     const electron = require('electron');
+    electron.app.disableHardwareAcceleration();
     const NativeWindow = electron.BrowserWindow;
     class HiddenWindow extends NativeWindow {
-      constructor(options) { super({...options, show:false, webPreferences:{...options.webPreferences, backgroundThrottling:false}}); }
+      constructor(options) { super({...options, show:false, webPreferences:{...options.webPreferences, backgroundThrottling:false, offscreen:true}}); }
       show() {} focus() {}
     }
     const Module = require('node:module'), originalLoad = Module._load;
