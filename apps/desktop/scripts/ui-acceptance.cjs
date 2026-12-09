@@ -45,6 +45,12 @@ async function bounded(work, label, timeoutMs = 30000) {
 async function capture(name, target = page) {
   assert.deepEqual(result.errors, [], name);
   console.log('CAPTURE', name);
+  if (await target.locator('sfu-student-explore').count()) {
+    // The fixture has one published class. Audit its populated state, after
+    // enrollment/currency requests have rendered, rather than the loading shell.
+    await expect(target.locator('sfu-student-explore .batch-card')).toHaveCount(1);
+    await expect(target.locator('sfu-student-explore .form-alert')).toHaveCount(0);
+  }
   // Hidden offscreen renderers can suspend animation frames. Flush layout and
   // finish finite transitions directly instead of waiting for the next frame.
   await bounded(target.evaluate(() => {
@@ -56,7 +62,12 @@ async function capture(name, target = page) {
     }
   }), name + ' style preparation');
   await expect.poll(() => target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const violations = await bounded(auditNativePage(target), name + ' accessibility audit');
+  await target.screenshot({
+    path: path.join(output, name + '.png'),
+    fullPage: true,
+    animations: 'disabled'
+  });
+  const violations = await bounded(auditNativePage(target, phase => { if(name.includes('-batches-')) console.log('AUDIT', name, phase); }), name + ' accessibility audit');
   assert.deepEqual(violations.map(v => ({
     id: v.id,
     nodes: v.nodes.map(n => ({
@@ -64,11 +75,6 @@ async function capture(name, target = page) {
       summary: n.failureSummary
     }))
   })), [], name);
-  await target.screenshot({
-    path: path.join(output, name + '.png'),
-    fullPage: true,
-    animations: 'disabled'
-  });
   result.screens.push(name);
   await fs.writeFile(path.join(output, 'verification.json'), JSON.stringify(result, null, 2));
 }
