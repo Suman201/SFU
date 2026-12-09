@@ -1,6 +1,6 @@
 'use strict';
 
-// Hidden, real Electron windows and sandboxed preloads. Only OS dialogs, external
+// Headless, real Electron windows and sandboxed preloads. Only OS dialogs, external
 // browser launching and the screen source catalogue are fixtures. --real-backend
 // adds the isolated Nest/Mongo/Redis role and navigation journeys.
 const fs = require('node:fs/promises');
@@ -18,11 +18,14 @@ const expect = baseExpect.configure({
   timeout: 20000
 });
 const real = process.argv.includes('--real-backend');
+const virtualDisplay = process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true' && process.env.SFU_DESKTOP_UI_VIRTUAL_DISPLAY === '1';
 const output = path.resolve(root, process.env.SFU_DESKTOP_UI_REPORT_DIR || path.join('reports/desktop-native', process.platform));
 const result = {
   platform: process.platform,
   realBackend: real,
-  hiddenWindows: true,
+  hiddenWindows: !virtualDisplay,
+  virtualDisplay,
+  headless: true,
   screens: [],
   milestones: [],
   osFixtures: ['external browser launch', 'save/confirmation dialogs', 'screen source catalogue'],
@@ -157,8 +160,8 @@ async function launch(fixture) {
     electron.app.disableHardwareAcceleration();
     const NativeWindow = electron.BrowserWindow;
     class HiddenWindow extends NativeWindow {
-      constructor(options) { super({...options, show:false, webPreferences:{...options.webPreferences, backgroundThrottling:false, offscreen:true}}); }
-      show() {} focus() {}
+      constructor(options) { super({...options, show:${virtualDisplay}, webPreferences:{...options.webPreferences, backgroundThrottling:false, offscreen:${!virtualDisplay}}}); }
+      show() { ${virtualDisplay ? "super.show();" : ""} } focus() { ${virtualDisplay ? "super.focus();" : ""} }
     }
     const Module = require('node:module'), originalLoad = Module._load;
     const hiddenElectron = {...electron, BrowserWindow:HiddenWindow};
@@ -435,28 +438,28 @@ async function launch(fixture) {
           name: 'Upcoming classes',
           exact: true
         })).toBeVisible();
-        const routes = ['upcoming', 'calendar', 'recordings', 'devices', 'settings', 'join', ...(role === 'student' ? ['batches'] : [])];
-        for (const route of routes) {
-          await goto('/desktop/' + route);
-          if (route === 'join') await expect(page.locator('sfu-desktop-join').getByRole('alert')).toContainText('invitation is incomplete');
-          for (const mode of ['light', 'dark']) {
-            if (route === 'settings') {
-              await page.getByRole('combobox', {
-                name: 'Appearance',
-                exact: true
-              }).selectOption(mode);
-            } else {
-              await page.evaluate(mode => {
-                localStorage.setItem('native-sfu-theme', mode);
-              }, mode);
-              await page.reload({
-                waitUntil: 'domcontentloaded'
-              });
-              await expect(page.getByRole('heading', {
-                level: 1
-              })).toBeVisible();
-            }
-            await theme(mode);
+        const openDesktop = async route => {
+          const header = page.locator('.desktop-header');
+          if (route === 'join') { await goto('/desktop/join'); return; }
+          if (route === 'devices') {
+            await header.getByRole('link', {name:'Settings',exact:true}).click();
+            await page.getByRole('link', {name:'Open device setup',exact:true}).click();
+          } else {
+            const labels = {upcoming:'Upcoming classes',calendar:'Calendar',recordings:'Recordings',settings:'Settings',batches:'Explore classes'};
+            await header.getByRole('link', {name:labels[route],exact:true}).click();
+          }
+          await expect(page).toHaveURL(origin + '/desktop/' + route);
+          await expect(page.locator('.desktop-main > :not(router-outlet)')).toHaveCount(1);
+          await expect(page.getByRole('heading', {level:1})).toBeVisible();
+        };
+        const routes = ['upcoming', 'calendar', 'recordings', 'devices', 'settings', ...(role === 'student' ? ['batches'] : []), 'join'];
+        for (const mode of ['light', 'dark']) {
+          await openDesktop('settings');
+          await page.getByRole('combobox', {name:'Appearance',exact:true}).selectOption(mode);
+          await theme(mode);
+          for (const route of routes) {
+            await openDesktop(route);
+            if (route === 'join') await expect(page.locator('sfu-desktop-join').getByRole('alert')).toContainText('invitation is incomplete');
             await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
             for (const width of [1440, 900]) {
               await size(width, width === 900 ? 640 : 1000);
@@ -464,19 +467,15 @@ async function launch(fixture) {
             }
           }
         }
-        await goto('/desktop/join?sessionId=' + sessionId);
-        if (role === 'student') await expect(page.locator('sfu-desktop-join').getByRole('alert')).toContainText('not started');else await expect(page.locator('sfu-teacher-class-session')).toBeVisible();
+        const nativeWindow = await app.browserWindow(page);
+        await nativeWindow.evaluate((window, destination) => window.webContents.send('desktop:open-class', destination), '/desktop/join?sessionId=' + sessionId);
+        if (role === 'student') await expect(page.locator('sfu-desktop-join').getByRole('alert')).toContainText('not started');
+        else await expect(page.locator('sfu-teacher-class-session')).toBeVisible();
         await capture(role + '-join-scheduled');
-        await goto('/desktop/settings');
-        await page.getByLabel('Remind me before class', {
-          exact: true
-        }).uncheck();
-        await page.reload({
-          waitUntil: 'domcontentloaded'
-        });
-        await expect(page.getByLabel('Remind me before class', {
-          exact: true
-        })).not.toBeChecked();
+        if (role === 'teacher') await page.getByRole('button', {name:'Back',exact:true}).click();
+        await openDesktop('settings');
+        await page.getByLabel('Remind me before class', {exact:true}).uncheck();
+        await expect.poll(async () => JSON.parse(await fs.readFile(path.join(temp,'profile/classroom.json'),'utf8')).remindersEnabled).toBe(false);
         await page.getByLabel('What happened?', {
           exact: true
         }).fill('The classroom audio stopped during my lesson.');
@@ -521,6 +520,7 @@ async function launch(fixture) {
           name: 'Welcome back'
         })).toBeVisible();
         assert.equal(new URL(page.url()).origin, origin);
+        assert.equal((await page.evaluate(() => window.classroomDesktop.getPreferences())).remindersEnabled, false);
       });
     }
     await step('native screen picker loading, selection, keyboard, cancel and permission guidance', async () => {
@@ -616,9 +616,9 @@ async function launch(fixture) {
       }
     });
     assert.deepEqual(result.errors, []);
-    assert.equal(await app.evaluate(({
-      BrowserWindow
-    }) => BrowserWindow.getAllWindows().some(w => w.isVisible())), false);
+    assert.equal(app.windows().length, 1, 'Temporary native windows must be closed.');
+    const finalWindow = await app.browserWindow(page);
+    assert.equal(await finalWindow.evaluate(window => window.isVisible()), virtualDisplay);
     result.passed = true;
   } catch (error) {
     result.failure = String(error);

@@ -100,7 +100,8 @@ export class DesktopService {
     this.bridge.onUpdateState((state) => this.updateState.set(state));
     try {
       const [info, preferences, state, pending] = await Promise.all([this.bridge.getInfo(), this.bridge.getPreferences(), this.bridge.getUpdateState(), this.bridge.getPendingClass()]);
-      this.version.set(`${info.version} · ${info.platform}`);
+      const platformLabels: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' };
+      this.version.set(`${info.version} · ${platformLabels[info.platform] ?? 'Desktop'}`);
       this.reminderEnabled.set(preferences.remindersEnabled);
       await this.schedule(this.lastClasses);
       this.updateState.set(state);
