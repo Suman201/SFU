@@ -116,4 +116,6 @@ Build the desktop renderer with `npm run build:frontend -w @native-sfu/desktop`.
 
 Use the corresponding service script's `down` command after acceptance. Native screenshots and the HTML index are written to `reports/desktop-native/<platform>`. Lesson screenshots, media proof and traces are in `test-results/desktop-classroom`; its browser report is in `reports/desktop-classroom`.
 
+The accessibility engine runs in an isolated JavaScript world against the same rendered DOM, with every configured WCAG rule enabled. A control with an intentionally missing button label must be detected. Native screens are asserted to contain no child frames; embedded content requires explicit frame coverage before the audit can pass.
+
 The desktop workflow runs the native chrome checks on macOS and Windows and the full backend/native and lesson journeys on Linux. All runs preserve evidence. Automated consent/save/source fixtures do not validate physical microphones, operating-system consent prompts, a real screen catalogue, signed installer interaction or notarization. Those remain release/device checks.

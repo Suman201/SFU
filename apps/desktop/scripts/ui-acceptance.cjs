@@ -12,7 +12,7 @@ const {
   _electron,
   expect: baseExpect
 } = require('@playwright/test');
-const AxeBuilder = require('@axe-core/playwright').default;
+const { auditNativePage } = require('./accessibility.cjs');
 const root = path.resolve(__dirname, '../../..');
 const expect = baseExpect.configure({
   timeout: 20000
@@ -56,10 +56,8 @@ async function capture(name, target = page) {
     }
   }), name + ' style preparation');
   await expect.poll(() => target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const audit = await bounded(new AxeBuilder({
-    page: target
-  }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze(), name + ' accessibility audit');
-  assert.deepEqual(audit.violations.map(v => ({
+  const violations = await bounded(auditNativePage(target), name + ' accessibility audit');
+  assert.deepEqual(violations.map(v => ({
     id: v.id,
     nodes: v.nodes.map(n => ({
       target: n.target,
@@ -284,6 +282,17 @@ async function launch(fixture) {
         exact: true
       }).click();
       assert.equal((await app.evaluate(() => global.uiFixture.external)).at(-1), backend + '/forgot-password');
+    });
+    await step('accessibility engine detects an intentionally unnamed control', async () => {
+      const [control] = await Promise.all([app.waitForEvent('window'), app.evaluate(({BrowserWindow}) => {
+        const window = new BrowserWindow({width:550,height:540,show:false,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+        window.loadURL('data:text/html,<html lang="en"><title>Audit control</title><main><h1>Audit control</h1><button></button></main></html>');
+      })]);
+      try {
+        await control.getByRole('heading', {name:'Audit control'}).waitFor();
+        const violations = await bounded(auditNativePage(control), 'audit control');
+        assert.ok(violations.some(item => item.id === 'button-name'), 'The audit must report intentional WCAG violations.');
+      } finally { await control.close(); }
     });
     if (real) {
       const db = stack.connection.db,
