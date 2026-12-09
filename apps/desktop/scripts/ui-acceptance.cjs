@@ -34,21 +34,31 @@ async function step(name, work) {
   result.milestones.push(name);
   console.log('PASS', name);
 }
+async function bounded(work, label, timeoutMs = 30000) {
+  let timer;
+  try {
+    return await Promise.race([work, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Timed out: ' + label)), timeoutMs);
+    })]);
+  } finally { clearTimeout(timer); }
+}
 async function capture(name, target = page) {
   assert.deepEqual(result.errors, [], name);
-  await target.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  console.log('CAPTURE', name);
+  // Hidden offscreen renderers can suspend animation frames. Flush layout and
+  // finish finite transitions directly instead of waiting for the next frame.
+  await bounded(target.evaluate(() => {
+    document.documentElement.getBoundingClientRect();
     for (const a of document.getAnimations()) {
       try {
         if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
       } catch {}
     }
-  });
+  }), name + ' style preparation');
   await expect.poll(() => target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const audit = await new AxeBuilder({
+  const audit = await bounded(new AxeBuilder({
     page: target
-  }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze(), name + ' accessibility audit');
   assert.deepEqual(audit.violations.map(v => ({
     id: v.id,
     nodes: v.nodes.map(n => ({
@@ -62,6 +72,7 @@ async function capture(name, target = page) {
     animations: 'disabled'
   });
   result.screens.push(name);
+  await fs.writeFile(path.join(output, 'verification.json'), JSON.stringify(result, null, 2));
 }
 async function size(width, height, target = page) {
   const window = await app.browserWindow(target);
@@ -595,6 +606,7 @@ async function launch(fixture) {
     }) => BrowserWindow.getAllWindows().some(w => w.isVisible())), false);
     result.passed = true;
   } catch (error) {
+    result.failure = String(error);
     console.error('FAIL', error);
     throw error;
   } finally {
