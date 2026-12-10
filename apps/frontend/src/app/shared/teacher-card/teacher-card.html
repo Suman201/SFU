@@ -1,116 +1,44 @@
-<article
-  class="teacher-card"
-  [sfuPromotionTracking]="teacher.promotionTracking"
-  data-promotion-event="profile_click"
-  [attr.data-teacher-id]="teacher.teacherId"
->
-  <div class="identity">
-    <a
-      class="portrait"
-      [routerLink]="['/teachers', teacher.teacherId]"
-      [attr.aria-label]="'View ' + teacher.displayName + '’s profile'"
-      tabindex="-1"
-      aria-hidden="true"
-    >
+<article class="teacher-card spotlight-card" [sfuPromotionTracking]="teacher.promotionTracking" data-promotion-event="profile_click" [attr.data-teacher-id]="teacher.teacherId">
+  <div class="spotlight-identity">
+    <div class="spotlight-avatar" aria-hidden="true">
       @if (teacher.avatarUrl && failedImage() !== teacher.avatarUrl) {
-      <img
-        [src]="image()"
-        alt=""
-        width="88"
-        height="100"
-        loading="lazy"
-        (error)="failedImage.set(teacher.avatarUrl || '')"
-      />
+        <img [src]="image()" alt="" width="76" height="76" loading="lazy" (error)="failedImage.set(teacher.avatarUrl || '')" />
       } @else { <span>{{ initials() }}</span> }
-    </a>
-    <div class="identity-copy">
-      @if (teacher.promoted) {
-      <span class="sponsored"
-        >Sponsored · {{ teacher.promotionLabel || 'Promoted' }}</span
-      >
-      } @if(headingLevel === 3){
-      <h3>
-        <a [routerLink]="['/teachers',teacher.teacherId]"
-          >{{teacher.displayName}}</a
-        >
-      </h3>
-      }@else{
-      <h2>
-        <a [routerLink]="['/teachers',teacher.teacherId]"
-          >{{teacher.displayName}}</a
-        >
-      </h2>
-      }
-      <p>
-        {{ teacher.headline || 'Explore teaching background and lesson options.'
-        }}
-      </p>
-      @if (teacher.location) {
-      <span class="location">{{ teacher.location }}</span> }
     </div>
   </div>
+  @if (headingLevel === 3) { <h3>{{ teacher.displayName }}</h3> }
+  @else { <h2>{{ teacher.displayName }}</h2> }
+  @let reviews = reviewSummary();
+  <p class="spotlight-rating" [class.has-reviews]="reviews.reviewCount > 0">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91Z" /></svg>
+    @if (reviews.averageRating !== null) {
+      <strong><span class="sr-only">Rated </span>{{ reviews.averageRating.toFixed(1) }}<span class="sr-only"> out of 5</span></strong>
+    } @else { <span>Not rated</span> }
+    <span class="rating-divider" aria-hidden="true"></span>
+    <span>{{ reviews.reviewCount }} {{ reviews.reviewCount === 1 ? 'review' : 'reviews' }}</span>
+  </p>
+  <p class="spotlight-headline">{{ teacher.headline || 'Explore my teaching background and lesson options.' }}</p>
   @if (subjects.length || teacher.skills.length) {
-  <ul class="subjects" aria-label="Teaching subjects">
-    @for (subject of (subjects.length ? subjects : teacher.skills).slice(0, 3);
-    track subject) {
-    <li>{{ subject }}</li>
-    }
-  </ul>
+    <ul class="spotlight-subjects" aria-label="Teaching subjects">
+      @for (subject of (subjects.length ? subjects : teacher.skills).slice(0, 2); track $index) { <li>{{ subject }}</li> }
+    </ul>
   }
-  <dl>
-    @if (teacher.languages.length) {
-    <div>
-      <dt>Teaches in</dt>
-      <dd>{{ teacher.languages.join(', ') }}</dd>
-    </div>
-    } @if (teacher.highlightedCredential?.title) {
-    <div>
-      <dt>Background</dt>
-      <dd>{{ teacher.highlightedCredential!.title }}</dd>
-    </div>
-    } @if (teacher.availability) {
-    <div>
-      <dt>Availability</dt>
-      <dd>{{ teacher.availability }}</dd>
-    </div>
-    }
-  </dl>
-  <div class="lesson-preview">
+  @if (teacher.languages.length) { <p class="spotlight-language">Teaches in {{ teacher.languages.slice(0, 2).join(', ') }}</p> }
+  <div class="spotlight-lesson">
     @if (preview?.nextLesson; as lesson) {
-    <div class="price-row">
-      <div>
-        <span>Next individual lesson</span
-        ><strong>{{ money.display(lesson.price) }}</strong>
-      </div>
-      <span class="duration">{{ lesson.durationMinutes }} min</span>
-    </div>
-    <p>{{ nextTime(lesson.startsAt) }}</p>
-    @if (!preview!.paymentsAvailable && lesson.price.amountMinor > 0) {
-    <p>Online payment is currently unavailable.</p>
-    } } @else {
-    <strong
-      >{{ teacher.activePublicBatchCount ? teacher.activePublicBatchCount +
-      (teacher.activePublicBatchCount === 1 ? ' class to explore' : ' classes to
-      explore') : 'Explore lesson options' }}</strong
-    >
-    <p>
-      {{ preview ? 'No individual times published right now.' : 'See the profile
-      for class and lesson details.' }}
-    </p>
+      <span>Next lesson</span><strong>{{ money.display(lesson.price) }}</strong><span>{{ lesson.durationMinutes }} min</span>
+      @if (showBooking) {
+        <p class="lesson-time">{{ nextTime(lesson.startsAt) }}</p>
+        @if (!preview!.paymentsAvailable && lesson.price.amountMinor > 0) { <p class="lesson-time">Online payment is currently unavailable.</p> }
+      }
+    } @else {
+      <span>{{ teacher.activePublicBatchCount ? teacher.activePublicBatchCount + (teacher.activePublicBatchCount === 1 ? ' class to explore' : ' classes to explore') : 'Explore lesson options' }}</span>
     }
   </div>
   <footer>
-    <a class="view-profile" [routerLink]="['/teachers', teacher.teacherId]"
-      >View profile <sfu-ui-icon name="arrow-right"
-    /></a>
-    @if (preview?.nextLesson; as lesson) {
-    <a
-      class="lesson-link"
-      data-promotion-event="booking_click"
-      [routerLink]="['/teachers',teacher.teacherId,'book']"
-      [queryParams]="{offer: lesson.offerId}"
-      >View lesson</a
-    >
+    <a class="spotlight-profile" [routerLink]="['/teachers', teacher.teacherId]" [attr.aria-label]="'View ' + teacher.displayName + '’s profile'">View profile <sfu-ui-icon name="arrow-right" /></a>
+    @if (showBooking && preview?.nextLesson; as lesson) {
+      <a class="lesson-link" data-promotion-event="booking_click" [routerLink]="['/teachers', teacher.teacherId, 'book']" [queryParams]="{offer: lesson.offerId}">View lesson</a>
     }
   </footer>
 </article>

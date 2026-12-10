@@ -2,7 +2,9 @@
   @if (!compact()) {
   <div class="footer-inner">
     <section class="footer-brand" aria-label="Sapiovian">
-      <a class="footer-logo" routerLink="/"><sfu-brand-logo /></a>
+      <a class="footer-logo" routerLink="/" aria-label="Sapiovian home">@if (appearance() === 'editorial') {
+        <span class="editorial-wordmark">Sapiovian<span aria-hidden="true">.</span></span>
+      } @else { <sfu-brand-logo /> }</a>
       <p>
         Find a teacher, work through ideas together and keep learning after class.
       </p>

@@ -21,7 +21,7 @@
     margin: 0;
     color: var(--text);
     font-size: var(--page-title-size, clamp(28px, 4vw, 38px));
-    line-height: 1.08;
+    line-height: 1.25;
     letter-spacing: -0.02em;
   }
 
@@ -34,7 +34,7 @@
 
 .eyebrow {
   margin: 0 0 6px;
-  color: var(--success);
+  color: var(--success-ink);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;

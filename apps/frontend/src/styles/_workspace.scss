@@ -1,28 +1,32 @@
 sfu-root.workspace-mode {
   display: block;
   min-height: 100dvh;
-  padding-left: 232px;
+  padding-left: var(--workspace-sidebar-width);
 }
 .workspace-mode .site-page {
-  width: calc(100% - 64px);
+  width: calc(100% - 48px);
   max-width: 1320px;
-  margin: 32px auto 48px;
+  margin: 16px auto 40px;
 }
 .workspace-mode sfu-footer {
   display: none;
 }
+// The workspace bar owns the page heading on authenticated task pages.
+.workspace-mode main.site-page h1 { display: none; }
+.workspace-mode main.site-page > .back-link { display: none; }
+.workspace-mode main.site-page :is(header, .page-heading, .pay-head, .history-heading, .progress-heading, .analytics-hero) > div:has(> h1:only-child) { display: none; }
 @media (max-width: 1000px) {
   sfu-root.workspace-mode {
     padding-left: 0;
   }
   .workspace-mode .site-page {
     width: calc(100% - 40px);
-    margin-top: 24px;
+    margin-top: 16px;
   }
 }
 @media (max-width: 600px) {
   .workspace-mode .site-page {
     width: calc(100% - 32px);
-    margin-top: 24px;
+    margin-top: 16px;
   }
 }

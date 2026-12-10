@@ -1,10 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import Redis from 'ioredis';
 import { startLocalUiStack } from './helpers/local-ui-stack';
 import { startAdminTestServer } from './helpers/admin-test-server';
+
+async function selectDisplayCurrency(page: Page, code: string) {
+  const trigger = page.locator('sfu-header sfu-currency-selector .currency-trigger');
+  if (!await trigger.isVisible()) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await trigger.click();
+  const panel = page.getByRole('dialog', { name: 'Display currency', exact: true });
+  await panel.getByRole('combobox', { name: 'Search currencies', exact: true }).fill(code);
+  await expect(panel.getByRole('option')).toHaveCount(1);
+  await panel.getByRole('option').click();
+  await expect(trigger).toContainText(code);
+}
 
 test('real backend: currency preferences, original prices, decimal invoices, legacy migration and responsive UI', async ({ browser, request }, info) => {
   test.setTimeout(180000);
@@ -58,37 +69,37 @@ test('real backend: currency preferences, original prices, decimal invoices, leg
     const page = await guest.newPage(); const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(stack.frontendBaseUrl + bookingPath);
-    const selector = page.getByRole('combobox', { name: 'Display currency' });
-    await selector.selectOption('INR');
+    const selector = page.locator('sfu-header sfu-currency-selector .currency-trigger');
+    await selectDisplayCurrency(page, 'INR');
     const summary = page.getByRole('complementary', { name: 'Booking summary' });
     await expect(summary).toContainText('2,520.00');
     await expect(summary).toContainText('€28.00 EUR');
     await mkdir(folder, { recursive: true });
     await page.screenshot({ path: path.join(folder, `${info.project.name}-currency-desktop.png`), fullPage: true });
-    await page.reload(); await expect(selector).toHaveValue('INR');
+    await page.reload(); await expect(selector).toContainText('INR');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await expect(selector).toBeVisible(); await selector.selectOption('KWD');
+    await expect(selector).toBeVisible(); await selectDisplayCurrency(page, 'KWD');
     await expect(summary).toContainText('9.800');
     await page.screenshot({ path: path.join(folder, `${info.project.name}-currency-mobile.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await selector.selectOption('CAD'); await expect(summary).not.toContainText('≈'); await expect(summary).toContainText('€28.00 EUR');
+    await selectDisplayCurrency(page, 'CAD'); await expect(summary).not.toContainText('≈'); await expect(summary).toContainText('€28.00 EUR');
 
     const learner = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); contexts.push(learner);
     await learner.addInitScript(({ token }) => sessionStorage.setItem('native-sfu.auth.accessToken', token), { token: student.accessToken });
     const accountPage = await learner.newPage(); await accountPage.goto(stack.frontendBaseUrl + bookingPath);
-    const accountChoice = accountPage.getByRole('combobox', { name: 'Display currency' });
-    await expect(accountPage.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    await accountChoice.selectOption('JPY');
+    const accountChoice = accountPage.locator('sfu-header sfu-currency-selector .currency-trigger');
+    await expect(accountPage.getByRole('button', { name: /^Account menu for / })).toBeVisible();
+    await selectDisplayCurrency(accountPage, 'JPY');
     await expect.poll(async () => { const r = await request.get(apiUrl + '/currencies/preference', { headers: studentHeaders }); const b = await r.json(); return (b.data ?? b).currency; }).toBe('JPY');
     const other = await request.get(apiUrl + '/currencies/preference', { headers: { Authorization: 'Bearer ' + teacher.accessToken } });
     const otherBody = await other.json(); expect((otherBody.data ?? otherBody).currency).toBeNull();
-    await accountPage.reload(); await expect(accountChoice).toHaveValue('JPY');
+    await accountPage.reload(); await expect(accountChoice).toContainText('JPY');
 
     const fresh = await browser.newContext(); contexts.push(fresh);
     await fresh.addInitScript(({ token }) => sessionStorage.setItem('native-sfu.auth.accessToken', token), { token: student.accessToken });
     const freshPage = await fresh.newPage(); await freshPage.goto(stack.frontendBaseUrl + bookingPath);
-    await expect(freshPage.getByRole('combobox', { name: 'Display currency' })).toHaveValue('JPY');
+    await expect(freshPage.locator('sfu-header sfu-currency-selector .currency-trigger')).toContainText('JPY');
 
     const newPrice = { name: 'Kuwaiti accounting price', year: new Date().getUTCFullYear(), maxCapacity: 10, feeMinor: 1234, feeCurrency: 'KWD', schedule: [{ dayOfWeek: 'MONDAY', startTime: '10:00' }] };
     const created = await request.post(apiUrl + '/teacher/batches', { headers: { Authorization: 'Bearer ' + teacher.accessToken }, data: newPrice });

@@ -4,47 +4,59 @@
 @use './styles/workspace';
 @use './styles/experience';
 @use './styles/responsive-tables';
+@use './styles/controls';
 @import 'wts-date-time-picker/styles.css';
 
 @import '@wts-calendar/core/styles/calendar.css';
 
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/newsreader/newsreader-latin-regular.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light;
-  --brand-navy: #173d34;
-  --brand-navy-strong: #102c25;
-  --brand-blue: #326c57;
-  --brand-blue-strong: #245441;
-  --brand-blue-soft: rgba(69, 139, 115, 0.1);
-  --brand-green: #458b73;
-  --brand-green-strong: #326c57;
-  --brand-green-soft: rgba(69, 139, 115, 0.1);
+  --brand-navy: #203438;
+  --brand-navy-strong: #142125;
+  --brand-blue: #0b7973;
+  --brand-blue-strong: #09665f;
+  --brand-blue-soft: rgba(11, 121, 115, 0.1);
+  --brand-green: #0b7973;
+  --brand-green-strong: #09665f;
+  --brand-green-soft: rgba(11, 121, 115, 0.1);
   --brand-cyan: #17b8d5;
   --brand-orange: #ff9760;
   --brand-amber: #ffd150;
-  --brand-rose: #f26076;
+  --brand-rose: var(--accent);
   --brand-coral: var(--brand-orange);
-  --brand-rose-strong: #b32658;
+  --brand-rose-strong: var(--accent-strong);
   --brand-coral-strong: #c85f12;
   --brand-amber-strong: #a76d00;
-  --bg: #f5f7f6;
-  --bg-start: #ffffff;
-  --bg-mid: #eff3ed;
+  --bg: #f2f5f6;
+  --bg-start: #f8fafb;
+  --bg-mid: #e8eff1;
   --panel: #ffffff;
-  --panel-muted: #eef3f0;
-  --panel-soft: rgba(244, 247, 242, 0.96);
-  --panel-elevated: rgba(255, 255, 255, 0.96);
-  --panel-glass: rgba(255, 255, 255, 0.88);
+  --panel-muted: #e4f1ef;
+  --panel-soft: #f4f8f8;
+  --panel-elevated: #ffffff;
+  --panel-glass: rgba(255, 255, 255, 0.92);
   --control-bg: #ffffff;
-  --text: #21362d;
-  --muted: #5d6c64;
-  --line: #dde4dc;
-  --line-strong: #bdcbbf;
-  --line-soft: rgba(221, 228, 220, 0.88);
-  --accent: var(--brand-rose);
-  --accent-strong: var(--brand-rose-strong);
-  --accent-soft: rgba(242, 96, 118, 0.12);
-  --accent-border: rgba(242, 96, 118, 0.35);
-  --on-accent: #2c1420;
+  --field-border: #a9bec1;
+  --field-hover-border: #789b9f;
+  --field-focus: #0b7973;
+  --text: #203438;
+  --muted: #52666b;
+  --line: #c0cdd0;
+  --line-strong: #9cb4ba;
+  --line-soft: rgba(192, 205, 208, 0.7);
+  --accent: #0b7973;
+  --accent-strong: #09665f;
+  --accent-soft: rgba(11, 121, 115, 0.1);
+  --accent-border: rgba(11, 121, 115, 0.35);
+  --on-accent: #ffffff;
   --warning: #8a5500;
   --danger: #b94141;
   --danger-soft: #fff3f3;
@@ -60,7 +72,7 @@
   --dialog-danger-text: var(--danger-ink);
   --success: var(--brand-green);
   --success-soft: var(--brand-green-soft);
-  --success-border: rgba(69, 139, 115, 0.28);
+  --success-border: rgba(11, 121, 115, 0.28);
   --info: var(--brand-cyan);
   --info-soft: rgba(23, 184, 213, 0.16);
   --ink: var(--brand-navy);
@@ -70,29 +82,32 @@
   --canvas-selection-fill: #ffffff;
   --canvas-document-bg: #f7f8f4;
   --canvas-document-line: #dde4dc;
-  --video-bg: #173d34;
-  --video-border: #18386f;
-  --video-avatar-bg: #0b2d66;
+  --video-bg: #142125;
+  --video-border: #405c63;
+  --video-avatar-bg: #203438;
   --video-text: #f7faf5;
   --video-overlay: rgba(0, 0, 0, 0.58);
-  --camera-live-start: #173d34;
-  --camera-live-mid: #326c57;
-  --camera-live-end: #458b73;
+  --camera-live-start: #203438;
+  --camera-live-mid: #255756;
+  --camera-live-end: #0b7973;
   --camera-disabled-start: #222832;
   --camera-disabled-end: #11161d;
-  --avatar-bg: #e9f0e8;
-  --avatar-text: #21362d;
-  --shadow-sm: 0 2px 8px rgba(25, 50, 39, 0.045);
-  --shadow-md: 0 6px 20px rgba(25, 50, 39, 0.06);
+  --avatar-bg: #e4f1ef;
+  --avatar-text: #203438;
+  --shadow-sm: 0 2px 10px rgba(20, 33, 37, 0.06);
+  --shadow-md: 0 10px 28px rgba(20, 33, 37, 0.08);
   --shadow-canvas: 0 14px 40px rgba(9, 31, 72, 0.1);
-  --focus-ring: #458b73;
+  --focus-ring: #0b7973;
   --radius: 8px;
   --surface-radius: 12px;
-  --site-width: 1440px;
+  --site-width: 1200px;
   --site-gutter: clamp(16px, 4vw, 56px);
   --site-content-width: min(var(--site-width), calc(100% - 2 * var(--site-gutter)));
-  --page-title-size: clamp(26px, 2.5vw, 32px);
-  --success-ink: #326c57;
+  --page-title-size: clamp(24px, 2vw, 28px);
+  --public-title-size: clamp(30px, 3vw, 40px);
+  --workspace-sidebar-width: 216px;
+  --workspace-control-height: 36px;
+  --success-ink: #09665f;
   --live-ink: #a2451e;
   --danger-ink: #ffffff;
   font-family:
@@ -107,64 +122,75 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  --teacher-tint-1: #0b7973;
+  --teacher-tint-2: #597981;
+  --teacher-tint-3: #84b4b0;
+  --teacher-tint-4: #83949c;
+  --glass-card: rgba(255, 255, 255, 0.66);
+  --glass-edge: rgba(255, 255, 255, 0.88);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111c19;
-  --bg-start: #0d1714;
-  --bg-mid: #182721;
-  --panel: #17251f;
-  --panel-muted: #20332b;
-  --panel-soft: rgba(23, 37, 31, 0.96);
-  --panel-elevated: #1c2d26;
+  --bg: #142125;
+  --bg-start: #111c20;
+  --bg-mid: #1b2b30;
+  --panel: #1e3035;
+  --panel-muted: #263f43;
+  --panel-soft: #22363b;
+  --panel-elevated: #23373d;
   --dialog-surface: var(--panel-elevated);
-  --panel-glass: #17251f;
-  --control-bg: #1c2d26;
-  --text: #f8fafc;
-  --muted: #a9bdb2;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.2);
-  --line-soft: rgba(255, 255, 255, 0.06);
-  --accent: var(--brand-rose);
-  --accent-strong: #ff8598;
-  --accent-soft: rgba(242, 96, 118, 0.16);
-  --accent-border: rgba(242, 96, 118, 0.4);
-  --on-accent: #2c1420;
+  --panel-glass: rgba(30, 48, 53, 0.94);
+  --control-bg: #1e3035;
+  --field-border: #66878e;
+  --field-hover-border: #90b1b5;
+  --field-focus: #78c9bf;
+  --text: #eff6f5;
+  --muted: #b5c9cc;
+  --line: #405c63;
+  --line-strong: #66878e;
+  --line-soft: rgba(64, 92, 99, 0.65);
+  --accent: #78c9bf;
+  --accent-strong: #98ddd4;
+  --accent-soft: rgba(120, 201, 191, 0.12);
+  --accent-border: rgba(120, 201, 191, 0.4);
+  --on-accent: #142b2b;
   --warning: var(--brand-amber);
   --danger: #ff8f8f;
   --danger-ink: #311516;
-  --success-ink: #9bcdb6;
+  --success-ink: #98ddd4;
   --live-ink: #ffae85;
   --danger-soft: rgba(255, 143, 143, 0.12);
   --success: var(--brand-green);
-  --success-soft: rgba(69, 139, 115, 0.18);
-  --success-border: rgba(69, 139, 115, 0.38);
+  --success-soft: rgba(120, 201, 191, 0.12);
+  --success-border: rgba(120, 201, 191, 0.35);
   --info: #52d4ea;
   --info-soft: rgba(82, 212, 234, 0.16);
   --ink: #f8fafc;
-  --canvas-bg: #111c19;
+  --canvas-bg: #142125;
   --canvas-grid: rgba(255, 255, 255, 0.04);
   --canvas-border: rgba(255, 255, 255, 0.12);
-  --canvas-selection-fill: #20332b;
-  --canvas-document-bg: #17251f;
+  --canvas-selection-fill: #263f43;
+  --canvas-document-bg: #1e3035;
   --canvas-document-line: rgba(255, 255, 255, 0.1);
   --video-bg: #071322;
   --video-border: rgba(255, 255, 255, 0.1);
   --video-avatar-bg: #0e1e38;
   --video-text: #f8fafc;
   --video-overlay: rgba(0, 0, 0, 0.65);
-  --camera-live-start: #0e2722;
-  --camera-live-mid: #1d4638;
-  --camera-live-end: #458b73;
+  --camera-live-start: #142125;
+  --camera-live-mid: #214542;
+  --camera-live-end: #0b7973;
   --camera-disabled-start: #131a24;
   --camera-disabled-end: #090e15;
-  --avatar-bg: #20332b;
-  --avatar-text: #f8fafc;
+  --avatar-bg: #263f43;
+  --avatar-text: #eff6f5;
   --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.4);
   --shadow-canvas: 0 24px 60px rgba(0, 0, 0, 0.5);
-  --focus-ring: #ff8598;
+  --focus-ring: #78c9bf;
+  --glass-card: rgba(30, 48, 53, 0.72);
+  --glass-edge: rgba(181, 201, 204, 0.22);
 }
 
 * {
@@ -189,6 +215,11 @@
   min-width: 0;
 }
 
+/* Route changes focus the reading landmark, rather than an interactive control. */
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body {
     transition: none;
@@ -198,6 +229,14 @@
 html,
 body {
   height: 100%;
+}
+
+html:has(sfu-notification-center dialog[open]) {
+  overflow: hidden;
+}
+
+body:has(sfu-notification-center dialog[open]) {
+  padding-inline-end: var(--notification-scrollbar-width, 0px);
 }
 
 body {
@@ -248,12 +287,6 @@ button {
   min-height: 38px;
   padding: 0 12px;
   cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
 }
 
 button.primary,
@@ -267,7 +300,7 @@ button.primary,
 
 button.primary:not(:disabled):hover,
 .action-primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, white);
+  background: color-mix(in srgb, var(--accent) 92%, var(--brand-navy-strong));
   color: var(--on-accent);
 }
 
@@ -284,7 +317,7 @@ button:disabled {
 
 button:not(:disabled):hover {
   border-color: var(--line-strong);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transform: none;
 }
 
@@ -298,9 +331,15 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
 }
+
+// Product-wide focus uses the existing border or an underline, with no outer ring.
+*:focus, *:focus-visible { outline: none !important; }
+button:focus-visible { border-color: var(--field-focus); }
+button:focus-visible:not(.primary, .action-primary, .ui-button.primary) { background-color: var(--success-soft); }
+a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+summary:focus-visible { background: var(--success-soft); }
 
 input,
 select,
@@ -312,6 +351,8 @@ textarea {
   color: var(--text);
   padding: 10px 12px;
 }
+
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 
 ::selection {
   background: var(--accent-soft);
@@ -389,7 +430,9 @@ textarea {
 
 .table-view-tabs button.active,
 .filter-chip.active {
-  color: var(--text);
+  color: var(--success-ink);
+  background: var(--success-soft);
+  border-color: var(--success-border);
 }
 
 .table-tool-button.primary,
@@ -465,7 +508,8 @@ textarea {
   background: var(--panel);
 }
 
-.data-table tbody tr:hover {
+.data-table tbody tr:hover,
+.data-table tbody tr:focus-within {
   background: var(--panel-soft);
 }
 
@@ -724,18 +768,27 @@ textarea {
 
 .button.primary,
 .table-tool-button.primary,
-.table-action.primary,
-.dashboard-heading a:hover,
-.profile-hero a:hover,
-.dashboard-link:hover,
-.empty-state a:hover {
+.table-action.primary {
   background: var(--accent);
   color: var(--on-accent);
 }
 
+.dashboard-link:hover {
+  background: var(--panel-muted);
+  color: var(--success-ink);
+}
+:is(.dashboard-heading, .profile-hero, .empty-state) a:not(.ui-button):not(.button):hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+}
+
 .eyebrow,
 .level {
-  color: var(--success);
+  color: var(--success-ink);
   letter-spacing: 0.01em;
 }
 
@@ -783,11 +836,13 @@ input[type='radio'] {
 /* Shared WTS calendar tokens inherit the website and classroom app theme. */
 .calendar-host { padding: 0 16px 16px; min-height: 300px; }
 .calendar-host wts-calendar-angular {display:block;}
-.calendar-host .sapiovian-class {border-inline-start: 3px solid #458b73 !important; cursor:pointer;}
+.calendar-host .sapiovian-class {border-inline-start: 3px solid var(--brand-green) !important; cursor:pointer;}
 .calendar-host .class-live {border-inline-start-color:#ff9760 !important;}
 .calendar-host .class-cancelled {opacity:.65; text-decoration:line-through; border-inline-start-color:var(--muted) !important;}
-.calendar-host .class-rescheduled {border-inline-start-color:#f26076 !important;}
+.calendar-host .class-rescheduled {border-inline-start-color:var(--accent) !important;}
 .calendar-host button {font-family:inherit;}
+.calendar-host .week-days-cells .week-days-cells-wrapper .week-days-cell .week-days-cell-events .week-days-cell-event { min-height: 24px; }
+.calendar-host [data-calendar-focus-target='event'] { min-height: 24px; }
 @media(max-width:600px) {.calendar-host{padding:0 12px 12px;}}
 
 @media(max-width:600px){

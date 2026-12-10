@@ -42,6 +42,7 @@
     "test:rc": "npm run lint && npm run build && npm run test && npm run test:e2e && npm run test:browser",
     "lint": "npm run lint --workspaces --if-present",
     "seed:dummy-users": "npm run seed:dummy-users -w @native-sfu/backend",
+    "seed:home-spotlight": "npm run seed:home-spotlight -w @native-sfu/backend",
     "seed:dummy-users:multi-node": "MONGODB_URI=mongodb://127.0.0.1:27018/native_sfu SEED_USER_PASSWORD=Password@12345 npm run seed:dummy-users -w @native-sfu/backend",
     "dev:backend": "npm run start:dev -w @native-sfu/backend",
     "dev:frontend": "npm run start -w @native-sfu/frontend",

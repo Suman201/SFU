@@ -185,7 +185,7 @@ test('real backend: safe failures, offline recovery, client reports and admin tr
     await missingHome;
     await expect(
       page.getByRole('heading', {
-        name: 'Find the right teacher. Learn from anywhere.',
+        name: 'Make sense of it. With the right teacher.',
       }),
     ).toBeVisible();
     await expect(

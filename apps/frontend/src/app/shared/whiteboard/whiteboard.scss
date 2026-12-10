@@ -8,6 +8,8 @@
   min-width: 0;
   overflow: hidden;
   --wb-base: #458B73;
+  --wb-base-ink: light-dark(#326c57, #9bcdb6);
+  --wb-primary-ink: light-dark(#a82d45, #ff9bb0);
   --wb-primary: #F26076;
   --wb-live: #FF9760;
   --wb-attention: #FFD150;
@@ -4676,15 +4678,15 @@ h1 {
       border: none;
       border-radius: 6px;
       background: color-mix(in srgb, var(--wb-base) 10%, transparent);
-      color: var(--wb-base);
+      color: var(--wb-base-ink);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       transition: background 120ms ease, color 120ms ease;
 
       &:hover {
-        background: var(--wb-base);
-        color: #ffffff;
+        background: var(--wb-base-ink);
+        color: var(--panel);
       }
 
       svg {
@@ -4733,7 +4735,7 @@ h1 {
       &.active {
         background: var(--panel-elevated);
         border-color: var(--accent-border);
-        color: var(--wb-primary);
+        color: var(--wb-primary-ink);
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 
         svg {

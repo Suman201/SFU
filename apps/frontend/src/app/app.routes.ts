@@ -4,11 +4,11 @@ import { RoomComponent } from './features/room/room.component';
 
 export const routes: Routes = [
   { path: 'download', loadComponent: () => import('./features/download/download').then(m => m.DesktopDownloadPage) },
-  { path: 'teacher/promotions', canActivate: [roleGuard], data: { role: 'teacher' }, loadComponent: () => import('./features/promotions/teacher-promotions').then(m => m.TeacherPromotions) },
-  { path: 'teacher/support', canActivate: [roleGuard], data: { role: 'teacher' }, loadComponent: () => import('./features/support/teacher-support').then(m => m.TeacherSupport) },
+  { path: 'teacher/promotions', title: 'Paid promotions', canActivate: [roleGuard], data: { role: 'teacher' }, loadComponent: () => import('./features/promotions/teacher-promotions').then(m => m.TeacherPromotions) },
+  { path: 'teacher/support', title: 'Help and class requests', canActivate: [roleGuard], data: { role: 'teacher' }, loadComponent: () => import('./features/support/teacher-support').then(m => m.TeacherSupport) },
   { path: 'account', redirectTo: 'account/settings', pathMatch: 'full' },
-  { path: 'account/billing', canActivate: [authGuard], loadComponent: () => import('./features/account/billing-centre').then(m => m.BillingCentre) },
-  { path: 'account/settings', canActivate: [authGuard], loadComponent: () => import('./features/account/account-settings').then(m => m.AccountSettings) },
+  { path: 'account/billing', title: 'Billing centre', canActivate: [authGuard], loadComponent: () => import('./features/account/billing-centre').then(m => m.BillingCentre) },
+  { path: 'account/settings', title: 'Account settings', canActivate: [authGuard], loadComponent: () => import('./features/account/account-settings').then(m => m.AccountSettings) },
   { path: 'account/confirm-email', data: { mode: 'email' }, loadComponent: () => import('./features/account/account-action').then(m => m.AccountAction) },
   { path: 'account/link-provider', data: { mode: 'provider' }, loadComponent: () => import('./features/account/account-action').then(m => m.AccountAction) },
   { path: 'forgot-password', data: { mode: 'request' }, loadComponent: () => import('./features/auth/recovery/password-recovery').then(module => module.PasswordRecovery) },
@@ -23,7 +23,7 @@ export const routes: Routes = [
   { path: 'resources/:slug', loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'pages/:slug', loadComponent: () => import('./features/cms/public-cms-page').then(module => module.PublicCmsPage) },
   { path: 'whiteboard', loadComponent: () => import('./shared/whiteboard/whiteboard').then((module) => module.Whiteboard) },
-  { path: 'calendar', canActivate:[authGuard], loadComponent:()=>import('./features/calendar/calendar').then(m=>m.ClassCalendar)},
+  { path: 'calendar', title: 'Class calendar', canActivate:[authGuard], loadComponent:()=>import('./features/calendar/calendar').then(m=>m.ClassCalendar)},
   { path: 'desktop', loadChildren: () => import('./features/desktop/desktop.routes').then((module) => module.DESKTOP_CHILD_ROUTES) },
   { path: '', loadComponent: () => import('./features/landing/landing').then((route) => route.Landing) },
   {
@@ -79,37 +79,37 @@ export const routes: Routes = [
   { path: 'teacher-dashboard/batches/:batchId', redirectTo: 'teacher/dashboard/batches/:batchId', pathMatch: 'full' },
   { path: 'teacher-dashboard/batches/:batchId/live-settings', redirectTo: 'teacher/batches/:batchId/live-settings', pathMatch: 'full' },
   {
-    path: 'teacher/dashboard',
+    path: 'teacher/dashboard', title: 'My teaching',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/teacher-dashboard/teacher-dashboard').then((route) => route.TeacherDashboard)
   },
   {
-    path: 'teacher/dashboard/batches/:batchId',
+    path: 'teacher/dashboard/batches/:batchId', title: 'Class details',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/teacher-dashboard/batch-details/batch-details').then((route) => route.BatchDetails)
   },
   {
-    path: 'teacher/analytics',
+    path: 'teacher/analytics', title: 'Learning overview',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/teacher-dashboard/analytics/teacher-analytics').then((route) => route.TeacherAnalytics)
   },
   {
-    path: 'teacher/profile',
+    path: 'teacher/profile', title: 'Teaching profile',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/profile/teacher-profile/teacher-profile').then((route) => route.TeacherProfile)
   },
   {
-    path: 'teacher/live-settings',
+    path: 'teacher/live-settings', title: 'Class settings',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/teacher-dashboard/live-settings/teacher-live-settings').then((route) => route.TeacherLiveSettings)
   },
   {
-    path: 'teacher/batches/:batchId/live-settings',
+    path: 'teacher/batches/:batchId/live-settings', title: 'Class group settings',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/teacher-dashboard/live-settings/teacher-live-settings').then((route) => route.TeacherLiveSettings)
@@ -119,19 +119,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/teacher-marketplace/teacher-marketplace').then((route) => route.TeacherMarketplace)
   },
   {
-    path: 'bookings', canActivate: [authGuard],
+    path: 'bookings', title: 'My bookings', canActivate: [authGuard],
     loadComponent: () => import('./features/booking/my-bookings').then(route => route.MyBookings)
   },
   {
-    path: 'bookings/:orderId', canActivate: [authGuard],
+    path: 'bookings/:orderId', title: 'Booking details', canActivate: [authGuard],
     loadComponent: () => import('./features/booking/booking-order').then(route => route.BookingOrderPage)
   },
   {
-    path: 'teacher/bookings/availability', canActivate: [roleGuard], data: { role: 'teacher' },
+    path: 'teacher/bookings/availability', title: 'Lessons & pricing', canActivate: [roleGuard], data: { role: 'teacher' },
     loadComponent: () => import('./features/booking/teacher-bookings').then(route => route.TeacherBookings)
   },
   {
-    path: 'teacher/bookings', canActivate: [roleGuard], data: { role: 'teacher' },
+    path: 'teacher/bookings', title: 'Lesson bookings', canActivate: [roleGuard], data: { role: 'teacher' },
     loadComponent: () => import('./features/booking/my-bookings').then(route => route.MyBookings)
   },
   {
@@ -157,80 +157,80 @@ export const routes: Routes = [
     pathMatch: 'full'
   },
   {
-    path: 'student/payments',
+    path: 'student/payments', title: 'Payments',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/payments/student-payments/student-payments').then((route) => route.StudentPayments)
   },
   {
-    path: 'payments/test-checkout/:paymentId',
+    path: 'payments/test-checkout/:paymentId', title: 'Checkout',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/payments/test-checkout/test-checkout').then((route) => route.TestCheckout)
   },
   {
-    path: 'payments/:paymentId',
+    path: 'payments/:paymentId', title: 'Payment details',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/payments/payment-status/payment-status').then((route) => route.PaymentStatusPage)
   },
   {
-    path: 'teacher/earnings',
+    path: 'teacher/earnings', title: 'Earnings',
     canActivate: [roleGuard],
     data: { role: 'teacher' },
     loadComponent: () => import('./features/payments/teacher-earnings/teacher-earnings').then((route) => route.TeacherEarnings)
   },
   {
-    path: 'student/explore',
+    path: 'student/explore', title: 'Explore classes',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/student/explore/explore').then((route) => route.StudentExplore)
   },
   {
-    path: 'student/dashboard',
+    path: 'student/dashboard', title: 'My learning',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/student/dashboard/dashboard').then((route) => route.StudentDashboard)
   },
   {
-    path: 'student/support',
+    path: 'student/support', title: 'Get help',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/student/support/student-support').then((route) => route.StudentSupport)
   },
   {
-    path: 'student/progress',
+    path: 'student/progress', title: 'My progress',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/student/progress/student-progress').then((route) => route.StudentProgress)
   },
   {
-    path: 'student/classes/completed',
+    path: 'student/classes/completed', title: 'Class history',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () =>
       import('./features/student/completed-classes/completed-classes-list').then((route) => route.StudentCompletedClassesList)
   },
   {
-    path: 'student/classes/completed/:sessionId',
+    path: 'student/classes/completed/:sessionId', title: 'Class details',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () =>
       import('./features/student/completed-classes/completed-class-detail').then((route) => route.StudentCompletedClassDetail)
   },
   {
-    path: 'class-library',
+    path: 'class-library', title: 'Find class resources',
     canActivate: [authGuard],
     loadComponent: () => import('./features/class-library/class-library').then((route) => route.ClassLibrary)
   },
   {
-    path: 'student/assignments/:assignmentId',
+    path: 'student/assignments/:assignmentId', title: 'Assignment details',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/student/assignments/student-assignment-detail').then((route) => route.StudentAssignmentDetail)
   },
   {
-    path: 'student/profile',
+    path: 'student/profile', title: 'My profile',
     canActivate: [roleGuard],
     data: { role: 'student' },
     loadComponent: () => import('./features/profile/student-profile/student-profile').then((route) => route.StudentProfile)

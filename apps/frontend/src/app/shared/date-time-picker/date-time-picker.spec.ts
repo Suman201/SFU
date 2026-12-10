@@ -27,7 +27,7 @@ class Host {
 
 describe('Shared WTS date/time integration', () => {
   let fixture: ComponentFixture<Host>;
-  const dialog = () => document.querySelector<HTMLDialogElement>('.sfu-date-dialog')!;
+  const dialog = () => document.querySelector<HTMLDivElement>('.sfu-date-dialog')!;
   const action = (label: string) => Array.from(dialog().querySelectorAll('.sfu-date-dialog__actions button')).find(b => b.textContent === label)! as HTMLButtonElement;
   const day = (value: string) => dialog().querySelector<HTMLButtonElement>(`button[data-date="${value}"]`)!;
   const open = (index = 0) => fixture.nativeElement.querySelectorAll('.sfu-date-input__trigger')[index].click();
@@ -42,7 +42,7 @@ describe('Shared WTS date/time integration', () => {
 
   it('applies canonical date strings to reactive forms and respects date bounds', () => {
     open();
-    expect(dialog().open).toBeTrue();
+    expect(dialog().matches(':popover-open')).toBeTrue();
     expect(dialog().getAttribute('aria-label')).toBe('Choose Invoice date');
     expect(day('2026-10-01').disabled).toBeTrue();
     day('2026-10-06').click();
@@ -97,7 +97,7 @@ describe('Shared WTS date/time integration', () => {
     expect(fixture.nativeElement.querySelector('.sfu-date-input__trigger').disabled).toBeTrue();
   });
 
-  it('supports the keyboard shortcut and native Escape cancellation', () => {
+  it('supports the keyboard shortcut and Escape cancellation', () => {
     const input = fixture.nativeElement.querySelector('#date') as HTMLInputElement;
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
     day('2026-10-06').click();
@@ -124,7 +124,7 @@ describe('Shared WTS date/time integration', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     (input.nextElementSibling as HTMLButtonElement).click();
-    expect(dialog().open).toBeTrue();
+    expect(dialog().matches(':popover-open')).toBeTrue();
     fixture.componentInstance.locked.set(true);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -162,5 +162,19 @@ describe('Shared WTS date/time integration', () => {
     await fixture.whenStable();
     expect(action('Apply').disabled).toBeTrue();
     expect(fixture.componentInstance.date.value).toBe('2026-10-04');
+  });
+
+  it('disables out-of-range and off-step dates before they can be selected', async () => {
+    const input = fixture.nativeElement.querySelector('#date') as HTMLInputElement;
+    input.step = '2';
+    open();
+    expect(day('2026-10-01').disabled).toBeTrue();
+    expect(day('2026-10-21').disabled).toBeTrue();
+    expect(day('2026-10-05').disabled).toBeTrue();
+    day('2026-10-05').click();
+    expect(day('2026-10-04').getAttribute('aria-selected')).toBe('true');
+    day('2026-10-06').click();
+    action('Apply').click();
+    expect(fixture.componentInstance.date.value).toBe('2026-10-06');
   });
 });

@@ -1,0 +1,82 @@
+<div class="lesson-controls">
+  <p>Try a lesson example.</p>
+  <div class="lesson-topics" role="group" aria-label="Choose a lesson example">
+    @for (item of lessons; track item.id; let i = $index) {
+      <button type="button" [attr.aria-pressed]="lessonIndex() === i" (click)="chooseLesson(i)">{{ item.label }}</button>
+    }
+  </div>
+</div>
+<div class="notebook">
+  <div class="lesson-stages" role="group" aria-label="Explore the stages of a lesson">
+    @for (item of stages; track item.label; let i = $index) {
+      <button type="button" [attr.aria-pressed]="stage() === i" aria-controls="lesson-journey" (click)="stage.set(i)">
+        {{ item.label }}
+      </button>
+    }
+  </div>
+  <div class="notebook-body" id="lesson-journey">
+    <div class="lesson-margin">
+      <blockquote>{{ lesson().questions[stage()] }}</blockquote>
+      <p>{{ currentStage().description }}</p>
+    </div>
+    <div class="lesson-workspace">
+      <div class="workspace-heading"><span>{{ lesson().title }}</span><span>Illustrative lesson</span></div>
+      <div class="lesson-scene" aria-live="polite" aria-atomic="true">
+        @for (key of sceneKeys(); track key) {
+        <div class="scene-content">
+        @switch (lesson().id) {
+          @case ('maths') {
+            <div class="equation" [attr.aria-label]="stage() === 0 ? 'One half plus one quarter equals what?' : stage() === 1 ? 'Two quarters plus one quarter equals what?' : 'One half plus one quarter equals three quarters'" role="img">
+              <span class="fraction" aria-hidden="true"><span>{{ stage() === 1 ? 2 : 1 }}</span><span>{{ stage() === 1 ? 4 : 2 }}</span></span>
+              <span aria-hidden="true">+</span><span class="fraction" aria-hidden="true"><span>1</span><span>4</span></span>
+              @if (stage() === 2) {
+                <span aria-hidden="true">=</span><span class="fraction highlight" aria-hidden="true"><span>3</span><span>4</span></span>
+              } @else { <span aria-hidden="true">= ?</span> }
+            </div>
+            <div class="pieces">
+              @if (stage() === 2) {
+                <div class="piece-row"><div class="fraction-bar" role="img" aria-label="Three of four equal parts: two green and one coral"><span></span><span></span><span class="coral"></span><span class="blank"></span></div><span>three quarters</span></div>
+              } @else {
+                <div class="piece-row">
+                  <div class="fraction-bar" [class.halves]="stage() === 0" role="img" [attr.aria-label]="stage() === 0 ? 'One of two equal parts' : 'Two of four equal parts'">
+                    <span></span>@if (stage() === 1) { <span></span><span class="blank"></span> }<span class="blank"></span>
+                  </div><span>{{ stage() === 0 ? 'one half' : 'same half' }}</span>
+                </div>
+                <div class="piece-row"><div class="fraction-bar" role="img" aria-label="One of four equal parts"><span class="coral"></span><span class="blank"></span><span class="blank"></span><span class="blank"></span></div><span>{{ stage() === 0 ? 'one quarter' : 'same quarter' }}</span></div>
+              }
+            </div>
+            <p class="teacher-note">{{ stage() === 0 ? '↗ The pieces have different sizes. Let’s start there.' : stage() === 1 ? 'Same whole. Same-size pieces. Now we can count them together.' : '“Oh, we’re counting the same kind of piece.”' }}</p>
+          }
+          @case ('language') {
+            <span class="scene-label">{{ stage() === 0 ? 'The intention: order a coffee' : stage() === 1 ? 'Try a different opening' : 'Another way to say it' }}</span>
+            @switch (stage()) {
+              @case (0) { <p class="transcript">“Give me<br />a coffee.”</p><p class="teacher-note">How could we keep the meaning and soften the request?</p> }
+              @case (1) { <p class="transcript">“<span class="highlight">I’d like</span> a coffee,<br />please.”</p><p class="teacher-note">↗ “I’d” means “I would”. A little change in phrasing makes a difference.</p> }
+              @default { <p class="transcript">“Could I have<br />a coffee, please?”</p><p class="save-note">Take these phrases into your next conversation. Bring back the part you found difficult.</p> }
+            }
+          }
+          @case ('coding') {
+            @if (stage() === 2) {
+              <span class="scene-label">Your output</span><p class="code-output">0 1 2</p><p class="teacher-note">“I see it. The value changes every time.”</p><p class="save-note">Next, try stopping the loop at a different number.</p>
+            } @else {
+              <span class="scene-label">{{ stage() === 0 ? 'A loop with something missing' : 'Give the condition a way to change' }}</span>
+              <pre><code>let count = 0;
+while (count &lt; 3) {{ '{' }}
+  console.log(count);
+@if (stage() === 1) {<mark>  count += 1;</mark>
+}{{ '}' }}</code></pre>
+              <p class="teacher-note">{{ stage() === 0 ? '↗ What changes after each turn?' : 'Now count changes, so eventually count < 3 becomes false.' }}</p>
+            }
+          }
+        }
+        @if (stage() === 2) {
+          <div class="lesson-links"><a [routerLink]="['/resources', lesson().resource]">Explore the guide <sfu-ui-icon name="external" /></a><a routerLink="/classroom">About class follow-up <sfu-ui-icon name="external" /></a></div>
+        }
+        </div>
+        }
+      </div>
+      <div class="lesson-context"><span>{{ currentStage().context }}</span><button type="button" (click)="next()">{{ currentStage().next }} <sfu-ui-icon [name]="stage() === 2 ? 'refresh' : 'arrow-right'" /></button></div>
+    </div>
+  </div>
+</div>
+<div class="lesson-footnote"><span>Video, a shared whiteboard and lesson resources in one classroom.</span><a routerLink="/whiteboard">Try the whiteboard <sfu-ui-icon name="external" /></a></div>

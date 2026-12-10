@@ -1,253 +1,120 @@
-<sfu-header />
-<main id="main-content" class="landing discovery-page">
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<sfu-header appearance="editorial" />
+<main id="main-content" class="landing" tabindex="-1">
   <section class="hero" aria-labelledby="landing-title">
-    <div class="hero-copy">
-      <p class="ui-kicker live">Your next learning step</p>
-      <h1 id="landing-title">{{ heroTitle() }}</h1>
-      <p class="hero-lead">{{ heroLead() }}</p>
-      <form class="teacher-search" (submit)="findTeacher($event)">
+    <sfu-hero-backdrop />
+    <p class="home-kicker">Live online learning</p>
+    <h1 id="landing-title">@if (cmsHome()?.title) { {{ heroTitle() }} } @else {
+      <span class="hero-line">Make sense of it.{{ ' ' }}</span><span class="hero-line">With the right teacher.</span>
+    }</h1>
+    <p class="hero-lead">{{ heroLead() }}</p>
+    <div id="find-teacher" class="discovery">
+      <form class="teacher-search" (submit)="findTeacher($event)" role="search" aria-label="Find a teacher">
         <label for="learning-search">What would you like to learn?</label>
         <div class="search-controls">
-          <input
-            id="learning-search"
-            type="search"
-            name="q"
-            maxlength="160"
-            placeholder="Subject, skill or teacher’s name"
-            [value]="search()"
-            (input)="updateSearch($event)"
-          /><button class="ui-button primary" type="submit">
-            Find a teacher <sfu-ui-icon name="arrow-right" />
-          </button>
+          <sfu-ui-icon name="search" aria-hidden="true" />
+          <input id="learning-search" type="search" name="q" maxlength="160" placeholder="Subject, skill or teacher’s name" [value]="search()" (input)="updateSearch($event)" />
+          <button class="home-button primary" type="submit">Find a teacher <sfu-ui-icon name="arrow-right" /></button>
         </div>
       </form>
-      <nav class="topic-links" aria-label="Explore subjects">
-        @for (topic of topics; track topic) {
-        <a routerLink="/teachers" [queryParams]="{q: topic}"
-          >{{ topic }} <sfu-ui-icon name="external"
-        /></a>
+      <nav class="subject-suggestions" aria-label="Subjects to explore">
+        <span>Try</span>
+        @for (subject of suggestedSubjects; track subject.query) {
+          <a routerLink="/teachers" [queryParams]="{q: subject.query}">{{ subject.label }}</a>
         }
       </nav>
-
     </div>
-    <figure class="hero-banner">
-      <img
-        src="/assets/images/sapiovian-learning-banner-v1.webp"
-        srcset="
-          /assets/images/sapiovian-learning-banner-v1-small.webp  760w,
-          /assets/images/sapiovian-learning-banner-v1.webp       1448w
-        "
-        sizes="(max-width: 760px) calc(100vw - 40px), 44vw"
-        width="1448"
-        height="1086"
-        alt="A student taking notes during an online lesson with a teacher"
-        fetchpriority="high"
-      />
-      <figcaption>
-        <span class="lesson-symbol"><sfu-ui-icon name="video" /></span>
-        <div>
-          <strong>A place to work it out together.</strong
-          ><span>Live lessons · Shared whiteboard · Class follow-up</span>
-        </div>
-      </figcaption>
-    </figure>
+    <div class="hero-actions">
+      <a class="text-link" routerLink="/teachers">Browse all teachers <sfu-ui-icon name="arrow-right" /></a>
+      <a class="text-link" routerLink="/" fragment="lesson-experience">See a lesson unfold <sfu-ui-icon name="arrow-down" /></a>
+    </div>
   </section>
-  <section class="teachers-section section" aria-labelledby="teachers-title">
+
+  <section class="promotions-section" aria-labelledby="spotlight-title">
+    <sfu-teacher-spotlight [teachers]="promotedTeachers()" [previews]="previews()" [loading]="teachersLoading()" [error]="teachersError()" (retry)="loadTeachers()" />
+  </section>
+
+  <section id="lesson-experience" class="lesson-section" aria-label="See a lesson unfold">
+    <sfu-learning-journey />
+  </section>
+
+  <section sfuReveal class="continuity section" aria-labelledby="continuity-title">
+    <div class="continuity-heading">
+      <p class="home-kicker">More than a moment on a call</p>
+      <h2 id="continuity-title">The class ends.<br />The connection stays.</h2>
+      <a class="text-link" routerLink="/classroom">Explore the classroom <sfu-ui-icon name="arrow-right" /></a>
+    </div>
+    <div class="continuity-points">
+      <article><span class="point-mark green" aria-hidden="true"><sfu-ui-icon name="book" /></span><h3>Keep what you worked on.</h3><p>Return to shared materials and recordings when your teacher records and publishes them.</p></article>
+      <article><span class="point-mark coral" aria-hidden="true"><sfu-ui-icon name="help" /></span><h3>Ask the next question.</h3><p>Use your private class follow-up to share the step you’re stuck on and come back for replies.</p></article>
+      <article><span class="point-mark amber" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span><h3>Bring it into your next lesson.</h3><p>Try another example. Notice what changed. Give your next conversation a place to begin.</p></article>
+    </div>
+  </section>
+
+  <section sfuReveal class="teachers-section section" aria-labelledby="teachers-title">
     <header class="section-heading">
-      <div>
-        <p class="ui-kicker">Find your starting point</p>
-        <h2 id="teachers-title">Find someone to learn with.</h2>
-        <p>
-          Compare teaching backgrounds, lesson options and published
-          availability.
-        </p>
-      </div>
-      <a class="ui-button" routerLink="/teachers"
-        >Browse all teachers <sfu-ui-icon name="arrow-right"
-      /></a>
+      <div><p class="home-kicker">The person makes a difference</p><h2 id="teachers-title">Find someone to learn with.</h2><p>Compare teaching backgrounds, lesson options and published availability.</p></div>
+      <a class="text-link" routerLink="/teachers">Browse all teachers <sfu-ui-icon name="arrow-right" /></a>
     </header>
     @if (teachersLoading()) {
-    <div
-      class="teacher-grid"
-      aria-label="Loading teacher previews"
-      role="status"
-    >
-      <span class="sr-only">Loading teachers…</span>@for (item of [1,2,3]; track
-      item) {
-      <div class="ui-skeleton" aria-hidden="true"></div>
-      }
+    <div class="teacher-grid" aria-label="Loading teacher previews" role="status">
+      <span class="sr-only">Loading teachers…</span>@for (item of [1,2,3]; track item) { <div class="ui-skeleton" aria-hidden="true"></div> }
     </div>
     } @else if (teachers().length) {
-    <div class="teacher-grid">
-      @for (teacher of teachers(); track teacher.teacherId) {
-      <sfu-teacher-card
-        [headingLevel]="3"
-        presentation="featured"
-        [teacher]="teacher"
-        [preview]="previews()[teacher.teacherId]"
-      />
-      }
-    </div>
+    <div class="teacher-grid">@for (teacher of teachers(); track teacher.teacherId) {
+      <sfu-teacher-card [headingLevel]="3" [tone]="$index" [teacher]="teacher" [preview]="previews()[teacher.teacherId]" />
+    }</div>
     } @else {
     <div class="teacher-empty">
       <div>
-        <h3>Find a teacher for the topic you have in mind.</h3>
-        <p>
-          {{ teachersError() ? 'Teacher previews are unavailable right now. Try
-          again or open the full directory.' : 'Explore the directory for
-          current profiles and class options.' }}
-        </p>
+        <h3>{{ teachersError() ? 'Teacher previews are unavailable.' : directoryEmpty() ? 'Teacher profiles aren’t published yet.' : 'Explore the teacher directory.' }}</h3>
+        <p>{{ teachersError() ? 'Try loading the previews again, or open the full directory.' : directoryEmpty() ? 'Tell our team what you would like to learn. You can explore the sample lesson and learning guides while profiles become available.' : 'Open the directory to see current profiles and class options.' }}</p>
       </div>
-      @if (teachersError()) {
-      <button class="ui-button" type="button" (click)="loadTeachers()">
-        Retry teacher previews
-      </button>
-      } @else {
-      <a class="ui-button" routerLink="/teachers">Explore the directory</a> }
+      @if (teachersError()) { <button class="home-button" type="button" (click)="loadTeachers()">Retry teacher previews <sfu-ui-icon name="refresh" /></button> }
+      @else if (directoryEmpty()) { <a class="home-button" routerLink="/contact-us" fragment="send-message">Ask about lessons <sfu-ui-icon name="arrow-right" /></a> }
+      @else { <a class="home-button" routerLink="/teachers">Explore the directory <sfu-ui-icon name="arrow-right" /></a> }
     </div>
     }
+    @if (!directoryEmpty()) { <p class="directory-note">Check each teacher’s published options, final lesson price and availability before booking.</p> }
   </section>
-  <section
-    class="how-section section"
-    id="how-it-works"
-    aria-labelledby="how-title"
-  >
-    <header class="section-heading">
-      <div>
-        <p class="ui-kicker">A clear path to your next lesson</p>
-        <h2 id="how-title">Choose. Meet. Keep learning.</h2>
-      </div>
-      <a class="text-link" routerLink="/how-it-works"
-        >How it works <sfu-ui-icon name="arrow-right"
-      /></a>
-    </header>
-    <ol class="steps">
-      @for (step of steps; track step.title; let i = $index) {
-      <li>
-        <span class="step-number" aria-hidden="true">0{{i + 1}}</span>
-        <h3>{{step.title}}</h3>
-        <p>{{step.body}}</p>
-      </li>
-      }
-    </ol>
-  </section>
+
   @if (homeSections().length || cmsHome()?.bodyMarkdown) {
-  <section class="cms-home section" aria-label="More from Sapiovian">
-    @if(cmsHome()?.bodyMarkdown) {
-    <p>{{cmsHome()?.bodyMarkdown}}</p>
-    }@for(section of homeSections(); track section.blockId || $index) {
-    <article>
-      @if(section.title) {
-      <h2>{{section.title}}</h2>
-      }@if(section.body) {
-      <p>{{section.body}}</p>
-      }@for(link of section.links ?? []; track link.url) {
-      <a
-        class="text-link"
-        [routerLink]="internalUrl(link.url)"
-        [href]="link.url.startsWith('/') ? null : link.url"
-        >{{link.label}}</a
-      >
-      }
-    </article>
+  <section sfuReveal class="cms-home section" aria-label="More from Sapiovian">
+    @if (cmsHome()?.bodyMarkdown) { <p>{{ cmsHome()?.bodyMarkdown }}</p> }
+    @for (section of homeSections(); track section.blockId || $index) {
+      <article>@if (section.title) { <h2>{{ section.title }}</h2> } @if (section.body) { <p>{{ section.body }}</p> }
+        @for (link of section.links ?? []; track link.url) {
+        @if (link.url.startsWith('/')) {
+          <a class="text-link" [routerLink]="internalUrl(link.url)">{{ link.label }} <sfu-ui-icon name="arrow-right" /></a>
+        } @else {
+          <a class="text-link" [href]="link.url">{{ link.label }} <sfu-ui-icon name="external" /></a>
+        }
+        }
+      </article>
     }
   </section>
   }
-  <section class="classroom-section section" aria-labelledby="classroom-title">
-    <figure class="classroom-preview">
-      <img
-        src="/assets/images/sapiovian-classroom-v2.png"
-        alt="Sapiovian’s current whiteboard with a worked algebra example and contextual formatting tools"
-        width="1200"
-        height="800"
-        loading="lazy"
-      />
-      <figcaption>The Sapiovian whiteboard · Example lesson</figcaption>
-    </figure>
-    <div class="classroom-copy">
-      <p class="ui-kicker">Inside your classroom</p>
-      <h2 id="classroom-title">Make the explanation visible.</h2>
-      <p>
-        Work through a problem, draw a diagram or practice a new idea with your
-        teacher. Video, chat and a shared board keep the conversation connected
-        to the work.
-      </p>
-      <ul>
-        <li>Explain with drawings, equations and connected diagrams.</li>
-        <li>Contribute when your teacher enables participation.</li>
-        <li>Return to shared resources and private lesson questions.</li>
-      </ul>
-      <div class="classroom-actions">
-        <a class="ui-button primary" routerLink="/whiteboard"
-          >Try the whiteboard <sfu-ui-icon name="external" /></a
-        ><a class="text-link" routerLink="/classroom">Explore the classroom</a>
-      </div>
-      <p class="fine-print">
-        Recordings are available when your teacher records and publishes them.
-      </p>
-    </div>
-  </section>
-  <section class="resources-section section" aria-labelledby="resources-title">
+
+  <section sfuReveal class="resources-section section" aria-labelledby="resources-title">
     <header class="section-heading">
-      <div>
-        <p class="ui-kicker">Prepare for your next step</p>
-        <h2 id="resources-title">A little guidance goes a long way.</h2>
-        <p>
-          Original examples and practical checklists for learners and teachers.
-        </p>
-      </div>
-      <a class="text-link" routerLink="/resources"
-        >All learning resources <sfu-ui-icon name="arrow-right"
-      /></a>
+      <div><p class="home-kicker">Between here and your next lesson</p><h2 id="resources-title">A little guidance goes a long way.</h2></div>
+      <a class="text-link" routerLink="/resources">All learning resources <sfu-ui-icon name="arrow-right" /></a>
     </header>
-    <div class="resource-cards">
-      @for(guide of featuredResources; track guide.slug) {
-      <article>
-        <span class="guide-category">{{guide.category}}</span>
-        <h3><a [routerLink]="resourceUrl(guide.slug)">{{guide.title}}</a></h3>
-        <p>{{guide.summary}}</p>
-        <span class="resource-arrow" aria-hidden="true">↗</span>
-      </article>
-      }
-    </div>
+    <div class="resource-cards">@for (guide of featuredResources; track guide.slug) {
+      <article><span class="guide-category">{{ guide.category }}</span><h3><a [routerLink]="resourceUrl(guide.slug)">{{ guide.title }}</a></h3><p>{{ guide.summary }}</p><sfu-ui-icon class="resource-arrow" name="arrow-right" aria-hidden="true" /></article>
+    }</div>
   </section>
-  <section
-    class="teacher-section section"
-    id="for-teachers"
-    aria-labelledby="teacher-title"
-  >
-    <div>
-      <p class="ui-kicker">For teachers</p>
-      <h2 id="teacher-title">Bring your teaching to Sapiovian.</h2>
-      <p>
-        Organize lessons, explain ideas and support your students between classes.
-      </p>
-    </div>
-    <div class="teacher-actions">
-      <a class="ui-button primary" routerLink="/for-teachers"
-        >Explore teaching on Sapiovian <sfu-ui-icon name="arrow-right" /></a
-      ><a routerLink="/teacher/login">Teacher login</a>
-    </div>
+
+  <section sfuReveal class="teacher-section section" id="for-teachers" aria-labelledby="teacher-title">
+    <div><p class="home-kicker">For the people who make it click</p><h2 id="teacher-title">Make room for your<br /><em>way of teaching.</em></h2><p>Organize your classes, bring ideas to life and support the questions that come after.</p></div>
+    <div class="teacher-actions"><a class="home-button primary" routerLink="/for-teachers">Explore teaching on Sapiovian <sfu-ui-icon name="arrow-right" /></a><a class="text-link" routerLink="/teacher/login">Already teaching here? Log in <sfu-ui-icon name="arrow-right" /></a></div>
   </section>
-  <section class="faq-section section" aria-labelledby="faq-title">
-    <div>
-      <p class="ui-kicker">Good to know</p>
-      <h2 id="faq-title">Before your first lesson.</h2>
-      <p>Find the practical details before you choose a class.</p>
-      <a class="text-link" routerLink="/faq"
-        >Browse all questions <sfu-ui-icon name="arrow-right" /></a
-      ><a class="text-link" routerLink="/pricing"
-        >Pricing and billing guide <sfu-ui-icon name="arrow-right"
-      /></a>
-    </div>
-    <div class="faq-list">
-      @for(faq of faqs; track faq.question) {
-      <details>
-        <summary>{{faq.question}}<span aria-hidden="true">+</span></summary>
-        <p>{{faq.answer}}</p>
-      </details>
-      }
-    </div>
+
+  <section sfuReveal class="faq-section section" aria-labelledby="faq-title">
+    <div><p class="home-kicker">The practical part</p><h2 id="faq-title">Before your<br />first lesson.</h2><p>Find the details before you choose a class.</p><a class="text-link" routerLink="/faq">Browse all questions <sfu-ui-icon name="arrow-right" /></a><a class="text-link" routerLink="/pricing">Pricing and billing guide <sfu-ui-icon name="arrow-right" /></a></div>
+    <div class="faq-list">@for (faq of faqs; track faq.question) {
+      <details><summary>{{ faq.question }}<span aria-hidden="true">+</span></summary><p>{{ faq.answer }}</p></details>
+    }</div>
   </section>
 </main>
-<sfu-footer />
+<sfu-footer appearance="editorial" />

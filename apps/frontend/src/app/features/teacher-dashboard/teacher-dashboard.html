@@ -118,6 +118,7 @@
     }
   </section>
 
+  @if (todaySessions().length || nextBatchActions().length > 1) {
   <section class="ops-grid">
     @if(todaySessions().length){
     <article class="panel today-panel">
@@ -274,6 +275,7 @@
     </article>
   </section>
 
+  }
   <section class="panel table-panel">
     <header>
       <div>

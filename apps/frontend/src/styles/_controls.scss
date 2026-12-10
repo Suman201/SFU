@@ -1,0 +1,16 @@
+// One resting, hover and focus treatment for product form fields.
+// Composite search fields retain their single surrounding border.
+:is(.workspace-mode, .desktop-main, .discovery-page, .auth-shell) :is(main.site-page, form, .form-grid) :is(input, select, textarea):not([type='radio'], [type='checkbox'], [type='file'], [type='hidden'], sfu-whiteboard *, .calendar-host *, .currency-search input, .search-box input, .skill-search input) {
+  border-color: var(--field-border);
+  border-radius: 7px;
+  background: var(--control-bg);
+  box-shadow: none;
+
+  &:hover:enabled:not(:focus) { border-color: var(--field-hover-border); }
+  &:focus {
+    border-color: var(--field-focus);
+    outline: none;
+    box-shadow: none;
+  }
+  &:user-invalid { border-color: var(--danger); }
+}

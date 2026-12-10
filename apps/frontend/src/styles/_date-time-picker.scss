@@ -1,29 +1,40 @@
 // WTS renders outside Angular's component style scope, inside a native dialog.
 .sfu-date-input {
   position: relative;
-  display: flex;
+  display: block;
   min-width: 0;
   width: 100%;
-  align-items: stretch;
-  gap: 4px;
 }
-.sfu-date-input > input[sfuDateTime] {
-  flex: 1 1 0%;
-  width: 0;
-  min-width: 44px;
-  padding-inline-end: 8px;
+// Strong enough to retain the integrated control inside page-local form grids.
+.sfu-date-input.sfu-date-input > input[sfuDateTime][type] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--workspace-control-height, 36px);
+  margin: 0;
+  padding-inline: 10px 40px;
+  border: 1px solid var(--field-border);
+  border-radius: 7px;
+  background: var(--control-bg, var(--panel));
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 .sfu-date-input > input::-webkit-calendar-picker-indicator {
   display: none;
 }
-.sfu-date-input > .sfu-date-input__trigger {
-  position: static;
-  flex: 0 0 40px;
+.sfu-date-input.sfu-date-input > button.sfu-date-input__trigger[type='button'] {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
   display: grid;
   place-items: center;
-  width: 40px;
-  min-height: 36px;
-  padding: 8px;
+  width: 36px;
+  min-height: 0;
+  padding: 0;
   margin: 0;
   border: 0;
   border-radius: 6px;
@@ -32,17 +43,19 @@
   cursor: pointer;
 }
 .sfu-date-input__trigger svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sfu-date-input__trigger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text);
+.sfu-date-input > .sfu-date-input__trigger:hover:not(:disabled) {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  transform: none;
 }
 .sfu-date-input__trigger:disabled { cursor: default; opacity: .45; }
 .sfu-date-input__trigger:focus-visible,
@@ -51,54 +64,74 @@
   outline-offset: 2px;
 }
 .sfu-date-dialog {
+  position: fixed;
+  inset: auto;
   --wts-date-time-picker-width: 100%;
   --wts-date-time-picker-color: var(--text);
   --wts-date-time-picker-muted: var(--muted);
   --wts-date-time-picker-background: var(--panel);
   --wts-date-time-picker-border: var(--line);
-  --wts-date-time-picker-accent: #b32658;
-  --wts-date-time-picker-day-selected-background: #b32658;
-  --wts-date-time-picker-day-selected-color: #fff;
-  --wts-date-time-picker-day-hover-background: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --wts-date-time-picker-accent: var(--accent);
+  --wts-date-time-picker-day-selected-background: var(--accent);
+  --wts-date-time-picker-day-selected-color: var(--on-accent);
+  --wts-date-time-picker-day-hover-background: color-mix(in srgb, var(--brand-green) 9%, var(--panel));
   --wts-date-time-picker-day-hover-color: var(--text);
-  --wts-date-time-picker-day-hover-border-color: var(--line);
+  --wts-date-time-picker-day-hover-border-color: transparent;
   --wts-date-time-picker-day-muted-color: var(--muted);
   --wts-date-time-picker-day-today-color: var(--text);
-  --wts-date-time-picker-day-today-background: color-mix(in srgb, #458b73 18%, var(--panel));
-  --wts-date-time-picker-day-today-border-color: #458b73;
-  --wts-date-time-picker-day-min-height: 40px;
-  --wts-date-time-picker-label-font-size: 14px;
+  --wts-date-time-picker-day-today-background: transparent;
+  --wts-date-time-picker-day-today-border-color: var(--brand-green);
+  --wts-date-time-picker-day-min-height: 34px;
+  --wts-date-time-picker-day-radius: 6px;
+  --wts-date-time-picker-day-aspect-ratio: auto;
+  --wts-date-time-picker-day-font-size: 12px;
+  --wts-date-time-picker-calendar-grid-gap: 3px;
+  --wts-date-time-picker-month-font-size: 14px;
+  --wts-date-time-picker-month-font-weight: 650;
+  --wts-date-time-picker-label-font-size: 12px;
   --wts-date-time-picker-time-row-align-items: start;
-  --wts-date-time-picker-weekday-font-size: 13px;
+  --wts-date-time-picker-weekday-font-size: 11px;
+  --wts-date-time-picker-weekday-font-weight: 500;
+  --wts-date-time-picker-weekday-text-transform: none;
   --wts-date-time-picker-status-color: var(--muted);
-  --wts-date-time-picker-status-font-size: 14px;
+  --wts-date-time-picker-status-font-size: 12px;
+  --wts-date-time-picker-nav-size: 30px;
+  --wts-date-time-picker-nav-icon-size: 16px;
+  --wts-date-time-picker-nav-radius: 6px;
   --wts-date-time-picker-nav-color: var(--text);
   --wts-date-time-picker-nav-background: var(--panel);
   --wts-date-time-picker-nav-hover-background: color-mix(in srgb, var(--text) 8%, var(--panel));
   --wts-date-time-picker-nav-hover-color: var(--text);
-  --wts-date-time-picker-dropdown-option-hover-background: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --wts-date-time-picker-dropdown-button-min-height: 36px;
+  --wts-date-time-picker-dropdown-option-min-height: 32px;
+  --wts-date-time-picker-dropdown-option-hover-background: color-mix(in srgb, var(--brand-green) 9%, var(--panel));
   --wts-date-time-picker-dropdown-option-hover-color: var(--text);
-  --wts-date-time-picker-dropdown-option-selected-background: #b32658;
-  --wts-date-time-picker-dropdown-option-selected-color: #fff;
+  --wts-date-time-picker-dropdown-option-selected-background: var(--accent-soft);
+  --wts-date-time-picker-dropdown-option-selected-color: var(--accent-strong);
+  --wts-date-time-picker-focus-ring-color: var(--focus-ring);
+  --wts-date-time-picker-focus-ring-width: 2px;
   box-sizing: border-box;
-  width: min(400px, calc(100vw - 24px));
+  width: min(320px, calc(100vw - 24px));
   max-width: none;
   max-height: calc(100dvh - 32px);
-  padding: 20px;
-  margin: auto;
+  padding: 14px;
+  margin: 0;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 20px 70px #0005;
+  box-shadow: 0 8px 32px #102c2526;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
 }
-.sfu-date-dialog::backdrop { background: #09132599; }
-.sfu-date-dialog h2 { margin: 0; color: var(--text); font-size: 18px; line-height: 1.4; }
-.sfu-date-dialog__hint { margin: 8px 0 16px; color: var(--muted); font-size: 14px; }
+.sfu-date-dialog::backdrop { background: transparent; }
+.sfu-date-dialog .wts-date-time-picker__status { display: none; }
+.sfu-date-dialog .wts-date-time-picker__footer { display: none; }
+.sfu-date-dialog[data-invalid] .wts-date-time-picker__footer { display: flex; }
+.sfu-date-dialog[data-invalid] .wts-date-time-picker__status { display: block; color: var(--danger); }
+.sfu-date-dialog .wts-date-time-picker { font: inherit; }
 .sfu-date-dialog .wts-date-time-picker__field { display: none; }
 .sfu-date-dialog__week { display: contents; }
 .sfu-date-dialog .wts-date-time-picker__panel {
@@ -120,15 +153,15 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 16px;
-  margin-top: 16px;
+  padding-top: 10px;
+  margin-top: 10px;
   border-top: 1px solid var(--line);
 }
 .sfu-date-dialog__actions button {
-  min-height: 42px;
-  padding: 8px 14px;
+  min-height: 32px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -142,7 +175,19 @@
   font-weight: 650;
 }
 .sfu-date-dialog__actions button:disabled { opacity: .5; cursor: default; }
-@media (max-width: 420px) {
-  .sfu-date-dialog { padding: 16px; }
-  .sfu-date-dialog { --wts-date-time-picker-day-min-height: 36px; }
+.sfu-date-dialog__actions button:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-green) 9%, var(--panel)); }
+.sfu-date-dialog__actions .sfu-date-dialog__apply:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, var(--text)); }
+.sfu-date-dialog .wts-date-time-picker__dropdown-option + .wts-date-time-picker__dropdown-option { border-top-color: var(--line); border-radius: 0; }
+@media (max-width: 600px) {
+  .sfu-date-input.sfu-date-input > input[sfuDateTime][type] { min-height: 44px; }
+  .sfu-date-input > .sfu-date-input__trigger { width: 40px; }
+  .sfu-date-dialog { width: min(352px, calc(100vw - 24px)); --wts-date-time-picker-day-min-height: 38px; --wts-date-time-picker-nav-size: 36px; --wts-date-time-picker-dropdown-button-min-height: 44px; --wts-date-time-picker-dropdown-option-min-height: 44px; }
+  .sfu-date-dialog__actions button { min-height: 44px; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .sfu-date-dialog:popover-open { animation: date-picker-in 140ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sfu-date-dialog { --wts-date-time-picker-day-transition-duration: 0ms; }
+}
+@keyframes date-picker-in { from { opacity: 0; translate: 0 3px; } to { opacity: 1; translate: 0 0; } }

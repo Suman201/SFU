@@ -5,8 +5,8 @@
 .workspace-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 232px;
-  padding: 24px 14px 14px;
+  width: var(--workspace-sidebar-width);
+  padding: 20px 12px 12px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -15,35 +15,35 @@
 }
 .workspace-brand {
   display: flex;
-  padding: 0 12px 28px;
-  --brand-wordmark-width: 138px;
+  padding: 0 10px 24px;
+  --brand-wordmark-width: 126px;
   --brand-mark-width: 28px;
   --brand-mark-height: 36px;
 }
 nav {
   display: grid;
-  gap: 22px;
+  gap: 20px;
+  align-content: start;
   flex: 1;
   padding-bottom: 24px;
 }
 .nav-group h2 {
   margin: 0 12px 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .nav-group a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 9px 12px;
+  gap: 10px;
+  min-height: 36px;
+  padding: 7px 10px;
   color: var(--muted);
   text-decoration: none;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 550;
 }
 .nav-group a:hover {
@@ -56,12 +56,15 @@ nav {
   font-weight: 650;
 }
 .workspace-bar {
+  --workspace-bar-control-height: 36px;
+  --workspace-bar-control-padding: 6px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  min-height: 76px;
-  padding: 12px 32px;
+  height: 44px;
+  min-height: 44px;
+  padding: 3px 24px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -73,20 +76,25 @@ nav {
   min-width: 0;
 }
 .workspace-label {
+  margin: 0;
   font-size: 13px;
-  color: var(--muted);
-  font-weight: 550;
+  line-height: 20px;
+  color: var(--text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 10px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--text);
   background: var(--panel);
   cursor: pointer;
@@ -96,6 +104,19 @@ nav {
 .workspace-menu {
   display: none;
 }
+.workspace-tools { display: none; }
+.bar-start { flex: 1; }
+.workspace-bar .icon-button {
+  box-sizing: border-box;
+  width: var(--workspace-bar-control-height);
+  height: var(--workspace-bar-control-height);
+  min-width: var(--workspace-bar-control-height);
+  min-height: var(--workspace-bar-control-height);
+  padding: 0;
+  flex-shrink: 0;
+}
+.workspace-bar .workspace-back { width: 28px; min-width: 28px; border-color: transparent; background: transparent; }
+@media (max-width: 600px) { .workspace-bar .workspace-back { width: 32px; min-width: 32px; } .bar-start { gap: 4px; } }
 .workspace-account {
   display: flex;
   align-items: center;
@@ -152,7 +173,7 @@ button:focus-visible {
 .workspace-skip {
   position: fixed;
   top: 8px;
-  left: 248px;
+  left: calc(var(--workspace-sidebar-width) + 12px);
   transform: translateY(-200%);
   padding: 12px 16px;
   background: var(--panel);
@@ -187,6 +208,8 @@ dialog[open] {
   margin-bottom: 12px;
 }
 @media (max-width: 1000px) {
+  .nav-group a { min-height: 44px; }
+  .icon-button { min-height: 44px; min-width: 44px; }
   .workspace-sidebar {
     display: none;
   }
@@ -194,19 +217,21 @@ dialog[open] {
     display: inline-flex;
   }
   .workspace-bar {
-    padding: 10px 20px;
-    min-height: 68px;
+    --workspace-bar-control-height: 44px;
+    padding: 1px 20px;
+    height: 48px;
+    min-height: 48px;
   }
   .workspace-skip {
     left: 12px;
   }
 }
 @media (max-width: 600px) {
-  .workspace-label {
-    display: none;
-  }
+  .workspace-tools { display: inline-flex; }
+  .bar-actions[popover]:not(:popover-open) { display: none; }
+  .bar-actions[popover] { position: fixed; inset: 52px 12px auto auto; margin: 0; padding: 8px; max-width: calc(100vw - 24px); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: var(--shadow-md); }
   .workspace-bar {
-    padding: 10px 12px;
+    padding: 1px 12px;
     gap: 6px;
   }
   .bar-actions {

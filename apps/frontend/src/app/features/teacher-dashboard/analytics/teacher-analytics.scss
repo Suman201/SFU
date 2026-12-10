@@ -17,7 +17,13 @@
   align-items: end;
   justify-content: space-between;
   gap: 20px;
-  padding: 22px;
+  padding: 0;
+  min-height: 40px;
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .eyebrow,
@@ -39,7 +45,7 @@ p {
 h1 {
   color: var(--text);
   font-size: var(--page-title-size);
-  line-height: 1;
+  line-height: 1.25;
 }
 
 h2 {
@@ -98,8 +104,11 @@ h3 {
 
 .analytics-filter-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(140px, 1fr));
+  grid-template-columns: repeat(3, minmax(120px, 1fr)) repeat(2, minmax(148px, .85fr)) auto;
+  align-items: end;
   gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
 }
 
 .analytics-filter-grid label {
@@ -129,8 +138,8 @@ h3 {
 .metric-card {
   display: grid;
   gap: 7px;
-  min-height: 104px;
-  padding: 16px;
+  min-height: 80px;
+  padding: 12px 14px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-elevated);
@@ -139,7 +148,7 @@ h3 {
 
 .metric-card span {
   color: var(--text);
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1;
 }
@@ -172,11 +181,13 @@ h3 {
 .analytics-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  align-items: start;
   gap: 14px;
 }
 
 .panel {
   display: grid;
+  align-content: start;
   gap: 16px;
   min-width: 0;
   padding: 18px;
@@ -253,7 +264,7 @@ h3 {
   border: 1px solid rgb(69 139 115 / 0.22);
   border-radius: 999px;
   background: rgb(69 139 115 / 0.08);
-  color: #458b73;
+  color: var(--success-ink);
   padding: 0 8px;
   font-size: 12px;
   font-weight: 650;
@@ -284,13 +295,13 @@ h3 {
 .data-pill.danger {
   border-color: rgb(242 96 118 / 0.38);
   background: rgb(242 96 118 / 0.12);
-  color: #f26076;
+  color: var(--danger);
 }
 
 .data-pill.ok {
   border-color: rgb(69 139 115 / 0.32);
   background: rgb(69 139 115 / 0.12);
-  color: #458b73;
+  color: var(--success-ink);
 }
 
 .cell-note {
@@ -320,6 +331,7 @@ h3 {
   .analytics-filter-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .filter-actions { justify-content: flex-start; }
 }
 
 @media (max-width: 860px) {
@@ -331,7 +343,8 @@ h3 {
   }
 
   .analytics-hero {
-    align-items: start;
+    flex-direction: row;
+    align-items: center;
   }
 
   .analytics-grid {
@@ -340,14 +353,13 @@ h3 {
 }
 
 @media (max-width: 640px) {
-  .analytics-hero,
   .panel {
     padding: 14px;
   }
 
-  .metric-grid,
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .analytics-filter-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .filter-toolbar,
@@ -356,15 +368,26 @@ h3 {
     flex-direction: column;
   }
 
-  .hero-actions,
   .filter-actions {
-    justify-content: stretch;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
   }
 
-  .button,
   .filter-actions .table-action {
-    width: 100%;
+    flex: 1;
   }
+  .analytics-hero { flex-wrap: wrap; gap: 8px; }
+  .hero-actions { gap: 6px; }
+  .hero-actions .button { min-height: 36px; padding: 6px 10px; }
 }
+
+.availability-list { gap: 0; }
+.availability-list details { border-bottom: 1px solid var(--line); }
+.availability-list details:last-child { border-bottom: 0; }
+.availability-list summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; cursor: pointer; font-size: 13px; }
+.availability-list summary::after { content: '+'; color: var(--muted); }
+.availability-list details[open] summary::after { content: '-'; }
+.availability-list summary > span:first-child { flex: 1; }
+.availability-list details p { margin: 0 0 12px; font-size: 12px; }
 
 .filter-error { padding: .7rem 1rem; color: var(--danger); }

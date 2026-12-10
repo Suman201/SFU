@@ -369,22 +369,19 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
       .getByRole('button', { name: 'Clear filters', exact: true })
       .click();
     await review(teacher, 'teacher-dashboard');
-    for (const [buttonName, regionName] of [
-      ['Class notifications', 'Class notifications'],
-      ['Application updates', 'Application notifications'],
-    ] as const) {
+    {
       const trigger = teacher
         .locator('sfu-header')
-        .getByRole('button', { name: buttonName, exact: true });
+        .getByRole('button', { name: /^Notifications(?:,|$)/ });
       await trigger.click();
       const panel = teacher
         .locator('sfu-header')
-        .getByRole('region', { name: regionName, exact: true });
+        .getByRole('dialog', { name: 'Notifications', exact: true });
       await expect(panel).toBeVisible();
       const bounds = await panel.boundingBox();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
-      await panel.getByRole('button', { name: 'Refresh', exact: true }).focus();
+      await panel.getByRole('button', { name: 'Close notifications', exact: true }).focus();
       await teacher.keyboard.press('Escape');
       await expect(panel).not.toBeVisible();
       await expect(trigger).toBeFocused();

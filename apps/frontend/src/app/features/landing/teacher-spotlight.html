@@ -1,0 +1,36 @@
+<div class="spotlight-heading">
+  <div>
+    <p class="spotlight-eyebrow"><sfu-ui-icon name="spark" /> Featured teachers</p>
+    <h2 id="spotlight-title">Meet your next teacher.</h2>
+    <p class="spotlight-intro">Explore their subjects, teaching style and lesson options.</p>
+  </div>
+  <div class="spotlight-actions">
+    <a class="directory-link" routerLink="/teachers">Explore all teachers <sfu-ui-icon name="arrow-right" /></a>
+    @if (teachers().length && (previous() || next())) {
+      <div class="spotlight-navigation" aria-label="Browse featured teachers">
+        <button type="button" aria-label="Previous featured teachers" aria-controls="featured-teacher-profiles" [disabled]="!previous()" (click)="move(-1)"><sfu-ui-icon name="arrow-left" /></button>
+        <button type="button" aria-label="Next featured teachers" aria-controls="featured-teacher-profiles" [disabled]="!next()" (click)="move(1)"><sfu-ui-icon name="arrow-right" /></button>
+      </div>
+    }
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="spotlight-loading" role="status">
+    <span class="sr-only">Loading featured teachers…</span>
+    @for (slot of [1, 2, 3, 4, 5]; track slot) { <div class="spotlight-skeleton" aria-hidden="true"></div> }
+  </div>
+} @else if (teachers().length) {
+  <wts-slider #slider id="featured-teacher-profiles" class="spotlight-grid" aria-label="Featured teacher profiles" [options]="sliderOptions" (slide-change)="syncSlider()" (resize)="syncSlider()">
+    @for (teacher of teachers(); track teacher.teacherId) {
+      <article class="spotlight-slide" [attr.data-teacher-id]="teacher.teacherId">
+        <sfu-teacher-card [teacher]="teacher" [preview]="previews()[teacher.teacherId]" [headingLevel]="3" [tone]="$index" [showBooking]="false" />
+      </article>
+    }
+  </wts-slider>
+} @else {
+  <div class="spotlight-empty">
+    <div><h3>{{ error() ? 'Featured profiles are unavailable.' : 'Explore more teachers in the directory.' }}</h3><p>{{ error() ? 'Try again to load the current profiles.' : 'Browse teaching backgrounds and published lesson options.' }}</p></div>
+    @if (error()) { <button class="spotlight-retry" type="button" (click)="retry.emit()">Retry featured teachers <sfu-ui-icon name="refresh" /></button> }
+  </div>
+}

@@ -31,7 +31,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid #f26076;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 .calendar-page {
@@ -59,7 +59,7 @@ h1 {
   font-weight: 650;
 }
 h1 span {
-  color: #f26076;
+  color: var(--accent);
 }
 .page-heading p:not(.eyebrow) {
   font-size: 13px;
@@ -265,9 +265,9 @@ dd {
   line-height: 1.5;
 }
 .primary {
-  background: #f26076;
+  background: var(--accent);
   color: #fff;
-  border: 1px solid #f26076;
+  border: 1px solid var(--accent);
   border-radius: 8px;
   padding: 12px 15px;
   font-size: 12px;

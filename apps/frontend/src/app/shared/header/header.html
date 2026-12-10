@@ -9,8 +9,9 @@
     routerLink="/"
     aria-label="Sapiovian home"
     (click)="closeMenu()"
-    ><sfu-brand-logo
-  /></a>
+    >@if (appearance() === 'editorial') {
+      <span class="editorial-wordmark">Sapiovian<span aria-hidden="true">.</span></span>
+    } @else { <sfu-brand-logo /> }</a>
   <button
     #menuButton
     class="menu-toggle"
@@ -49,8 +50,7 @@
     </nav>
     <div class="header-actions">
       <sfu-currency-selector />
-      @if(auth.authenticated()){<a class="login-link" [routerLink]="auth.role()==='teacher'?'/teacher/bookings':'/bookings'" (click)="closeMenu()">Bookings</a><sfu-class-notices />}
-      @if(auth.role()==='teacher'){<sfu-tutor-notices />}
+      @if(auth.authenticated()){<a class="login-link" [routerLink]="auth.role()==='teacher'?'/teacher/bookings':'/bookings'" (click)="closeMenu()">Bookings</a>}
       <button
         class="theme-toggle"
         type="button"
@@ -80,13 +80,15 @@
         (click)="closeMenu()"
         >Get started <span aria-hidden="true">↗</span></a
       >
-      } @else {
-      <button class="signout-button" type="button" (click)="logout()">
-        Sign out
-      </button>
       }
     </div>
   </div>
+  @if (auth.authenticated()) {
+    <div class="account-actions">
+      <sfu-notification-center (navigated)="closeMenu()" />
+      <sfu-account-menu (navigated)="closeMenu()" />
+    </div>
+  }
 </header>
 
 }

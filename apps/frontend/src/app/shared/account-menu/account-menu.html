@@ -1,0 +1,42 @@
+<button
+  #trigger
+  class="account-avatar"
+  type="button"
+  [attr.aria-label]="'Account menu for ' + auth.user()?.name"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="menuId"
+  [attr.popovertarget]="menuId"
+  (keydown)="triggerKeydown($event)"
+>
+  <span aria-hidden="true">{{ initials() }}</span>
+</button>
+<div
+  #panel
+  class="account-panel"
+  [id]="menuId"
+  popover="auto"
+  (beforetoggle)="beforeToggle($event)"
+  (toggle)="toggled($event)"
+>
+  <div class="account-identity">
+    <strong>{{ auth.user()?.name }}</strong>
+    <span>{{ auth.user()?.email }}</span>
+    <small>{{ auth.role() === 'teacher' ? 'Teacher account' : 'Student account' }}</small>
+  </div>
+  <div role="menu" aria-label="Account" (keydown)="menuKeydown($event)">
+    <a role="menuitem" tabindex="-1" [routerLink]="profilePath()" (click)="navigate()">
+      <sfu-ui-icon name="user" />{{ auth.role() === 'teacher' ? 'Teaching profile' : 'My profile' }}
+    </a>
+    <a role="menuitem" tabindex="-1" routerLink="/account/settings" (click)="navigate()">
+      <sfu-ui-icon name="settings" />Account settings
+    </a>
+    <a role="menuitem" tabindex="-1" routerLink="/account/billing" (click)="navigate()">
+      <sfu-ui-icon name="wallet" />Billing
+    </a>
+    <div class="account-menu-divider" role="separator"></div>
+    <button class="logout-action" role="menuitem" tabindex="-1" type="button" (click)="logout()">
+      <sfu-ui-icon name="logout" />Log out
+    </button>
+  </div>
+</div>

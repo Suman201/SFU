@@ -143,7 +143,7 @@ import { Footer } from '../../shared/footer/footer';
                           : query().trim() || filter() !== 'all'
                             ? 'No bookings match these filters.'
                             : teacher
-                              ? 'No reservations yet. Publish a lesson offer and available times so students can book.'
+                              ? 'No reservations yet. Publish a lesson and available times so students can book.'
                               : 'No bookings yet. Find a teacher and choose a lesson time to get started.'
                     }}
                   </td>

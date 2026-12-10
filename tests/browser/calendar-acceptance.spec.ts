@@ -433,18 +433,16 @@ test('real calendar: batch enrollment, local times, changes, durable mail and cl
       fullPage: true,
     });
     await studentPage
-      .getByRole('button', { name: 'Class notifications', exact: true })
+      .getByRole('button', { name: /^Notifications(?:,|$)/ })
       .click();
     await expect(
-      studentPage.getByRole('region', { name: 'Class notifications' }),
-    ).toContainText('Class rescheduled');
+      studentPage.getByRole('dialog', { name: 'Notifications', exact: true }),
+    ).toContainText('Your schedule, in one place');
     await studentPage.screenshot({
       path: path.join(screens, `${info.project.name}-notifications.png`),
       fullPage: true,
     });
-    await studentPage
-      .getByRole('button', { name: 'Class notifications', exact: true })
-      .click();
+    await studentPage.getByRole('button', { name: 'Close notifications', exact: true }).click();
     await studentPage
       .getByRole('button', { name: 'Switch to dark mode', exact: true })
       .click();

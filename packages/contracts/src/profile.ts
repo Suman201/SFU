@@ -97,6 +97,8 @@ export interface TeacherPublicContentListResponse {
 }
 
 export interface PublicTeacherListItem {
+  /** Omitted until a summary of published learner reviews is available. */
+  reviewSummary?: { averageRating: number | null; reviewCount: number };
   promotionTracking?: import('./promotions.js').PromotionTracking;
   introVideoUploaded?: boolean;
   introVideoDurationSeconds?: number;

@@ -26,12 +26,14 @@ describe('currency selection and account persistence', () => {
   afterEach(() => { http.verify(); localStorage.clear(); });
   const account = (id: string): AuthUser => ({ id, name: id, email: `${id}@example.com`, role: 'student', roles: ['student'], permissions: [] });
 
-  it('restores both the saved value and the native selector after its options render', async () => {
+  it('restores the saved currency and symbol in the selector and price', async () => {
     const fixture = TestBed.createComponent(CurrencySelector); fixture.detectChanges(); await fixture.whenStable();
     expect(money.currency()).toBe('INR');
-    expect((fixture.nativeElement.querySelector('select') as HTMLSelectElement).value).toBe('INR');
+    const trigger = fixture.nativeElement.querySelector('.currency-trigger') as HTMLButtonElement;
+    expect(trigger.textContent).toContain('₹');
+    expect(trigger.textContent).toContain('INR');
     const label = money.display({ amountMinor: 1500, currency: 'EUR' });
-    expect(label).toContain('1,350.00'); expect(label).toContain('€15.00 EUR'); expect(label).toContain('≈');
+    expect(label).toContain('₹'); expect(label).toContain('1,350.00'); expect(label).toContain('€15.00 EUR'); expect(label).toContain('≈');
   });
   it('ignores late preference reads and keeps guest and account choices separate', () => {
     user.set(account('alice')); TestBed.tick();

@@ -22,8 +22,11 @@
   border-color: transparent;
 }
 :is(.workspace-mode, .desktop-main) main.site-page {
-  padding-block: 16px 40px;
-  line-height: 1.6;
+  --search-select-control-height: var(--workspace-control-height);
+  padding-block: 0 40px;
+  padding-inline: 0;
+  line-height: 1.5;
+  font-size: 14px;
   overflow-wrap: anywhere;
 
   :is(h1, h2, h3):not(sfu-whiteboard *) {
@@ -36,10 +39,10 @@
     font-size: var(--page-title-size);
   }
   h2:not(sfu-whiteboard *) {
-    font-size: clamp(20px, 1.7vw, 22px);
+    font-size: clamp(18px, 1.6vw, 20px);
   }
   h3:not(sfu-whiteboard *) {
-    font-size: 17px;
+    font-size: 15px;
   }
   :is(.eyebrow, .ui-kicker) {
     font-size: 12px;
@@ -52,10 +55,13 @@
     .history-heading,
     .support-heading,
     .assignment-heading,
-    .detail-heading
+    .detail-heading,
+    .dashboard-heading,
+    .progress-heading,
+    .profile-hero
   ) {
-    gap: 20px;
-    margin-bottom: 24px;
+    gap: 16px;
+    margin-bottom: 20px;
     flex-wrap: wrap;
   }
   :is(
@@ -65,20 +71,34 @@
     .assignment-card,
     .detail-card,
     .batch-card,
+    .learning-welcome,
+    .next-lesson,
+    .learning-checklist,
+    .enrolled-panel,
+    .profile-panel,
+    .settings-panel,
+    .payment-card,
+    .summary-card,
+    .stat-card,
+    .metric-card,
     .empty-state,
     .history-empty
   ) {
-    border-radius: var(--radius);
+    border-radius: var(--card-radius);
+    border-color: var(--line);
+    background: var(--panel);
     box-shadow: none;
   }
   :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
-    padding: 24px;
+    padding: 18px;
   }
   :is(button, a.button, a.table-action, a.dashboard-link, a.quiet-link):not(
     sfu-whiteboard *,
-    .calendar-host *
+    .calendar-host *,
+    .profile-photo
   ) {
-    min-height: 44px;
+    min-height: var(--workspace-control-height);
+    padding-block: 7px;
     line-height: 1.4;
   }
   :is(a.button, a.table-action, a.dashboard-link, a.quiet-link) {
@@ -91,17 +111,18 @@
     [type='checkbox'],
     sfu-whiteboard *
   ) {
-    min-height: 44px;
-    border-color: var(--line-strong);
+    min-height: var(--workspace-control-height);
+    border-color: var(--line);
     border-radius: 7px;
-    font-size: 14px;
+    padding-block: 7px;
+    font-size: 13px;
   }
   form label {
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.5;
   }
   :is(.data-table, .data-table td) {
-    font-size: 14px;
+    font-size: 13px;
   }
   .data-table th {
     font-size: 12px;
@@ -110,13 +131,18 @@
     font-size: 12px;
   }
   :is(.empty-state, .history-empty, .assignment-state, .post-class-state) {
-    padding: clamp(24px, 4vw, 40px);
+    padding: 20px;
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--card-radius);
     background: var(--panel);
   }
 }
-.settings-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; align-items: start; }
+/* Grid pages own the vertical rhythm; headings do not add a second gap. */
+.workspace-mode main.site-page:is(.pay-shell, .student-history-shell, .student-dashboard-shell, .student-progress-shell, .profile-shell:not(:has(.profile-identity-panel)), .teacher-analytics-shell, .teacher-dashboard-shell, .class-library-shell) {
+  gap: 20px;
+  > :is(.pay-head, .history-heading, .dashboard-heading, .progress-heading, .profile-hero, .analytics-hero, .library-hero) { margin-bottom: 0; }
+}
+.settings-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: start; }
 .settings-layout > sfu-section-navigation { position: sticky; top: 24px; }
 .settings-content { min-width: 0; }
 [role=tabpanel][hidden] { display: none !important; }
@@ -128,7 +154,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 0 24px;
+  margin: 0 0 20px;
 }
 .task-links a {
   display: inline-flex;
@@ -174,6 +200,9 @@
     justify-content: center;
   }
 }
+@media (hover: hover) and (pointer: fine) {
+  :is(.workspace-mode, .desktop-main) main.site-page :is(input, select, textarea):not([type='radio'], [type='checkbox'], sfu-whiteboard *):hover:enabled { border-color: var(--line-strong); }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -181,3 +210,14 @@
     scroll-behavior: auto !important;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  [role='tabpanel']:not([hidden]) { animation: panel-content-in 160ms ease-out both; }
+  :is(.workspace-mode, .desktop-main) main.site-page :is(.teaching-focus, .next-lesson, .learning-welcome) {
+    animation: highlighted-content-in 220ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .ui-kicker.live::before { animation: live-status-attention 1600ms ease-out 3; }
+  button.primary:active:not(:disabled), button.ui-button.primary:active:not(:disabled) { transform: translateY(1px); }
+}
+@keyframes panel-content-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes highlighted-content-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes live-status-attention { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live-ink) 30%, transparent); } 75%, 100% { box-shadow: 0 0 0 5px transparent; } }

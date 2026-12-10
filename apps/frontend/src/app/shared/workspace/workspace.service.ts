@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, type ActivatedRouteSnapshot } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -16,6 +16,16 @@ export class WorkspaceService {
     ),
     { initialValue: this.router.url },
   );
+  readonly pageTitle = computed(() => {
+    this.url();
+    let route: ActivatedRouteSnapshot | null = this.router.routerState?.snapshot.root ?? null;
+    let title = '';
+    while (route) {
+      if (typeof route.title === 'string') title = route.title;
+      route = route.firstChild;
+    }
+    return title || 'Sapiovian';
+  });
   readonly active = computed(() => {
     if (!['student', 'teacher'].includes(this.auth.role() ?? '')) return false;
     const path = this.url().split(/[?#]/)[0] ?? '/';

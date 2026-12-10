@@ -59,8 +59,8 @@ import type { TutorOnboardingNotice } from '@native-sfu/contracts';
       .notice-trigger {
         font: inherit;
         font-size: 12px;
-        min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
-        padding: 10px 12px;
+        min-width: var(--workspace-bar-control-height, 44px); min-height: var(--workspace-bar-control-height, 44px); height: var(--workspace-bar-control-height, auto); display: inline-flex; align-items: center; justify-content: center;
+        padding: var(--workspace-bar-control-padding, 10px) var(--workspace-bar-control-padding, 12px);
         border: 1px solid var(--line, #dce4de);
         border-radius: 9px;
         background: var(--panel, #fff);

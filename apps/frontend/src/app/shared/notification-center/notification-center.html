@@ -1,0 +1,56 @@
+<button
+  #trigger
+  class="notification-trigger"
+  type="button"
+  [attr.aria-label]="'Notifications' + (feed.unread() ? ', ' + feed.unread() + ' unread' : '')"
+  aria-haspopup="dialog"
+  [attr.aria-controls]="panelId"
+  [attr.aria-expanded]="open()"
+  (click)="show()"
+>
+  <sfu-ui-icon name="bell" />
+  @if (feed.unread()) { <span class="unread-indicator" aria-hidden="true"></span> }
+</button>
+<dialog
+  #drawer
+  class="notification-drawer"
+  [id]="panelId"
+  [attr.aria-labelledby]="panelId + '-title'"
+  (cancel)="$event.preventDefault(); close()"
+  (click)="backdrop($event)"
+>
+  <header class="notification-heading">
+    <h2 [id]="panelId + '-title'">Notifications</h2>
+    <button class="close-button" type="button" aria-label="Close notifications" autofocus (click)="close()"><sfu-ui-icon name="close" /></button>
+  </header>
+  <div class="notification-toolbar">
+    <div class="notification-filters" role="group" aria-label="Filter notifications">
+      <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">All <span>{{ feed.items().length }}</span></button>
+      <button type="button" [attr.aria-pressed]="filter() === 'unread'" (click)="filter.set('unread')">Unread <span>{{ feed.unread() }}</span></button>
+    </div>
+    <button class="mark-read" type="button" [disabled]="!feed.unread()" (click)="feed.markAllRead()">Mark all read</button>
+  </div>
+  <div class="notification-content" aria-live="polite" aria-atomic="false">
+    <ul class="notification-list" aria-label="Notifications">
+      @for (item of visibleItems(); track item.id) {
+        <li [class.unread]="!item.read">
+          <a [routerLink]="item.path" (click)="visit(item.id)">
+            <span class="notification-symbol" aria-hidden="true"><sfu-ui-icon [name]="item.icon" /></span>
+            <span class="notification-copy">
+              <span class="notification-category">{{ item.category }}</span>
+              <strong>{{ item.title }}</strong>
+              <span class="notification-body">{{ item.body }}</span>
+            </span>
+            @if (!item.read) { <span class="item-unread"><span class="sr-only">Unread</span></span> }
+          </a>
+        </li>
+      } @empty {
+        <li class="notification-empty">
+          <sfu-ui-icon name="bell" />
+          <strong>All caught up</strong>
+          <p>You’ve read all your notifications.</p>
+        </li>
+      }
+    </ul>
+  </div>
+</dialog>

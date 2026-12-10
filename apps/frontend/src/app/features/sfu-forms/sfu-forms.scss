@@ -1,6 +1,8 @@
 .sfu-forms-shell {
   min-height: 100vh;
-  padding: 32px;
+  width: var(--site-content-width);
+  margin-inline: auto;
+  padding-block: 32px;
   display: grid;
   align-content: start;
   gap: 24px;
@@ -28,7 +30,8 @@ p {
 }
 
 h1 {
-  font-size: clamp(30px, 4vw, 48px);
+  font-size: var(--page-title-size);
+  line-height: 1.25;
   font-weight: 760;
 }
 
@@ -149,7 +152,7 @@ label {
 
 @media (max-width: 860px) {
   .sfu-forms-shell {
-    padding: 18px;
+    padding-block: 24px;
   }
 
   .workspace {

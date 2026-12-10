@@ -23,7 +23,7 @@
 .support-heading h1 {
   color: var(--text);
   font-size: var(--page-title-size);
-  line-height: 1.05;
+  line-height: 1.25;
 }
 
 .support-heading > div,
@@ -101,7 +101,7 @@
 .diagnostics-toggle input {
   width: 18px;
   height: 18px;
-  accent-color: #F26076;
+  accent-color: var(--accent);
 }
 
 .button,

@@ -3,7 +3,7 @@
   <a class="back-link" routerLink="/teacher/bookings">← Lesson bookings</a>
   <header class="page-heading">
     <p class="eyebrow">TEACH ON YOUR TERMS</p>
-    <h1>Lessons and availability</h1>
+    <h1>Lessons &amp; pricing</h1>
     <p>Set your lesson price, then add times students can book.</p>
   </header>
   @if(error()){
@@ -11,11 +11,11 @@
   }@if(notice()){
   <p class="notice" role="status">{{notice()}}</p>
   }
-  <nav class="task-links" aria-label="Set up bookable lessons"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-offer">1. Create a lesson offer</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-time">2. Add available times</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="published-times">3. Review availability</a></nav>
+  <nav class="task-links" aria-label="Set up bookable lessons"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-offer">1. Create a lesson</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-time">2. Add available times</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="published-times">3. Review availability</a></nav>
   <div class="booking-layout">
     <section class="booking-main">
       <section class="panel" id="lesson-offer">
-        <h2>Add a lesson offer</h2>
+        <h2>Create a lesson</h2>
         <form class="billing-form" (ngSubmit)="createOffer($event)">
           <label class="wide"
             >Lesson title<input
@@ -56,7 +56,7 @@
               }
             </select></label
           ><button class="primary wide" [disabled]="busy()" type="submit">
-            Publish lesson offer
+            Publish lesson
           </button>
         </form>
       </section>
@@ -64,7 +64,7 @@
         <h2>Publish an available time</h2>
         <form class="billing-form" (ngSubmit)="publish($event)">
           <label class="wide"
-            >Lesson offer<select name="offerId" [(ngModel)]="offerId" required>
+            >Lesson<select name="offerId" [(ngModel)]="offerId" required>
               <option value="">Choose a lesson</option>
               @for(offer of data()?.offers;track offer.id){@if(offer.active){
               <option [value]="offer.id">
@@ -111,7 +111,7 @@
       </section>
     </section>
     <aside class="panel summary">
-      <h2>Your lesson offers</h2>
+      <h2>Your lessons</h2>
       @for(offer of data()?.offers;track offer.id){
       <div class="offer-card">
         <span class="wide"
@@ -127,12 +127,12 @@
             [disabled]="busy()"
             (click)="toggle(offer)"
           >
-            {{offer.active?'Pause offer':'Publish offer'}}
+            {{offer.active?'Pause lesson':'Publish lesson'}}
           </button></span
         >
       </div>
       }@empty{
-      <p>No lesson offers yet.</p>
+      <p>No lessons published yet.</p>
       }@if(data()&&!data()!.enabled){
       <p class="notice">
         Online reservations are not enabled yet. You can prepare offers now.

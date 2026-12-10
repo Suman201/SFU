@@ -1,20 +1,19 @@
-<label [for]="controlId">{{ label() }}</label>
+<label [for]="controlId" [class.hidden-label]="hideLabel()">{{ label() }}</label>
 <div class="picker">
   <input #control [id]="controlId" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
     [attr.aria-expanded]="open()" [attr.aria-busy]="loading()" [attr.aria-controls]="controlId + '-list'"
     [attr.aria-activedescendant]="open() && active() >= 0 ? controlId + '-option-' + active() : null"
-    [disabled]="disabled()" [placeholder]="emptyLabel()" [value]="open() ? query() : selectedLabel()"
+    [disabled]="disabled()" [placeholder]="open() ? 'Search ' + label().toLowerCase() : emptyLabel()" [value]="open() ? query() : selectedLabel()"
     (click)="show()" (input)="search($event)" (keydown)="keydown($event)" (blur)="close()" />
   <button type="button" tabindex="-1" [disabled]="disabled()" [attr.aria-label]="'Show ' + label().toLowerCase() + ' choices'"
-    (pointerdown)="$event.preventDefault()" (click)="toggle()">▾</button>
-  @if (open()) {
-    <div class="choices" role="listbox" [id]="controlId + '-list'" [attr.aria-label]="label() + ' choices'">
-      @for (option of choices(); track option.id; let i = $index) {
-        <div role="option" [id]="controlId + '-option-' + i" [attr.aria-selected]="option.id === value()"
-          [class.active]="active() === i" (pointerdown)="$event.preventDefault()" (click)="select(option)">
-          {{ option.label }}
-        </div>
-      } @empty { <div role="option" aria-disabled="true" aria-selected="false">{{ loading() ? 'Loading names…' : 'No matching names' }}</div> }
+    (pointerdown)="$event.preventDefault()" (click)="toggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+</div>
+<div #list popover="auto" class="choices" role="listbox" [id]="controlId + '-list'" [attr.aria-label]="label() + ' choices'" (beforetoggle)="beforeToggle($event)">
+  @for (option of choices(); track option.id; let i = $index) {
+    <div role="option" [id]="controlId + '-option-' + i" [attr.aria-selected]="option.id === value()"
+      [class.active]="active() === i" (pointerdown)="$event.preventDefault()" (click)="select(option)">
+      <span>{{ option.label }}</span>
+      @if (option.id === value()) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> }
     </div>
-  }
+  } @empty { <div role="option" aria-disabled="true" aria-selected="false">{{ loading() ? 'Loading names…' : 'No matching names' }}</div> }
 </div>

@@ -491,8 +491,6 @@ export class TeacherProfile implements OnInit {
   protected readonly sections = [
     { id: 'profile', label: 'Teaching profile' },
     { id: 'media', label: 'Public media' },
-    { id: 'settings', label: 'Preferences' },
-    { id: 'classroom', label: 'Classroom defaults' },
     { id: 'promotions', label: 'Promotions' },
   ];
   protected readonly catalog = signal<TeachingCatalogSnapshot>({
@@ -518,6 +516,10 @@ export class TeacherProfile implements OnInit {
     { id: 'assessment', label: 'Teaching assessment' },
     { id: 'review', label: 'Review & submit' },
   ];
+  protected readonly editorStepOptions = this.editorSteps.map(step => ({ id: step.id, label: step.label }));
+  protected selectEditorStep(id: string): void {
+    if (this.editorSteps.some(step => step.id === id)) this.editorStep.set(id);
+  }
   protected curriculumSearch = '';
   protected selectedCurriculumName(id: string) {
     return (
@@ -1276,7 +1278,7 @@ export class TeacherProfile implements OnInit {
       return this.profiles.resolveMediaUrl(profile.coverImageUrl);
     }
     const title = profile?.headline || 'Sapiovian teacher profile';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="420" viewBox="0 0 1440 420" role="img" aria-label="${title} cover image"><defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#458B73"/><stop offset=".55" stop-color="#F26076"/><stop offset="1" stop-color="#FF9760"/></linearGradient><pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0v48" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"/></pattern></defs><rect width="1440" height="420" fill="url(#bg)"/><rect width="1440" height="420" fill="url(#grid)"/><path d="M0 310 420 120l420 124 600-214v390H0z" fill="#fff" opacity=".14"/><text x="72" y="116" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="800" fill="#fff">${title}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="420" viewBox="0 0 1440 420" role="img" aria-label="${title} cover image"><defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#203438"/><stop offset=".55" stop-color="#0B7973"/><stop offset="1" stop-color="#83B7BB"/></linearGradient><pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0v48" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"/></pattern></defs><rect width="1440" height="420" fill="url(#bg)"/><rect width="1440" height="420" fill="url(#grid)"/><path d="M0 310 420 120l420 124 600-214v390H0z" fill="#fff" opacity=".14"/><text x="72" y="116" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="800" fill="#fff">${title}</text></svg>`;
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   }
 
@@ -1897,7 +1899,7 @@ export class TeacherProfile implements OnInit {
 
   private initialsImage(name: string, width: number, height: number): string {
     const initials = this.initials(name);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${name} profile image"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#458B73"/><stop offset="1" stop-color="#F26076"/></linearGradient></defs><rect width="${width}" height="${height}" rx="88" fill="url(#g)"/><text x="${width / 2}" y="${height / 2 + 30}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="84" font-weight="800" fill="#fff">${initials}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${name} profile image"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#203438"/><stop offset="1" stop-color="#0B7973"/></linearGradient></defs><rect width="${width}" height="${height}" rx="88" fill="url(#g)"/><text x="${width / 2}" y="${height / 2 + 30}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="84" font-weight="800" fill="#fff">${initials}</text></svg>`;
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   }
 

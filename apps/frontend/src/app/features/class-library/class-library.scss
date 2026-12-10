@@ -27,8 +27,8 @@
 
 .library-hero h1 {
   color: var(--text);
-  font-size: clamp(28px, 4vw, 42px);
-  line-height: 1.05;
+  font-size: var(--page-title-size);
+  line-height: 1.25;
   letter-spacing: 0;
 }
 
@@ -228,7 +228,7 @@
   background: transparent;
 }
 .library-hero h1 {
-  font-size: clamp(30px, 3.4vw, 44px);
+  font-size: var(--page-title-size);
   line-height: 1.2;
   letter-spacing: -0.035em;
 }

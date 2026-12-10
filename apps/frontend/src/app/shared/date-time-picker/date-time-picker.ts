@@ -7,10 +7,11 @@ export class DateTimePicker {
   private readonly input = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
   private wrapper?: HTMLSpanElement;
   private trigger?: HTMLButtonElement;
-  private dialog?: HTMLDialogElement;
+  private dialog?: HTMLDivElement;
   private picker?: WtsDateTimePicker;
   private observer?: MutationObserver;
   private calendarObserver?: MutationObserver;
+  private dialogEvents?: AbortController;
   private draft = '';
 
   constructor() {
@@ -58,12 +59,13 @@ export class DateTimePicker {
     this.input.setAttribute('aria-keyshortcuts', 'Alt+ArrowDown');
     this.observer = new MutationObserver(() => {
       this.syncDisabled();
-      if (this.dialog?.open) {
+      if (this.dialog?.matches(':popover-open')) {
         if (this.blocked()) this.close();
         else {
           this.picker?.setOptions(this.constraints());
           const apply = this.dialog.querySelector<HTMLButtonElement>('.sfu-date-dialog__apply');
           if (apply) apply.disabled = !this.picker?.valid || !this.allowed(this.draft);
+          this.dialog.toggleAttribute('data-invalid', !!this.draft && !!apply?.disabled);
         }
       }
     });
@@ -105,19 +107,14 @@ export class DateTimePicker {
   }
 
   private show(): void {
-    if (this.blocked() || this.dialog?.open) return;
+    if (this.blocked() || this.dialog?.matches(':popover-open')) return;
     this.disposeDialog();
     const doc = this.input.ownerDocument;
-    const dialog = this.dialog = doc.createElement('dialog');
+    const dialog = this.dialog = doc.createElement('div');
     dialog.className = 'sfu-date-dialog';
+    dialog.popover = 'auto';
+    dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-label', `Choose ${this.label()}`);
-    const heading = doc.createElement('h2');
-    heading.textContent = this.label();
-    const hint = doc.createElement('p');
-    hint.className = 'sfu-date-dialog__hint';
-    hint.textContent = this.input.type === 'date' ? 'Choose a date, then apply your selection.' :
-      this.input.type === 'time' ? 'Choose a time, then apply your selection.' :
-      'Choose a date and time as shown in this form. Your time zone stays unchanged.';
     const mount = doc.createElement('div');
     mount.addEventListener('click', event => {
       const target = event.target instanceof Element ? event.target : null;
@@ -128,7 +125,7 @@ export class DateTimePicker {
       // A real pointer event can run microtasks between capture and target
       // listeners. Wait until WTS has completed its target listener and redraw.
       requestAnimationFrame(() => {
-        if (!dialog.open) return;
+        if (!dialog.matches(':popover-open')) return;
         (day ? mount.querySelector<HTMLButtonElement>(`button[data-date="${day}"]`) : timeButton)?.focus();
       });
     }, { capture: true });
@@ -139,12 +136,13 @@ export class DateTimePicker {
     const apply = this.button('Apply', () => this.commit(this.draft));
     apply.className = 'sfu-date-dialog__apply';
     actions.append(clear, cancel, apply);
-    dialog.append(heading, hint, mount, actions);
+    dialog.append(mount, actions);
     doc.body.append(dialog);
     this.draft = this.input.value;
     const update = (detail: WtsDateTimePickerEventDetail) => {
       this.draft = detail.value;
       apply.disabled = !detail.valid || !this.allowed(detail.value);
+      dialog.toggleAttribute('data-invalid', !!detail.value && apply.disabled);
       this.calendarSemantics(mount);
     };
     this.picker = new WtsDateTimePicker(mount, {
@@ -165,27 +163,57 @@ export class DateTimePicker {
       selectionEndToClose: false,
       onChange: update,
     });
-    // Native dialog supplies top-layer positioning, focus containment and Escape.
+    // Native popover stays attached to the field without making the page modal.
     const panel = mount.querySelector('.wts-date-time-picker__panel');
     panel?.setAttribute('role', 'group');
     panel?.removeAttribute('aria-modal');
-    this.calendarObserver = new MutationObserver(() => this.calendarSemantics(mount));
+    this.calendarObserver = new MutationObserver(() => {
+      this.calendarSemantics(mount);
+      this.positionDialog();
+    });
     this.calendarObserver.observe(mount, { childList: true, subtree: true });
     this.calendarSemantics(mount);
     apply.disabled = !this.allowed(this.draft);
+    dialog.toggleAttribute('data-invalid', !!this.draft && apply.disabled);
     dialog.addEventListener('cancel', event => {
       event.preventDefault();
       this.close();
     });
     // Do not let Escape close an underlying form dialog as well.
     dialog.addEventListener('keydown', event => {
-      if (event.key === 'Escape') event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); }
     });
-    dialog.showModal();
+    dialog.addEventListener('toggle', event => {
+      if (event.newState === 'closed' && this.dialog === dialog) {
+        this.trigger?.setAttribute('aria-expanded', 'false');
+        this.disposeDialog();
+      }
+    });
+    dialog.showPopover();
+    this.positionDialog();
+    this.dialogEvents = new AbortController();
+    doc.defaultView?.addEventListener('resize', () => this.positionDialog(), { signal: this.dialogEvents.signal });
+    doc.addEventListener('scroll', event => {
+      if (event.target instanceof Node && !dialog.contains(event.target)) this.positionDialog();
+    }, { capture: true, signal: this.dialogEvents.signal });
     this.trigger?.setAttribute('aria-expanded', 'true');
     const first = mount.querySelector<HTMLElement>('.wts-date-time-picker__day[aria-selected="true"]:not(:disabled)') ??
       mount.querySelector<HTMLElement>('.wts-date-time-picker__day:not([data-muted]):not(:disabled), .wts-date-time-picker__dropdown-button:not(:disabled)');
     (first ?? cancel).focus();
+  }
+
+  private positionDialog(): void {
+    const dialog = this.dialog;
+    const view = this.input.ownerDocument.defaultView;
+    if (!dialog?.matches(':popover-open') || !view) return;
+    const anchor = this.input.getBoundingClientRect();
+    const { width, height } = dialog.getBoundingClientRect();
+    const gutter = 12;
+    const left = Math.max(gutter, Math.min(anchor.left, view.innerWidth - width - gutter));
+    const below = anchor.bottom + 6;
+    const top = below + height <= view.innerHeight - gutter ? below : Math.max(gutter, anchor.top - height - 6);
+    dialog.style.left = `${Math.max(gutter, left)}px`;
+    dialog.style.top = `${Math.max(gutter, Math.min(top, view.innerHeight - height - gutter))}px`;
   }
 
   private button(text: string, action: () => void): HTMLButtonElement {
@@ -218,6 +246,8 @@ export class DateTimePicker {
         row.setAttribute('role', 'row');
         row.className = 'sfu-date-dialog__week';
         for (const day of days.slice(offset, offset + 7)) {
+          // Include native date-step rules in addition to WTS min/max bounds.
+          if (this.input.type === 'date' && !this.allowed(day.dataset['date'] ?? '')) day.disabled = true;
           day.setAttribute('aria-label', new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(new Date(day.dataset['date'] + 'T12:00:00')));
           row.append(day);
         }
@@ -236,13 +266,15 @@ export class DateTimePicker {
   }
 
   private close(): void {
-    this.dialog?.close();
+    if (this.dialog?.matches(':popover-open')) this.dialog.hidePopover();
     this.trigger?.setAttribute('aria-expanded', 'false');
     this.disposeDialog();
     if (this.input.isConnected && !this.input.disabled) this.input.focus();
   }
 
   private disposeDialog(): void {
+    this.dialogEvents?.abort();
+    this.dialogEvents = undefined;
     this.calendarObserver?.disconnect();
     this.calendarObserver = undefined;
     this.picker?.destroy();

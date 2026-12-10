@@ -44,10 +44,10 @@ export class TeacherLiveSettings implements OnInit {
   protected readonly isBatchMode = computed(() => Boolean(this.batchId()));
   protected readonly batch = computed(() => this.dashboard.batches().find((item) => item.id === this.batchId()) ?? null);
   protected readonly batchTitle = computed(() => this.batch()?.name ?? (this.batchId() ? `Batch ${this.batchId()}` : 'Global defaults'));
-  protected readonly pageTitle = computed(() => (this.isBatchMode() ? 'Class group settings' : 'Classroom defaults'));
+  protected readonly pageTitle = computed(() => (this.isBatchMode() ? 'Class group settings' : 'Class settings'));
   protected readonly pageDescription = computed(() =>
     this.isBatchMode()
-      ? 'Choose the settings that differ from your classroom defaults for this class group.'
+      ? 'Choose the settings that differ from your usual class settings for this class group.'
       : 'Set participation, teaching tools and recording preferences for your classes. You can customize individual class groups.'
   );
   protected readonly backLink = computed(() => (this.isBatchMode() ? ['/teacher/dashboard/batches', this.batchId()] : ['/teacher/dashboard']));

@@ -1,0 +1,104 @@
+:host { display: inline-flex; flex: 0 0 auto; align-items: center; }
+
+.account-avatar {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--workspace-bar-control-height, 40px);
+  height: var(--workspace-bar-control-height, 40px);
+  min-width: var(--workspace-bar-control-height, 40px);
+  min-height: var(--workspace-bar-control-height, 40px);
+  padding: 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+
+  &:hover, &:focus-visible, &[aria-expanded='true'] {
+    border-color: var(--accent);
+    background: var(--panel-muted);
+  }
+}
+
+.account-panel {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(272px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-elevated);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+
+  &:popover-open { animation: account-menu-enter 130ms ease-out; }
+}
+
+.account-identity {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-soft);
+  overflow-wrap: anywhere;
+
+  strong { font-size: 13px; font-weight: 650; line-height: 1.5; }
+  span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  small { margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+}
+
+[role='menuitem'] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+
+  sfu-ui-icon { color: var(--muted); width: 16px; height: 16px; }
+  &:hover, &:focus-visible { color: var(--accent-strong); background: var(--accent-soft); }
+  &:hover sfu-ui-icon, &:focus-visible sfu-ui-icon { color: currentColor; }
+
+  &.logout-action {
+    color: var(--danger);
+    sfu-ui-icon { color: currentColor; }
+    &:hover, &:focus-visible { color: var(--danger); background: var(--danger-soft); }
+  }
+}
+
+.account-menu-divider { height: 1px; margin: 5px 4px; background: var(--line-soft); }
+
+@keyframes account-menu-enter {
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (pointer: coarse) { [role='menuitem'] { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .account-panel:popover-open { animation: none; }
+  .account-avatar, [role='menuitem'] { transition: none; }
+}

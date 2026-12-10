@@ -124,7 +124,7 @@ export class ClassCalendar {
       eventBackground: 'var(--accent-soft)',
       eventText: 'var(--text)',
       todayBackground: 'var(--accent-soft)',
-      focus: '#f26076',
+      focus: 'var(--field-focus)',
       fontFamily: 'inherit',
       borderRadius: '8px',
     },

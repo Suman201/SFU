@@ -22,11 +22,15 @@ import { RESOURCE_INDEX, resourceUrl } from '../content/resource-index';
 import { PublicPageMetadata } from '../content/public-page-metadata';
 import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
+import { LearningJourney } from './learning-journey';
+import { RevealOnScroll } from './reveal-on-scroll';
+import { HeroBackdrop } from './hero-backdrop';
+import { TeacherSpotlight } from './teacher-spotlight';
 
 @Component({
   selector: 'sfu-landing',
   standalone: true,
-  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard],
+  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard, LearningJourney, RevealOnScroll, HeroBackdrop, TeacherSpotlight],
   providers: [PublicPageMetadata],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
@@ -38,29 +42,21 @@ export class Landing implements OnInit {
   private readonly profiles = inject(ProfileService);
   private readonly bookings = inject(BookingsApi);
   protected readonly teachers = signal<PublicTeacherListItem[]>([]);
+  protected readonly promotedTeachers = signal<PublicTeacherListItem[]>([]);
   protected readonly previews = signal<Record<string, TeacherBookingPreview>>(
     {},
   );
   protected readonly teachersLoading = signal(true);
   protected readonly teachersError = signal(false);
-  protected readonly topics = ['Mathematics', 'Languages', 'Science', 'Coding'];
+  protected readonly directoryEmpty = signal(false);
   private readonly cms = inject(CmsService);
   private readonly router = inject(Router);
   protected readonly cmsHome = signal<CmsPage | null>(null);
   protected readonly search = signal('');
-  protected readonly steps = [
-    {
-      title: 'Choose a teacher',
-      body: 'Compare subjects, teaching backgrounds and published lesson options to find a teacher for your goal.',
-    },
-    {
-      title: 'Book and prepare',
-      body: 'Check the time, duration and final price. Confirm your booking, then bring a question you want to work through.',
-    },
-    {
-      title: 'Keep learning',
-      body: 'Join your live lesson, practise together and return to shared resources or a private question after class.',
-    },
+  protected readonly suggestedSubjects = [
+    { label: 'Mathematics', query: 'Mathematics' },
+    { label: 'English', query: 'English' },
+    { label: 'Coding', query: 'Coding' },
   ];
   protected readonly featuredResources = RESOURCE_INDEX.filter((item) =>
     [
@@ -119,20 +115,29 @@ export class Landing implements OnInit {
   protected loadTeachers(): void {
     this.teachersLoading.set(true);
     this.teachersError.set(false);
+    this.directoryEmpty.set(false);
+    this.promotedTeachers.set([]);
+    this.previews.set({});
     this.profiles
       .listPublicTeachers({ limit: 12 }, true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          // Home previews use organic profiles; paid marketplace placements keep their own surface.
+          this.directoryEmpty.set(response.total === 0);
+          // Keep paid placements distinct from organic previews and preserve the API's campaign order.
+          const promoted = response.teachers
+            .filter(teacher => teacher.promoted && teacher.promotionPlacement === 'marketplace_featured')
+            .slice(0, 5);
+          this.promotedTeachers.set(promoted);
           const teachers = response.teachers
             .filter((teacher) => !teacher.promoted)
             .slice(0, 3);
           this.teachers.set(teachers);
           this.teachersLoading.set(false);
-          if (teachers.length)
+          const previewIds = [...promoted, ...teachers].map(teacher => teacher.teacherId);
+          if (previewIds.length)
             this.bookings
-              .previews(teachers.map((teacher) => teacher.teacherId))
+              .previews(previewIds)
               .pipe(takeUntilDestroyed(this.destroyRef))
               .subscribe({
                 next: (rows) =>
@@ -158,14 +163,12 @@ export class Landing implements OnInit {
     });
   }
   protected heroTitle(): string {
-    return (
-      this.cmsHome()?.title || 'Find the right teacher. Learn from anywhere.'
-    );
+    return this.cmsHome()?.title || 'Make sense of it. With the right teacher.';
   }
   protected heroLead(): string {
     return (
       this.cmsHome()?.summary ||
-      'Choose a teacher, work through ideas together and keep your questions connected after class.'
+      'Find a teacher for school, university, languages or a new skill. Learn together in a live online classroom, with room for your questions.'
     );
   }
   private updateMetadata(): void {

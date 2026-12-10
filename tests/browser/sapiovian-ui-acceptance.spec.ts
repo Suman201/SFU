@@ -190,24 +190,17 @@ test('global discovery and teacher/student UI work with the real backend', async
 
     await page.goto(stack.frontendBaseUrl);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Find the right teacher. Learn from anywhere.',
+      'Make sense of it. With the right teacher.',
     );
-    await expect(page.locator('.hero-banner img')).toBeVisible();
-    await page
-      .locator('.hero-banner img')
-      .evaluate((img: HTMLImageElement) => img.decode());
+    await expect(page.locator('sfu-learning-journey')).toBeVisible();
+    await page.getByRole('button', { name: /Work it out together/ }).click();
+    await expect(page.getByRole('img', { name: 'Two quarters plus one quarter equals what?', exact: true })).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Browse by subject' }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole('link', { name: 'Sapiovian home' }),
-    ).toContainText('Your curiosity. Their calling.');
-    await page
-      .locator('header sfu-brand-mark img')
-      .evaluate((img: HTMLImageElement) => img.decode());
-    await page
-      .locator('.classroom-preview img')
-      .evaluate((img: HTMLImageElement) => img.decode());
+      page.locator('sfu-header').getByRole('link', { name: 'Sapiovian home' }),
+    ).toContainText('Sapiovian');
     await expect(page.locator('main')).not.toContainText('Digital India');
     await expect(page.locator('main')).not.toContainText('10,000+');
     await noOverflow();
@@ -356,7 +349,8 @@ test('global discovery and teacher/student UI work with the real backend', async
       'Student workspace routes fit tablet and phone viewports in both themes',
     );
 
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.getByRole('button', { name: /^Account menu for / }).click();
+    await page.getByRole('menuitem', { name: 'Log out', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Student login', level: 1 }),
     ).toBeVisible();
@@ -387,18 +381,15 @@ test('global discovery and teacher/student UI work with the real backend', async
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      const menu = page.getByRole('button', { name: 'Menu', exact: true });
-      await menu.click();
-      for (const [trigger, panel] of [
-        ['Class notifications', 'Class notifications'],
-        ['Application updates', 'Application notifications'],
-      ]) {
-        const button = page.getByRole('button', { name: trigger, exact: true });
-        const region = page.getByRole('region', { name: panel });
-        if (!(await region.isVisible())) await button.click();
-        await expect(region).toBeVisible();
-      }
-      const header = page.locator('sfu-header .site-header');
+      const bell = page.getByRole('button', { name: /^Notifications(?:,|$)/ });
+      await bell.click();
+      const notifications = page.getByRole('dialog', { name: 'Notifications', exact: true });
+      await expect(notifications).toBeVisible();
+      await notifications.getByRole('button', { name: 'Close notifications', exact: true }).press('Escape');
+      await expect(bell).toBeFocused();
+      const avatar = page.getByRole('button', { name: /^Account menu for / });
+      await avatar.click();
+      const header = page.locator('sfu-header .workspace-bar');
       expect
         .soft(
           await header.evaluate(
@@ -407,8 +398,8 @@ test('global discovery and teacher/student UI work with the real backend', async
           `Expanded landscape menu fits in ${theme} mode`,
         )
         .toBe(true);
-      const signOut = header.getByRole('button', {
-        name: 'Sign out',
+      const signOut = page.getByRole('menuitem', {
+        name: 'Log out',
         exact: true,
       });
       await signOut.scrollIntoViewIfNeeded();
@@ -420,13 +411,14 @@ test('global discovery and teacher/student UI work with the real backend', async
         });
       }
       await signOut.press('Escape');
-      await expect(menu).toBeFocused();
+      await expect(avatar).toBeFocused();
     }
     await page.setViewportSize({ width: 1440, height: 1050 });
     checks.push(
       'Teacher workspace and mobile notification panels fit the shared layout',
     );
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.getByRole('button', { name: /^Account menu for / }).click();
+    await page.getByRole('menuitem', { name: 'Log out', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Teacher login', level: 1 }),
     ).toBeVisible();
@@ -440,7 +432,7 @@ test('global discovery and teacher/student UI work with the real backend', async
     checks.push('Account creation has no prefilled demo identity or password');
 
     await checkRoutes([
-      ['/', 'Find the right teacher. Learn from anywhere.', 'home'],
+      ['/', 'Make sense of it. With the right teacher.', 'home'],
       [teacherProfilePath, 'Avery Morgan', 'public-teacher-profile'],
       ['/teachers?q=English', 'Find a teacher', 'teacher-directory'],
       ['/booking', 'Start with the right lesson.', 'booking'],

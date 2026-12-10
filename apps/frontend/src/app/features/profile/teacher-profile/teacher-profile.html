@@ -1,7 +1,5 @@
 <sfu-header />
 <main class="profile-shell site-page">
-  <a class="back-link" routerLink="/teacher/dashboard">← Dashboard</a>
-
   @if (loading()) {
   <section class="empty-state">
     <h1>Loading profile</h1>
@@ -34,29 +32,19 @@
     />
   </section>
 
-  <section class="profile-identity-panel">
+  <header class="profile-identity-panel">
     <div class="identity-copy">
-      <p class="eyebrow">YOUR TEACHING SPACE</p>
-      <h1>Your teaching profile</h1>
-      <p>Help the right learners find you.</p>
+      <h1>Teaching profile</h1>
     </div>
-    <div class="profile-person">
-      <img
-        class="profile-image"
-        [src]="profileImage()"
-        [alt]="profile.displayName + ' profile image'"
-      />
-      <div>
-        <strong>{{profile.displayName}}</strong
-        ><button
-          class="photo-edit"
-          type="button"
-          [disabled]="uploadingField() === 'avatar'"
-          (click)="avatarInput.click()"
-        >
-          {{uploadingField() === 'avatar' ? 'Uploading…' : 'Change photo'}}
-        </button>
-      </div>
+    <nav class="profile-sections" aria-label="Profile sections">
+      @for(item of sections;track item.id){<button type="button" [class.active]="section()===item.id" [attr.aria-current]="section()===item.id?'page':null" (click)="selectSection(item.id)">{{item.label}}</button>}
+    </nav>
+    <div class="profile-header-actions">
+      @if (editing() && section() === 'profile') {
+        <span class="draft-label">{{application()?.status?.replace('_',' ') || 'Draft'}}</span>
+        <button class="profile-save primary" type="button" [disabled]="saving()" [attr.aria-label]="saving() ? 'Saving changes' : 'Save changes'" (click)="saveProfile()"><span class="save-long">{{saving() ? 'Saving…' : 'Save changes'}}</span><span class="save-short" aria-hidden="true">{{saving() ? 'Saving…' : 'Save'}}</span></button>
+      }
+      <button class="profile-photo" type="button" [disabled]="uploadingField() === 'avatar'" [attr.aria-label]="uploadingField() === 'avatar' ? 'Uploading profile photo' : 'Change profile photo'" title="Change profile photo" (click)="avatarInput.click()"><img class="profile-image" [src]="profileImage()" alt="" /></button>
       <input
         #avatarInput
         type="file"
@@ -65,7 +53,7 @@
         (change)="uploadAvatar($event)"
       />
     </div>
-  </section>
+  </header>
 
   @if (error()) {
   <div class="form-alert" role="alert">{{ error() }}</div>
@@ -73,16 +61,6 @@
   <div class="form-alert success" role="status">{{ notice() }}</div>
   }
 
-  <nav class="profile-sections" aria-label="Profile sections">
-    @for(item of sections;track item.id){<button
-      type="button"
-      [class.active]="section()===item.id"
-      [attr.aria-current]="section()===item.id?'page':null"
-      (click)="selectSection(item.id)"
-    >
-      {{item.label}}</button
-    >}
-  </nav>
   <section
     class="profile-panel promotion-panel"
     [hidden]="section() !== 'promotions'"
@@ -501,9 +479,7 @@
   @if (editing() && section() === 'profile') {
   <section class="profile-panel edit-panel">
     <aside class="editor-sidebar">
-      <div class="sidebar-heading">
-        <span class="sidebar-line"></span>PROFILE SETUP
-      </div>
+      <div class="sidebar-heading">Profile setup</div>
       <nav class="editor-steps" aria-label="Edit teaching profile">
         @for(step of editorSteps;track step.id;let i=$index){<button
           type="button"
@@ -514,40 +490,14 @@
           <span>{{i+1}}</span>{{step.label}}</button
         >}
       </nav>
-      <div class="sidebar-note">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          aria-hidden="true"
-        >
-          <path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z" />
-          <path d="m8 12 3 3 5-6" /></svg
-        ><strong>Your profile, thoughtfully reviewed.</strong>
-        <p>We check every teaching profile before it goes live.</p>
-        <span class="status-dot"
-          >{{application()?.status?.replace('_',' ') || 'Loading'}}</span
-        >
-      </div>
     </aside>
     <div class="editor-workspace">
       <div class="workspace-topline">
-        <span
-          >YOUR PROFILE / @for(step of editorSteps;track
-          step.id){@if(step.id===editorStep()){{{step.label}}}}</span
-        ><span class="draft-label"
-          >{{application()?.status?.replace('_',' ') || 'Draft'}}</span
-        >
+        <h2 class="sr-only">@for(step of editorSteps;track step.id){@if(step.id===editorStep()){{{step.label}}}}</h2>
+        <sfu-search-select class="editor-step-select" label="Profile setup step" [allowEmpty]="false" [hideLabel]="true" [options]="editorStepOptions" [value]="editorStep()" (valueChange)="selectEditorStep($event)" />
       </div>
       <div class="form-grid">
-        <div class="editor-group wide" [hidden]="editorStep() !== 'about'">
-          <div class="step-intro wide">
-            <h3>Help learners get to know you</h3>
-            <p>
-              A clear introduction makes it easier to find the right teacher.
-            </p>
-          </div>
+        <div class="editor-group about-group wide" [hidden]="editorStep() !== 'about'">
           <label>
             <span>Display name</span>
             <input
@@ -569,15 +519,6 @@
             />
           </label>
           <label>
-            <span>Headline</span>
-            <input
-              maxlength="160"
-              placeholder="For example: Patient maths tutor for GCSE and adult learners"
-              [value]="form().headline"
-              (input)="updateForm('headline', inputValue($event))"
-            />
-          </label>
-          <label>
             <span>Location</span>
             <input
               [value]="form().location"
@@ -585,10 +526,14 @@
             />
           </label>
           <sfu-search-select label="Time zone" emptyLabel="Choose a time zone" [options]="timeZoneOptions(form().timezone)" [value]="form().timezone" (valueChange)="updateForm('timezone', $event)" />
+          <label class="headline-field">
+            <span>Headline</span>
+            <input maxlength="160" placeholder="For example: Patient maths tutor for GCSE and adult learners" [value]="form().headline" (input)="updateForm('headline', inputValue($event))" />
+          </label>
           <label class="wide">
             <span>Bio</span>
             <textarea
-              rows="5"
+              rows="4"
               maxlength="2000"
               placeholder="Describe who you teach, your experience, and what learners can expect in a lesson."
               [value]="form().bio"
@@ -605,14 +550,16 @@
               (input)="updateForm('availability', inputValue($event))"
             ></textarea>
           </label>
-          <label>
-            <span>Additional expertise (optional)</span>
+          <details class="profile-extras wide" [open]="!!form().skillsText">
+            <summary>Additional expertise (optional)</summary>
+            <label><span class="sr-only">Additional expertise</span>
             <textarea
               rows="3"
               [value]="form().skillsText"
               (input)="updateForm('skillsText', inputValue($event))"
             ></textarea>
-          </label>
+            </label>
+          </details>
         </div>
         <fieldset
           class="wide teaching-select"
@@ -1192,33 +1139,9 @@
         } }
       </section>
 
-      <footer class="editor-actions">
-        <span class="help-text"
-          >Save your changes before moving on to review.</span
-        >
-        <button
-          class="primary-link button-link"
-          type="button"
-          [disabled]="saving()"
-          (click)="saveProfile()"
-        >
-          {{ saving() ? 'Saving…' : 'Save changes' }}
-          <span aria-hidden="true">→</span>
-        </button>
-      </footer>
     </div>
   </section>
   }
-
-  <section class="profile-panel settings-panel" [hidden]="section() !== 'settings'">
-    <p class="eyebrow">Private account preferences</p><h2>Make Sapiovian work for you</h2><p>Manage appearance, date formats, notifications and privacy from your account settings.</p>
-    <a class="primary-link" routerLink="/account/settings" [queryParams]="{section: 'preferences'}">Open account preferences</a>
-  </section>
-
-  <section class="profile-panel settings-panel live-settings-panel" [hidden]="section() !== 'classroom'">
-    <p class="eyebrow">Classroom defaults</p><h2>Your classroom, ready for every lesson</h2><p>Set student participation, chat, whiteboard and recording preferences in one place. Individual class groups can have their own overrides.</p>
-    <a class="primary-link" routerLink="/teacher/live-settings">Manage classroom defaults</a>
-  </section>
 
   <section class="profile-grid" [hidden]="section() !== 'profile' || editing()">
     <article class="profile-panel about-panel">

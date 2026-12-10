@@ -1,7 +1,9 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   ElementRef,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -12,10 +14,11 @@ import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { BrandLogo } from '../brand-mark/brand-logo';
 import { CurrencySelector } from '../currency-selector/currency-selector';
-import { ClassNotices } from '../class-notices';
-import { TutorNotices } from '../tutor-notices/tutor-notices';
+import { AccountMenu } from '../account-menu/account-menu';
+import { NotificationCenter } from '../notification-center/notification-center';
 import { UiIcon } from '../ui-icon/ui-icon';
 import { isDialogBackdropClick } from '../confirm-dialog/dialog-backdrop';
+import { WorkspaceService } from './workspace.service';
 
 type NavItem = {
   label: string;
@@ -32,8 +35,8 @@ type NavItem = {
     RouterLinkActive,
     BrandLogo,
     CurrencySelector,
-    ClassNotices,
-    TutorNotices,
+    AccountMenu,
+    NotificationCenter,
     UiIcon,
   ],
   templateUrl: './workspace-navigation.html',
@@ -42,11 +45,30 @@ type NavItem = {
 export class WorkspaceNavigation {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly workspace = inject(WorkspaceService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly document = inject(DOCUMENT);
   private readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('drawer');
   private readonly menu = viewChild<ElementRef<HTMLButtonElement>>('menu');
+  private readonly tools = viewChild<ElementRef<HTMLElement>>('tools');
+  protected readonly mobileTools = signal(false);
   protected readonly open = signal(false);
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const media = this.document.defaultView?.matchMedia('(max-width: 600px)');
+      if (!media) return;
+      const sync = () => {
+        const panel = this.tools()?.nativeElement;
+        if (!media.matches && panel?.matches(':popover-open')) panel.hidePopover();
+        this.mobileTools.set(media.matches);
+      };
+      sync();
+      media.addEventListener('change', sync);
+      destroy.onDestroy(() => media.removeEventListener('change', sync));
+    });
+  }
   protected readonly groups = computed<
     Array<{ label: string; items: NavItem[] }>
   >(() => {
@@ -69,7 +91,7 @@ export class WorkspaceNavigation {
                 exact: true,
               },
               {
-                label: 'Lesson offers',
+                label: 'Lessons & pricing',
                 path: '/teacher/bookings/availability',
                 icon: 'book',
               },
@@ -158,6 +180,14 @@ export class WorkspaceNavigation {
   protected showMenu(): void {
     this.drawer()?.nativeElement.showModal();
     this.open.set(true);
+  }
+  protected back(): void {
+    const state = this.location.getState() as { navigationId?: number };
+    if ((state.navigationId ?? 0) > 1) this.location.back();
+    else {
+      const dashboard = this.auth.role() === 'teacher' ? '/teacher/dashboard' : '/student/dashboard';
+      void this.router.navigateByUrl(this.router.url.split(/[?#]/)[0] === dashboard ? '/' : dashboard);
+    }
   }
   protected closeMenu(restoreFocus = true): void {
     this.drawer()?.nativeElement.close();

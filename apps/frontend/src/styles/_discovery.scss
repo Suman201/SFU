@@ -8,9 +8,9 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
-  --control-height: 46px;
-  --control-radius: 10px;
-  --card-radius: 16px;
+  --control-height: 40px;
+  --control-radius: 8px;
+  --card-radius: 12px;
   --type-body: 16px;
   --type-small: 14px;
   --type-caption: 12px;
@@ -29,7 +29,7 @@
   line-height: 1.2;
 }
 .discovery-page h1 {
-  font-size: clamp(30px, 3.4vw, 44px);
+  font-size: var(--public-title-size);
   font-weight: 650;
 }
 .discovery-page h2 {
@@ -46,17 +46,18 @@
   justify-content: center;
   gap: 10px;
   min-height: var(--control-height);
-  padding: 10px 20px;
+  padding: 8px 16px;
   border: 1px solid var(--line-strong);
   border-radius: var(--control-radius);
   background: var(--panel);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
   line-height: 1.4;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 .ui-button.primary {
   background: var(--accent);
@@ -74,6 +75,14 @@
 }
 .ui-button:not(:disabled):hover {
   border-color: var(--accent-strong);
+  box-shadow: var(--shadow-sm);
+}
+.ui-button.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 92%, var(--brand-navy-strong));
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-button { transition: none; }
 }
 .ui-kicker {
   display: inline-flex;
@@ -116,18 +125,18 @@
 .discovery-page textarea {
   min-height: var(--control-height);
   box-sizing: border-box;
-  padding: 11px 13px;
-  border: 1px solid var(--line-strong);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background: var(--control-bg);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   max-width: 100%;
 }
 .discovery-page :is(a, button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 3px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 .ui-skeleton {
   min-height: 210px;
@@ -141,6 +150,9 @@
       border-color 150ms,
       background-color 150ms;
   }
+}
+@media (max-width: 600px) {
+  :root { --control-height: 44px; --workspace-control-height: 44px; }
 }
 
 .sr-only {

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'sfu-footer',
+  host: { '[class.editorial]': "appearance() === 'editorial'" },
   standalone: true,
   imports: [BrandLogo, RouterLink],
   templateUrl: './footer.html',
@@ -11,6 +12,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Footer {
+  readonly appearance = input<'default' | 'editorial'>('default');
   readonly compact = input(false);
   protected readonly year = new Date().getFullYear();
 }

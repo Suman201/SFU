@@ -9,19 +9,19 @@
   color: var(--accent-strong);
   text-underline-offset: 4px;
   font-size: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 .profile-heading {
   display: flex;
   align-items: center;
   gap: 24px;
-  padding-bottom: 28px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 32px;
+  margin-bottom: 20px;
 }
 .profile-image {
-  width: 120px;
-  height: 136px;
+  width: 96px;
+  height: 108px;
   object-fit: cover;
   border-radius: 16px;
   background: var(--panel-muted);
@@ -43,7 +43,7 @@
   gap: 14px;
 }
 .teaching-headline {
-  font-size: 18px;
+  font-size: 16px;
   color: var(--text);
   margin: 10px 0;
   line-height: 1.5;
@@ -65,12 +65,12 @@
 .profile-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 356px;
-  gap: 48px;
+  gap: 24px;
   align-items: start;
 }
 .profile-main {
   display: grid;
-  gap: 28px;
+  gap: 24px;
   min-width: 0;
 }
 .teacher-cover {
@@ -279,7 +279,7 @@
   padding: 24px;
 }
 .empty-state h3 {
-  font-size: 18px;
+  font-size: 16px;
   margin: 0 0 8px;
 }
 .empty-state p {
@@ -400,7 +400,7 @@
 @media (max-width: 1000px) {
   .profile-layout {
     grid-template-columns: minmax(0, 1fr) 310px;
-    gap: 28px;
+    gap: 24px;
   }
   .teacher-intro-card {
     padding: 22px;
@@ -411,7 +411,7 @@
     gap: 16px;
     align-items: start;
     padding-bottom: 24px;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
   .profile-image {
     width: 80px;
@@ -430,7 +430,7 @@
   }
   .profile-layout {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 24px;
   }
   .teacher-intro-card {
     order: -1;

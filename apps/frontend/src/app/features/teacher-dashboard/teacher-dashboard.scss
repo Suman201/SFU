@@ -40,7 +40,7 @@ p {
 h1 {
   color: var(--text);
   font-size: var(--page-title-size);
-  line-height: 1;
+  line-height: 1.25;
 }
 
 h2 {
@@ -81,7 +81,7 @@ h3 {
 }
 
 .primary {
-  border-color: #f26076;
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -677,7 +677,7 @@ label {
   font-weight: 550;
 }
 .hero-actions .primary {
-  color: #301b20;
+  color: var(--on-accent);
   font-weight: 650;
 }
 .metric-card {
@@ -738,7 +738,7 @@ label {
 
 // P1: a focused teaching workspace using the discovery foundations.
 .teacher-dashboard-shell {
-  gap: 28px;
+  gap: 20px;
 }
 .dashboard-hero {
   padding: 0;
@@ -756,11 +756,11 @@ label {
   align-items: center;
 }
 .hero-actions > button {
-  min-height: 46px;
+  min-height: var(--workspace-control-height);
   border-radius: 10px;
   box-shadow: none;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .eyebrow {
   color: var(--success-ink);
@@ -772,13 +772,13 @@ label {
 }
 .metric-card {
   background: var(--panel) !important;
-  padding: 20px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: none;
 }
 .metric-card span {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 650;
 }
 .metric-card p {
@@ -787,13 +787,13 @@ label {
   margin-top: 8px;
 }
 .panel {
-  padding: 24px;
+  padding: 18px;
   border-color: var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: none;
 }
 .panel h2 {
-  font-size: 23px;
+  font-size: 20px;
 }
 .panel h3 {
   font-size: 16px;
@@ -811,19 +811,19 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 28px;
+  padding: 20px;
   border: 1px solid var(--line);
   border-top: 3px solid var(--success-ink);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--panel);
 }
 .teaching-focus h2 {
-  font-size: 28px;
-  margin: 6px 0 12px;
+  font-size: 24px;
+  margin: 6px 0 8px;
 }
 .teaching-focus p:not(.ui-kicker) {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 .focus-actions {
   display: grid;
@@ -834,7 +834,7 @@ label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: var(--workspace-control-height);
   color: var(--accent-strong);
   font-size: 13px;
   text-underline-offset: 4px;
@@ -849,11 +849,11 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 24px;
+  padding: 14px 18px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  min-height: 46px;
+  min-height: var(--workspace-control-height);
 }
 .teaching-details .secondary {
   padding: 0 20px 20px;
@@ -897,14 +897,14 @@ label {
   min-width: 170px;
 }
 .table-panel > header > button {
-  min-height: 44px;
+  min-height: var(--workspace-control-height);
   font-size: 13px;
 }
 .ops-grid {
   align-items: start;
 }
 .form-alert > button {
-  min-height: 44px;
+  min-height: var(--workspace-control-height);
   border: 0;
   background: transparent;
   color: inherit;
@@ -930,7 +930,7 @@ label {
     justify-content: start;
   }
   .teaching-focus {
-    padding: 20px;
+    padding: 16px;
   }
   .teaching-focus h2 {
     font-size: 25px;
@@ -939,7 +939,7 @@ label {
     width: 100%;
   }
   .panel {
-    padding: 20px;
+    padding: 16px;
   }
   .metric-card {
     padding: 16px;
@@ -974,7 +974,7 @@ label {
 .upcoming-panel.full-width .empty-state {
   grid-column: 1/-1;
   min-height: 0;
-  padding: 20px;
+  padding: 16px;
 }
 .panel-count {
   white-space: nowrap;
@@ -987,10 +987,10 @@ label {
   flex-wrap: wrap;
 }
 .batch-next p {
-  font-size: 14px;
+  font-size: 13px;
 }
 .teaching-focus .ui-button {
-  min-height: 46px;
+  min-height: var(--workspace-control-height);
 }
 @media (max-width: 1200px) {
   .ops-grid {
@@ -1009,14 +1009,14 @@ label {
 .workspace-setup { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); list-style: none; margin: 0; padding: 24px 0; border-block: 1px solid var(--line); }
 .workspace-setup li { display: flex; gap: 14px; padding: 8px 24px; }
 .workspace-setup li + li { border-left: 1px solid var(--line); }
-.workspace-setup li > span { color: var(--brand-base); font-size: 14px; font-weight: 650; }
+.workspace-setup li > span { color: var(--brand-base); font-size: 13px; font-weight: 650; }
 .workspace-setup strong { font-size: 15px; }
-.workspace-setup p { color: var(--muted); margin: 7px 0 0; font-size: 14px; line-height: 1.6; }
+.workspace-setup p { color: var(--muted); margin: 7px 0 0; font-size: 13px; line-height: 1.6; }
 .metric-grid { gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .metric-grid .metric-card { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .metric-grid .metric-card + .metric-card { border-left: 1px solid var(--line); }
-.teaching-focus { padding: 28px; border: 1px solid var(--line); border-radius: 8px; }
-@media(max-width:700px) { .workspace-setup { grid-template-columns: 1fr; padding: 8px 0; } .workspace-setup li { padding: 18px 4px; } .workspace-setup li + li { border-left: 0; border-top: 1px solid var(--line); } .metric-grid .metric-card:nth-child(3) { border-left: 0; } .metric-grid .metric-card:nth-child(n+3) { border-top: 1px solid var(--line); } .teaching-focus { padding: 20px; } }
+.teaching-focus { padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
+@media(max-width:700px) { .workspace-setup { grid-template-columns: 1fr; padding: 8px 0; } .workspace-setup li { padding: 18px 4px; } .workspace-setup li + li { border-left: 0; border-top: 1px solid var(--line); } .metric-grid .metric-card:nth-child(3) { border-left: 0; } .metric-grid .metric-card:nth-child(n+3) { border-top: 1px solid var(--line); } .teaching-focus { padding: 16px; } }
 
 .workspace-setup li > span { flex: 0 0 auto; white-space: nowrap; }
 

@@ -27,7 +27,7 @@
 }
 
 .primary {
-  border-color: #f26076;
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -99,7 +99,7 @@ h2 {
 }
 
 .batch-name {
-  color: #458b73;
+  color: var(--success-ink);
   font-size: 14px;
 }
 

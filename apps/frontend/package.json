@@ -29,7 +29,8 @@
     "rxjs": "^7.8.1",
     "socket.io-client": "^4.8.1",
     "tslib": "^2.8.1",
-    "wts-date-time-picker": "1.1.0"
+    "wts-date-time-picker": "1.1.0",
+    "wts-slider": "1.0.0"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "22.3.0",

@@ -1,5 +1,5 @@
 <sfu-header /><main class="pay-shell site-page support-centre">
-  <header class="pay-head"><div><p class="eyebrow">Teacher support</p><h1>Help and class requests</h1><p>Get help from the platform team and respond to student issues in your classes.</p></div><a class="table-action" routerLink="/teacher/batches">My teaching</a></header>
+  <header class="pay-head"><div><p class="eyebrow">Teacher support</p><h1>Help and class requests</h1><p>Get help from the platform team and respond to student issues in your classes.</p></div><a class="table-action" routerLink="/teacher/dashboard">My teaching</a></header>
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> } @if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
   <nav class="support-tabs" aria-label="Support view"><button type="button" class="table-action" [attr.aria-pressed]="view === 'mine'" (click)="changeView('mine')">My platform requests</button><button type="button" class="table-action" [attr.aria-pressed]="view === 'class'" (click)="changeView('class')">Student class requests</button></nav>
   @if (view === 'mine') { <section class="panel-card" aria-labelledby="support-new"><h2 id="support-new">Open a support request</h2><form class="support-form" (ngSubmit)="submit()">

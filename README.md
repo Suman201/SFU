@@ -56,6 +56,8 @@ npm run dev:frontend
 
 The checked-in local `.env` values use `127.0.0.1` for MongoDB and Redis because `npm run dev:backend` runs on the host, not inside the Docker network. The Compose backend service overrides those addresses back to `mongo` / `redis` internally.
 
+The development Mongo service starts a single-node replica set for payment and promotion transactions. For a backend running on the host, use `MONGODB_URI=mongodb://127.0.0.1:27018/native_sfu?directConnection=true`; direct connection keeps the driver on the published host port. Recreating this service preserves the existing `mongo-data` volume.
+
 Frontend: `http://localhost:4200`
 
 Backend API: `http://localhost:3000/api/v1`

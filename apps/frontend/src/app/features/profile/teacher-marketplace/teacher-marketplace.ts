@@ -7,10 +7,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
+  afterNextRender,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
@@ -23,6 +26,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { BookingsApi } from '../../../core/services/bookings-api.service';
 import { TeacherCard } from '../../../shared/teacher-card/teacher-card';
+import { SearchSelect } from '../../../shared/search-select/search-select';
 import type { TeacherBookingPreview } from '@native-sfu/contracts';
 import { CmsService } from '../../../core/services/cms.service';
 import { ProfileService } from '../../../core/services/profile.service';
@@ -56,7 +60,7 @@ const EMPTY_FILTERS: MarketplaceFilters = {
 @Component({
   selector: 'sfu-teacher-marketplace',
   standalone: true,
-  imports: [UiIcon, TeacherCard, Footer, Header, RouterLink],
+  imports: [UiIcon, TeacherCard, SearchSelect, Footer, Header, RouterLink],
   templateUrl: './teacher-marketplace.html',
   styleUrl: './teacher-marketplace.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -73,16 +77,37 @@ export class TeacherMarketplace implements OnInit {
     {},
   );
   protected readonly filtersOpen = signal(false);
-  private appliedFilters: MarketplaceFilters = { ...EMPTY_FILTERS };
+  protected readonly appliedFilters = signal<MarketplaceFilters>({ ...EMPTY_FILTERS });
+  protected readonly draftFilters = signal<MarketplaceFilters>({ ...EMPTY_FILTERS });
+  private readonly filterToggle = viewChild.required<ElementRef<HTMLButtonElement>>('filterToggle');
+  private readonly filterPanel = viewChild.required<ElementRef<HTMLFormElement>>('filterPanel');
+  protected readonly availabilityOptions = [
+    { value: '', label: 'Any time' },
+    { value: 'open', label: 'Open classes' },
+    { value: 'morning', label: 'Morning' },
+    { value: 'evening', label: 'Evening' },
+    { value: 'weekend', label: 'Weekend' },
+  ];
   protected readonly hasFilters = computed(() =>
-    Object.values(this.filters()).some((value) => value.trim()),
+    Object.values(this.appliedFilters()).some((value) => value.trim()),
   );
-  protected closeFilters(toggle: HTMLButtonElement): void {
-    if (this.filtersOpen()) {
-      this.filtersOpen.set(false);
-      toggle.focus();
-    }
-  }
+  protected readonly activeFilters = computed(() => {
+    const filters = this.appliedFilters();
+    const catalog = this.catalog();
+    const labels: Record<keyof MarketplaceFilters, string> = {
+      q: 'Search: ' + filters.q,
+      languageId: catalog.languages?.find(item => item.id === filters.languageId)?.name || filters.languageId,
+      categoryId: this.categoryName(filters.categoryId),
+      subjectId: catalog.subjects.find(item => item.id === filters.subjectId)?.name || filters.subjectId,
+      levelId: catalog.levels?.find(item => item.id === filters.levelId)?.name || filters.levelId,
+      availability: this.availabilityOptions.find(item => item.value === filters.availability)?.label || filters.availability,
+      skill: 'Skill: ' + filters.skill,
+      subject: filters.subject,
+      language: filters.language,
+    };
+    return (Object.keys(filters) as Array<keyof MarketplaceFilters>).filter(key => filters[key]).map(key => ({ key, label: labels[key] }));
+  });
+  protected readonly advancedFilterCount = computed(() => this.activeFilters().filter(item => item.key !== 'q' && item.key !== 'languageId').length);
   private readonly profiles = inject(ProfileService);
   private readonly cms = inject(CmsService);
 
@@ -94,13 +119,16 @@ export class TeacherMarketplace implements OnInit {
   protected readonly catalogueSubjects = computed(() =>
     this.catalog().subjects.filter(
       (s) =>
-        !this.filters().categoryId ||
+        !this.draftFilters().categoryId ||
         teachingCategoryIds(
           this.catalog().categories,
-          this.filters().categoryId,
+          this.draftFilters().categoryId,
         ).includes(s.parentId!),
     ),
   );
+  protected readonly categoryOptions = computed(() => this.catalog().categories.map(item => ({ id: item.id, label: this.categoryName(item.id) })));
+  protected readonly subjectOptions = computed(() => this.catalogueSubjects().map(item => ({ id: item.id, label: item.name })));
+  protected readonly languageOptions = computed(() => (this.catalog().languages ?? []).map(item => ({ id: item.id, label: item.name })));
   protected categoryName(id: string) {
     return teachingCategoryPath(this.catalog().categories, id)
       .map((c) => c.name)
@@ -134,6 +162,99 @@ export class TeacherMarketplace implements OnInit {
   protected readonly totalPages = signal(0);
   protected readonly hasMore = computed(() => this.page() < this.totalPages());
 
+  constructor() {
+    afterNextRender(() => {
+      const view = this.filterPanel().nativeElement.ownerDocument.defaultView;
+      if (!view) return;
+      const reposition = () => { if (this.filtersOpen()) this.positionFilters(); };
+      const onScroll = (event: Event) => {
+        if (this.filtersOpen() && !this.filterPanel().nativeElement.contains(event.target as Node)) this.positionFilters();
+      };
+      view.addEventListener('resize', reposition);
+      view.visualViewport?.addEventListener('resize', reposition);
+      view.document.addEventListener('scroll', onScroll, true);
+      this.destroyRef.onDestroy(() => {
+        view.removeEventListener('resize', reposition);
+        view.visualViewport?.removeEventListener('resize', reposition);
+        view.document.removeEventListener('scroll', onScroll, true);
+      });
+    });
+  }
+
+  protected beforeFilterToggle(event: Event): void {
+    if (event.target !== this.filterPanel().nativeElement) return;
+    const opening = (event as ToggleEvent).newState === 'open';
+    this.filtersOpen.set(opening);
+    if (opening) {
+      this.draftFilters.set({ ...this.filters() });
+      this.positionFilters();
+    }
+  }
+
+  protected afterFilterToggle(event: Event): void {
+    if (event.target !== this.filterPanel().nativeElement) return;
+    const panel = this.filterPanel().nativeElement;
+    if ((event as ToggleEvent).newState === 'open' && !panel.contains(panel.ownerDocument.activeElement)) panel.focus({ preventScroll: true });
+  }
+
+  protected closeFilters(restoreFocus = true): void {
+    this.filterPanel().nativeElement.hidePopover();
+    this.filtersOpen.set(false);
+    if (restoreFocus) this.filterToggle().nativeElement.focus({ preventScroll: true });
+  }
+
+  protected escapeFilters(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeFilters();
+  }
+
+  protected filterFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !this.filterPanel().nativeElement.contains(next) && next !== this.filterToggle().nativeElement) this.closeFilters(false);
+  }
+
+  protected updateDraftFilter<K extends keyof MarketplaceFilters>(key: K, value: MarketplaceFilters[K]): void {
+    this.draftFilters.update(filters => ({ ...filters, [key]: value, ...(key === 'categoryId' ? { subjectId: '' } : {}) }));
+  }
+
+  protected clearDraftFilters(): void {
+    this.draftFilters.set({ ...EMPTY_FILTERS });
+  }
+
+  protected applyDraftFilters(event: Event): void {
+    this.filters.set({ ...this.draftFilters(), q: this.filters().q, languageId: this.filters().languageId });
+    this.applyFilters(event);
+    this.closeFilters();
+  }
+
+  protected removeFilter(key: keyof MarketplaceFilters): void {
+    this.filters.set({ ...this.appliedFilters(), [key]: '', ...(key === 'categoryId' ? { subjectId: '' } : {}) });
+    this.applyFilters();
+  }
+
+  private positionFilters(): void {
+    const view = this.filterPanel().nativeElement.ownerDocument.defaultView;
+    if (!view) return;
+    const bounds = this.filterToggle().nativeElement.getBoundingClientRect();
+    const width = view.visualViewport?.width ?? view.innerWidth;
+    const height = view.visualViewport?.height ?? view.innerHeight;
+    const offsetTop = view.visualViewport?.offsetTop ?? 0;
+    const offsetLeft = view.visualViewport?.offsetLeft ?? 0;
+    const panelWidth = Math.min(420, width - 24);
+    const below = height + offsetTop - bounds.bottom - 20;
+    const panelHeight = Math.min(620, height - 24);
+    const top = width <= 600
+      ? Math.max(offsetTop + 12, Math.min(bounds.bottom + 8, offsetTop + height - panelHeight - 12))
+      : below >= Math.min(320, panelHeight) ? bounds.bottom + 8 : Math.max(offsetTop + 12, bounds.top - panelHeight - 8);
+    Object.assign(this.filterPanel().nativeElement.style, {
+      width: `${panelWidth}px`,
+      maxHeight: `${Math.min(panelHeight, offsetTop + height - top - 12)}px`,
+      top: `${top}px`,
+      left: `${Math.max(offsetLeft + 12, Math.min(bounds.right - panelWidth, offsetLeft + width - panelWidth - 12))}px`,
+    });
+  }
+
   ngOnInit(): void {
     this.profiles
       .teachingCatalog()
@@ -165,7 +286,7 @@ export class TeacherMarketplace implements OnInit {
         )
           filters.availability = '';
         this.filters.set(filters);
-        this.appliedFilters = { ...filters };
+        this.appliedFilters.set({ ...filters });
         this.loadTeachers(1);
       });
   }
@@ -194,7 +315,7 @@ export class TeacherMarketplace implements OnInit {
       })
       .then((navigated) => {
         if (!navigated) {
-          this.appliedFilters = { ...this.filters() };
+          this.appliedFilters.set({ ...this.filters() });
           this.loadTeachers(1);
         }
       });
@@ -219,10 +340,6 @@ export class TeacherMarketplace implements OnInit {
     return event.target instanceof HTMLInputElement ? event.target.value : '';
   }
 
-  protected selectValue(event: Event): string {
-    return event.target instanceof HTMLSelectElement ? event.target.value : '';
-  }
-
   protected marketplaceTitle(): string {
     return this.cmsIntro()?.title || 'Find a teacher';
   }
@@ -230,7 +347,7 @@ export class TeacherMarketplace implements OnInit {
   protected marketplaceSummary(): string {
     return (
       this.cmsIntro()?.summary ||
-      'Search by subject, language or availability. View a teacher’s profile to see their experience and classes.'
+      'Compare subjects, teaching styles and available lessons.'
     );
   }
 
@@ -242,7 +359,6 @@ export class TeacherMarketplace implements OnInit {
     this.loading.set(!append);
     this.loadingMore.set(append);
     this.error.set('');
-    if (!append) this.previews.set({});
     this.request = this.profiles
       .listPublicTeachers(this.query(page), true)
       .pipe(
@@ -259,6 +375,7 @@ export class TeacherMarketplace implements OnInit {
           this.page.set(response.page);
           this.total.set(response.total);
           this.totalPages.set(response.totalPages);
+          if (!append) this.previews.set({});
           this.teachers.set(
             append
               ? [...this.teachers(), ...response.teachers]
@@ -288,7 +405,7 @@ export class TeacherMarketplace implements OnInit {
   }
 
   private query(page: number): PublicTeacherListQuery {
-    const filters = this.appliedFilters;
+    const filters = this.appliedFilters();
     return {
       categoryId: filters.categoryId || undefined,
       subjectId: filters.subjectId || undefined,

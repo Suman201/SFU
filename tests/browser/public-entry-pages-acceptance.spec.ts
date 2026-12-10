@@ -40,7 +40,8 @@ test('public entry pages explain the product and route a short contact form with
         await page.setViewportSize({width,height:1000});await appearance(page,mode);await settlePresentation(page);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' '+width+' '+mode).toBe(true);
         if(route==='/contact-us')expect((await page.getByLabel('Name',{exact:true}).boundingBox())!.y).toBeLessThan(800);
-        if(route==='/'||route==='/about') { const image=page.locator('main img[src$="sapiovian-classroom-v2.png"]'); await image.scrollIntoViewIfNeeded(); await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true); await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'})); }
+        if(route==='/') await expect(page.locator('sfu-learning-journey')).toBeVisible();
+        if(route==='/about') { const image=page.locator('main img[src$="sapiovian-classroom-v2.png"]'); await image.scrollIntoViewIfNeeded(); await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true); await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'})); }
         const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
         expect(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.failureSummary)})),route+' '+width+' '+mode).toEqual([]);
         await page.screenshot({path:path.join(folder,`${route==='/'?'home':route.slice(1)}-${mode}-${width}.png`),fullPage:true,animations:'disabled'});
