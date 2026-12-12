@@ -18,6 +18,15 @@
   src: url('/assets/fonts/newsreader/newsreader-latin-regular.woff2') format('woff2');
 }
 
+/* Handwritten Sapiovian wordmark (SIL Open Font License, see the font folder). */
+@font-face {
+  font-family: 'Dancing Script';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/dancing-script/dancing-script-latin-700.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light;
   --brand-navy: #203438;

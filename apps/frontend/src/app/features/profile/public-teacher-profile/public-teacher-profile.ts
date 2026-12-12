@@ -239,6 +239,22 @@ export class PublicTeacherProfile implements OnInit {
     return seatsLeft === 1 ? '1 seat left' : `${seatsLeft} seats left`;
   }
 
+  /** Few-seat classes are highlighted so learners notice them. */
+  protected seatsLow(batch: ProfileBatchAssociation): boolean {
+    const seatsLeft = Math.max(0, (batch.capacity ?? 0) - (batch.enrolledCount ?? 0));
+    return seatsLeft > 0 && seatsLeft <= 3;
+  }
+
+  /** Counts shown under the profile header; only sections the teacher has published appear. */
+  protected profileStats(teacher: PublicTeacherProfileData): { label: string; value: number }[] {
+    return [
+      { label: teacher.batches.length === 1 ? 'Open class' : 'Open classes', value: teacher.batches.length },
+      { label: teacher.demoClasses.length === 1 ? 'Demo class' : 'Demo classes', value: teacher.demoClasses.length },
+      { label: 'Credentials', value: teacher.credentials.length + teacher.education.length },
+      { label: teacher.languages.length === 1 ? 'Language' : 'Languages', value: teacher.languages.length },
+    ].filter((stat) => stat.value > 0);
+  }
+
   protected readonly money = inject(CurrencyService);
 
   protected feeLabel(

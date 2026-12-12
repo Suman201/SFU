@@ -26,11 +26,12 @@ import { LearningJourney } from './learning-journey';
 import { RevealOnScroll } from './reveal-on-scroll';
 import { HeroBackdrop } from './hero-backdrop';
 import { TeacherSpotlight } from './teacher-spotlight';
+import { HeroClassroom } from './hero-classroom';
 
 @Component({
   selector: 'sfu-landing',
   standalone: true,
-  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard, LearningJourney, RevealOnScroll, HeroBackdrop, TeacherSpotlight],
+  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard, LearningJourney, RevealOnScroll, HeroBackdrop, HeroClassroom, TeacherSpotlight],
   providers: [PublicPageMetadata],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
@@ -57,6 +58,10 @@ export class Landing implements OnInit {
     { label: 'Mathematics', query: 'Mathematics' },
     { label: 'English', query: 'English' },
     { label: 'Coding', query: 'Coding' },
+  ];
+  protected readonly stripSubjects = [
+    'Mathematics', 'Spoken English', 'Python', 'Physics', 'Chemistry', 'Hindi',
+    'Biology', 'JavaScript', 'Accountancy', 'French', 'Music theory', 'IELTS preparation',
   ];
   protected readonly featuredResources = RESOURCE_INDEX.filter((item) =>
     [

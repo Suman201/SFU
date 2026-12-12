@@ -164,8 +164,14 @@ input[type='radio'] {
   max-width: 100%;
   height: auto;
 }
-[data-theme='dark'] .sapiovian-logo {
-  filter: brightness(0) invert(1);
+.sapiovian-logo-dark {
+  display: none;
+}
+[data-theme='dark'] .sapiovian-logo:not(.sapiovian-logo-dark) {
+  display: none;
+}
+[data-theme='dark'] .sapiovian-logo-dark {
+  display: block;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

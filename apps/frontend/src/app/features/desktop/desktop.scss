@@ -22,7 +22,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .eyebrow { color:var(--success-ink); font-weight:750; letter-spacing:1.4px; font-size:12px; margin-bottom:10px; }
 .desktop-shell { --page-title-size:clamp(22px, 2vw, 26px); --site-gutter:clamp(14px, 2vw, 28px); --site-width:1440px; min-height:100dvh; background:var(--bg); display:flex; flex-direction:column; }
 .desktop-header { display:flex; align-items:center; gap:24px; min-height:56px; padding:7px var(--site-gutter); background:var(--panel); border-bottom:1px solid var(--line-soft); }
-.desktop-header .brand { --brand-mark-width:22px; --brand-mark-height:30px; --brand-wordmark-width:108px; display:flex; align-items:center; gap:8px; font-weight:800; font-size:17px; }
+.desktop-header .brand { --brand-mark-width:32px; --brand-mark-height:32px; --brand-wordmark-size:31px; display:flex; align-items:center; gap:8px; font-weight:800; font-size:17px; }
 .brand-mark { display:grid; place-items:center; background:transparent; width:44px; height:44px; font-weight:800; font-size:21px; }
 .brand small { display:block; color:var(--muted); font-size:12px; font-weight:400; margin-top:3px; }
 nav { display:flex; gap:7px; }

@@ -12,20 +12,21 @@
 h2, h3, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 .spotlight-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
-.spotlight-eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--accent-strong); font-size: 13px; font-weight: 600; }
-h2 { font-family: var(--home-display); font-size: clamp(32px, 3vw, 44px); font-weight: 400; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
-.spotlight-intro { margin-top: 10px; color: var(--home-muted); font-size: 15px; line-height: 1.6; }
+.spotlight-eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--accent-strong); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+h2 { font-family: var(--home-display); font-size: clamp(38px, 4.4vw, 60px); font-weight: 400; line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; }
+h2 em { color: var(--accent-strong); font-style: italic; }
+.spotlight-intro { margin-top: 16px; color: var(--home-muted); font-size: 17px; line-height: 1.6; }
 .spotlight-actions { display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-shrink: 0; }
-.directory-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--home-line); font-size: 13px; font-weight: 600; }
+.directory-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1.5px solid var(--home-line); font-size: 15px; font-weight: 600; }
 .spotlight-loading { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(320px, 28vw, 380px); gap: 24px; }
 .spotlight-grid { display: block; position: relative; width: 100%; }
-.spotlight-grid::part(viewport) { padding-block: 4px 20px; }
+.spotlight-grid::part(viewport) { padding-block: 10px 28px; }
 .spotlight-grid::part(root):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 4px; border-radius: 4px; }
 .spotlight-slide { position: relative; width: clamp(320px, 28vw, 380px); min-width: 0; border-radius: 24px; }
 .spotlight-navigation { display: flex; gap: 10px; }
 button { font: inherit; cursor: pointer; box-shadow: none; }
-.spotlight-navigation button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--home-line); border-radius: 50%; background: var(--spotlight-glass); color: var(--home-ink); }
-.spotlight-navigation button:hover:enabled { border-color: var(--brand-green); background: var(--home-surface); }
+.spotlight-navigation button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--home-line); border-radius: 50%; background: var(--spotlight-glass); color: var(--home-ink); }
+.spotlight-navigation button:hover:enabled { border-color: var(--home-ink); background: var(--home-ink); color: var(--home-paper); }
 .spotlight-navigation button:disabled { opacity: .4; cursor: default; }
 :is(a, button):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
 .spotlight-empty { padding: 28px; border: 1px solid var(--home-line); border-radius: 16px; background: var(--spotlight-glass); }
@@ -36,6 +37,10 @@ button { font: inherit; cursor: pointer; box-shadow: none; }
 .spotlight-skeleton { min-height: 384px; border: 1px solid var(--home-line); border-radius: 24px; background: var(--spotlight-glass); }
 @supports not (backdrop-filter: blur(20px)) { .spotlight-empty { background: var(--home-surface); } }
 @media (prefers-reduced-motion: no-preference) { .spotlight-navigation button { transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease; } }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .spotlight-slide sfu-teacher-card { transition: transform 400ms cubic-bezier(.22, 1, .36, 1); }
+  .spotlight-slide sfu-teacher-card:hover { transform: translateY(-6px); }
+}
 @media (max-width: 1000px) {
   .spotlight-heading { align-items: start; flex-direction: column; gap: 18px; }
   .spotlight-actions { width: 100%; }

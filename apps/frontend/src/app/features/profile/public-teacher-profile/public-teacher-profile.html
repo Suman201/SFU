@@ -1,4 +1,4 @@
-<sfu-header />
+<sfu-header appearance="editorial" />
 <main
   class="public-teacher-shell site-page discovery-page"
   id="main-content"
@@ -13,62 +13,75 @@
     <p>Preparing the published profile and lesson options.</p>
   </section>
   } @else if(teacher(); as teacher) {
-  <header class="profile-heading">
-    <img
-      class="profile-image"
-      [src]="profileImage(teacher)"
-      [alt]="teacher.displayName + ' profile image'"
-      width="120"
-      height="136"
-      (error)="failedAvatar.set(teacher.avatarUrl || '')"
-    />
-    <div>
-      <p class="ui-kicker">Meet your teacher</p>
-      <div class="profile-name">
-        <h1>{{teacher.displayName}}</h1>
-        @if(teacher.hasPromotionBadge){<span class="profile-promotion-badge"
-          >Sponsored profile</span
-        >}
-      </div>
-      @if(teacher.headline){
-      <p class="teaching-headline">{{teacher.headline}}</p>
+  <header class="profile-hero">
+    <div class="profile-banner" [class.has-cover]="teacher.coverImageUrl && failedCover() !== teacher.coverImageUrl">
+      @if(teacher.coverImageUrl && failedCover() !== teacher.coverImageUrl){
+      <img
+        class="banner-image"
+        [src]="coverImage(teacher)"
+        [alt]="teacher.displayName + ' teaching cover'"
+        (error)="failedCover.set(teacher.coverImageUrl || '')"
+      />
       }
-      <div class="identity-meta">
-        @if(teacher.location){<span>{{teacher.location}}</span>}@if(teacher.languages.length){<span
-          >Teaches in {{teacher.languages.join(', ')}}</span
-        >}
+      <span class="banner-shape one" aria-hidden="true"></span><span class="banner-shape two" aria-hidden="true"></span><span class="banner-shape three" aria-hidden="true"></span>
+    </div>
+    <div class="profile-identity">
+      <img
+        class="profile-image"
+        [src]="profileImage(teacher)"
+        [alt]="teacher.displayName + ' profile image'"
+        width="156"
+        height="156"
+        (error)="failedAvatar.set(teacher.avatarUrl || '')"
+      />
+      <div class="profile-who">
+        <p class="profile-kicker">Meet your teacher</p>
+        <div class="profile-name">
+          <h1>{{teacher.displayName}}</h1>
+          @if(teacher.hasPromotionBadge){<span class="profile-promotion-badge"
+            >Sponsored profile</span
+          >}
+        </div>
+        @if(teacher.headline){
+        <p class="teaching-headline">{{teacher.headline}}</p>
+        }
+        @if(teacher.location || teacher.languages.length || teacher.timezone){
+        <ul class="identity-meta" aria-label="About this teacher">
+          @if(teacher.location){<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5" /></svg>{{teacher.location}}</li>}
+          @if(teacher.languages.length){<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3" /></svg>Teaches in {{teacher.languages.join(', ')}}</li>}
+          @if(teacher.timezone){<li><sfu-ui-icon name="clock" />{{timeZoneLabel(teacher.timezone)}}</li>}
+        </ul>
+        }
       </div>
     </div>
+    @if(subjectNames(teacher.teacherSubjectIds).length || teacher.skills.length){
+    <ul class="pill-list" aria-label="Teaching subjects">
+      @for(subject of (subjectNames(teacher.teacherSubjectIds).length ?
+      subjectNames(teacher.teacherSubjectIds) : teacher.skills);track
+      subject){
+      <li>{{subject}}</li>
+      }
+    </ul>
+    }
+    @if(profileStats(teacher).length){
+    <dl class="profile-stats">
+      @for(stat of profileStats(teacher); track stat.label){
+      <div><dt>{{stat.label}}</dt><dd>{{stat.value}}</dd></div>
+      }
+    </dl>
+    }
   </header>
   <div class="profile-layout">
     <div class="profile-main">
-      @if(teacher.coverImageUrl && failedCover() !== teacher.coverImageUrl){
-      <figure class="teacher-cover">
-        <img
-          [src]="coverImage(teacher)"
-          [alt]="teacher.displayName + ' teaching cover'"
-          loading="lazy"
-          (error)="failedCover.set(teacher.coverImageUrl || '')"
-        />
-      </figure>
-      } @if(subjectNames(teacher.teacherSubjectIds).length ||
-      teacher.skills.length){
-      <ul class="pill-list" aria-label="Teaching subjects">
-        @for(subject of (subjectNames(teacher.teacherSubjectIds).length ?
-        subjectNames(teacher.teacherSubjectIds) : teacher.skills);track
-        subject){
-        <li>{{subject}}</li>
-        }
-      </ul>
-      }
       <sfu-teaching-areas-summary
         [catalog]="catalog()"
         [areas]="teacher.teachingAreas||[]"
       />
       @if(teacher.bio?.trim()){
-      <section class="about-panel">
-        <h2>A little about me</h2>
-        <p>{{teacher.bio}}</p>
+      <section class="about-panel profile-card" aria-labelledby="about-title">
+        <p class="section-kicker">About</p>
+        <h2 id="about-title">A little <em>about me</em></h2>
+        <p class="about-text">{{teacher.bio}}</p>
       </section>
       } @if(teacher.learnerAgeGroups?.length || teacher.teachingLevels?.length
       || curriculumNames(teacher.curriculumIds).length){
@@ -91,8 +104,9 @@
         }
       </dl>
       } @if(teacher.introVideoUploaded || teacher.introVideoUrl){
-      <section class="intro-section">
-        <h2>Meet {{teacher.displayName}}</h2>
+      <section class="intro-section profile-card" aria-labelledby="intro-title">
+        <p class="section-kicker">Introduction</p>
+        <h2 id="intro-title">Meet {{teacher.displayName}}</h2>
         <div class="public-video-stage">
           @if(teacher.introVideoUploaded){<video
             [src]="introVideoUrl(teacher.id)"
@@ -106,31 +120,29 @@
             target="_blank"
             rel="noopener noreferrer"
             class="external-intro"
-            >Watch my introduction <sfu-ui-icon name="external" /></a
+            ><span class="play-mark" aria-hidden="true">▶</span>Watch my introduction <sfu-ui-icon name="external" /></a
           >}
         </div>
       </section>
       }
-      <section class="profile-panel tab-panel" id="profile-content">
+      <section class="profile-panel profile-card tab-panel" id="profile-content">
         <header class="tab-panel-header">
-          <div>
-            <p class="eyebrow">Profile details</p>
-            <h2>Classes and background</h2>
-          </div>
-          <nav class="profile-tabs" aria-label="Teacher profile sections">
-            @for (tab of visibleTabs(); track tab.id) {
-            <button
-              type="button"
-              [class.is-active]="activeTab() === tab.id"
-              [attr.aria-pressed]="activeTab() === tab.id"
-              (click)="selectTab(tab.id)"
-            >
-              <span>{{ tab.label }}</span>
-              <strong>{{ tabCount(teacher, tab.id) }}</strong>
-            </button>
-            }
-          </nav>
+          <p class="section-kicker">Profile details</p>
+          <h2>Classes and <em>background</em></h2>
         </header>
+        <nav class="profile-tabs" aria-label="Teacher profile sections">
+          @for (tab of visibleTabs(); track tab.id) {
+          <button
+            type="button"
+            [class.is-active]="activeTab() === tab.id"
+            [attr.aria-pressed]="activeTab() === tab.id"
+            (click)="selectTab(tab.id)"
+          >
+            <span>{{ tab.label }}</span>
+            <strong>{{ tabCount(teacher, tab.id) }}</strong>
+          </button>
+          }
+        </nav>
 
         <div class="tab-content">
           @switch (activeTab()) { @case ('gallery') { @if
@@ -139,7 +151,11 @@
             @for (item of teacher.gallery; track item.contentId) {
             <article class="gallery-card">
               <div class="gallery-visual">
+                @if (item.mediaType === 'image' && publicContentUrl(item)) {
+                <img [src]="publicContentUrl(item)" alt="" loading="lazy" />
+                } @else {
                 <span>{{ contentIcon(item) }}</span>
+                }
               </div>
               <strong>{{ item.title }}</strong>
               <p>{{ item.description || item.mediaType }}</p>
@@ -154,7 +170,7 @@
                 [href]="publicContentUrl(item)"
                 target="_blank"
                 rel="noopener"
-                >Open</a
+                >Open <sfu-ui-icon name="external" /></a
               >
               }
             </article>
@@ -170,7 +186,7 @@
             @for (item of teacher.demoClasses; track item.contentId) {
             <article class="review-card">
               <header>
-                <span>{{ item.mediaType }}</span>
+                <span class="media-type">{{ item.mediaType }}</span>
                 @if (publicContentUrl(item)) {
                 <a
                   data-promotion-event="demo_open"
@@ -178,7 +194,7 @@
                   [href]="publicContentUrl(item)"
                   target="_blank"
                   rel="noopener"
-                  >Open demo</a
+                  >Open demo <sfu-ui-icon name="external" /></a
                 >
                 }
               </header>
@@ -241,12 +257,12 @@
           <div class="batch-list">
             @for (link of teacher.socialLinks; track link.url) {
             <article class="batch-row link-row">
-              <div>
+              <div class="batch-title">
                 <strong>{{ link.label }}</strong>
                 <span>{{ link.url }}</span>
               </div>
               <footer>
-                <a [href]="link.url" target="_blank" rel="noopener">Open</a>
+                <a [href]="link.url" target="_blank" rel="noopener">Open <sfu-ui-icon name="external" /></a>
               </footer>
             </article>
             } @empty {
@@ -258,24 +274,27 @@
           </div>
           } @case ('batches') { @if (teacher.batches.length) {
           <div class="batch-list">
-            @for (batch of teacher.batches; track batch.id) {
+            @for (batch of teacher.batches; track batch.id; let i = $index) {
             <article class="batch-row" [attr.data-batch-id]="batch.id">
-              <div>
-                <strong>{{ batch.title }}</strong>
-                <span>{{ batch.subject || 'General course' }}</span>
+              <div class="batch-title">
+                <span class="batch-mark" [attr.data-tone]="i % 3" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ batch.title }}</strong>
+                  <span>{{ batch.subject || 'General course' }}</span>
+                </div>
               </div>
               <div class="batch-meta">
-                <span>{{ batch.schedule || 'Schedule to be announced' }}</span>
+                <span><sfu-ui-icon name="clock" />{{ batch.schedule || 'Schedule to be announced' }}</span>
                 <span>{{ batch.durationMinutes || 60 }} min</span>
                 <span class="money-value">{{ feeLabel(batch) }}</span>
                 <span>Starts {{ formatStart(batch.startsAt) }}</span>
-                <span>{{ seatsLabel(batch) }}</span>
+                <span [class.seats-low]="seatsLow(batch)">{{ seatsLabel(batch) }}</span>
               </div>
               <footer>
                 <a
                   routerLink="/student/explore"
                   [queryParams]="{teacherId:teacher.id,batchId:batch.id}"
-                  >View classes</a
+                  >View classes <sfu-ui-icon name="arrow-right" /></a
                 >
               </footer>
             </article>
@@ -291,7 +310,8 @@
       </section>
     </div>
     <aside class="teacher-intro-card" aria-label="Lesson options">
-      <p class="ui-kicker">Your next lesson</p>
+      <div class="intro-banner"><p class="intro-pill"><span aria-hidden="true"></span>Your next lesson</p></div>
+      <div class="intro-body">
       @if(bookingLoading()){
       <p role="status">Checking published availability…</p>
       } @else if(nextLesson(); as next){
@@ -306,14 +326,13 @@
         ><span>Shown in your device’s time zone.</span>
       </div>
       <a
-        class="ui-button primary"
+        class="ui-button primary book-button"
         data-promotion-event="booking_click"
         [routerLink]="['/teachers',teacher.id,'book']"
         [queryParams]="{offer:next.offer.id}"
         >{{next.offer.price.amountMinor === 0 || booking()?.paymentsAvailable ?
         'Book a lesson' : 'View lesson options'}}
-        <sfu-ui-icon name="arrow-right"
-      /></a>
+        <span class="book-arrow" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span></a>
       @if(!booking()?.paymentsAvailable && next.offer.price.amountMinor>0){
       <p class="booking-note">
         Online payment is currently unavailable. You can review the lesson
@@ -365,6 +384,7 @@
       <a class="help-link" routerLink="/how-it-works"
         >How booking and classes work</a
       >
+      </div>
     </aside>
   </div>
   } @else {
@@ -377,4 +397,4 @@
   </section>
   }
 </main>
-<sfu-footer />
+<sfu-footer appearance="editorial" />

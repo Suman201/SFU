@@ -468,9 +468,9 @@ test('home lesson examples, navigation and both themes remain usable on desktop 
   await fixtures(page);
   await page.goto(web.origin);
   await page.evaluate(() => document.fonts.ready);
-  expect(await page.locator('h1').evaluate(element => getComputedStyle(element).fontFamily)).toContain('Sapiovian Jakarta');
-  expect(await page.locator('h1').evaluate(element => getComputedStyle(element).fontWeight)).toBe('800');
-  expect(await page.evaluate(() => [...document.fonts].some(font => font.family === 'Sapiovian Jakarta' && font.weight === '800' && font.status === 'loaded'))).toBe(true);
+  expect(await page.locator('h1').evaluate(element => getComputedStyle(element).fontFamily)).toContain('Newsreader');
+  expect(await page.locator('h1').evaluate(element => getComputedStyle(element).fontWeight)).toBe('400');
+  expect(await page.evaluate(() => [...document.fonts].some(font => font.family.replace(/["']/g, '') === 'Newsreader' && font.weight === '400' && font.status === 'loaded'))).toBe(true);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Make sense of it. With the right teacher.');
   await expect(page.locator('.teachers-section sfu-teacher-card')).toHaveCount(3);
   await expect(page.locator('[data-teacher-id="example-sponsored"]')).toHaveCount(0);

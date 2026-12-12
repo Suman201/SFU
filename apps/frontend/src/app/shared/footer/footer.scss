@@ -40,9 +40,9 @@ a {
 .footer-logo {
   display: inline-flex;
   margin-bottom: 12px;
-  --brand-mark-width: 28px;
-  --brand-mark-height: 36px;
-  --brand-wordmark-width: 136px;
+  --brand-mark-width: 32px;
+  --brand-mark-height: 32px;
+  --brand-wordmark-size: 31px;
 }
 
 .footer-brand p {
@@ -119,8 +119,8 @@ h2 {
   overflow-wrap: anywhere;
 
   .site-footer { padding: 36px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
-  .editorial-wordmark { font-size: 25px; font-weight: 700; letter-spacing: -.06em; color: var(--text); }
-  .editorial-wordmark span { color: var(--accent-strong); }
+  .editorial-wordmark { font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 400; letter-spacing: -.02em; line-height: 1.1; color: var(--text); }
+  .editorial-wordmark span { color: var(--brand-orange); }
   nav { gap: 2px; }
   .footer-inner > *, nav, a { min-width: 0; max-width: 100%; }
   nav a { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; }

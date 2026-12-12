@@ -392,9 +392,7 @@ label {
   padding-right: 4px;
 }
 
-.form-grid label:nth-child(1),
-.form-grid label:nth-child(2),
-.form-grid label:nth-child(3),
+.form-grid .form-field-full,
 .form-alert,
 .year-range,
 .schedule-picker,
@@ -544,9 +542,7 @@ label {
     grid-template-columns: 1fr;
   }
 
-  .form-grid label:nth-child(1),
-  .form-grid label:nth-child(2),
-  .form-grid label:nth-child(3),
+  .form-grid .form-field-full,
   .form-alert,
   .year-range,
   .schedule-picker,
@@ -583,12 +579,19 @@ label {
 
 .course-field {
   display: grid;
-  align-content: start;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
   min-width: 0;
 }
 .course-field > button {
   justify-self: start;
+  min-height: 36px;
+}
+@media (max-width: 520px) {
+  .course-field {
+    grid-template-columns: 1fr;
+  }
 }
 
 .hero-actions .button {

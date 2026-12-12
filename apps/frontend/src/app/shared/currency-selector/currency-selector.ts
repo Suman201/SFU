@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { PAYMENT_CURRENCIES, type CurrencyCode } from '@native-sfu/contracts';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { PAYMENT_CURRENCIES, isCurrencyCode, type CurrencyCode } from '@native-sfu/contracts';
 import { CurrencyService } from '../../core/services/currency.service';
 
 interface CurrencyChoice { code: CurrencyCode; name: string; symbol: string; }
@@ -11,9 +11,15 @@ let nextCurrencyId = 0;
   templateUrl: './currency-selector.html',
   styleUrl: './currency-selector.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.field-mode]': 'fieldMode()' },
 })
 export class CurrencySelector {
   protected readonly money = inject(CurrencyService);
+  readonly label = input('Display currency');
+  readonly value = input<CurrencyCode | undefined>(undefined);
+  readonly currencies = input<readonly CurrencyCode[] | undefined>(undefined);
+  readonly disabled = input(false);
+  readonly valueChange = output<CurrencyCode>();
   protected readonly id = `currency-picker-${++nextCurrencyId}`;
   protected readonly open = signal(false);
   protected readonly query = signal('');
@@ -27,11 +33,29 @@ export class CurrencySelector {
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  protected readonly options: CurrencyChoice[] = [...this.money.currencies].sort().map(code => ({ code, name: PAYMENT_CURRENCIES[code].name, symbol: PAYMENT_CURRENCIES[code].symbol }));
-  protected readonly selected = computed(() => this.options.find(option => option.code === this.money.currency())!);
+  protected readonly fieldMode = computed(() => this.value() !== undefined);
+  protected readonly activeCode = computed<CurrencyCode>(() => this.fieldMode() ? this.value()! : this.money.currency());
+  protected readonly options = computed<CurrencyChoice[]>(() =>
+    [...(this.currencies() ?? this.money.currencies)]
+      .filter(isCurrencyCode)
+      .sort()
+      .map(code => ({ code, name: PAYMENT_CURRENCIES[code].name, symbol: PAYMENT_CURRENCIES[code].symbol }))
+  );
+  protected readonly selected = computed<CurrencyChoice>(() => {
+    const code = this.activeCode();
+    return this.options().find(option => option.code === code) ?? {
+      code,
+      name: PAYMENT_CURRENCIES[code].name,
+      symbol: PAYMENT_CURRENCIES[code].symbol,
+    };
+  });
+  protected readonly ariaLabel = computed(() => {
+    const current = this.selected();
+    return `${this.label()}: ${current.symbol !== current.code ? `${current.symbol} ` : ''}${current.code}`;
+  });
   protected readonly choices = computed(() => {
     const query = this.query().trim().toLocaleLowerCase();
-    return this.options.filter(option => `${option.code} ${option.name} ${option.symbol}`.toLocaleLowerCase().includes(query));
+    return this.options().filter(option => `${option.code} ${option.name} ${option.symbol}`.toLocaleLowerCase().includes(query));
   });
 
   constructor() {
@@ -63,7 +87,7 @@ export class CurrencySelector {
     this.open.set(opening);
     if (!opening) return;
     this.query.set('');
-    this.active.set(Math.max(0, this.options.findIndex(option => option.code === this.money.currency())));
+    this.active.set(Math.max(0, this.options().findIndex(option => option.code === this.activeCode())));
     this.position();
   }
 
@@ -81,7 +105,8 @@ export class CurrencySelector {
   }
 
   protected choose(option: CurrencyChoice): void {
-    this.money.select(option.code);
+    if (this.fieldMode()) this.valueChange.emit(option.code);
+    else this.money.select(option.code);
     this.close(true);
   }
 
@@ -144,15 +169,17 @@ export class CurrencySelector {
     const height = Math.min(view.innerHeight, view.visualViewport?.height ?? view.innerHeight);
     const offsetTop = view.visualViewport?.offsetTop ?? 0;
     const offsetLeft = view.visualViewport?.offsetLeft ?? 0;
-    const below = height + offsetTop - bounds.bottom - 20;
-    const above = bounds.top - offsetTop - 20;
-    const panelHeight = Math.min(360, Math.max(0, height - 24));
+    const below = height + offsetTop - bounds.bottom - 16;
+    const above = bounds.top - offsetTop - 16;
+    const aboveTrigger = below < 220 && above > below;
+    const available = Math.max(0, aboveTrigger ? above : below);
+    const panelHeight = Math.min(360, available >= 160 ? available : Math.max(0, height - 24));
     const actualHeight = measure ? Math.min(panelHeight, this.panel().nativeElement.getBoundingClientRect().height) : panelHeight;
-    const aboveTrigger = below < actualHeight && above > below;
     const panelWidth = Math.min(320, width - 24);
     this.panelHeight.set(panelHeight);
     this.panelWidth.set(panelWidth);
-    this.panelLeft.set(Math.max(offsetLeft + 12, Math.min(bounds.right - panelWidth, offsetLeft + width - panelWidth - 12)));
+    const preferredLeft = this.fieldMode() ? bounds.left : bounds.right - panelWidth;
+    this.panelLeft.set(Math.max(offsetLeft + 12, Math.min(preferredLeft, offsetLeft + width - panelWidth - 12)));
     const top = aboveTrigger ? bounds.top - actualHeight - 8 : bounds.bottom + 8;
     this.panelTop.set(Math.max(offsetTop + 12, Math.min(top, offsetTop + height - actualHeight - 12)));
     // Native popovers enter the top layer before Angular paints style bindings.

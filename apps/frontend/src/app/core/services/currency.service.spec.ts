@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { type CurrencyCode } from '@native-sfu/contracts';
 import { API_BASE_URL } from './app-environment';
 import { AuthService, type AuthUser } from './auth.service';
 import { CurrencyService } from './currency.service';
@@ -68,5 +69,24 @@ describe('currency selection and account persistence', () => {
     expect(money.batch({ feeAmount: 1200 })).toContain('currency not set');
     expect(money.batch({ feeAmount: 0 })).toBe('Free');
     money.select('CAD'); expect(money.display({ amountMinor: 1500, currency: 'EUR' })).toBe('€15.00 EUR');
+  });
+  it('supports controlled field mode without mutating global display currency', async () => {
+    @Component({
+      standalone: true,
+      imports: [CurrencySelector],
+      template: '<sfu-currency-selector label="Price currency" [value]="selected()" [currencies]="[\'EUR\', \'INR\', \'USD\']" (valueChange)="selected.set($event)" />',
+    })
+    class FieldHost { readonly selected = signal<CurrencyCode>('EUR'); }
+    const fixture = TestBed.createComponent(FieldHost); fixture.detectChanges(); await fixture.whenStable();
+    const trigger = fixture.nativeElement.querySelector('.currency-trigger') as HTMLButtonElement;
+    expect(trigger.classList.contains('field-trigger')).toBeTrue();
+    expect(trigger.textContent).toContain('EUR');
+    expect(trigger.textContent).toContain('Euro');
+    expect(fixture.nativeElement.querySelector('.currency-hint')).toBeNull();
+    const options = Array.from(fixture.nativeElement.querySelectorAll('.currency-option')) as HTMLElement[];
+    options.find(option => option.textContent?.includes('USD'))?.click();
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(fixture.componentInstance.selected()).toBe('USD');
+    expect(money.currency()).toBe('INR');
   });
 });

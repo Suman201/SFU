@@ -1,8 +1,26 @@
-import { DestroyRef, Directive, ElementRef, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
 
-/** One entrance per section; content remains visible without motion support. */
+type RevealVariant = '' | 'rise' | 'zoom';
+
+const ITEM_FRAMES: Record<string, Keyframe[]> = {
+  rise: [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }],
+  left: [{ opacity: 0, transform: 'translateX(-36px)' }, { opacity: 1, transform: 'none' }],
+  right: [{ opacity: 0, transform: 'translateX(36px)' }, { opacity: 1, transform: 'none' }],
+  zoom: [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }],
+};
+const EASING = 'cubic-bezier(.22, 1, .36, 1)';
+const ITEM_STAGGER_MS = 80;
+const MAX_STAGGER_MS = 640;
+
+/**
+ * One entrance per section; content remains visible without motion support.
+ * Children marked `data-reveal` (optionally `="left" | "right" | "zoom"`) arrive one after another
+ * once the section scrolls into view. Every animation is finite and `fill: backwards`, so nothing
+ * keeps running or overrides styles after it settles.
+ */
 @Directive({ selector: '[sfuReveal]', standalone: true })
 export class RevealOnScroll {
+  readonly sfuReveal = input<RevealVariant>('');
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   constructor() {
@@ -13,24 +31,20 @@ export class RevealOnScroll {
       const preference = view.matchMedia('(prefers-reduced-motion: reduce)');
       if (preference.matches) return;
 
-      let animation: Animation | undefined;
+      const animations: Animation[] = [];
+      const cancelAll = () => animations.splice(0).forEach(animation => animation.cancel());
       const reveal = (animate: boolean) => {
         if (!this.element.classList.contains('reveal-pending')) return;
         this.element.classList.remove('reveal-pending');
         observer.disconnect();
-        if (animate) {
-          animation = this.element.animate(
-            [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
-            { duration: 560, easing: 'cubic-bezier(.22, 1, .36, 1)' },
-          );
-        }
+        if (animate) this.play(animations);
       };
       const observer = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) reveal(!preference.matches);
-      }, { threshold: 0.06 });
-      const onFocus = () => { reveal(false); animation?.cancel(); };
+      }, { threshold: 0.06, rootMargin: '0px 0px -8% 0px' });
+      const onFocus = () => { reveal(false); cancelAll(); };
       const onPreferenceChange = () => {
-        if (preference.matches) { reveal(false); animation?.cancel(); }
+        if (preference.matches) { reveal(false); cancelAll(); }
       };
 
       // Only defer sections below the initial viewport; first-screen content is immediate.
@@ -42,10 +56,32 @@ export class RevealOnScroll {
       preference.addEventListener('change', onPreferenceChange);
       destroyRef.onDestroy(() => {
         observer.disconnect();
-        animation?.cancel();
+        cancelAll();
         this.element.removeEventListener('focusin', onFocus);
         preference.removeEventListener('change', onPreferenceChange);
       });
+    });
+  }
+
+  private play(animations: Animation[]): void {
+    const items = [...this.element.querySelectorAll<HTMLElement>('[data-reveal]')];
+    const variant = this.sfuReveal();
+    const sectionFrames: Keyframe[] = variant === 'zoom'
+      ? [{ opacity: 0, transform: 'scale(.965)' }, { opacity: 1, transform: 'none' }]
+      : items.length
+        // Items carry the movement, so the section itself only fades in.
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }];
+    animations.push(this.element.animate(sectionFrames, { duration: variant === 'zoom' ? 760 : 480, easing: EASING }));
+
+    items.forEach((item, index) => {
+      const frames = ITEM_FRAMES[item.dataset['reveal'] || 'rise'] ?? ITEM_FRAMES['rise']!;
+      animations.push(item.animate(frames, {
+        duration: 720,
+        delay: Math.min(120 + index * ITEM_STAGGER_MS, MAX_STAGGER_MS),
+        easing: EASING,
+        fill: 'backwards',
+      }));
     });
   }
 }
