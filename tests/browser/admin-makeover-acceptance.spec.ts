@@ -257,6 +257,7 @@ test('real backend: compact admin workspace, navigation, records, editors and re
     await expect(page.locator('tbody tr')).toHaveCount(1);
     await expect(page.locator('tbody')).toContainText('Elena Martins');
     await page.getByText('More filters', { exact: true }).click();
+    await page.getByRole('button', { name: 'Actions for Elena Martins', exact: true }).click();
     await page
       .locator('tbody')
       .getByRole('button', { name: 'Deactivate', exact: true })

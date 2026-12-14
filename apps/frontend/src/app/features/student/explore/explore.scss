@@ -1,6 +1,6 @@
 .student-page-shell {
   display: grid;
-  gap: 24px;
+  gap: var(--work-gap, 16px);
   align-content: start;
 }
 
@@ -157,21 +157,28 @@
   color: var(--muted);
 }
 
-.batch-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.batch-meta span {
-  min-height: 32px;
-  padding: 7px 9px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  background: var(--panel-soft);
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  font-size: 14px;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
+  label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
+  input { width: min(320px, 100%); min-width: 0; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line-strong); color: var(--text); border-radius: 7px; font: inherit; font-weight: 400; }
+}
+.student-page-shell .page-heading { margin-bottom: 0; align-items: center; }
+.batch-card .batch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  border-block: 1px solid var(--line-soft);
+  padding-block: 12px;
+  span { display: block; font-size: 14px; color: var(--muted); white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+  .schedule, .start { flex-basis: 100%; }
+  .money-value { color: var(--text); font-weight: 650; margin-inline-start: auto; }
+  .start { order: -1; color: var(--text); }
 }
 
 .progress-track {

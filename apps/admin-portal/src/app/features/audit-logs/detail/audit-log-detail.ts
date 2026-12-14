@@ -27,6 +27,14 @@ export class AuditLogDetail implements OnInit {
     this.load();
   }
 
+  protected eventLabel(action: string): string {
+    return action.replace(/[._-]+/g, ' ').replace(/^./, letter => letter.toUpperCase());
+  }
+
+  protected hasData(value?: Record<string, unknown>): boolean {
+    return !!value && Object.keys(value).length > 0;
+  }
+
   protected actor(item: AdminAuditLogDetail): string {
     return item.actorName || item.actorEmail || item.actorId || 'System';
   }

@@ -1,15 +1,14 @@
 <sfu-header />
-<main class="batch-details-shell site-page">
+<main id="main-content" class="batch-details-shell site-page">
   <a class="back-link" routerLink="/teacher/dashboard">Back to class groups</a>
 
   @if (batch(); as batch) {
     <section class="details-hero">
       <div>
-        <p class="eyebrow">Class group details</p>
         <h1>{{ className(batch.name) }}</h1>
         <div class="hero-meta">
-          <span>{{ batch.courseName }}</span>
-          <span>{{ batch.cohortCode }}</span>
+          @if (batch.courseName && batch.courseName !== 'General course') { <span>{{ batch.courseName }}</span> }
+          @if (batch.cohortCode) { <span>{{ batch.cohortCode }}</span> }
           <span class="money-value">{{ feeLabel(batch) }}</span>
           @if (batch.schedule.length) { <span>{{ scheduleLabel(batch.schedule) }}</span> }
         </div>
@@ -25,7 +24,7 @@
     </section>
 
     <nav class="task-links" aria-label="Manage this class group"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-students">Students</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-schedule">Schedule</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-homework">Homework</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-settings" (click)="groupSettings.open = true">Classroom settings</a></nav>
-    <section class="summary-grid" aria-label="Class group summary">
+    <section class="summary-grid workspace-summary" aria-label="Class group summary">
       <article>
         <span>{{ batch.enrolledCount }}/{{ batch.maxCapacity }}</span>
         <p>Students</p>
@@ -36,18 +35,17 @@
       </article>
       <article>
         <span>{{ averageAttendanceLabel() }}</span>
-        <p>Avg attendance</p>
+        <p>Average attendance</p>
       </article>
       <article>
         <span>{{ batch.durationMinutes }}</span>
-        <p>Minutes/session</p>
+        <p>Minutes per session</p>
       </article>
     </section>
 
     <section class="panel batch-overview">
       <header>
         <div>
-          <p class="eyebrow">Overview</p>
           <h2>Class group information</h2>
         </div>
         <span class="progress-label">{{ batchProgress(batch) }}% complete</span>
@@ -67,10 +65,6 @@
         <div>
           <strong>Total sessions</strong>
           <span>{{ batch.totalWeeks }}</span>
-        </div>
-        <div>
-          <strong>Fee</strong>
-          <span class="money-value">{{ feeLabel(batch) }}</span>
         </div>
         <div>
           <strong>Next session</strong>
@@ -1423,7 +1417,7 @@
               </div>
 
               <p class="muted" role="status">{{ postClassThread.error() }}</p>
-              <div class="post-class-message-list" #postClassMessageList (scroll)="postClassThread.markVisibleRead(postClassMessageList)" aria-live="polite">
+              <div class="post-class-message-list" #postClassMessageList (scroll)="postClassThread.onScroll(postClassMessageList)" tabindex="0" role="region" aria-label="Private conversation" aria-live="polite">
                 @if (postClassLoading() || (postClassThread.loading() && !postClassMessages().length)) {
                   <div class="empty-state compact">
                     <h3>Loading thread</h3>

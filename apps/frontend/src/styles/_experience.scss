@@ -23,7 +23,8 @@
 }
 :is(.workspace-mode, .desktop-main) main.site-page {
   --search-select-control-height: var(--workspace-control-height);
-  padding-block: 0 40px;
+  padding-block: 0 24px;
+  min-height: 0;
   padding-inline: 0;
   line-height: 1.5;
   font-size: 14px;
@@ -39,7 +40,7 @@
     font-size: var(--page-title-size);
   }
   h2:not(sfu-whiteboard *) {
-    font-size: clamp(18px, 1.6vw, 20px);
+    font-size: clamp(17px, 1.4vw, 19px);
   }
   h3:not(sfu-whiteboard *) {
     font-size: 15px;
@@ -60,8 +61,8 @@
     .progress-heading,
     .profile-hero
   ) {
-    gap: 16px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: var(--work-gap);
     flex-wrap: wrap;
   }
   :is(
@@ -85,12 +86,12 @@
     .history-empty
   ) {
     border-radius: var(--card-radius);
-    border-color: var(--line);
+    border-color: var(--line-soft);
     background: var(--panel);
     box-shadow: none;
   }
   :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
-    padding: 18px;
+    padding: var(--work-inset);
   }
   :is(button, a.button, a.table-action, a.dashboard-link, a.quiet-link):not(
     sfu-whiteboard *,
@@ -98,7 +99,7 @@
     .profile-photo
   ) {
     min-height: var(--workspace-control-height);
-    padding-block: 7px;
+    padding-block: 6px;
     line-height: 1.4;
   }
   :is(a.button, a.table-action, a.dashboard-link, a.quiet-link) {
@@ -126,24 +127,32 @@
   }
   .data-table th {
     font-size: 12px;
+    background: color-mix(in srgb, var(--bg) 72%, var(--panel));
+    font-weight: 650;
+  }
+  .data-table :is(th, td) {
+    border-right: 0;
+    font-variant-numeric: tabular-nums;
+    padding-block: 8px;
   }
   :is(.data-table small, .data-pill, .status-pill) {
     font-size: 12px;
   }
   :is(.empty-state, .history-empty, .assignment-state, .post-class-state) {
-    padding: 20px;
-    border: 1px solid var(--line);
+    padding: var(--work-inset);
+    border: 1px solid var(--line-soft);
     border-radius: var(--card-radius);
     background: var(--panel);
   }
 }
 /* Grid pages own the vertical rhythm; headings do not add a second gap. */
-.workspace-mode main.site-page:is(.pay-shell, .student-history-shell, .student-dashboard-shell, .student-progress-shell, .profile-shell:not(:has(.profile-identity-panel)), .teacher-analytics-shell, .teacher-dashboard-shell, .class-library-shell) {
-  gap: 20px;
-  > :is(.pay-head, .history-heading, .dashboard-heading, .progress-heading, .profile-hero, .analytics-hero, .library-hero) { margin-bottom: 0; }
+.workspace-mode main.site-page:is(.pay-shell, .student-support-shell, .student-history-shell, .student-dashboard-shell, .student-progress-shell, .profile-shell:not(:has(.profile-identity-panel)), .teacher-analytics-shell, .teacher-dashboard-shell, .class-library-shell) {
+  gap: var(--work-gap);
+  align-content: start;
+  > :is(.pay-head, .support-heading, .history-heading, .dashboard-heading, .progress-heading, .profile-hero, .analytics-hero, .library-hero) { margin-bottom: 0; }
 }
-.settings-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: start; }
-.settings-layout > sfu-section-navigation { position: sticky; top: 24px; }
+.settings-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--work-gap); align-items: start; }
+.settings-layout > sfu-section-navigation { position: sticky; top: 64px; }
 .settings-content { min-width: 0; }
 [role=tabpanel][hidden] { display: none !important; }
 [role=tabpanel]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
@@ -175,14 +184,11 @@
   color: var(--accent-strong);
 }
 :is(.workspace-mode, .desktop-main) [id] {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 64px;
 }
 @media (max-width: 600px) {
   :is(.workspace-mode, .desktop-main) main.site-page {
     padding-block: 0 32px;
-    :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
-      padding: 20px;
-    }
     :is(input, select, textarea):not(
       [type='radio'],
       [type='checkbox'],

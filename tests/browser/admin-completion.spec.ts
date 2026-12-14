@@ -93,6 +93,7 @@ test('admin recovery, access, renewal, bookings and currency reporting use the r
     let offset = 0;
     const epoch = Math.ceil((Date.now() + 72 * 3600000) / 300000) * 300000;
     async function paid(currency: string, amountMinor: number, title: string) {
+      await api('teacher', 'PATCH', 'account/pricing-currency', { currency });
       const offer = await api('teacher', 'POST', 'bookings/teacher/offers', {
         title,
         description: 'Synthetic teaching acceptance record.',

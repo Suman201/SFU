@@ -1,7 +1,6 @@
 <section class="materials-panel" [class.compact]="compact()">
   <header class="materials-header">
     <div>
-      <p class="eyebrow">Materials</p>
       <h3>Lesson assets</h3>
     </div>
     <button type="button" class="icon-button" title="Refresh materials" (click)="loadMaterials()" [disabled]="loading() || uploading()">Refresh</button>
@@ -20,11 +19,6 @@
         <small>Shared now - {{ readableSize(shared) }}</small>
       </span>
     </button>
-  } @else {
-    <div class="empty-share">
-      <strong>No material shared</strong>
-      <span>{{ canManage() ? 'Share one when students need it.' : 'The teacher has not shared a material yet.' }}</span>
-    </div>
   }
 
   @if (canManage() && materialsEnabled()) {
@@ -53,11 +47,9 @@
   <div class="materials-list">
     @if (loading()) {
       <p class="material-state" role="status">Loading materials...</p>
-    } @else if (!materialsEnabled()) {
-      <p class="material-state">Materials are disabled.</p>
-    } @else if (!sortedMaterials().length) {
-      <p class="material-state">No lesson assets yet.</p>
-    } @else {
+    } @else if (materialsEnabled() && !sortedMaterials().length && !error()) {
+      <p class="material-state">{{ canManage() ? 'Upload a file or add a link to share with the class.' : 'Files and links from your teacher will appear here.' }}</p>
+    } @else if (materialsEnabled()) {
       @for (material of sortedMaterials(); track material.materialId) {
         <article class="material-row" [class.is-shared]="material.shared">
           <button type="button" class="material-main" (click)="openMaterial(material)">

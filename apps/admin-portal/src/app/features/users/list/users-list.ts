@@ -1,7 +1,7 @@
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
@@ -33,7 +33,7 @@ type UserStatusFilter = AdminUserStatus | 'all';
   styleUrl: './users-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
-export class UsersList implements OnInit {
+export class UsersList implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(AdminApiService);
   private readonly formBuilder = inject(FormBuilder);
@@ -112,6 +112,39 @@ export class UsersList implements OnInit {
     }
   }
 
+  private openActions?: { panel: HTMLElement; listeners: AbortController };
+
+  ngOnDestroy(): void {
+    this.openActions?.listeners.abort();
+  }
+
+  protected positionActions(event: Event, trigger: HTMLButtonElement, panel: HTMLElement): void {
+    if ((event as ToggleEvent).newState !== 'open') {
+      if (this.openActions?.panel === panel) {
+        this.openActions.listeners.abort();
+        this.openActions = undefined;
+      }
+      return;
+    }
+    const view = trigger.ownerDocument.defaultView;
+    if (!view) return;
+    this.openActions?.listeners.abort();
+    const listeners = new AbortController();
+    this.openActions = { panel, listeners };
+    const place = () => {
+      const bounds = trigger.getBoundingClientRect();
+      const width = Math.min(152, view.innerWidth - 16);
+      const height = panel.offsetHeight || 52;
+      const top = bounds.bottom + height + 12 <= view.innerHeight ? bounds.bottom + 4 : bounds.top - height - 4;
+      panel.style.width = width + 'px';
+      panel.style.left = Math.max(8, Math.min(bounds.right - width, view.innerWidth - width - 8)) + 'px';
+      panel.style.top = Math.max(8, Math.min(top, view.innerHeight - height - 8)) + 'px';
+    };
+    place();
+    view.addEventListener('resize', place, { signal: listeners.signal });
+    trigger.ownerDocument.addEventListener('scroll', place, { capture: true, passive: true, signal: listeners.signal });
+  }
+
   protected activate(row: AdminUserListItem): void {
     if (!this.auth.can('admin:users:write')) return;
     this.runAction(row, 'activate');
@@ -187,6 +220,7 @@ export class UsersList implements OnInit {
   }
 
   private load(page = this.page()): void {
+    this.openActions?.panel.hidePopover();
     const token = ++this.loadToken;
     this.loading.set(true);
     this.error.set('');

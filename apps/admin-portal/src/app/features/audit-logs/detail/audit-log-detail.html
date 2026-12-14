@@ -8,10 +8,8 @@
 <section class="detail-head">
   <div>
     <p class="eyebrow">Audit event</p>
-    <h1>{{ item.action }}</h1>
-    <p>
-      {{ item.summary || item.resourceLabel || item.resourceId || item.id }}
-    </p>
+    <h1>{{ eventLabel(item.action) }}</h1>
+    <p><code>{{ item.action }}</code></p>
   </div>
   <div class="detail-actions">
     @if (resourceLink(item); as link) { @if(auth.canVisit(link)){<a
@@ -25,7 +23,7 @@
   </div>
 </section>
 
-<section class="detail-grid">
+<section class="detail-grid" aria-label="Event details">
   <article>
     <span>Occurred</span>
     <strong>{{ item.createdAt | date: 'medium' }}</strong>
@@ -42,55 +40,36 @@
     <strong>{{ item.resourceType || 'resource' }}</strong>
     <small>{{ item.resourceLabel || item.resourceId || 'No target' }}</small>
   </article>
-  <article>
-    <span>Target resource</span>
-    <strong>{{ item.targetType || item.resourceType || 'None' }}</strong>
-    <small>{{ item.targetId || item.resourceId || 'No target id' }}</small>
-  </article>
-  <article>
-    <span>Target user</span>
-    <strong>{{ item.targetUserId || 'None' }}</strong>
-  </article>
-  <article>
-    <span>Request</span>
-    <strong>{{ item.requestId || 'No request id' }}</strong>
-    <small>{{ item.ipAddress || 'No IP' }}</small>
-  </article>
-  <article>
-    <span>User agent</span>
-    <strong>{{ item.userAgent || 'Not captured' }}</strong>
-  </article>
+  @if (item.targetId && item.targetId !== item.resourceId) {
+    <article><span>Target resource</span><strong>{{ item.targetType }}</strong><small>{{ item.targetId }}</small></article>
+  }
+  @if (item.targetUserId) {
+    <article><span>Target user</span><strong>{{ item.targetUserId }}</strong></article>
+  }
+  @if (item.requestId || item.ipAddress) {
+    <article><span>Request</span><strong>{{ item.requestId }}</strong><small>{{ item.ipAddress }}</small></article>
+  }
+  @if (item.userAgent) {
+    <article><span>User agent</span><strong>{{ item.userAgent }}</strong></article>
+  }
 </section>
 
-<section class="audit-panels">
+<section class="audit-panels" aria-label="Recorded changes">
   <article class="data-table-shell">
-    <div class="data-table-toolbar">
-      <div>
-        <h2>Metadata</h2>
-        <p>Safe details captured with the event.</p>
-      </div>
-    </div>
-    <pre>{{ json(item.metadata) }}</pre>
+    <div class="data-table-toolbar"><h2>Event details</h2></div>
+    @if (item.summary) { <p>{{ item.summary }}</p> }
+    @if (hasData(item.metadata)) { <pre>{{ json(item.metadata) }}</pre> }
+    @else if (!item.summary) { <p>No additional details were recorded.</p> }
   </article>
-
-  <article class="data-table-shell">
-    <div class="data-table-toolbar">
-      <div>
-        <h2>Before</h2>
-        <p>Redacted source snapshot when available.</p>
-      </div>
-    </div>
-    <pre>{{ json(item.before) }}</pre>
-  </article>
-
-  <article class="data-table-shell">
-    <div class="data-table-toolbar">
-      <div>
-        <h2>After</h2>
-        <p>Redacted resulting snapshot when available.</p>
-      </div>
-    </div>
-    <pre>{{ json(item.after) }}</pre>
-  </article>
+  @if (hasData(item.before) || hasData(item.after)) {
+    <article class="data-table-shell">
+      <div class="data-table-toolbar"><h2>Before</h2></div>
+      @if (hasData(item.before)) { <pre>{{ json(item.before) }}</pre> } @else { <p>No previous value recorded.</p> }
+    </article>
+    <article class="data-table-shell">
+      <div class="data-table-toolbar"><h2>After</h2></div>
+      @if (hasData(item.after)) { <pre>{{ json(item.after) }}</pre> } @else { <p>No new value recorded.</p> }
+    </article>
+  }
 </section>
 }

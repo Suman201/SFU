@@ -2,9 +2,10 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EXPECTED_ERROR_STATUSES } from '@sapiovian/error-ui';
 import { firstValueFrom, map } from 'rxjs';
-import type { AccountOverview, AccountSessionPage, UpdateMyProfileRequest, UpdateMySettingsRequest } from '@native-sfu/contracts';
+import type { CurrencyCode, AccountOverview, AccountSessionPage, UpdateMyProfileRequest, UpdateMySettingsRequest } from '@native-sfu/contracts';
 import { isDesktopSession } from './desktop-bridge';
 import { API_BASE_URL } from './app-environment';
+export interface TeacherPricing { currency: CurrencyCode; currencies: CurrencyCode[] }
 interface Envelope<T> { data: T }
 const LINK_KEY = 'native-sfu.account.provider.pending';
 @Injectable({ providedIn: 'root' })
@@ -15,6 +16,12 @@ export class AccountApi {
   overview() { return this.http.get<Envelope<AccountOverview>>(this.root, this.options()).pipe(map(r => r.data)); }
   profile(input: UpdateMyProfileRequest) { return this.http.patch(this.root + '/profile', input, this.options()); }
   preferences(input: UpdateMySettingsRequest) { return this.http.patch(this.root + '/preferences', input, this.options()); }
+  pricing() {
+    return this.http.get<Envelope<TeacherPricing>>(this.root + '/pricing-currency', this.options()).pipe(map(r => r.data));
+  }
+  savePricing(currency: CurrencyCode) {
+    return this.http.patch<Envelope<TeacherPricing>>(this.root + '/pricing-currency', { currency }, this.options()).pipe(map(r => r.data));
+  }
   sessions(page = 1) { return this.http.get<Envelope<AccountSessionPage>>(this.root + '/sessions', { ...this.options(), params: { page } }).pipe(map(r => r.data)); }
   revoke(id: string) { return this.http.post<Envelope<{ current: boolean }>>(this.root + '/sessions/' + encodeURIComponent(id) + '/revoke', {}, this.options()).pipe(map(r => r.data)); }
   revokeOthers() { return this.http.post(this.root + '/sessions/others/revoke', {}, this.options()); }

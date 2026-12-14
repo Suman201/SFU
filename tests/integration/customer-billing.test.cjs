@@ -15,6 +15,16 @@ test('customer billing combines owned purchases without rewriting fiscal snapsho
     assert.equal(response.status, expected); const bytes = Buffer.from(await response.arrayBuffer()); if (expected === 200) { assert.equal(bytes.subarray(0, 4).toString(), '%PDF'); assert.match(response.headers.get('cache-control'), /no-store/); } return bytes;
   }
   for (const name of ['student', 'teacher', 'other', 'admin']) tokens[name] = (await api('', 'POST', 'auth/login', { email: stack.users[name].email, password: stack.password }, 200)).accessToken;
+  await t.test('a free lesson takes its first paid currency from the current teacher account', async () => {
+    const path = 'bookings/teacher/offers';
+    const input = { title: 'Practice', description: '', durationMinutes: 30, active: false };
+    const free = await api('teacher', 'POST', path, { ...input, amountMinor: 0 });
+    await api('teacher', 'PATCH', 'account/pricing-currency', { currency: 'JPY' });
+    const change = { ...input, version: free.version, amountMinor: 500 };
+    await api('teacher', 'PATCH', path + '/' + free.id, { ...change, currency: free.price.currency }, 409);
+    const paid = await api('teacher', 'PATCH', path + '/' + free.id, change);
+    assert.equal(paid.price.currency, 'JPY');
+  });
   let saved;
   await t.test('saved defaults are private, versioned and separate from sign-in identity', async () => {
     const first = await api('student', 'GET', 'billing/profile'); assert.equal(first.saved, false);
@@ -35,6 +45,7 @@ test('customer billing combines owned purchases without rewriting fiscal snapsho
   let offset = 0;
   const details = () => ({ name: saved.name, address: saved.address, countryCode: saved.countryCode, vatNumber: saved.vatNumber, email: 'client-cannot-select-recipient@example.com' });
   async function reserve(currency, netMinor, owner = 'student', pay = true) {
+    await api('teacher', 'PATCH', 'account/pricing-currency', { currency });
     const offer = await api('teacher', 'POST', 'bookings/teacher/offers', { title: 'Billing lesson ' + (++offset), description: 'Synthetic customer billing acceptance.', amountMinor: netMinor, currency, durationMinutes: 30, active: true });
     const slot = await api('teacher', 'POST', 'bookings/teacher/slots', { offerId: offer.id, startsAt: new Date(Math.ceil((Date.now() + (96 + offset) * 3600000) / 300000) * 300000).toISOString() });
     const order = await api(owner, 'POST', 'bookings/slots/' + slot.id + '/reserve', { requestId: randomUUID(), expectedTotalMinor: offer.price.amountMinor, expectedOfferVersion: offer.version, billing: details() });

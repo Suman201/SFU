@@ -84,10 +84,9 @@
 
   .detail-grid strong {
     min-width: 0;
-    overflow: hidden;
     color: var(--text);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .attendance-card {
@@ -190,9 +189,8 @@
   .health-grid small,
   .health-incidents small {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .health-grid strong,
@@ -515,3 +513,9 @@
     }
   }
 }
+
+.detail-grid details { min-width: 0; }
+.detail-grid summary { cursor: pointer; color: var(--green-ink); font-weight: 600; }
+.detail-grid code { display: block; margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.report-note { color: var(--muted); margin: 0; font-size: 14px; }
+.health-grid article { min-width: 0; overflow-wrap: anywhere; }

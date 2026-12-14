@@ -21,12 +21,18 @@ interface ChatDraftFormModel {
             <strong>{{ nameFor(message.senderId) }}</strong>
             <p>{{ message.message }}</p>
           </article>
+        } @empty {
+          <p class="muted">No messages yet.</p>
         }
       </div>
+      @if (canChat) {
       <form [formRoot]="draftForm" (submit)="submit($event)">
-        <textarea [formField]="draftForm.message" rows="3"></textarea>
+        <textarea aria-label="Room message" placeholder="Message the room" [formField]="draftForm.message" rows="3"></textarea>
         <button class="primary" type="submit" [disabled]="!draftModel().message.trim() || draftForm().invalid()">Send</button>
       </form>
+      } @else {
+        <p class="muted">Chat is read-only.</p>
+      }
     </aside>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -34,7 +40,7 @@ interface ChatDraftFormModel {
     `
       .chat {
         height: 100%;
-        min-height: 320px;
+        min-height: 240px;
         display: grid;
         grid-template-rows: auto 1fr auto;
         gap: 10px;
@@ -45,6 +51,11 @@ interface ChatDraftFormModel {
         margin: 0;
       }
 
+      h2 { font-size: 18px; }
+      .muted { color: var(--muted); }
+      textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; }
+      form, .chat { grid-template-columns: minmax(0, 1fr); }
+      article { overflow-wrap: anywhere; }
       .messages {
         min-height: 0;
         overflow: auto;
@@ -79,6 +90,7 @@ interface ChatDraftFormModel {
   ]
 })
 export class ChatPanelComponent {
+  @Input() canChat = false;
   @Input() messages: ChatMessage[] = [];
   @Input() participants: Participant[] = [];
   @Output() sendMessage = new EventEmitter<string>();

@@ -17,7 +17,7 @@ import type {
     <section class="host">
       <div class="host-header">
         <div>
-          <p class="eyebrow">Operator autopilot</p>
+          <p class="eyebrow">Host controls</p>
           <h3>Room policy</h3>
         </div>
         <div class="host-toolbar">
@@ -47,8 +47,8 @@ import type {
           </span>
           <span class="pill">{{ currentSummary.profile.label }}</span>
           <span class="pill">{{ currentSummary.congestionState }}</span>
-          <span class="pill">{{ currentSummary.degradedConsumers }} degraded consumers</span>
-          <span class="pill">{{ currentSummary.activeProducerCount }} live producers</span>
+          <span class="pill">{{ currentSummary.degradedConsumers }} impaired streams</span>
+          <span class="pill">{{ currentSummary.activeProducerCount }} live streams</span>
         </div>
 
         <div class="protections">
@@ -89,7 +89,7 @@ import type {
             <p class="block-label">Warnings</p>
             <ul>
               @for (warning of currentSummary.warnings; track warning) {
-                <li>{{ warning }}</li>
+                <li>{{ warning === 'room_quality_state_unavailable' ? 'Waiting for connection data.' : warning.replaceAll('_', ' ') }}</li>
               }
             </ul>
           </div>

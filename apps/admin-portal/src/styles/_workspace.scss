@@ -4,7 +4,7 @@
     width: 100%;
     display: grid;
     min-width: 0;
-    gap: 20px;
+    gap: var(--work-gap);
     align-content: start;
   }
   h1,
@@ -14,7 +14,7 @@
     overflow-wrap: break-word;
   }
   h1 {
-    font-size: 26px;
+    font-size: clamp(22px, 1.8vw, 26px);
     line-height: 1.25;
     font-weight: 650;
     letter-spacing: -0.65px;
@@ -31,11 +31,11 @@
   .page-heading h1,
   .profile-title h1,
   .detail-head h1 {
-    font-size: 26px;
+    font-size: clamp(22px, 1.8vw, 26px);
     line-height: 1.25;
     letter-spacing: -0.65px;
     font-weight: 650;
-    margin: 0 0 5px;
+    margin: 0 0 3px;
   }
   .page-head p,
   .page-heading p {
@@ -52,22 +52,25 @@
     font-weight: 600;
     color: var(--green-ink);
     letter-spacing: 0.65px;
-    margin: 0 0 6px;
+    margin: 0 0 3px;
     text-transform: uppercase;
   }
   .summary-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr));
+    gap: 1px;
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--work-radius);
+    overflow: clip;
   }
   .summary-grid article {
     display: grid;
-    align-content: start;
-    gap: 5px;
-    min-height: 88px;
-    padding: 13px 15px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    align-content: center;
+    gap: 3px;
+    min-height: 68px;
+    padding: 10px var(--work-inset);
+    border: 0;
     background: var(--panel);
     box-shadow: none;
   }
@@ -79,7 +82,7 @@
     letter-spacing: 0;
   }
   .summary-grid strong {
-    font-size: 25px;
+    font-size: 22px;
     line-height: 1.2;
     font-weight: 650;
     letter-spacing: -0.65px;
@@ -95,8 +98,8 @@
     gap: 0;
     padding: 0;
     min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--work-radius);
     background: var(--panel);
     box-shadow: none;
     overflow: clip;
@@ -106,7 +109,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
-    padding: 14px 16px;
+    padding: 10px var(--work-inset);
     flex-wrap: wrap;
   }
   .data-table-toolbar h2 {
@@ -156,7 +159,7 @@
   }
   .data-table-shell > .data-table-filters,
   .data-table-shell > form.data-table-filters {
-    padding: 12px 16px;
+    padding: 10px var(--work-inset);
     border-top: 1px solid var(--line-soft);
     background: color-mix(in srgb, var(--bg) 52%, var(--panel));
   }
@@ -512,7 +515,7 @@
   }
   .data-table th,
   .data-table td {
-    padding: 10px 14px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--line-soft);
     text-align: left;
     vertical-align: middle;
@@ -528,12 +531,12 @@
     white-space: nowrap;
   }
   .data-table td {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--text);
   }
   .data-table td strong {
-    font-size: 14px;
-    font-weight: 550;
+    font-size: 13px;
+    font-weight: 650;
   }
   .data-table td small,
   .data-table td code {
@@ -548,7 +551,7 @@
     border-bottom: 0;
   }
   .data-table td[colspan] {
-    padding: 28px 16px;
+    padding: 20px var(--work-inset);
     text-align: left;
     color: var(--muted);
     font-weight: 400;
@@ -791,7 +794,7 @@
   @media (max-width: 600px) {
     --form-font-size: 16px;
     > :not(router-outlet) {
-      gap: 16px;
+      gap: var(--work-gap);
     }
     .page-head,
     .page-heading {
@@ -806,20 +809,15 @@
       font-size: 23px;
     }
     .summary-grid {
-      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+      background: var(--panel);
       gap: 0;
-      border-block: 1px solid var(--line);
     }
     .summary-grid article {
-      min-height: 68px;
-      padding: 10px 8px;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
+      min-height: 58px;
+      padding: 8px 10px;
     }
-    .summary-grid strong {
-      font-size: 24px;
-    }
+    .summary-grid strong { font-size: 20px; }
     .data-table-toolbar {
       padding: 12px;
     }

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import type {
-  CurrencyCatalogue,
+  CurrencyCode,
   AdminAttendanceQuery,
   AdminAttendanceSessionStudentsResponse,
   AdminAttendanceSessionsResponse,
@@ -81,8 +81,11 @@ interface ApiEnvelope<T> {
 export class AdminApiService {
   constructor(private readonly http: HttpClient) {}
 
-  getCurrencyCatalogue(): Observable<CurrencyCatalogue> {
-    return this.http.get<CurrencyCatalogue | ApiEnvelope<CurrencyCatalogue>>(`${API_BASE_URL}/currencies`).pipe(map(response => this.unwrapResponse(response)));
+  teacherPricing(teacherId: string): Observable<{ currency: CurrencyCode; currencies: CurrencyCode[] }> {
+    type Pricing = { currency: CurrencyCode; currencies: CurrencyCode[] };
+    return this.http.get<Pricing | ApiEnvelope<Pricing>>(
+      API_BASE_URL + '/admin/batches/teacher-pricing/' + encodeURIComponent(teacherId),
+    ).pipe(map(response => this.unwrapResponse(response)));
   }
 
   getDashboardSummary(): Observable<AdminDashboardSummary> {

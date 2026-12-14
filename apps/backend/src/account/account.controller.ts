@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Ip, Param, Patch, Post, Query,
 import { IsIn } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { SUPPORTED_CURRENCIES, type CurrencyCode } from '@native-sfu/contracts';
 import { ForbiddenException } from '@nestjs/common';
 import { SocialAuthService } from '../auth/social-auth.service';
 import { AuthService } from '../auth/auth.service';
@@ -12,6 +13,7 @@ import { UpdateMySettingsDto } from '../profiles/dto/profile.dto';
 import { AccountService } from './account.service';
 import { AccountEmailService } from './account-email.service';
 import { AccountProfileDto, AccountEmailDto, AccountEmailTokenDto, AccountProviderStartDto, AccountProviderCompleteDto, AccountPasswordDto, AccountPasswordProofDto } from './account.dto';
+class PricingCurrencyDto { @IsIn(SUPPORTED_CURRENCIES) currency!: CurrencyCode }
 class ProviderParam { @IsIn(['google', 'apple']) provider!: 'google' | 'apple' }
 @Controller({ path: 'account', version: '1' })
 @UseGuards(JwtAuthGuard)
@@ -23,6 +25,12 @@ export class AccountController {
   profile(@CurrentUser() user: AuthenticatedUser, @Body() input: AccountProfileDto) { return this.profiles.updateMyProfile(user, input); }
   @Patch('preferences')
   preferences(@CurrentUser() user: AuthenticatedUser, @Body() input: UpdateMySettingsDto) { return this.profiles.updateMySettings(user, input); }
+  @Get('pricing-currency') @Header('Cache-Control', 'private, no-store')
+  pricingCurrency(@CurrentUser() user: AuthenticatedUser) { return this.accounts.pricingCurrency(user); }
+  @Patch('pricing-currency')
+  setPricingCurrency(@CurrentUser() user: AuthenticatedUser, @Body() input: PricingCurrencyDto) {
+    return this.accounts.setPricingCurrency(user, input.currency);
+  }
   @Get('sessions') @Header('Cache-Control', 'private, no-store')
   sessions(@CurrentUser() user: AuthenticatedUser, @Query('page') page?: string) { return this.accounts.listSessions(user, Number(page)); }
   @Post('sessions/others/revoke') @HttpCode(204)

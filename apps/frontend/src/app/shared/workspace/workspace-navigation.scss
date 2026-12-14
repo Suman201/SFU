@@ -2,58 +2,67 @@
   display: block;
   color: var(--text);
 }
+.workspace-sidebar, dialog {
+  color: var(--rail-text);
+  background: var(--rail-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rail-line) transparent;
+  --focus-ring: var(--rail-current);
+}
 .workspace-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--workspace-sidebar-width);
-  padding: 20px 12px 12px;
+  padding: 0 10px 10px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  background: var(--panel);
-  border-right: 1px solid var(--line);
 }
 .workspace-brand {
   display: flex;
-  padding: 0 10px 24px;
-  --brand-wordmark-width: 126px;
-  --brand-mark-width: 28px;
-  --brand-mark-height: 36px;
+  align-items: center;
+  min-height: 64px;
+  padding-inline: 10px;
+  --brand-wordmark-width: 108px;
+  --brand-mark-width: 23px;
+  --brand-mark-height: 31px;
 }
+.workspace-brand sfu-brand-logo { filter: brightness(0) invert(1); }
 nav {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   align-content: start;
   flex: 1;
-  padding-bottom: 24px;
+  padding-block: 6px 12px;
 }
 .nav-group h2 {
-  margin: 0 12px 8px;
-  color: var(--muted);
+  margin: 0 10px 6px;
+  color: var(--rail-muted);
   font-size: 11px;
+  line-height: 16px;
   font-weight: 650;
-  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  letter-spacing: .09em;
 }
-.nav-group a {
+.nav-group a, .workspace-help {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 7px 10px;
-  color: var(--muted);
+  gap: 11px;
+  min-height: 35px;
+  padding: 6px 10px;
+  color: var(--rail-text);
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: 7px;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
+  line-height: 1.45;
 }
-.nav-group a:hover {
-  color: var(--text);
-  background: var(--panel-muted);
-}
+.nav-group a:not(.current) sfu-ui-icon, .workspace-help sfu-ui-icon { color: var(--rail-muted); }
+.nav-group a:hover, .workspace-help:hover { background: var(--rail-hover); }
 .nav-group a.current {
-  color: var(--success-ink);
-  background: var(--success-soft);
-  font-weight: 650;
+  color: var(--rail-current-text);
+  background: var(--rail-current);
+  font-weight: 700;
 }
 .workspace-bar {
   --workspace-bar-control-height: 36px;
@@ -62,9 +71,8 @@ nav {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  height: 44px;
-  min-height: 44px;
-  padding: 3px 24px;
+  min-height: 48px;
+  padding: 5px 20px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -74,6 +82,21 @@ nav {
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+.workspace-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.workspace-context::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
 }
 .workspace-label {
   margin: 0;
@@ -105,7 +128,9 @@ nav {
   display: none;
 }
 .workspace-tools { display: none; }
-.bar-start { flex: 1; }
+.bar-start { flex: 1; gap: 12px; }
+.workspace-bar .icon-button { border-color: transparent; background: transparent; color: var(--muted); }
+.workspace-bar .icon-button:hover { background: var(--ui-hover); color: var(--text); }
 .workspace-bar .icon-button {
   box-sizing: border-box;
   width: var(--workspace-bar-control-height);
@@ -115,55 +140,60 @@ nav {
   padding: 0;
   flex-shrink: 0;
 }
+.workspace-back span { display: none; }
 .workspace-bar .workspace-back { width: 28px; min-width: 28px; border-color: transparent; background: transparent; }
 @media (max-width: 600px) { .workspace-bar .workspace-back { width: 32px; min-width: 32px; } .bar-start { gap: 4px; } }
+// At the narrowest sizes the page heading already identifies the screen.
+@media (max-width: 359px) {
+  .workspace-label { display: none; }
+  .workspace-bar .workspace-back { width: auto; gap: 5px; padding: 0 4px; }
+  .workspace-back span { display: inline; }
+}
 .workspace-account {
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-top: 1px solid var(--line);
-  padding: 16px 0 4px;
+  gap: 9px;
+  border-top: 1px solid var(--rail-line);
+  margin-top: 8px;
+  padding: 12px 4px 2px;
 }
 .account-initial {
   display: grid;
   place-items: center;
   width: 32px;
-  height: 36px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 8px;
-  color: var(--success-ink);
-  background: var(--success-soft);
-  font-size: 16px;
+  border-radius: 50%;
+  color: var(--rail-text);
+  background: var(--rail-line);
+  font-weight: 650;
+  text-transform: uppercase;
 }
 .workspace-account > div {
   flex: 1;
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
-}
-.workspace-account strong {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.workspace-account div > span {
-  color: var(--muted);
-  font-size: 12px;
-}
-.workspace-account .icon-button {
+.workspace-account div > span { color: var(--rail-muted); }
+.workspace-account .icon-button, .drawer-close {
   border: 0;
-  min-width: 32px;
-  padding: 8px;
+  color: var(--rail-text);
+  background: transparent;
 }
-.workspace-help {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  color: var(--muted);
-  font-size: 12px;
-  text-decoration: none;
+.workspace-account .icon-button:hover, .drawer-close:hover { background: var(--rail-hover); }
+@media (min-width: 1001px) {
+  :host-context(.compact-nav) .workspace-sidebar {
+    padding-inline: 9px;
+    .workspace-brand { justify-content: center; --brand-wordmark-width: 0px; }
+    .nav-group + .nav-group { border-top: 1px solid var(--rail-line); padding-top: 10px; }
+    nav { gap: 10px; }
+    .nav-group h2, .nav-group a span, .workspace-help span, .workspace-account > :not(button) { display: none; }
+    .nav-group a, .workspace-help, .workspace-account { justify-content: center; }
+    .nav-group a, .workspace-help { min-height: 38px; }
+  }
 }
 a:focus-visible,
 button:focus-visible {
@@ -189,11 +219,8 @@ dialog {
   max-height: 100dvh;
   height: 100dvh;
   margin: 0;
-  padding: 22px 14px 14px;
+  padding: 8px 14px 14px;
   border: 0;
-  border-right: 1px solid var(--line);
-  color: var(--text);
-  background: var(--panel);
   overflow-y: auto;
 }
 dialog::backdrop {
@@ -205,10 +232,11 @@ dialog[open] {
 }
 .drawer-close {
   align-self: end;
-  margin-bottom: 12px;
+  margin-bottom: -54px; z-index: 1;
 }
 @media (max-width: 1000px) {
-  .nav-group a { min-height: 44px; }
+  .rail-toggle, .workspace-context { display: none; }
+  .nav-group a, .workspace-help { min-height: 44px; }
   .icon-button { min-height: 44px; min-width: 44px; }
   .workspace-sidebar {
     display: none;

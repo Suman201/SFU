@@ -126,6 +126,10 @@ test('staff can navigate, correct forms, create teaching records and recover fro
       name: 'User directory table',
       exact: true,
     });
+    // Phones display complete labelled records. Tablets keep the keyboard-scrollable grid.
+    await expect(table.locator('td[data-label="Role"]').first()).toBeVisible();
+    expect(await table.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    await page.setViewportSize({ width: 820, height: 900 });
     await table.focus();
     await table.press('ArrowRight');
     await expect

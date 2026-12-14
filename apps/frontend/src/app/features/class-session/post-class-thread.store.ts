@@ -23,6 +23,8 @@ export class PostClassThreadStore {
   private revision = 0;
   private readAt = '';
   private reading = false;
+  private followLatest = true;
+  private renderedMessageId?: string;
   readonly messages = signal<ChatMessage[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -56,6 +58,8 @@ export class PostClassThreadStore {
   open(target: ThreadTarget, messages: ChatMessage[] = []): void {
     this.revision++;
     this.readAt = '';
+    this.followLatest = true;
+    this.renderedMessageId = undefined;
     this.reading = false;
     this.messages.set(messages);
     this.error.set('');
@@ -73,6 +77,21 @@ export class PostClassThreadStore {
   append(message: ChatMessage): void {
     this.revision++;
     this.messages.update(messages => messages.some(item => item.id === message.id) ? messages : [...messages, message]);
+  }
+
+  onScroll(container: HTMLElement): void {
+    this.followLatest = container.scrollHeight - container.clientHeight - container.scrollTop <= 16;
+    this.markVisibleRead(container);
+  }
+
+  afterRender(container?: HTMLElement): void {
+    if (!container) return;
+    const latest = this.messages().at(-1)?.id;
+    if (latest && latest !== this.renderedMessageId && container.querySelector('[data-message-created-at]')) {
+      this.renderedMessageId = latest;
+      if (this.followLatest) container.scrollTop = container.scrollHeight;
+    }
+    this.markVisibleRead(container);
   }
 
   markVisibleRead(container?: HTMLElement): void {

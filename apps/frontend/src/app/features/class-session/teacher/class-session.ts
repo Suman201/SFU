@@ -305,6 +305,13 @@ export class TeacherClassSession implements OnInit, OnDestroy {
         return this.whiteboardMemoryState() ? 'Board memory ready' : 'No saved board yet';
     }
   });
+  protected readonly saveReasonLabels: Record<WhiteboardMemorySaveReason, string> = {
+    autosave: 'Saved automatically',
+    'manual-save': 'Saved by teacher',
+    export: 'Exported',
+    restore: 'Restored',
+    'session-end': 'End of class'
+  };
   protected readonly whiteboardMemorySummaryLabel = computed(() => {
     const summary = this.whiteboardMemoryState()?.summary;
     if (!summary) {

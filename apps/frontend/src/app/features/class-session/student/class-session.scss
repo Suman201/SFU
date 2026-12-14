@@ -552,12 +552,10 @@
 .prejoin-join-button {
   min-width: 148px;
   min-height: 44px;
-  border-color: color-mix(in srgb, var(--student-action) 72%, transparent);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--student-action) 92%, #ffffff 8%), color-mix(in srgb, var(--student-live) 72%, var(--student-action))),
-    var(--student-action);
-  color: #21080d;
-  font-weight: 950;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
 }
 
 .student-media-controls {
@@ -2186,8 +2184,6 @@ sfu-session-chat {
   .student-whiteboard-source {
     margin: 62px 12px 0;
     --whiteboard-source-padding: 6px 10px;
-    --whiteboard-source-label-size: 0px;
-    --whiteboard-source-select-margin: 0px;
   }
   .student-whiteboard-button, .student-materials-button, .participants-button {
     top: calc(12px + var(--student-safe-top));

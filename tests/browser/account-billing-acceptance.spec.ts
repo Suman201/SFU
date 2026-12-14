@@ -137,6 +137,7 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
   }
   let offset = 0;
   async function reserve(title: string, currency: string, amountMinor: number) {
+    await api('teacher', 'PATCH', 'account/pricing-currency', { currency });
     const offer = await api('teacher', 'POST', 'bookings/teacher/offers', { title, description: 'Synthetic billing browser acceptance.', amountMinor, currency, durationMinutes: 30, active: true });
     const slot = await api('teacher', 'POST', 'bookings/teacher/slots', { offerId: offer.id, startsAt: new Date(Math.ceil((Date.now() + (96 + offset++) * 3600000) / 300000) * 300000).toISOString() });
     const order = await api('student', 'POST', 'bookings/slots/' + slot.id + '/reserve', { requestId: randomUUID(), expectedTotalMinor: offer.price.amountMinor, expectedOfferVersion: offer.version, billing: { name: 'Original Invoice Name', email: stack.users.student.email, address: '123 Original Fiscal Street', countryCode: 'GB', vatNumber: '' } });

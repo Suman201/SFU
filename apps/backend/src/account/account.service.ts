@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import type { CurrencyCode } from '@native-sfu/contracts';
+import { chargeCurrencies, teacherPricing } from '../currencies/teacher-pricing';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { Model, isValidObjectId } from 'mongoose';
@@ -18,6 +20,29 @@ export class AccountService {
     private readonly config: ConfigService,
     private readonly audit: AuditLogsService,
   ) {}
+  private teacherFilter(user: AuthenticatedUser) {
+    if (!user.roles.includes('TEACHER')) throw new ForbiddenException('Only teachers can set lesson prices.');
+    return { _id: user.sub, roles: 'TEACHER', status: 'active', disabled: { $ne: true }, deletedAt: { $exists: false } };
+  }
+
+  async pricingCurrency(user: AuthenticatedUser) {
+    const teacher = await this.users.findOne(this.teacherFilter(user)).select('pricingCurrency').lean().exec();
+    if (!teacher) throw new NotFoundException('Teacher account not found.');
+    return teacherPricing(this.config, teacher);
+  }
+
+  async setPricingCurrency(user: AuthenticatedUser, currency: CurrencyCode) {
+    const filter = this.teacherFilter(user);
+    if (!chargeCurrencies(this.config).includes(currency)) throw new BadRequestException('Choose an enabled pricing currency.');
+    const before = await this.users.findOneAndUpdate(filter, { $set: { pricingCurrency: currency } }, { new: false }).select('pricingCurrency').lean().exec();
+    if (!before) throw new NotFoundException('Teacher account not found.');
+    await this.audit.record({
+      actor: user, action: 'account.pricing_currency_changed', resourceType: 'user', resourceId: user.sub,
+      metadata: { previousCurrency: teacherPricing(this.config, before).currency, currency },
+    });
+    return teacherPricing(this.config, { pricingCurrency: currency });
+  }
+
   async security(user: AuthenticatedUser): Promise<AccountSecurity> {
     const account = await this.users.findById(user.sub).select('+passwordHash +googleSubject +appleSubject');
     if (!account) throw new NotFoundException('Account not found.');

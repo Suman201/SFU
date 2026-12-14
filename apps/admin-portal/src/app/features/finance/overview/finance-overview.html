@@ -2,7 +2,7 @@
   <div>
     <p class="eyebrow">Finance</p>
     <h1>Revenue overview</h1>
-    <p>Student payments, platform commission and what the platform owes teachers, from the double-entry ledger.</p>
+    <p>Compare collections, fees and teacher earnings for one currency at a time.</p>
   </div>
   <a class="primary-action" routerLink="/finance/payouts" [queryParams]="{ status: 'open' }">Review payouts</a>
 </section>
@@ -13,7 +13,7 @@
   @if (!g.enabled) {
     <p class="test-note">Online payment collection is switched off. Paid classes still require the existing booking checkout.</p>
   } @else if (g.gateway === 'test') {
-    <p class="test-note">Test gateway active: payments are simulated and no money moves. Configure Stripe before going live.</p>
+    <p class="test-note">Test mode. These payments are simulated.</p>
   } @else if (g.testMode) {
     <p class="test-note">Stripe test mode: use Stripe test cards. Switch to live keys before accepting real payments.</p>
   }
@@ -23,7 +23,7 @@
   <div class="data-table-toolbar">
     <div class="table-heading-meta">
       <h2>Reporting period</h2>
-      <span class="table-count-badge">{{ data()?.from }} – {{ data()?.to }} · {{ data()?.currency ?? 'USD' }}</span>
+      @if (data(); as period) { <span class="table-count-badge">{{ period.from }} – {{ period.to }} · {{ period.currency }}</span> }
     </div>
     <div class="view-tabs" role="group" aria-label="Quick period">
       <button type="button" (click)="preset(7)">7 days</button>
@@ -88,7 +88,7 @@
   </section>
 
   <section class="panel-grid">
-    <article class="panel">
+    <article class="panel" sfuScrollReveal>
       <h2>Daily gross payments</h2>
       <div class="bars" role="img" [attr.aria-label]="'Daily gross payments from ' + d.from + ' to ' + d.to">
         @for (point of chart(); track point.date) {
@@ -96,9 +96,17 @@
         }
       </div>
       <div class="bars-axis"><span>{{ d.from }}</span><span>{{ d.to }}</span></div>
+      <details class="daily-values">
+        <summary>View daily amounts</summary>
+        <dl class="kv">
+          @for (point of chart(); track point.date) {
+            <div><dt>{{ point.date }}</dt><dd>{{ money(point.grossMinor, d.currency) }}</dd></div>
+          }
+        </dl>
+      </details>
     </article>
 
-    <article class="panel">
+    <article class="panel" sfuScrollReveal>
       <h2>Owed to teachers now</h2>
       <dl class="kv">
         <div><dt>Tax payable now</dt><dd class="money">{{ money(d.taxPayableMinor ?? 0, d.currency) }}</dd></div>
@@ -110,7 +118,7 @@
       </dl>
     </article>
 
-    <article class="panel">
+    <article class="panel" sfuScrollReveal>
       <h2>Needs attention</h2>
       <ul class="action-list">
         <li>

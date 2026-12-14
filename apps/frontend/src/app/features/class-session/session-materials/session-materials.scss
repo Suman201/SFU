@@ -141,7 +141,7 @@ button:disabled,
 
 .upload-button {
   position: relative;
-  background: #f26076;
+  background: var(--accent);
   border-color: transparent;
   color: var(--on-accent, #2c1420);
 }
@@ -186,7 +186,7 @@ input:focus-visible,
 
 .link-form button,
 .material-actions .primary {
-  background: #f26076;
+  background: var(--accent);
   border-color: var(--accent-strong, #c83368);
   color: var(--on-accent, #2c1420);
 }
@@ -310,3 +310,7 @@ input:focus-visible,
 .link-form label { display: grid; gap: .25rem; color: var(--muted); font-size: .75rem; }
 .link-form input { box-sizing: border-box; color: var(--text); }
 .link-form input::placeholder { color: var(--muted); opacity: 1; }
+
+.material-state, .material-error, .material-copy small { font-size: 13px; line-height: 1.45; }
+.material-copy, .shared-card span { min-width: 0; overflow-wrap: anywhere; }
+.upload-button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

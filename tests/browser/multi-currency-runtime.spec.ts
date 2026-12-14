@@ -19,6 +19,7 @@ async function selectDisplayCurrency(page: Page, code: string) {
 
 test('real backend: currency preferences, original prices, decimal invoices, legacy migration and responsive UI', async ({ browser, request }, info) => {
   test.setTimeout(180000);
+  const originalCurrencies = process.env.BOOKING_CHARGE_CURRENCIES;
   const originalMongo = process.env.MONGODB_URI;
   const originalRedis = process.env.REDIS_URL;
   const originalCapacity = process.env.MEDIA_WORKER_MAX_TRANSPORTS_PER_WORKER;
@@ -41,6 +42,7 @@ test('real backend: currency preferences, original prices, decimal invoices, leg
     await redis.set('money:reference-rates:v1', JSON.stringify({ base: 'EUR', provider: 'Frankfurter', fetchedAt: new Date(now).toISOString(), expiresAt: new Date(now + 3600000).toISOString(), rates: {
       EUR: { rate: '1', date }, INR: { rate: '90', date }, USD: { rate: '1.1', date }, JPY: { rate: '160.5', date }, KWD: { rate: '0.35', date },
     } }), 'EX', 3600);
+    process.env.BOOKING_CHARGE_CURRENCIES = 'EUR,JPY,KWD';
     stack = await startLocalUiStack({ frontendPort: 4484, nodePorts: [3384], workerMode: 'in-process', frontendDir: 'apps/frontend/dist/frontend/browser' });
     const apiUrl = stack.nodeAUrl + '/api/v1';
     async function login(email: string) {
@@ -101,10 +103,18 @@ test('real backend: currency preferences, original prices, decimal invoices, leg
     const freshPage = await fresh.newPage(); await freshPage.goto(stack.frontendBaseUrl + bookingPath);
     await expect(freshPage.locator('sfu-header sfu-currency-selector .currency-trigger')).toContainText('JPY');
 
+    const setPricing = async (currency: string) => {
+      const saved = await request.patch(apiUrl + '/account/pricing-currency', {
+        headers: { Authorization: 'Bearer ' + teacher.accessToken }, data: { currency },
+      });
+      expect(saved.ok()).toBeTruthy();
+    };
+    await setPricing('KWD');
     const newPrice = { name: 'Kuwaiti accounting price', year: new Date().getUTCFullYear(), maxCapacity: 10, feeMinor: 1234, feeCurrency: 'KWD', schedule: [{ dayOfWeek: 'MONDAY', startTime: '10:00' }] };
     const created = await request.post(apiUrl + '/teacher/batches', { headers: { Authorization: 'Bearer ' + teacher.accessToken }, data: newPrice });
     expect(created.ok()).toBeTruthy(); const createdBody = await created.json();
     expect(createdBody.data ?? createdBody).toMatchObject({ feeMinor: 1234, feeAmount: 1.234, feeCurrency: 'KWD' });
+    await setPricing('JPY');
     const invalidPrice = await request.post(apiUrl + '/teacher/batches', { headers: { Authorization: 'Bearer ' + teacher.accessToken }, data: { ...newPrice, name: 'Invalid fractional yen', feeMinor: undefined, feeAmount: 1.23, feeCurrency: 'JPY' } });
     expect(invalidPrice.status()).toBe(400);
 
@@ -149,6 +159,7 @@ test('real backend: currency preferences, original prices, decimal invoices, leg
     await connection.dropDatabase(); await connection.close(); await redis.quit();
     if (originalRedis === undefined) delete process.env.REDIS_URL; else process.env.REDIS_URL = originalRedis;
     if (originalCapacity === undefined) delete process.env.MEDIA_WORKER_MAX_TRANSPORTS_PER_WORKER; else process.env.MEDIA_WORKER_MAX_TRANSPORTS_PER_WORKER = originalCapacity;
+    if (originalCurrencies === undefined) delete process.env.BOOKING_CHARGE_CURRENCIES; else process.env.BOOKING_CHARGE_CURRENCIES = originalCurrencies;
     if (originalMongo === undefined) delete process.env.MONGODB_URI; else process.env.MONGODB_URI = originalMongo;
   }
 });

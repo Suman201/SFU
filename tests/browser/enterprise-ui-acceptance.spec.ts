@@ -30,7 +30,7 @@ test('settings sections keep drafts, save classroom defaults and work by keyboar
     await expect(page.locator('#account-tab-devices')).toBeFocused(); await expect(page.locator('#account-panel-devices')).toBeVisible();
     await page.screenshot({path:path.join(folder,'account-devices-desktop.png'),fullPage:true});
     await page.goto(web.origin+'/teacher/live-settings');
-    await expect(page.getByRole('heading',{name:'Classroom defaults',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Class settings',exact:true})).toBeVisible();
     await expect(page.locator('.settings-panel')).toHaveCount(10);
     await expect(page.getByRole('tabpanel')).toHaveCount(1);
     const toggle=page.locator('.settings-panel:visible input[type=checkbox]').first(); const before=await toggle.isChecked();
@@ -49,7 +49,10 @@ test('settings sections keep drafts, save classroom defaults and work by keyboar
       await expect(page.getByRole('tabpanel')).toHaveCount(1);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
     }
+    await page.getByRole('button',{name:'Workspace controls',exact:true}).click();
     await page.getByRole('button',{name:'Switch to dark mode',exact:true}).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await settlePresentation(page);
     const audit=await new AxeBuilder({page}).include('.live-settings-shell').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
     expect(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.failureSummary)}))).toEqual([]);

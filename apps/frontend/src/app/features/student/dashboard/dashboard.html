@@ -4,14 +4,7 @@
   class="student-dashboard-shell site-page discovery-page"
 >
   <section class="dashboard-heading">
-    <div>
-      <p class="eyebrow">Student workspace</p>
-      <h1>My learning</h1>
-      <p class="dashboard-description">
-        Join your next class, check assignments and find your learning
-        materials.
-      </p>
-    </div>
+    <h1>My learning</h1>
     @if(!firstLesson()){<a class="ui-button" routerLink="/student/explore"
       >Explore classes <sfu-ui-icon name="arrow-right"
     /></a>
@@ -22,27 +15,25 @@
       <div><p class="ui-kicker">Start learning</p><h2 id="welcome-title">No classes yet</h2><p>Choose a teacher or a class that fits your goal. Once you book, your next lesson and learning materials will appear here.</p><div class="welcome-actions"><a class="ui-button primary" routerLink="/teachers">Find a teacher <sfu-ui-icon name="arrow-right" /></a><a class="ui-button" routerLink="/student/explore">Explore classes</a></div></div>
       <ol><li><strong>Choose your teacher</strong><span>Compare subjects, teaching experience and available lessons.</span></li><li><strong>Book a lesson or join a class</strong><span>Review the schedule and total price before confirming.</span></li><li><strong>Learn, practise and follow up</strong><span>Join from this dashboard, find homework and ask your teacher questions after class.</span></li></ol>
     </section>
-    <section class="welcome-resources"><h2>Prepare for your first lesson</h2><p>Know what to bring, check your device and think about what you want to learn.</p><a class="ui-button" routerLink="/resources/prepare-for-your-first-lesson">Read the preparation guide</a></section>
+    <section class="welcome-resources" sfuScrollReveal><h2>Prepare for your first lesson</h2><p>Know what to bring, check your device and think about what you want to learn.</p><a class="ui-button" routerLink="/resources/prepare-for-your-first-lesson">Read the preparation guide</a></section>
   } @else {
   <section class="learning-overview" aria-label="Learning overview">
     <article class="next-lesson">
-      <p class="ui-kicker">Your next step</p>
       @if (nextLesson(); as next) {
         <div class="next-heading">
+          <sfu-lesson-date [start]="next.session!.scheduledAt" />
           <div>
-            <span
-              class="session-pill"
-              [class.status-live]="next.session!.status === 'live'"
-              >{{
-                next.session!.status === "live" ? "Live now" : "Upcoming lesson"
-              }}</span
-            >
+            <p class="ui-kicker" [class.live]="next.session!.status === 'live'">
+              {{ next.session!.status === "live" ? "Live now" : "Upcoming lesson" }}
+            </p>
             <h2>{{ next.session!.title }}</h2>
-            <p>{{ next.batch.title }} · {{ next.batch.teacherName }}</p>
+            <p class="lesson-teacher">
+              @if (next.batch.title !== next.session!.title) { {{ next.batch.title }} · }
+              {{ next.batch.teacherName }}
+            </p>
+            <time [attr.datetime]="next.session!.scheduledAt">{{ formatStart(next.session!.scheduledAt) }}</time>
           </div>
-          <sfu-ui-icon name="video" />
         </div>
-        <p class="next-time">{{ formatStart(next.session!.scheduledAt) }}</p>
         <div class="next-actions">
           @if (canJoinBatch(next.batch)) {
             <button
@@ -62,7 +53,7 @@
             <a class="ui-button primary" routerLink="/calendar"
               >View in calendar <sfu-ui-icon name="arrow-right" /></a
             ><span
-              >Join becomes available when your teacher starts the lesson.</span
+              >You can join when your teacher starts the lesson.</span
             >
           }
         </div>
@@ -109,7 +100,7 @@
         ><strong>{{ activeEnrolledBatches().length }}</strong>
       </div>
       <div>
-        <span>Assignments to work on</span
+        <span>Assignments due</span
         ><strong>{{
           assignmentsLoading() ? "—" : dueAssignments().length
         }}</strong>
@@ -122,14 +113,13 @@
     </aside>
   </section>
 
-  <section class="enrolled-panel">
+  <section class="enrolled-panel" sfuScrollReveal>
     <header>
       <div>
-        <p class="eyebrow">Upcoming sessions</p>
         <h2>Your upcoming classes</h2>
       </div>
       <span class="panel-count"
-        >{{ activeEnrolledBatches().length }} class groups</span
+        >{{ activeEnrolledBatches().length }} class {{ activeEnrolledBatches().length === 1 ? 'group' : 'groups' }}</span
       >
     </header>
 
@@ -162,7 +152,8 @@
                   <a [routerLink]="['/teachers', batch.teacherId]">{{
                     batch.teacherName
                   }}</a>
-                  · {{ batch.subject }} · {{ feeLabel(batch) }}
+                  @if (batch.subject && batch.subject !== batch.title) { · {{ batch.subject }} }
+                  · {{ feeLabel(batch) }}
                 </small>
               </div>
             </div>
@@ -178,10 +169,10 @@
               >
                 {{ sessionStatusLabel(batch) }}
               </span>
-              <span>{{
-                currentSession(batch)?.title || "No upcoming session"
-              }}</span>
-              <span>{{ sessionTimeLabel(batch) }}</span>
+              @if (currentSession(batch); as session) {
+                @if (session.title && session.title !== batch.title) { <span>{{ session.title }}</span> }
+                <time [attr.datetime]="session.scheduledAt">{{ sessionTimeLabel(batch) }}</time>
+              }
             </div>
 
             <div class="batch-actions">
@@ -196,15 +187,7 @@
                     classOpenLoadingId() === batch.id ? "Joining..." : "Join"
                   }}
                 </button>
-              } @else if (currentSession(batch)?.status === "scheduled") {
-                <button class="waiting-button" type="button" disabled>
-                  Waiting
-                </button>
-              } @else if (currentSessionLoading(batch)) {
-                <button class="waiting-button" type="button" disabled>
-                  Checking...
-                </button>
-              } @else {
+              } @else if (!currentSessionLoading(batch) && currentSession(batch)?.status !== 'scheduled') {
                 <a class="button" [routerLink]="['/teachers', batch.teacherId]"
                   >View details</a
                 >
@@ -253,10 +236,9 @@
     }
   </section>
 
-  <section class="enrolled-panel assignment-panel">
+  <section class="enrolled-panel assignment-panel" sfuScrollReveal>
     <header>
       <div>
-        <p class="eyebrow">Homework</p>
         <h2 id="homework">Assignments due</h2>
       </div>
       <span class="panel-count">{{ dueAssignments().length }} active</span>

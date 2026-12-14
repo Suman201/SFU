@@ -431,3 +431,19 @@
 .filter-chip.active {
   color: var(--text);
 }
+
+.payment-history-title { margin: 0 0 10px; font-size: 17px; }
+.payment-detail {
+  .result-card { width: min(100%, 660px); padding: clamp(16px, 3vw, 24px); gap: 14px; border-radius: var(--work-radius); }
+  .status-mark { width: 36px; height: 36px; border-radius: 50%; }
+  .summary-list dd { overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
+  .summary-list div:last-child { background: var(--panel-soft); }
+  @media (min-width: 600px) {
+    .result-card { grid-template-columns: auto 1fr; align-items: center; }
+    .result-card > :not(.status-mark, h1) { grid-column: 1 / -1; }
+  }
+  @media (max-width: 500px) {
+    .summary-list div { gap: 8px; padding: 10px; }
+    .button-row > * { width: 100%; justify-content: center; }
+  }
+}

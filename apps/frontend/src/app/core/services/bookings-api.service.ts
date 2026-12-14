@@ -20,6 +20,7 @@ export interface TeacherAvailability {
   enabled: boolean;
   paymentsAvailable: boolean;
   chargeCurrencies: string[];
+  pricingCurrency: string;
   cancellationNoticeHours: number;
   offers: LessonOffer[];
   slots: LessonSlot[];

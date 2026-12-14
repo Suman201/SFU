@@ -1,6 +1,6 @@
 .sfu-forms-shell {
   min-height: 100vh;
-  width: var(--site-content-width);
+  width: min(1050px, 100% - 32px);
   margin-inline: auto;
   padding-block: 32px;
   display: grid;
@@ -87,7 +87,7 @@ h1 {
 
 .workspace {
   display: grid;
-  grid-template-columns: repeat(3, minmax(240px, 1fr));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -136,13 +136,15 @@ label {
   width: auto;
 }
 
-.status {
-  color: var(--warning);
-  font-size: 12px;
-}
-
-.status.ready {
-  color: var(--accent-strong);
+.panel, .panel label, .panel input, .panel select { min-width: 0; }
+.panel p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.panel :is(input:not([type=checkbox]), select) { box-sizing: border-box; width: 100%; min-height: 42px; }
+.toggles { flex-wrap: wrap; }
+.toggles label, .toggle-row { display: flex; align-items: center; min-height: 40px; }
+input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
+@media (max-width: 480px) {
+  .grid-two { flex-direction: column; }
+  .panel { padding: 14px; }
 }
 
 .error {
@@ -163,4 +165,10 @@ label {
     align-items: start;
     flex-direction: column;
   }
+}
+
+.workspace.join-only {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 520px);
+  justify-self: center;
 }

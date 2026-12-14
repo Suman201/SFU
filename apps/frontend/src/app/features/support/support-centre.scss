@@ -13,3 +13,16 @@ small { display:block; color:var(--muted); }
 .data-table-filters { align-items:flex-end; }
 
 .eyebrow { color: var(--text); }
+
+.teacher-requests {
+  .support-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .support-tabs .table-action[aria-pressed=true] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+  .new-request { display: grid; gap: 12px; align-items: end; }
+  .new-request p { margin: 0; font-size: 14px; }
+  .new-request label { min-width: 0; font-weight: 550; }
+  .new-request textarea { min-height: 96px; }
+  @media (min-width: 720px) {
+    .new-request { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); }
+    .new-request label:has(textarea), .new-request p, .new-request .action-button { grid-column: 1 / -1; }
+  }
+}

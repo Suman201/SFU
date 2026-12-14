@@ -1,3 +1,4 @@
+import { displayClassName } from '../../../shared/workspace/class-name';
 import { ClassroomPolicyPresetsComponent } from '../../../shared/classroom-policy/classroom-policy-presets';
 import type { ClassroomPolicyPresetId } from '@native-sfu/contracts';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -43,7 +44,7 @@ export class TeacherLiveSettings implements OnInit {
   protected readonly batchId = computed(() => this.paramMap().get('batchId') ?? '');
   protected readonly isBatchMode = computed(() => Boolean(this.batchId()));
   protected readonly batch = computed(() => this.dashboard.batches().find((item) => item.id === this.batchId()) ?? null);
-  protected readonly batchTitle = computed(() => this.batch()?.name ?? (this.batchId() ? `Batch ${this.batchId()}` : 'Global defaults'));
+  protected readonly batchTitle = computed(() => displayClassName(this.batch()?.name ?? (this.batchId() ? 'Selected class group' : 'Global defaults')));
   protected readonly pageTitle = computed(() => (this.isBatchMode() ? 'Class group settings' : 'Class settings'));
   protected readonly pageDescription = computed(() =>
     this.isBatchMode()

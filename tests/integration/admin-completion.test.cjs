@@ -75,6 +75,7 @@ test(
     let offset = 0;
     const epoch = Math.ceil((Date.now() + 72 * 3600000) / 300000) * 300000;
     async function paid(currency = 'EUR', amountMinor = 5000) {
+      await api('teacher', 'PATCH', 'account/pricing-currency', { currency });
       const offer = await api('teacher', 'POST', 'bookings/teacher/offers', {
         title: 'Admin acceptance lesson ' + offset,
         description: 'Synthetic acceptance lesson',

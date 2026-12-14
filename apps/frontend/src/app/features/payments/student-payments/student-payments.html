@@ -1,19 +1,17 @@
 <sfu-header />
-<main class="pay-shell site-page">
+<main id="main-content" class="pay-shell site-page">
   <section class="pay-head">
     <div>
-      <p class="eyebrow">Billing</p>
       <h1>Payments</h1>
-      <p>Class fees you have paid, receipts and refunds. Card details are handled by our payment provider and never stored by Sapiovian.</p>
+      <p>Track class fees, finish a payment or download a receipt.</p>
     </div>
     <div class="head-actions">
-      <a class="table-action" routerLink="/account/billing">Billing centre · all purchases</a>
+      <a class="table-action" routerLink="/account/billing">All purchases and invoices</a>
       <a class="table-action" routerLink="/student/explore">Explore classes</a>
-      <a class="table-action" routerLink="/student/dashboard">My learning</a>
     </div>
   </section>
 
-  <section class="stat-grid" aria-label="Payment summary">
+  <section class="stat-grid workspace-summary" aria-label="Payment summary">
     <article class="stat tone-green">
       <span>Total paid</span>
       <strong class="money">{{ money(totals().paidMinor, totals().currency) }}</strong>
@@ -22,12 +20,12 @@
     <article class="stat tone-coral">
       <span>Refunded</span>
       <strong class="money">{{ money(totals().refundedMinor, totals().currency) }}</strong>
-      <small>Returned to your card</small>
+      <small>Returned to your payment method</small>
     </article>
     <article class="stat tone-amber">
       <span>Awaiting payment</span>
       <strong>{{ totals().open }}</strong>
-      <small>Checkouts you can still finish</small>
+      <small>Open checkouts</small>
     </article>
   </section>
 
@@ -38,7 +36,7 @@
   <section class="data-table-shell" aria-labelledby="payment-history-title">
     <div class="data-table-toolbar">
       <div>
-        <h2 id="payment-history-title" class="visually-hidden">Payment history</h2>
+        <h2 id="payment-history-title" class="payment-history-title">Payment history</h2>
         <div class="table-view-tabs" role="group" aria-label="Filter payments">
           @for (item of filters; track item.id) {
             <button type="button" class="filter-chip" [class.active]="filter() === item.id" [attr.aria-pressed]="filter() === item.id" (click)="filter.set(item.id)">

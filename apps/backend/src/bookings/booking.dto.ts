@@ -23,7 +23,7 @@ export class LessonOfferDto {
   @IsString() @MaxLength(1000) description!: string;
   @IsInt() @Min(15) @Max(180) durationMinutes!: number;
   @IsInt() @Min(0) @Max(100_000_000) amountMinor!: number;
-  @IsIn(SUPPORTED_CURRENCIES) currency!: CurrencyCode;
+  @IsOptional() @IsIn(SUPPORTED_CURRENCIES) currency?: CurrencyCode;
   @IsBoolean() active!: boolean;
   @IsOptional() @IsInt() @Min(0) version?: number;
 }

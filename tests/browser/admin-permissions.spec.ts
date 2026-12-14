@@ -218,6 +218,9 @@ test('real staff permissions preserve inspection and enable only authorized writ
         .all())
         await expect(input).toBeDisabled();
     }
+    await inspect('/users', 'Users');
+    await expect(reader.getByRole('row').filter({ hasText: stack.users.student.email }).getByRole('link', { name: 'View' })).toBeVisible();
+    await expect(reader.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
     await inspect('/users/' + stack.users.student.id, 'student booking');
     await expect(reader.getByLabel('Name', { exact: true })).toBeDisabled();
     await reader

@@ -1,3 +1,6 @@
+import { ScrollReveal } from '../../shared/workspace/scroll-reveal';
+import { PriceUnit } from '../../shared/workspace/price-unit';
+import { LessonDate } from '../../shared/workspace/lesson-date';
 import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { displayClassName } from '../../shared/workspace/class-name';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
@@ -9,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { CURRENCY_DECIMALS, majorToMinor } from '@native-sfu/contracts';
+import { AccountApi } from '../../core/services/account-api.service';
 import { CurrencyService } from '../../core/services/currency.service';
 import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
@@ -34,14 +38,13 @@ interface BatchFormModel {
   year: number;
   maxCapacity: number | null;
   feeAmount: number | null;
-  feeCurrency: import("@native-sfu/contracts").CurrencyCode;
   schedule: Partial<Record<BatchDayOfWeek, string>>;
 }
 
 interface DashboardMetric {
   label: string;
   value: string;
-  tone: 'green' | 'rose' | 'coral' | 'amber';
+  icon: UiIcon['name'];
 }
 
 interface SchedulePreviewItem {
@@ -58,7 +61,7 @@ interface NextBatchAction {
 @Component({
   selector: 'sfu-teacher-dashboard',
   standalone: true,
-  imports: [DateTimePicker, UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
+  imports: [ScrollReveal, PriceUnit, LessonDate, DateTimePicker, UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
   templateUrl: './teacher-dashboard.html',
   styleUrl: './teacher-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -66,6 +69,8 @@ interface NextBatchAction {
 export class TeacherDashboard {
   protected readonly className = displayClassName;
   protected readonly money = inject(CurrencyService);
+  private readonly account = inject(AccountApi);
+  protected readonly pricingCurrency = signal<import('@native-sfu/contracts').CurrencyCode | null>(null);
   protected readonly isBackdropClick = isDialogBackdropClick;
   private readonly router = inject(Router);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -73,6 +78,7 @@ export class TeacherDashboard {
 
   private readonly createDrawer = viewChild<ElementRef<HTMLDialogElement>>('createDrawer');
   protected readonly formSubmitted = signal(false);
+  protected readonly pricingError = signal('');
   protected readonly backendError = signal('');
   protected readonly weekdays: WeekdayOption[] = [
     { value: 'MONDAY', dayIndex: 1, label: 'Monday' },
@@ -105,10 +111,10 @@ export class TeacherDashboard {
   });
   protected readonly focusSession = computed(() => this.nextBatchActions().flatMap(item => item.session ? [item.session] : []).sort((a,b) => Number(b.status === 'live') - Number(a.status === 'live') || Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0] ?? null);
   protected readonly metrics = computed<DashboardMetric[]>(() => [
-    { label: 'Live now', value: `${this.liveSessions().length}`, tone: 'coral' },
-    { label: "Today's sessions", value: `${this.todaySessions().length}`, tone: 'green' },
-    { label: 'Upcoming class groups', value: `${this.nextBatchActions().filter((item) => item.session?.status === 'scheduled').length}`, tone: 'amber' },
-    { label: 'Class enrollments', value: `${this.dashboard.totalStudents()}`, tone: 'rose' },
+    { label: 'Live now', value: `${this.liveSessions().length}`, icon: 'video' },
+    { label: "Today's sessions", value: `${this.todaySessions().length}`, icon: 'calendar' },
+    { label: 'Upcoming class groups', value: `${this.nextBatchActions().filter((item) => item.session?.status === 'scheduled').length}`, icon: 'book' },
+    { label: 'Class enrollments', value: `${this.dashboard.totalStudents()}`, icon: 'user' },
 
   ]);
   protected readonly batchHealth = computed(() =>
@@ -167,6 +173,13 @@ export class TeacherDashboard {
 
   constructor() {
     this.dashboard.loadBatches();
+    this.account.pricing().subscribe({
+      next: pricing => {
+        if (pricing.currencies.includes(pricing.currency)) this.pricingCurrency.set(pricing.currency);
+        else this.pricingError.set('Choose an enabled pricing currency in Account settings.');
+      },
+      error: () => this.pricingError.set('Pricing currency could not be loaded. Reload this page to try again.'),
+    });
   }
 
   protected createBatch(event?: Event): void {
@@ -174,7 +187,7 @@ export class TeacherDashboard {
     this.formSubmitted.set(true);
     this.backendError.set('');
 
-    if (this.formInvalid()) {
+    if (!this.pricingCurrency() || this.formInvalid()) {
       return;
     }
 
@@ -236,7 +249,10 @@ export class TeacherDashboard {
     return this.nextSession(batch)?.status === 'live' ? 'Open session' : 'Start session';
   }
 
-  protected priceStep(): number { return 10 ** -CURRENCY_DECIMALS[this.batchModel().feeCurrency]; }
+  protected priceStep(): number {
+    const currency = this.pricingCurrency();
+    return currency ? 10 ** -CURRENCY_DECIMALS[currency] : 0.01;
+  }
 
   protected feeLabel(value: import("@native-sfu/contracts").BatchMoneyFields & { feeAmount?: number | null }): string {
     return this.money.batch(value);
@@ -373,7 +389,6 @@ export class TeacherDashboard {
 
   protected openCreateDrawer(): void {
     this.backendError.set('');
-    if (!this.batchModel().name && this.batchModel().feeAmount === 0) this.batchModel.update(model => ({ ...model, feeCurrency: this.money.defaultCurrency() }));
     const drawer = this.createDrawer()?.nativeElement;
     if (drawer && !drawer.open) drawer.showModal();
   }
@@ -398,7 +413,6 @@ export class TeacherDashboard {
       year,
       maxCapacity: 30,
       feeAmount: 0,
-      feeCurrency: this.money?.defaultCurrency() ?? 'EUR',
       schedule: {}
     };
   }
@@ -412,7 +426,7 @@ export class TeacherDashboard {
       year: Number(value.year),
       maxCapacity: Number(value.maxCapacity),
       feeAmount: Math.max(0, Number(value.feeAmount ?? 0)),
-      feeCurrency: value.feeCurrency,
+      feeCurrency: this.pricingCurrency() ?? undefined,
       scheduleTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       schedule: this.scheduleFromModel(value)
     };
@@ -461,7 +475,8 @@ export class TeacherDashboard {
     if (!model.year || Number(model.year) < 2000) errors.push('Year is required.');
     if (!model.maxCapacity || Number(model.maxCapacity) <= 0) errors.push('Max capacity must be greater than 0.');
     if (model.feeAmount === null || Number(model.feeAmount) < 0) errors.push('Fee must be zero or greater.');
-    try { majorToMinor(model.feeAmount ?? 0, model.feeCurrency); } catch (error) { errors.push(error instanceof Error ? error.message : 'Invalid price.'); }
+    const currency = this.pricingCurrency();
+    try { if (currency) majorToMinor(model.feeAmount ?? 0, currency); } catch (error) { errors.push(error instanceof Error ? error.message : 'Invalid price.'); }
     if (!schedule.length) errors.push('Select at least one weekday.');
     if (schedule.some((item) => !item.startTime)) errors.push('Every selected weekday must have a start time.');
     return errors;

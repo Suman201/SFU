@@ -1,5 +1,5 @@
 <sfu-header />
-<main class="site-page result-shell">
+<main id="main-content" class="site-page result-shell payment-detail">
   <section class="result-card" aria-live="polite">
     @switch (view()) {
       @case ('loading') {
@@ -15,7 +15,7 @@
       @case ('confirming') {
         <div class="status-mark pending" aria-hidden="true">…</div>
         <h1>Confirming your payment</h1>
-        <p>We are waiting for the payment provider to confirm the charge. This usually takes a few seconds — please keep this page open.</p>
+        <p>Keep this page open while we confirm your payment.</p>
       }
       @case ('paid') {
         <div class="status-mark" aria-hidden="true">✓</div>
@@ -58,7 +58,7 @@
       @if (p.status === 'pending' && p.failureReason) {
         <p class="notice error">{{ p.failureReason }}</p>
       }
-      <dl class="summary-list">
+      <dl class="summary-list" aria-label="Payment details">
         <div><dt>Class</dt><dd>{{ p.batchName }}</dd></div>
         <div><dt>Teacher</dt><dd>{{ p.teacherName }}</dd></div>
         @if (p.receiptNumber) { <div><dt>Receipt</dt><dd>{{ p.receiptNumber }}</dd></div> }

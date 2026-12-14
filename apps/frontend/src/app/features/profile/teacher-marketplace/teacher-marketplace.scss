@@ -105,3 +105,12 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @keyframes teacher-search-spin { to { transform: rotate(360deg); } }
 @keyframes filter-enter { from { opacity: .5; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 @media (forced-colors: active) { .filter-chip.selected { border: 2px solid Highlight; color: Highlight; } }
+
+.promotion-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}

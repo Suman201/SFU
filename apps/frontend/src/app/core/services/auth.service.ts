@@ -14,6 +14,7 @@ export interface AuthUser {
   email: string;
   role: AuthRole;
   roles: AuthRole[];
+  canHostRooms?: boolean;
   permissions: string[];
 }
 
@@ -293,6 +294,7 @@ export class AuthService {
       email: user?.email ?? payload?.email ?? '',
       role,
       roles,
+      canHostRooms: payload?.roles?.includes('HOST') ?? false,
       permissions: user?.permissions ?? payload?.permissions ?? []
     };
   }

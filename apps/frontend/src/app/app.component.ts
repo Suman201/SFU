@@ -18,7 +18,10 @@ import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.c
 
 @Component({
   selector: 'sfu-root',
-  host: { '[class.workspace-mode]': 'workspace.active()' },
+  host: {
+    '[class.workspace-mode]': 'workspace.active()',
+    '[class.compact-nav]': 'workspace.active() && workspace.sidebarCollapsed()',
+  },
   standalone: true,
   imports: [ConfirmDialogComponent, RouterOutlet, ErrorCenterComponent],
   changeDetection: ChangeDetectionStrategy.Eager,

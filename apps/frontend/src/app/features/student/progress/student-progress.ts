@@ -1,3 +1,4 @@
+import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
 import { displayClassName } from '../../../shared/workspace/class-name';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -10,13 +11,14 @@ interface ProgressMetric {
   label: string;
   value: string;
   hint: string;
+  quiet?: boolean;
   tone: 'green' | 'rose' | 'coral' | 'amber';
 }
 
 @Component({
   selector: 'sfu-student-progress',
   standalone: true,
-  imports: [Footer, Header, RouterLink],
+  imports: [ScrollReveal, Footer, Header, RouterLink],
   templateUrl: './student-progress.html',
   styleUrl: './student-progress.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -46,12 +48,14 @@ export class StudentProgress implements OnInit {
       },
       {
         label: 'Assignments',
+        quiet: !summary.assignmentsDue && !summary.assignmentsSubmitted && !summary.assignmentsOverdue,
         value: `${summary.assignmentsDue}`,
         hint: `${summary.assignmentsSubmitted} submitted · ${summary.assignmentsOverdue} overdue`,
         tone: summary.assignmentsOverdue ? 'rose' : summary.assignmentsDue ? 'amber' : 'green'
       },
       {
         label: 'Recordings',
+        quiet: !summary.recordingsReady && !summary.recordingWatchSeconds,
         value: summary.recordingsReady ? `${summary.recordingsWatched}/${summary.recordingsReady}` : '0',
         hint: summary.recordingsReady
           ? `${summary.recordingsUnwatched} unwatched · ${this.durationLabel(summary.recordingWatchSeconds)} watched`
@@ -60,12 +64,14 @@ export class StudentProgress implements OnInit {
       },
       {
         label: 'Participation',
+        quiet: !summary.handRaises && !summary.allowedSpeakingTurns && !summary.questionsAsked,
         value: `${summary.handRaises + summary.allowedSpeakingTurns + summary.questionsAsked}`,
         hint: `${summary.questionsAsked} Q&A · ${summary.allowedSpeakingTurns} speaking turns`,
         tone: 'coral'
       },
       {
         label: 'Open Q&A',
+        quiet: !summary.unansweredQuestions,
         value: `${summary.unansweredQuestions}`,
         hint: 'Private teacher follow-ups',
         tone: summary.unansweredQuestions ? 'amber' : 'green'
@@ -73,6 +79,7 @@ export class StudentProgress implements OnInit {
     ];
   });
 
+  protected readonly quietMetrics = computed(() => this.metrics().filter(metric => metric.quiet));
   protected readonly batches = computed(() => (this.progress()?.batches ?? []).map(row => ({ ...row, batchName: displayClassName(row.batchName) })));
   protected readonly signals = computed(() => this.progress()?.reviewSignals ?? []);
   protected readonly availabilityNotes = computed(() => {

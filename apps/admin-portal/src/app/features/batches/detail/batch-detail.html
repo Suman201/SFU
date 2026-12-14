@@ -284,23 +284,16 @@
         ><input
           type="number"
           min="0"
-          [step]="priceStep(form.controls.feeCurrency.value)"
+          [step]="priceStep(priceCurrency() ?? '')"
+          [readOnly]="!priceCurrency()"
           formControlName="feeAmount"
         />
       </label>
-      <label
-        ><span>Price currency</span
-        ><select formControlName="feeCurrency">
-          <option value="">Currency not set</option>
-          @for(code of currencies; track code){
-          <option [value]="code">{{code}}</option>
-          }
-        </select>
-        <small
-          >Select the original currency for a legacy fee. Changing currency does
-          not convert the price.</small
-        >
-      </label>
+      <p class="muted" aria-live="polite">
+        @if ((item.feeMinor ?? item.feeAmount ?? 0) > 0) {
+          {{ item.feeCurrency ? 'Original pricing currency · ' + item.feeCurrency : 'Original currency unknown. Contact finance to confirm this fee.' }}
+        } @else { {{ pricing().message }} }
+      </p>
       <label>
         <span>Status</span>
         <select formControlName="status">

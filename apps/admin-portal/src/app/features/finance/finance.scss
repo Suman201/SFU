@@ -338,3 +338,17 @@
     }
   }
 }
+
+.daily-values {
+  min-width: 0;
+  summary { color: var(--green-ink); cursor: pointer; font-weight: 600; padding: 8px 0; }
+  .kv { max-height: 220px; overflow: auto; font-variant-numeric: tabular-nums; }
+}
+.refund-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel-grid .panel { min-width: 0; }
+.kv dd { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 540px) {
+  .panel-grid { grid-template-columns: minmax(0, 1fr); }
+  .kv div { flex-wrap: wrap; }
+  .view-tabs { flex-wrap: wrap; }
+}

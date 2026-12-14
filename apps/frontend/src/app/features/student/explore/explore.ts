@@ -25,6 +25,13 @@ export class StudentExplore implements OnInit {
   protected readonly batches = computed(()=>this.enrollment.batches().filter(batch =>
     (!this.params().get('teacherId') || batch.teacherId === this.params().get('teacherId')) &&
     (!this.params().get('batchId') || batch.id === this.params().get('batchId'))));
+  protected readonly search = signal('');
+  protected readonly matches = computed(() => {
+    const query = this.search().trim().toLocaleLowerCase();
+    if (!query) return this.batches();
+    return this.batches().filter(batch =>
+      [batch.title, batch.teacherName, batch.subject, batch.level].some(value => value?.toLocaleLowerCase().includes(query)));
+  });
   protected readonly enrolledCount = computed(() => this.enrollment.enrolledBatches().length);
 
   ngOnInit(): void {

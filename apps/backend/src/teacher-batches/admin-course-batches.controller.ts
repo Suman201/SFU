@@ -113,6 +113,12 @@ export class AdminBatchesController {
     return this.batches.listAdminBatches(this.toBatchQuery(query), user);
   }
 
+  @Get('teacher-pricing/:teacherId')
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  teacherPricing(@Param('teacherId') teacherId: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.batches.adminTeacherPricing(teacherId, user);
+  }
+
   @Get(':batchId')
   @Roles('ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Get a batch for administrators' })

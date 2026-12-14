@@ -6,13 +6,17 @@ Prices have two separate concerns: the original price currency and the customer'
 
 `packages/contracts/src/money.ts` defines the supported ISO 4217 codes, accounting decimal places, exact decimal parsing, bounded integer minor units, formatting and reference conversion. EUR, GBP, USD, INR, AUD, CAD, NZD, CHF, SEK, NOK, DKK, PLN, CZK, HUF, RON, AED, SAR, SGD, HKD, CNY, BRL, MXN and ZAR have two decimals; JPY and KRW have zero; KWD and BHD have three. This is an accounting model, not a promise that every payment method or payout provider supports these currencies. Provider-specific amount rules must be enforced in the future gateway adapter.
 
-## Batch prices and existing records
+## Teacher pricing
 
-Canonical batch prices are `feeMinor` plus `feeCurrency`. `feeAmount` remains a major-unit compatibility field. The backend accepts either representation, rejects excess precision and inconsistent representations, and computes the compatibility field from the canonical amount. New paid prices require an explicit currency. Free batches can remain currency-free.
+Teachers choose a currency in **Account settings → Pricing**. That choice applies to new class groups and lesson offers, including classes an administrator creates for the teacher. Students can still change the currency they see in Preferences. Neither action converts existing fees, bookings or invoices.
 
-Historical batch records have no reliable currency. Their amounts remain unchanged and are displayed with “currency not set”. They are never converted by guessing a currency, including from invoice settings, locale or DEFAULT_CURRENCY. An administrator can open the batch editor and explicitly select its actual original currency. Saving that choice identifies the existing price without FX conversion. Unrelated edits preserve unknown legacy prices. Once a currency is known, changing it requires an explicit new price.
+Authenticated teachers can read and update their own choice at `/api/v1/account/pricing-currency`. GET returns `currency` and `currencies`. PATCH takes a body such as `{ "currency": "GBP" }`. The list comes from `BOOKING_CHARGE_CURRENCIES`. Until the teacher saves a choice, the server uses `DEFAULT_CURRENCY` if enabled, otherwise the first enabled currency. If a saved choice becomes unavailable, the teacher must select a replacement before creating new prices.
 
-`DEFAULT_CURRENCY` (EUR by default, validated at startup) is a new-editor/display fallback. It is not a bulk migration setting. A migration must identify the historical currencies from business records before assigning them.
+The server determines the currency. Forms send `feeCurrency` for classes or `currency` for lessons to confirm the unit used to enter the amount. A mismatch returns HTTP 409. Reload the price and review the amount before resubmitting. Existing paid classes and offers keep their original currency on edits, including when an offer is paused or resumed. A first paid price on a free class or offer uses the current account currency.
+
+## Existing class prices
+
+The server stores `feeMinor` and `feeCurrency`, with `feeAmount` in major units for compatibility. It checks precision and rejects inconsistent amounts. Unrelated edits leave historical prices intact. For a historical paid class missing a currency, an administrator can verify the original unit against business records and PATCH only `feeCurrency` at `/api/v1/admin/batches/:batchId`. This identifies the original price without an exchange rate conversion.
 
 ## Display preference and exchange rates
 
@@ -37,6 +41,8 @@ Promotion prices remain the existing EUR price schedule; reference equivalents c
 [Real bookings](booking-preview.md) use published server-owned prices and expiring reservations. The original amount, currency, billing details and tax treatment are frozen on the order. Verified provider payments create enrollment and invoices; confirmed refunds create credit notes in the original currency. Display currency changes only indicative equivalents. Client reference conversions are never authorized charge or refund amounts.
 
 ## Verification
+
+The headless test `tests/browser/teacher-pricing-currency.spec.ts` covers teacher permissions, currency changes, price precision, and admin-created classes.
 
 Focused backend suites: money arithmetic, currency HTTP validation/authentication, provider cache/outage behavior, batch legacy migration, and existing invoice/profile/batch/enrollment regressions. Browser coverage exercises the selector, guest persistence, live price changes, original-currency fallback, mobile layout and invoice decimal precision. Run browser checks headlessly.
 

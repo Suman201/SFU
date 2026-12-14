@@ -466,7 +466,15 @@ export class BatchDetails {
     viewport.addEventListener('change', resized);
     this.destroyRef.onDestroy(() => viewport.removeEventListener('change', resized));
 
-    afterEveryRender(() => this.postClassThread.markVisibleRead(this.postClassThreadElement()?.nativeElement));
+    afterEveryRender(() => {
+      const list = this.postClassThreadElement()?.nativeElement;
+      if (this.revealThread && list) {
+        this.revealThread = false;
+        list.scrollIntoView({ block: 'center', behavior: 'instant' });
+        list.focus({ preventScroll: true });
+      }
+      this.postClassThread.afterRender(list);
+    });
     interval(10000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const session = this.postClassSession();
       if (session && this.document.visibilityState === 'visible' && !this.postClassLoading() && !this.postClassSending()) {
@@ -871,7 +879,10 @@ export class BatchDetails {
     this.reportError.set('');
   }
 
+  private revealThread = false;
+
   protected openPostClassQa(session: TeacherSession): void {
+    this.revealThread = true;
     this.postClassGeneration++;
     this.postClassThread.close();
     this.closeSessionMenu();
@@ -883,6 +894,7 @@ export class BatchDetails {
   }
 
   protected closePostClassQa(): void {
+    this.revealThread = false;
     this.postClassGeneration++;
     this.postClassThread.close();
     this.postClassSending.set(false);
@@ -1070,6 +1082,7 @@ export class BatchDetails {
   }
 
   protected selectPostClassThread(studentId: string): void {
+    this.revealThread = true;
     this.postClassGeneration++;
     this.postClassSending.set(false);
     this.postClassSelectedStudentId.set(studentId);

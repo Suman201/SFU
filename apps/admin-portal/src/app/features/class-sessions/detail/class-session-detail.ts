@@ -1,3 +1,4 @@
+import { displayClassName } from '../../../../../../frontend/src/app/shared/workspace/class-name';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -58,7 +59,6 @@ export class ClassSessionDetail implements OnInit {
   ngOnInit(): void {
     this.load();
     this.loadHealth();
-    this.loadReport();
     this.loadTimeline();
   }
 
@@ -141,6 +141,12 @@ export class ClassSessionDetail implements OnInit {
     return remaining ? `${hours}h ${remaining}m` : `${hours}h`;
   }
 
+  protected readonly className = displayClassName;
+
+  protected stateLabel(value: string): string {
+    return value.replace(/[_-]+/g, ' ').replace(/^./, letter => letter.toUpperCase());
+  }
+
   protected healthBadgeClass(health: AdminClassSessionHealthResponse): string {
     if (health.teacher.state === 'reconnecting' || health.room?.incidentHealth === 'critical') {
       return 'health-critical';
@@ -168,7 +174,10 @@ export class ClassSessionDetail implements OnInit {
       .getClassSession(sessionId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (session) => this.session.set(session),
+        next: (session) => {
+          this.session.set(session);
+          if (session.status === 'completed') this.loadReport();
+        },
         error: (error: unknown) => this.error.set(this.api.apiErrorMessage(error))
       });
   }

@@ -52,7 +52,7 @@ export class StudentCompletedClassDetail implements OnInit {
 
   constructor() {
     afterEveryRender(() => {
-      this.thread.markVisibleRead(this.threadElement()?.nativeElement);
+      this.thread.afterRender(this.threadElement()?.nativeElement);
       const fragment = this.route.snapshot.fragment;
       if (this.loading() || this.focusedSection || !fragment || !['class-playback', 'class-materials', 'class-homework', 'ask-teacher'].includes(fragment)) return;
       const target = document.getElementById(fragment);

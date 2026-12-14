@@ -48,7 +48,7 @@ test('global discovery and teacher/student UI work with the real backend', async
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       ),
     ).toBe(true);
-  const checkRoutes = async (routes: Array<[string, string, string]>) => {
+  const checkRoutes = async (routes: Array<[string, string, string]>, workspace = false) => {
     for (const [url, heading, name] of routes) {
       await page.evaluate(() =>
         localStorage.setItem('native-sfu-theme', 'system'),
@@ -68,16 +68,21 @@ test('global discovery and teacher/student UI work with the real backend', async
           page.getByRole('heading', { level: 1, name: heading }),
         ).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        await expect(page.locator('sfu-header header')).toBeVisible();
-        await expect(page.locator('sfu-footer footer')).toBeVisible();
-        await expect
-          .poll(() =>
-            page.locator('sfu-header').evaluate((element) => {
-              const rect = element.getBoundingClientRect();
-              return Math.abs(rect.left - (innerWidth - rect.right)) < 2;
-            }),
-          )
-          .toBe(true);
+        const footer = page.locator('sfu-footer footer');
+        if (workspace) {
+          await expect(page.locator('sfu-root')).toHaveClass(/workspace-mode/);
+          await expect(footer).toBeHidden();
+          await expect(page.locator('.workspace-bar')).toBeVisible();
+          await expect(page.locator('#workspace-sidebar')).toBeVisible({visible: width > 1000});
+          await expect(page.locator('.workspace-menu')).toBeVisible({visible: width <= 1000});
+        } else {
+          await expect(page.locator('sfu-header .site-header')).toBeVisible();
+          await expect(footer).toBeVisible();
+          await expect.poll(() => page.locator('sfu-header').evaluate(element => {
+            const rect = element.getBoundingClientRect();
+            return Math.abs(rect.left - (innerWidth - rect.right)) < 2;
+          })).toBe(true);
+        }
         const widthUsed = await page.evaluate(
           () => document.documentElement.scrollWidth,
         );
@@ -86,10 +91,13 @@ test('global discovery and teacher/student UI work with the real backend', async
           .toBeLessThanOrEqual(width + 1);
         if (name === 'teacher-profile-editor' && width <= 390) {
           await expect(
-            page.getByRole('button', { name: 'Change photo' }),
+            page.getByRole('button', { name: 'Change profile photo' }),
           ).toBeVisible();
-          for (const label of ['Profile sections', 'Edit teaching profile']) {
-            const navigation = page.getByRole('navigation', { name: label });
+          for (const [role, label] of [
+            ['navigation', 'Profile sections'],
+            ['combobox', 'Profile setup step'],
+          ] as const) {
+            const navigation = page.getByRole(role, { name: label });
             await expect(navigation).toBeVisible();
             const fits = await navigation.evaluate(
               (element) => element.scrollWidth <= element.clientWidth + 1,
@@ -124,6 +132,13 @@ test('global discovery and teacher/student UI work with the real backend', async
       authorization: `Bearer ${teacher.accessToken}`,
       'content-type': 'application/json',
     };
+    // A saved account preference takes precedence over local storage on sign-in.
+    const preference = await fetch(`${stack.nodeAUrl}/api/v1/profile/me/settings`, {
+      method: 'PATCH',
+      headers: teacherHeaders,
+      body: JSON.stringify({ theme: 'system' }),
+    });
+    expect(preference.ok).toBe(true);
     const hidden = await fetch(`${stack.nodeAUrl}/api/v1/profile/me`, {
       method: 'PATCH',
       headers: teacherHeaders,
@@ -132,7 +147,7 @@ test('global discovery and teacher/student UI work with the real backend', async
     expect(hidden.ok).toBe(true);
     await page.goto(stack.frontendBaseUrl + '/teachers');
     await expect(
-      page.getByRole('heading', { name: 'No teachers available yet' }),
+      page.getByRole('heading', { name: 'Teacher profiles are not published yet.' }),
     ).toBeVisible();
 
     const updated = await fetch(`${stack.nodeAUrl}/api/v1/profile/me`, {
@@ -174,7 +189,8 @@ test('global discovery and teacher/student UI work with the real backend', async
       body: JSON.stringify({ publicProfileEnabled: true }),
     });
     expect(published.ok).toBe(true);
-    const fixture = await seedClassroom();
+    const batchName = 'Whiteboard acceptance classroom ' + crypto.randomUUID().slice(0, 8);
+    const fixture = await seedClassroom({ batchName });
     const assignment = await fetch(`${stack.nodeAUrl}/api/v1/assignments`, {
       method: 'POST',
       headers: teacherHeaders,
@@ -250,7 +266,7 @@ test('global discovery and teacher/student UI work with the real backend', async
     const result = await searchResponse;
     expect(result.headers()['content-type']).toContain('application/json');
     await expect(page).toHaveURL(/\/teachers\?q=English/);
-    await expect(page.getByLabel('What would you like to learn?')).toHaveValue(
+    await expect(page.getByRole('searchbox', { name: 'Search teachers', exact: true })).toHaveValue(
       'English',
     );
     await expect(
@@ -263,9 +279,9 @@ test('global discovery and teacher/student UI work with the real backend', async
     );
 
     await page
-      .getByLabel('What would you like to learn?')
+      .getByRole('searchbox', { name: 'Search teachers', exact: true })
       .fill('no-such-subject-acceptance');
-    await page.getByRole('button', { name: 'Find teachers' }).click();
+    await page.getByRole('button', { name: 'Search teachers', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'No teachers match this search' }),
     ).toBeVisible();
@@ -274,19 +290,16 @@ test('global discovery and teacher/student UI work with the real backend', async
       page.getByRole('heading', { name: 'Avery Morgan', exact: true }),
     ).toBeVisible();
     await page.goBack();
-    await expect(page.getByLabel('What would you like to learn?')).toHaveValue(
+    await expect(page.getByRole('searchbox', { name: 'Search teachers', exact: true })).toHaveValue(
       'no-such-subject-acceptance',
     );
     await page.goBack();
-    await expect(page.getByLabel('What would you like to learn?')).toHaveValue(
+    await expect(page.getByRole('searchbox', { name: 'Search teachers', exact: true })).toHaveValue(
       'English',
     );
     checks.push('Search, empty state, reset and browser history stay aligned');
 
-    await page
-      .getByRole('heading', { name: 'Avery Morgan', exact: true })
-      .getByRole('link')
-      .click();
+    await page.getByRole('link', { name: 'View Avery Morgan’s profile', exact: true }).click();
     await expect(
       page.getByRole('heading', {
         name: 'Avery Morgan',
@@ -313,10 +326,11 @@ test('global discovery and teacher/student UI work with the real backend', async
     ).toBeVisible();
     await noOverflow();
     await capture('student-dashboard');
+    const overview = page.getByRole('region', { name: 'Learning overview', exact: true });
+    await expect(overview.locator('.next-lesson')).toBeVisible();
     await expect(
       page
-        .locator('main > section')
-        .nth(1)
+        .locator('main > .learning-overview + .enrolled-panel')
         .getByRole('heading', { name: 'Your upcoming classes' }),
     ).toBeVisible();
     checks.push('Real student sign-in and upcoming-class-first dashboard');
@@ -344,7 +358,7 @@ test('global discovery and teacher/student UI work with the real backend', async
       ],
       ['/class-library', 'Find class resources', 'library'],
       ['/calendar', 'Class calendar.', 'calendar'],
-    ]);
+    ], true);
     checks.push(
       'Student workspace routes fit tablet and phone viewports in both themes',
     );
@@ -370,13 +384,13 @@ test('global discovery and teacher/student UI work with the real backend', async
       ['/teacher/dashboard', 'My teaching', 'teacher-dashboard'],
       [
         '/teacher/dashboard/batches/' + fixture.batchId,
-        'Whiteboard acceptance classroom',
+        batchName,
         'batch-detail',
       ],
-      ['/teacher/analytics', 'Batch learning signals', 'teacher-analytics'],
-      ['/teacher/profile', 'Your teaching profile', 'teacher-profile-editor'],
-      ['/teacher/live-settings', 'Classroom defaults', 'teacher-settings'],
-    ]);
+      ['/teacher/analytics', 'Learning overview', 'teacher-analytics'],
+      ['/teacher/profile', 'Teaching profile', 'teacher-profile-editor'],
+      ['/teacher/live-settings', 'Class settings', 'teacher-settings'],
+    ], true);
     await page.setViewportSize({ width: 820, height: 550 });
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme });
@@ -435,16 +449,16 @@ test('global discovery and teacher/student UI work with the real backend', async
       ['/', 'Make sense of it. With the right teacher.', 'home'],
       [teacherProfilePath, 'Avery Morgan', 'public-teacher-profile'],
       ['/teachers?q=English', 'Find a teacher', 'teacher-directory'],
-      ['/booking', 'Start with the right lesson.', 'booking'],
+      ['/booking', 'Find your next lesson.', 'booking'],
       ['/student/login', 'Student login', 'student-login'],
       ['/register', 'Create your account', 'register'],
-      ['/about', 'About Sapiovian', 'about'],
-      ['/contact-us', 'Contact Us', 'contact'],
-      ['/faq', 'Frequently Asked Questions', 'faq'],
-      ['/help', 'Help And Support', 'help'],
-      ['/terms', 'Terms And Conditions', 'terms'],
-      ['/privacy-policy', 'Privacy Policy', 'privacy'],
-      ['/refund-policy', 'Refund Policy', 'refund'],
+      ['/about', 'Good teaching makes room for your questions.', 'about'],
+      ['/contact-us', 'Tell us what you need help with.', 'contact'],
+      ['/faq', 'Questions before and after your first lesson.', 'faq'],
+      ['/help', 'Find your next step.', 'help'],
+      ['/terms', 'Terms and conditions', 'terms'],
+      ['/privacy-policy', 'Privacy policy', 'privacy'],
+      ['/refund-policy', 'Cancellations and refunds', 'refund'],
     ]);
     await page.goto(stack.frontendBaseUrl);
     await page.emulateMedia({ colorScheme: 'dark' });

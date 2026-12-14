@@ -57,6 +57,26 @@ describe('private post-class thread refresh', () => {
     store.close();
   });
 
+  it('follows new messages until the reader scrolls up', () => {
+    store.open(target('one'), [message('first')]);
+    const list = { scrollTop: 0, clientHeight: 120, scrollHeight: 360,
+      querySelector: () => ({}), querySelectorAll: () => [], getBoundingClientRect: () => new DOMRect(0, 0, 100, 120) };
+    const container = list as unknown as HTMLElement;
+    store.afterRender(container);
+    expect(list.scrollTop).toBe(360);
+    list.scrollTop = 15;
+    store.onScroll(container);
+    store.append(message('second'));
+    store.afterRender(container);
+    expect(list.scrollTop).toBe(15);
+    list.scrollTop = 240;
+    store.onScroll(container);
+    list.scrollHeight = 420;
+    store.append(message('third'));
+    store.afterRender(container);
+    expect(list.scrollTop).toBe(420);
+  });
+
   it('marks only rendered visible messages read and does not repeat the same receipt', () => {
     store.open(target('one'), [message('question')]);
     const visible = { dataset: { messageCreatedAt: '2026-11-26T07:00:00.000Z' }, getBoundingClientRect: () => new DOMRect(0, 10, 100, 30) };

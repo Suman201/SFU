@@ -1,5 +1,5 @@
 <sfu-header />
-<main class="teacher-analytics-shell site-page">
+<main id="main-content" class="teacher-analytics-shell site-page">
   <header class="analytics-heading">
     <h1>Learning overview</h1>
     <p>Review attendance, participation and follow-up work across your classes.</p>
@@ -38,7 +38,7 @@
       <p>Loading progress from your classes.</p>
     </section>
   } @else if (analytics(); as data) {
-    <section class="metric-grid" aria-label="Teacher analytics summary">
+    <section class="metric-grid workspace-summary" aria-label="Teacher analytics summary">
       @for (metric of metrics(); track metric.label) {
         <article
           class="metric-card"
@@ -137,7 +137,7 @@
     </section>
 
     <section class="analytics-grid">
-      <article class="panel">
+      <article class="panel" sfuScrollReveal>
         <header>
           <div>
             <p class="eyebrow">Risk indicators</p>
@@ -152,7 +152,7 @@
                 <div>
                   <span class="data-pill" [class.danger]="riskTone(risk) === 'high'">{{ risk.riskLevel | titlecase }}</span>
                   <strong>{{ risk.studentName || risk.studentId }}</strong>
-                  <p>{{ risk.batchName }}</p>
+                  <p>{{ className(risk.batchName) }}</p>
                 </div>
                 <ul>
                   @for (reason of risk.reasons; track reason) {
@@ -171,7 +171,7 @@
         }
       </article>
 
-      <article class="panel">
+      <article class="panel" sfuScrollReveal>
         <header>
           <div>
             <h2>Data coverage</h2>
@@ -187,7 +187,7 @@
         </div>
       </article>
 
-      <article class="panel weak-panel">
+      <article class="panel weak-panel" sfuScrollReveal>
         <header>
           <div>
             <p class="eyebrow">Weak areas</p>

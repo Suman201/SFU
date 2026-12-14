@@ -45,11 +45,13 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
             <h1>{{ currentRoom.name }}</h1>
           </div>
           <div class="room-meta">
-            <code>{{ currentRoom.id }}</code>
+            <code>Room ID · {{ currentRoom.id }}</code>
             <sfu-network-indicator [score]="webrtc.networkScore()" />
           </div>
           @if (qualitySummary(); as summary) {
-            <div class="quality-strip">
+            <details class="quality-details">
+              <summary>Connection details · {{ summary.health }}</summary>
+              <div class="quality-strip">
               <span class="quality-chip" [class.warn]="summary.health === 'degraded'" [class.critical]="summary.health === 'critical'">
                 {{ summary.health }}
               </span>
@@ -57,7 +59,8 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
               <span class="quality-chip">{{ summary.congestionState }}</span>
               <span class="quality-chip">{{ summary.protections.join.action }} joins</span>
               <span class="quality-chip">{{ summary.protections.publish.action }} publishing</span>
-            </div>
+              </div>
+            </details>
           }
         </header>
 
@@ -72,12 +75,24 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
 
         <section class="control-strip">
           <div class="toolbar">
-            <button class="icon-button" type="button" title="Toggle microphone" (click)="toggleAudio()">A</button>
-            <button class="icon-button" type="button" title="Toggle camera" (click)="toggleVideo()">V</button>
-            <button type="button" (click)="publishCamera()" [disabled]="publishing()">Publish</button>
-            <button type="button" (click)="toggleScreen()">{{ webrtc.screenStream() ? 'Stop screen' : 'Share screen' }}</button>
+            @if (canUseCamera()) {
+              @if (webrtc.localStream()) {
+                <button type="button" (click)="toggleAudio()">Toggle microphone</button>
+                <button type="button" (click)="toggleVideo()">Toggle camera</button>
+              } @else {
+                <button class="primary" type="button" (click)="publishCamera()" [disabled]="publishing()">
+                  {{ publishing() ? 'Connecting…' : 'Start camera and microphone' }}
+                </button>
+              }
+            } @else if (localParticipant()?.role === 'VIEWER') {
+              <span class="viewer-note">Viewing only</span>
+            }
+            @if (localParticipant()?.permissions?.canShareScreen || webrtc.screenStream()) {
+              <button type="button" (click)="toggleScreen()">{{ webrtc.screenStream() ? 'Stop sharing' : 'Share screen' }}</button>
+            }
             <button class="danger" type="button" (click)="leave()">Leave</button>
           </div>
+          @if (canUseCamera()) {
           <sfu-device-selector
             [audioInputs]="webrtc.devices().audioInputs"
             [videoInputs]="webrtc.devices().videoInputs"
@@ -86,11 +101,13 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
             (audioDeviceIdChange)="audioDeviceId.set($event)"
             (videoDeviceIdChange)="videoDeviceId.set($event)"
           />
+          }
         </section>
 
-        <section class="side-workspace">
+        <section class="side-workspace" [class.attendee]="!canManageRoom()">
           <div class="panel">
             <sfu-participants-panel
+              [canManageRoom]="canManageRoom()"
               [participants]="currentRoom.participants"
               [localParticipantId]="store.localParticipantId()"
               (mute)="mute($event)"
@@ -98,8 +115,9 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
             />
           </div>
           <div class="panel">
-            <sfu-chat-panel [messages]="store.messages()" [participants]="currentRoom.participants" (sendMessage)="sendMessage($event)" />
+            <sfu-chat-panel [canChat]="!!localParticipant()?.permissions?.canChat" [messages]="store.messages()" [participants]="currentRoom.participants" (sendMessage)="sendMessage($event)" />
           </div>
+          @if (canManageRoom()) {
           <div class="panel">
             <sfu-host-controls
               [canManageRoom]="canManageRoom()"
@@ -116,20 +134,24 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
               (close)="closeRoom()"
             />
             <sfu-recording-controls [isHost]="canManageRoom()" [recording]="recording()" (start)="startRecording()" (stop)="stopRecording()" />
-            @if (canManageRoom()) {
-              <sfu-waiting-room [pending]="pendingParticipants()" (admit)="admit($event)" (reject)="reject($event)" />
-            }
+            <sfu-waiting-room [pending]="pendingParticipants()" (admit)="admit($event)" (reject)="reject($event)" />
           </div>
+          }
         </section>
 
         @if (error()) {
-          <p class="error">{{ error() }}</p>
+          <p class="error" role="alert">{{ error() }}</p>
         }
       </main>
     } @else {
       <main class="empty">
-        <h1>No active room</h1>
-        <button class="primary" type="button" (click)="router.navigate(['/sfu-forms'])">Open SFU forms</button>
+        @if (error()) {
+          <h1>Couldn’t join the room</h1>
+          <p role="alert">{{ error() }}</p>
+        } @else {
+          <h1 role="status">Joining room…</h1>
+        }
+        <button class="primary" type="button" (click)="router.navigate(['/sfu-forms'])">Return to room console</button>
       </main>
     }
   `,
@@ -142,9 +164,24 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
         grid-template-rows: auto minmax(300px, 1fr) auto minmax(260px, 38vh);
         gap: 12px;
         padding: 16px;
-        background:
-          linear-gradient(180deg, var(--bg-start), var(--bg) 320px),
-          var(--bg);
+        background: var(--bg);
+        box-sizing: border-box;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .room-shell *, .empty { min-width: 0; }
+      .room-meta { flex-wrap: wrap; }
+      .room-meta code, h1, .empty p { overflow-wrap: anywhere; }
+      .empty { padding: 16px; box-sizing: border-box; text-align: center; color: var(--text); }
+      .empty p { max-width: 48ch; color: var(--muted); }
+      .quality-details { grid-column: 1 / -1; }
+      .quality-details summary {
+        width: fit-content;
+        max-width: 100%;
+        padding-block: 8px;
+        font-size: 14px;
+        color: var(--accent-strong);
+        cursor: pointer;
       }
 
       .topbar,
@@ -258,7 +295,16 @@ import { WaitingRoomComponent } from './components/waiting-room/waiting-room.com
         gap: 16px;
       }
 
+      .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .toolbar button { min-height: 42px; white-space: normal; }
+      .viewer-note { color: var(--muted); margin-right: auto; font-size: 14px; }
+      @media (min-width: 981px) {
+        .side-workspace.attendee { grid-template-columns: 320px minmax(0, 1fr); }
+      }
       @media (max-width: 980px) {
+        h1 { font-size: 22px; line-height: 1.3; }
+        .side-workspace .panel { min-width: 0; }
+
         .room-shell {
           grid-template-rows: auto minmax(300px, 50vh) auto auto;
         }
@@ -287,6 +333,11 @@ export class RoomComponent implements OnInit, OnDestroy {
   readonly profileUpdating = signal(false);
 
   readonly localParticipant = computed(() => this.room()?.participants.find((participant) => participant.id === this.store.localParticipantId()) ?? null);
+  // This room's camera action starts both tracks together.
+  readonly canUseCamera = computed(() => {
+    const participant = this.localParticipant();
+    return !!(participant?.admitted && participant.permissions.canPublishVideo && participant.permissions.canPublishAudio);
+  });
   readonly canManageRoom = computed(() => {
     const role = this.localParticipant()?.role;
     return role === 'HOST' || role === 'CO_HOST';
@@ -507,19 +558,22 @@ export class RoomComponent implements OnInit, OnDestroy {
   }
 
   private async refreshOperationalState(roomId: string): Promise<void> {
-    const [quality, summary, incidentState, incidentTimeline, snapshotHistory] = await Promise.allSettled([
-      this.socket.emitAck('room:get-quality', { roomId }),
-      this.socket.emitAck('room:get-quality-summary', { roomId }),
+    // Raw transport metrics may not exist until someone starts sharing.
+    // The summary supports an idle room and is all this view displays.
+    const [summary] = await Promise.allSettled([
+      this.socket.emitAck('room:get-quality-summary', { roomId })
+    ]);
+    if (this.room()?.id !== roomId) return;
+    if (summary.status === 'fulfilled') {
+      this.store.applyRoomQualitySummary(summary.value);
+    }
+    if (!this.canManageRoom()) return;
+    const [incidentState, incidentTimeline, snapshotHistory] = await Promise.allSettled([
       this.socket.emitAck('room:get-incident-state', { roomId }),
       this.socket.emitAck('room:get-incident-timeline', { roomId, limit: 24 }),
       this.socket.emitAck('room:get-snapshot-history', { roomId, limit: 12 })
     ]);
-    if (quality.status === 'fulfilled') {
-      this.store.applyRoomQuality(quality.value);
-    }
-    if (summary.status === 'fulfilled') {
-      this.store.applyRoomQualitySummary(summary.value);
-    }
+    if (!this.canManageRoom() || this.room()?.id !== roomId) return;
     if (incidentState.status === 'fulfilled') {
       this.store.applyRoomIncidentState(incidentState.value);
     }

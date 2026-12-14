@@ -3,7 +3,8 @@ import { AdminFormFeedback } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
-import { SUPPORTED_CURRENCIES, CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
+import { selectedTeacherPricing } from '../teacher-pricing';
+import { CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +18,7 @@ import type {
   AdminBatchUpdateRequest,
   AdminBatchWeekday
 } from '@native-sfu/contracts';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
@@ -50,7 +52,6 @@ interface SchedulePreviewItem {
 })
 export class BatchDetail implements OnInit {
   protected readonly auth = inject(AuthService);
-  protected readonly currencies = SUPPORTED_CURRENCIES;
   protected priceStep(code: string): number { return isCurrencyCode(code) ? 10 ** -CURRENCY_DECIMALS[code] : 0.01; }
   protected feeLabel(batch: { feeAmount?: number; feeMinor?: number; feeCurrency?: CurrencyCode }): string {
     if (batch.feeCurrency && batch.feeMinor !== undefined) return batch.feeMinor === 0 ? 'Free' : formatMoneyWithCode({ amountMinor: batch.feeMinor, currency: batch.feeCurrency });
@@ -103,12 +104,21 @@ export class BatchDetail implements OnInit {
     year: [new Date().getUTCFullYear(), [Validators.required, Validators.min(2000), Validators.max(2100)]],
     maxCapacity: [30, [Validators.required, Validators.min(1), Validators.max(1000)]],
     feeAmount: [0, [Validators.required, Validators.min(0)]],
-    feeCurrency: [''],
     status: ['ACTIVE' as AdminBatchStatus],
     schedule: this.formBuilder.array([this.createScheduleGroup()])
   });
 
+  protected readonly pricing = selectedTeacherPricing(this.form.controls.teacherId);
+  protected readonly priceCurrency = computed(() => {
+    const batch = this.batch();
+    return (batch?.feeMinor ?? batch?.feeAmount ?? 0) > 0 ? batch?.feeCurrency : this.pricing().currency;
+  });
+
   constructor() {
+    this.form.controls.teacherId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      const batch = this.batch();
+      if ((batch?.feeMinor ?? batch?.feeAmount ?? 0) === 0) this.form.controls.feeAmount.reset(0);
+    });
     const viewport = window.matchMedia('(max-width: 640px)');
     const resize = () => this.calendarView.set(viewport.matches ? 'list' : 'month');
     resize();
@@ -143,9 +153,10 @@ export class BatchDetail implements OnInit {
     if (teacherId !== batch.teacherId) request.teacherId = teacherId;
     if (year !== batch.year) request.year = year;
     if (maxCapacity !== batch.maxCapacity) request.maxCapacity = maxCapacity;
-    if (Number(value.feeAmount) !== (batch.feeAmount ?? 0) || value.feeCurrency !== (batch.feeCurrency ?? '')) {
-      if (!isCurrencyCode(value.feeCurrency)) { this.error.set('Select the currency before changing the fee.'); return; }
-      try { request.feeMinor = majorToMinor(value.feeAmount, value.feeCurrency); request.feeCurrency = value.feeCurrency; }
+    if (Number(value.feeAmount) !== (batch.feeAmount ?? 0)) {
+      const currency = this.priceCurrency();
+      if (!currency) { this.error.set('The pricing currency is unavailable.'); return; }
+      try { request.feeMinor = majorToMinor(value.feeAmount, currency); request.feeCurrency = currency; }
       catch (error) { this.error.set(error instanceof Error ? error.message : 'Invalid price.'); return; }
     }
     if (value.status !== batch.status) request.status = value.status;
@@ -358,7 +369,6 @@ export class BatchDetail implements OnInit {
       year: batch.year,
       maxCapacity: batch.maxCapacity,
       feeAmount: batch.feeAmount ?? 0,
-      feeCurrency: batch.feeCurrency ?? '',
       status: batch.status
     });
     this.patchSchedule(batch.schedule);

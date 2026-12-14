@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
-import { isCurrencyCode, type CurrencyCode } from '@native-sfu/contracts';
+import type { CurrencyCode } from '@native-sfu/contracts';
+import { chargeCurrencies } from '../currencies/teacher-pricing';
 import { BookingOrderDocument } from './booking.schema';
 
 export interface VerifiedBookingDispute { id: string; paymentIntentId: string; orderId?: string; amountMinor: number; currency: string; status: string; livemode: boolean }
@@ -55,11 +56,7 @@ export class StripeGateway {
       .startsWith('sk_live_');
   }
   get currencies(): CurrencyCode[] {
-    return this.config
-      .get<string>('BOOKING_CHARGE_CURRENCIES', 'EUR,GBP,USD')
-      .split(',')
-      .map((code) => code.trim())
-      .filter(isCurrencyCode);
+    return chargeCurrencies(this.config);
   }
   private api(): Stripe {
     if (!this.client || !this.enabled)

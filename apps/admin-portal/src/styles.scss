@@ -2,6 +2,7 @@
 @use '../../frontend/src/styles/date-time-picker';
 @use '../../frontend/src/styles/overlays';
 @use './styles/workspace';
+@use '../../frontend/src/styles/responsive-tables';
 @layer admin-pages;
 :root {
   color-scheme: light;

@@ -51,14 +51,14 @@ export class CreateTeacherBatchDto {
   @Max(1000)
   maxCapacity!: number;
 
-  @ApiPropertyOptional({ example: 1200, description: 'Legacy major-unit fee. Provide feeCurrency for paid batches; prefer feeMinor. Use 0 for free batches.' })
+  @ApiPropertyOptional({ example: 1200, description: 'Major-unit fee in the teacher’s pricing currency. Use 0 for free classes.' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0)
   feeAmount?: number;
 
-  @ApiPropertyOptional({ enum: SUPPORTED_CURRENCIES })
+  @ApiPropertyOptional({ enum: SUPPORTED_CURRENCIES, description: 'Expected currency for stale-price detection. Cannot override account pricing.' })
   @IsOptional() @IsIn(SUPPORTED_CURRENCIES)
   feeCurrency?: CurrencyCode;
 
@@ -109,14 +109,14 @@ export class UpdateTeacherBatchDto {
   @Max(1000)
   maxCapacity?: number;
 
-  @ApiPropertyOptional({ example: 1200, description: 'Legacy major-unit fee. Provide feeCurrency for paid batches; prefer feeMinor. Use 0 for free batches.' })
+  @ApiPropertyOptional({ example: 1200, description: 'Major-unit fee in the teacher’s pricing currency. Use 0 for free classes.' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0)
   feeAmount?: number;
 
-  @ApiPropertyOptional({ enum: SUPPORTED_CURRENCIES })
+  @ApiPropertyOptional({ enum: SUPPORTED_CURRENCIES, description: 'Expected currency for stale-price detection. Cannot override account pricing.' })
   @IsOptional() @IsIn(SUPPORTED_CURRENCIES)
   feeCurrency?: CurrencyCode;
 

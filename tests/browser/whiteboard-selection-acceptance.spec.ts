@@ -47,6 +47,22 @@ test('contextual formatting stays editable, synchronized and accessible across l
     await expect.poll(async () => (await texts())[0].format.underline).toBeUndefined();
     await root.getByRole('button', { name: 'Redo', exact: true }).click();
     await assertBoardsEqual(teacher, student);
+    await teacher.setViewportSize({ width: 1440, height: 1000 });
+    await settlePresentation(teacher);
+    await root.locator('.fit-btn').click();
+    const zoom = root.locator('.zoom-pill');
+    const wideZoom = await zoom.innerText();
+    await teacher.setViewportSize({ width: 390, height: 1000 });
+    await settlePresentation(teacher);
+    await expect(zoom).not.toHaveText(wideZoom);
+    const narrowZoom = await zoom.innerText();
+    await root.locator('.fit-btn').click();
+    await expect(zoom).toHaveText(narrowZoom);
+    await zoom.click();
+    await teacher.setViewportSize({ width: 1440, height: 1000 });
+    await settlePresentation(teacher);
+    await expect(zoom).toHaveText('100%');
+    await assertBoardsEqual(teacher, student);
     for (const theme of ['light', 'dark']) {
       await teacher.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
       for (const width of [1440, 820, 390]) {
@@ -73,6 +89,24 @@ test('contextual formatting stays editable, synchronized and accessible across l
         const tools = (await toolbar.boundingBox())!;
         expect(tools.x).toBeGreaterThanOrEqual(surface.x - 1);
         expect(tools.x + tools.width).toBeLessThanOrEqual(surface.x + surface.width + 1);
+        if (width === 390) {
+          expect(tools.height).toBeLessThan(80);
+          const slides = root.locator('.teaching-slide-bar');
+          expect(await slides.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+          expect((await slides.boundingBox())!.height).toBeLessThanOrEqual(60);
+          const more = toolbar.locator('summary');
+          const spacing = toolbar.getByRole('combobox', { name: 'Line spacing' });
+          await expect(spacing).toBeHidden();
+          await more.click();
+          await spacing.selectOption('2');
+          await expect.poll(async () => (await texts())[0].format.lineHeight).toBe(2);
+          await spacing.selectOption('1.5');
+          await expect(toolbar.getByRole('button', { name: 'Duplicate selection' })).toBeVisible();
+          await expect(toolbar.getByRole('button', { name: 'Delete selection' })).toBeVisible();
+          await more.press('Escape');
+          await expect(more).toBeFocused();
+          await expect(spacing).toBeHidden();
+        }
         const navigation = (await root.locator('.canvas-floating-zoom').boundingBox())!;
         expect(tools.y + tools.height).toBeLessThanOrEqual(navigation.y);
         const audit = await new AxeBuilder({ page: teacher }).include('.selection-toolbar').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();

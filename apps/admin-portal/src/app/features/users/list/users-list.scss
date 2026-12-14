@@ -62,3 +62,21 @@
     background: color-mix(in srgb, var(--product-amber) 22%, transparent);
   }
 }
+
+.user-actions-panel {
+  position: fixed; inset: auto; margin: 0; padding: 6px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text);
+  box-shadow: 0 4px 14px #0002;
+}
+.user-actions-panel .table-action { width: 100%; min-height: 36px; }
+
+@media (max-width: 640px) {
+  .data-table-wrap .mobile-cards tbody { gap: 0; }
+  .data-table-wrap .mobile-cards tbody tr {
+    border-radius: 0;
+    border-inline: none;
+    border-bottom: 0;
+  }
+  .mobile-cards td .primary-cell small { white-space: normal; max-width: none; }
+  .mobile-cards td .table-row-menu { display: flex; justify-content: flex-start; }
+}

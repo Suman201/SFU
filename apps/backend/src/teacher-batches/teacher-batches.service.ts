@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config';
+import { checkPriceCurrency, newPriceCurrency, teacherPricing } from '../currencies/teacher-pricing';
 import { randomUUID } from 'node:crypto';
 import { BookingCalendarService } from '../bookings/booking-calendar.service';
 import { batchMoneyFields, batchPriceWrite } from './batch-money';
@@ -66,14 +68,38 @@ export class TeacherBatchesService {
     @InjectConnection() private readonly connection: Connection,
     private readonly studentEnrollments: StudentEnrollmentsService,
     private readonly profiles: ProfilesService,
+    private readonly config: ConfigService,
     @Optional() private readonly auditLogs?: AuditLogsService,
     @Optional() private readonly bookingCalendar?: BookingCalendarService
   ) {}
+
+  async adminTeacherPricing(teacherId: string, user: AuthenticatedUser) {
+    this.assertAdmin(user);
+    return teacherPricing(this.config, await this.findActiveTeacher(teacherId));
+  }
+
+  private async priceUpdate(teacherId: string, input: UpdateTeacherBatchDto | AdminBatchUpdateRequest, batch: BatchMongoDocument, admin = false) {
+    if (input.feeMinor === undefined && input.feeAmount === undefined && input.feeCurrency === undefined) return {};
+    if ((batch.feeMinor ?? batch.feeAmount ?? 0) > 0) {
+      if (!batch.feeCurrency) {
+        // Only the legacy admin repair can identify an old, undocumented price.
+        if (admin && input.feeCurrency && input.feeAmount === undefined && input.feeMinor === undefined) return batchPriceWrite(input, batch);
+        if (!input.feeCurrency && input.feeMinor === undefined && input.feeAmount === batch.feeAmount) return {};
+        throw new BadRequestException('Confirm the original currency of this legacy fee before changing its price.');
+      }
+      checkPriceCurrency(batch.feeCurrency, input.feeCurrency);
+      return batchPriceWrite({ ...input, feeCurrency: batch.feeCurrency }, batch);
+    }
+    const teacher = await this.findActiveTeacher(teacherId);
+    return batchPriceWrite({ ...input, feeCurrency: newPriceCurrency(this.config, teacher, input.feeCurrency) }, batch);
+  }
 
   async create(teacherId: string, dto: CreateTeacherBatchDto): Promise<Record<string, unknown>> {
     const schedule = this.normalizeSchedule(dto.schedule);
     await this.assertUniqueBatch(teacherId, dto.name, dto.year);
     const dates = this.yearDates(dto.year);
+    const teacher = await this.findActiveTeacher(teacherId);
+    const feeCurrency = newPriceCurrency(this.config, teacher, dto.feeCurrency);
 
     return this.withTransaction(async (session) => {
       await this.bookingCalendar?.assertBatchCompatible(teacherId, { name: dto.name, ...dates, startDate: dates.startDate, endDate: dates.endDate, scheduleTimezone: dto.scheduleTimezone ?? 'UTC' }, schedule as BatchScheduleMongoDocument[], session);
@@ -89,7 +115,7 @@ export class TeacherBatchesService {
             startDate: dates.startDate,
             endDate: dates.endDate,
             maxCapacity: dto.maxCapacity,
-            ...batchPriceWrite(dto),
+            ...batchPriceWrite({ ...dto, feeCurrency }),
             status: 'ACTIVE'
           }
         ],
@@ -148,7 +174,7 @@ export class TeacherBatchesService {
       }
       update.maxCapacity = dto.maxCapacity;
     }
-    Object.assign(update, batchPriceWrite(dto, existing));
+    Object.assign(update, await this.priceUpdate(teacherId, dto, existing));
 
     return this.withTransaction(async (session) => {
       await this.assertCapacityUpdate(id, update.maxCapacity, session);
@@ -352,7 +378,7 @@ export class TeacherBatchesService {
             startDate: dates.startDate,
             endDate: dates.endDate,
             maxCapacity: request.maxCapacity,
-            ...batchPriceWrite(request),
+            ...batchPriceWrite({ ...request, feeCurrency: newPriceCurrency(this.config, teacher, request.feeCurrency) }),
             status: 'ACTIVE'
           }
         ],
@@ -418,7 +444,7 @@ export class TeacherBatchesService {
       update.endDate = dates.endDate;
     }
     if (request.maxCapacity !== undefined) update.maxCapacity = request.maxCapacity;
-    Object.assign(update, batchPriceWrite(request, existing));
+    Object.assign(update, await this.priceUpdate(nextTeacherId, request, existing, true));
     if (request.status !== undefined) update.status = request.status;
     if(request.status==='CANCELLED'||request.status==='COMPLETED') await this.cancelFutureClasses(existing.teacherId,batchId);
     const detail = await this.withTransaction(async (session) => {

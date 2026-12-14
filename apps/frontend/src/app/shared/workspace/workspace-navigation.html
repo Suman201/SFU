@@ -1,11 +1,20 @@
 <a class="workspace-skip" href="#main-content" (click)="skip($event)"
   >Skip to content</a
 >
-<aside class="workspace-sidebar" aria-label="Workspace sidebar">
+<aside id="workspace-sidebar" class="workspace-sidebar" aria-label="Workspace sidebar">
   <ng-container *ngTemplateOutlet="navigation" />
 </aside>
 <header class="workspace-bar">
   <div class="bar-start">
+    <button
+      type="button"
+      class="icon-button rail-toggle"
+      aria-controls="workspace-sidebar"
+      [attr.aria-expanded]="!workspace.sidebarCollapsed()"
+      [attr.aria-label]="workspace.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [title]="workspace.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      (click)="workspace.toggleSidebar()"
+    ><sfu-ui-icon name="sidebar" /></button>
     <button
       #menu
       class="workspace-menu icon-button"
@@ -14,8 +23,12 @@
       [attr.aria-expanded]="open()"
       (click)="showMenu()"
     >
-      <sfu-ui-icon name="menu" /><span class="sr-only">Menu</span></button
-    ><button class="workspace-back icon-button" type="button" aria-label="Go back" (click)="back()"><sfu-ui-icon name="arrow-left" /></button><span class="workspace-label">{{ workspace.pageTitle() }}</span>
+      <sfu-ui-icon name="menu" /><span class="sr-only">Menu</span></button>
+    <button class="workspace-back icon-button" type="button" aria-label="Go back" title="Go back" (click)="back()">
+      <sfu-ui-icon name="arrow-left" /><span>Back</span>
+    </button>
+    <span class="workspace-context">{{ auth.role() === 'teacher' ? 'Teaching' : 'Learning' }}</span>
+    <span class="workspace-label">{{ workspace.pageTitle() }}</span>
   </div>
   <button class="workspace-tools icon-button" type="button" popovertarget="workspace-tools-panel" aria-label="Workspace controls"><sfu-ui-icon name="settings" /></button>
   <div #tools id="workspace-tools-panel" class="bar-actions" [attr.popover]="mobileTools() ? 'auto' : null">
@@ -59,6 +72,8 @@
         @for (item of group.items; track item.path) {
           <a
             [routerLink]="item.path"
+            [attr.aria-label]="item.label"
+            [attr.title]="workspace.sidebarCollapsed() ? item.label : null"
             routerLinkActive="current"
             [routerLinkActiveOptions]="{ exact: !!item.exact }"
             ariaCurrentWhenActive="page"
@@ -69,17 +84,14 @@
       </section>
     }
   </nav>
+  <a class="workspace-help" routerLink="/help" aria-label="Help centre" title="Help centre" (click)="closeMenu(false)">
+    <sfu-ui-icon name="external" /><span>Help centre</span>
+  </a>
   <div class="workspace-account">
-    <span class="account-initial" aria-hidden="true">{{
-      auth.user()?.name?.slice(0, 1)
-    }}</span>
+    <span class="account-initial" aria-hidden="true">{{ auth.user()?.name?.slice(0, 1) }}</span>
     <div>
-      <strong>{{ auth.user()?.name }}</strong><span>{{
-        auth.role() === "teacher"
-          ? "Teacher account"
-          : "Student
-        account"
-      }}</span>
+      <strong>{{ auth.user()?.name }}</strong>
+      <span>{{ auth.role() === 'teacher' ? 'Teacher account' : 'Student account' }}</span>
     </div>
     <button
       class="icon-button"
@@ -91,7 +103,4 @@
       <sfu-ui-icon name="logout" />
     </button>
   </div>
-  <a class="workspace-help" routerLink="/help" (click)="closeMenu(false)"
-    >Help centre <sfu-ui-icon name="external"
-  /></a>
 </ng-template>

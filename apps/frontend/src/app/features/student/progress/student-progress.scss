@@ -64,7 +64,7 @@
   text-decoration: none;
   font: inherit;
   font-weight: 650;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .progress-panel button {
@@ -74,14 +74,6 @@
 .progress-panel button:disabled {
   cursor: wait;
   opacity: .65;
-}
-
-.eyebrow {
-  color: var(--accent-strong);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 .metric-grid {
@@ -96,32 +88,20 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-elevated);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .metric-card {
   display: grid;
-  gap: 7px;
-  min-height: 126px;
-  padding: 16px;
-  border-top: 3px solid #458B73;
-}
-
-.metric-card.tone-rose {
-  border-top-color: #F26076;
-}
-
-.metric-card.tone-coral {
-  border-top-color: #FF9760;
-}
-
-.metric-card.tone-amber {
-  border-top-color: #FFD150;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-card span {
   color: var(--text);
-  font-size: 30px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1;
 }
@@ -136,8 +116,8 @@
 
 .progress-panel {
   display: grid;
-  gap: 16px;
-  padding: 18px;
+  gap: 12px;
+  padding: var(--work-inset);
 }
 
 .progress-panel h2 {
@@ -147,8 +127,8 @@
 
 .batch-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+  gap: var(--work-gap);
 }
 
 .batch-card {
@@ -157,6 +137,13 @@
   padding: 16px;
 }
 
+.batch-grid .batch-card:only-child {
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+}
 .batch-card-head h3 {
   color: var(--text);
   font-size: 18px;
@@ -165,8 +152,9 @@
 .batch-card-head span {
   flex: 0 0 auto;
   border: 1px solid rgb(69 139 115 / .32);
-  border-radius: var(--radius);
-  background: rgb(69 139 115 / .12);
+  justify-self: start;
+  border-radius: 5px;
+  background: var(--accent-soft);
   color: var(--success-ink);
   padding: 8px 10px;
   font-size: 13px;
@@ -201,24 +189,21 @@
   height: 100%;
   max-width: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #458B73, #FF9760);
+  background: var(--accent);
 }
 
 .batch-stats {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 102px), 1fr));
   gap: 8px;
   margin: 0;
 }
 
 .batch-stats div {
   display: grid;
-  gap: 4px;
-  min-width: 0;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  background: var(--panel-soft);
-  padding: 10px;
+  gap: 2px;
+  align-content: start;
+  padding-block: 4px;
 }
 
 .batch-stats dt {
@@ -276,27 +261,31 @@
   white-space: nowrap;
 }
 
-.progress-columns {
+.signal-list {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px 20px;
 }
-
-.signal-list,
-.availability-list {
-  display: grid;
-  gap: 10px;
+.availability-notes {
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--work-radius);
+  padding-inline: var(--work-inset);
 }
+.availability-notes summary {
+  padding-block: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.availability-list strong { text-transform: capitalize; }
 
 .signal-row {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  background: var(--panel-soft);
-  padding: 12px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
 }
 
 .signal-row > span {
@@ -316,7 +305,7 @@
 }
 
 .signal-row.danger > span {
-  background: rgb(242 96 118 / .12);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -346,17 +335,15 @@
 }
 
 .availability-list div {
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  background: var(--panel-soft);
-  padding: 12px;
+  border-top: 1px solid var(--line-soft);
+  padding-block: 10px;
 }
 
 .progress-alert {
   border: 1px solid rgba(242, 96, 118, .28);
   border-radius: var(--radius);
   background: rgba(242, 96, 118, .1);
-  color: #F26076;
+  color: var(--danger);
   padding: 12px 14px;
   font-weight: 650;
 }
@@ -387,8 +374,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .batch-grid,
-  .progress-columns {
+  .batch-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -420,28 +406,38 @@
 }
 
 @media (max-width: 430px) {
-  .batch-stats,
+  .signal-row > span { justify-self: start; padding-block: 3px; }
   .attendance-strip,
   .signal-row {
     grid-template-columns: 1fr;
+    gap: 6px;
   }
 
   .heading-actions,
-  .heading-actions a,
-  .progress-panel button {
+  .heading-actions a {
     width: 100%;
   }
 }
 
-.progress-columns { grid-template-columns: 1fr; }
-.progress-focus { border-left: 3px solid var(--warning); }
+.progress-focus { border-color: var(--line-soft); }
 @media (max-width: 760px) {
   .metric-grid { gap: 10px; }
   .metric-card { min-height: 0; padding: 12px; gap: 6px; border-top-width: 1px; }
-  .metric-card span { font-size: 24px; }
+  .metric-card span { font-size: 21px; }
   .metric-card p { font-size: 12px; line-height: 1.5; }
   .progress-panel h2 { font-size: 20px; }
   .progress-heading { gap: 12px; }
   .heading-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .heading-actions a { padding: 8px; text-align: center; }
+  .heading-actions a { min-height: 44px; padding: 10px 6px; text-align: center; }
+}
+
+.history-link { display: inline-flex; align-items: center; min-height: 40px; font-weight: 650; color: var(--accent-strong); text-underline-offset: 3px; }
+.quiet-metrics { display: none; }
+@media (max-width: 760px) {
+  .quiet-metric { display: none; }
+  .quiet-metrics { display: block; grid-column: 1 / -1; border-block-end: 1px solid var(--line); }
+  .quiet-metrics summary { padding-block: 12px; cursor: pointer; font-weight: 600; }
+  .quiet-metrics dl { margin: 0 0 12px; }
+  .quiet-metrics dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding-block: 6px; }
+  .quiet-metrics dd { margin: 0; color: var(--muted); }
 }

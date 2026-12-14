@@ -90,7 +90,7 @@
   <nav class="mobile-class-panels" aria-label="Classroom panels">
     <button type="button" [attr.aria-pressed]="mobilePanel() === 'chat'" (click)="mobilePanel.set('chat')">Chat</button>
     <button type="button" [attr.aria-pressed]="mobilePanel() === 'materials'" (click)="mobilePanel.set('materials')">Materials</button>
-    <button type="button" [attr.aria-pressed]="mobilePanel() === 'class'" (click)="mobilePanel.set('class')">Class & participants</button>
+    <button type="button" [attr.aria-pressed]="mobilePanel() === 'class'" (click)="mobilePanel.set('class')" aria-label="Class & participants">Class</button>
   </nav>
   <aside
     #rightSidebar
@@ -360,7 +360,7 @@
             @for (version of whiteboardVersions(); track version.versionId) {
               <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="restoreWhiteboardVersion(version.versionId)">
                 <strong>Version {{ version.snapshotVersion }}</strong>
-                <span>{{ version.summary.pageCount }} pages · {{ version.reason }}</span>
+                <span>{{ version.summary.pageCount }} {{ version.summary.pageCount === 1 ? 'page' : 'pages' }} · {{ saveReasonLabels[version.reason] }}</span>
               </button>
             }
           </div>
@@ -370,7 +370,7 @@
             @for (board of previousWhiteboards(); track board.sessionId) {
               <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="restorePreviousWhiteboard(board.sessionId)">
                 <strong>{{ board.title || ('Session ' + (board.sessionNumber || 'board')) }}</strong>
-                <span>{{ board.summary.pageCount }} pages · v{{ board.snapshotVersion }}</span>
+                <span>{{ board.summary.pageCount }} {{ board.summary.pageCount === 1 ? 'page' : 'pages' }} · Version {{ board.snapshotVersion }}</span>
               </button>
             }
           </div>

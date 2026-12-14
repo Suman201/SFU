@@ -2,24 +2,26 @@
   <div>
     <p class="eyebrow">Finance</p>
     <h1>Teacher earnings</h1>
-    <p>Lifetime payments per teacher, platform commission kept after refunds, and the balances the platform currently owes.</p>
+    <p>Review balances, commission and payouts by currency.</p>
   </div>
 </section>
 
 <sfu-finance-tabs />
 
-<section class="summary-grid" aria-label="Teacher totals">
-  <article class="accent-green"><span>Gross payments</span><strong>{{ money(totals().gross, totals().currency) }}</strong></article>
-  <article class="accent-rose"><span>Commission kept</span><strong>{{ money(totals().commission, totals().currency) }}</strong></article>
-  <article class="accent-amber"><span>Owed to teachers</span><strong>{{ money(totals().owed, totals().currency) }}</strong></article>
-  <article class="accent-coral"><span>Paid out</span><strong>{{ money(totals().paidOut, totals().currency) }}</strong></article>
+@for (total of totals(); track total.currency) {
+<section class="summary-grid" [attr.aria-label]="'Teacher totals in ' + total.currency">
+  <article class="accent-green"><span>Gross payments · {{ total.currency }}</span><strong>{{ money(total.gross, total.currency) }}</strong></article>
+  <article class="accent-rose"><span>Commission kept</span><strong>{{ money(total.commission, total.currency) }}</strong></article>
+  <article class="accent-amber"><span>Owed to teachers</span><strong>{{ money(total.owed, total.currency) }}</strong></article>
+  <article class="accent-coral"><span>Paid out</span><strong>{{ money(total.paidOut, total.currency) }}</strong></article>
 </section>
 
+}
 <section class="data-table-shell">
   <div class="data-table-toolbar">
     <div class="table-heading-meta">
       <h2>Teachers</h2>
-      <span class="table-count-badge">{{ rows().length }} active</span>
+      <span class="table-count-badge">{{ rows().length }}</span>
     </div>
   </div>
   <form class="data-table-filters" (ngSubmit)="load()">
@@ -58,12 +60,12 @@
         @if (loading()) {
           <tr><td colspan="10" class="empty-state">Loading teacher earnings…</td></tr>
         } @else {
-          @for (row of rows(); track row.teacherId) {
+          @for (row of rows(); track row.teacherId + row.currency) {
             <tr>
               <td>
                 <div class="primary-cell">
                   <span class="table-avatar">{{ initials(row.teacherName) || 'TR' }}</span>
-                  <div class="cell-stack"><strong>{{ row.teacherName }}</strong><small>{{ row.teacherId }}</small></div>
+                  <div class="cell-stack"><strong>{{ row.teacherName }}</strong><small>{{ row.currency }}</small></div>
                 </div>
               </td>
               <td class="num">{{ money(row.grossMinor, row.currency) }}</td>
@@ -88,5 +90,5 @@
       </tbody>
     </table>
   </div>
-  <footer class="table-footer"><span>{{ rows().length }} rows</span></footer>
+  <footer class="table-footer"><span>{{ rows().length }} {{ rows().length === 1 ? 'record' : 'records' }}</span></footer>
 </section>

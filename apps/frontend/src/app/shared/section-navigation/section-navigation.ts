@@ -7,8 +7,8 @@ export interface SettingsSection { id: string; label: string; description?: stri
   standalone: true,
   template: `
     <label class="mobile-section">{{ label() }}
-      <select [value]="active()" (change)="activeChange.emit($any($event.target).value)">
-        @for (item of items(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+      <select (change)="activeChange.emit($any($event.target).value)">
+        @for (item of items(); track item.id) { <option [value]="item.id" [selected]="active() === item.id">{{ item.label }}</option> }
       </select>
     </label>
     <nav [attr.aria-label]="label()" role="tablist" aria-orientation="vertical" (keydown)="navigate($event)">

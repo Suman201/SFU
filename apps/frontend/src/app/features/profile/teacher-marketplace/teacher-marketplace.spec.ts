@@ -66,7 +66,10 @@ describe('Teacher marketplace search', () => {
       ],
     })
       .overrideComponent(TeacherMarketplace, {
-        set: { template: '', imports: [] },
+        set: {
+          template: '<button #filterToggle></button><form #filterPanel></form>',
+          imports: [],
+        },
       })
       .compileComponents();
     const fixture = TestBed.createComponent(TeacherMarketplace);

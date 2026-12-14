@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { startAdminTestServer } from './helpers/admin-test-server';
@@ -90,7 +91,7 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
   const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
   let adminServer: Awaited<ReturnType<typeof startAdminTestServer>> | undefined;
   try {
-    const fixture = await seedClassroom();
+    const fixture = await seedClassroom({ batchName: 'Dialog check ' + randomUUID() });
     const connection = await mongoose
       .createConnection(process.env.MONGODB_URI!)
       .asPromise();
@@ -182,7 +183,7 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
       await guest
         .getByRole('button', { name: 'Math tools', exact: true })
         .click();
-      await checkBounds(guest.getByRole('dialog', { name: 'Math tools' }));
+      await checkBounds(guest.getByRole('complementary', { name: 'Math tools' }));
       await guest.getByRole('button', { name: 'Close math tools' }).click();
       await guest.setViewportSize({ width: 320, height: 720 });
       await guest
@@ -222,7 +223,7 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
         drawer.getByRole('button', { name: 'Close add class group form' }),
       ).toBeFocused();
       await workspace
-        .locator('sfu-header a.brand')
+        .locator('.dashboard-hero button')
         .evaluate((element: HTMLElement) => element.focus());
       await expect(
         drawer.getByRole('button', { name: 'Close add class group form' }),
@@ -244,7 +245,7 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
 
     await workspace.setViewportSize({ width: 1440, height: 960 });
     await workspace.goto(stack.frontendBaseUrl + '/calendar');
-    await workspace.getByLabel('Go to date').fill(scheduledAt.slice(0, 10));
+    await workspace.locator('.month-picker input[type=date]').fill(scheduledAt.slice(0, 10));
     await workspace
       .locator(`[data-class-id="${fixture.sessionId}"]`)
       .first()
@@ -281,6 +282,8 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
         await operator
           .getByRole('button', { name: `Switch to ${theme} mode` })
           .click();
+      const actions = operator.getByRole('button', { name: 'Actions for Teacher One', exact: true });
+      await actions.press('Enter');
       const deactivate = operator
         .locator('tbody tr')
         .filter({ hasText: 'teacher.one@example.com' })
@@ -299,7 +302,7 @@ test('web and admin dialogs and failures stay readable in both themes', async ({
       await capture(operator, `admin-confirm-${size}-${theme}`);
       await cancel.press('Enter');
       await expect(dialog).toBeHidden();
-      await expect(deactivate).toBeFocused();
+      await expect(actions).toBeFocused();
     }
     const unchanged = await fetch(
       `${stack.nodeAUrl}/api/v1/admin/users/${teacherId}`,

@@ -1,3 +1,4 @@
+import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
 import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { displayClassName } from '../../../shared/workspace/class-name';
@@ -27,7 +28,7 @@ interface AnalyticsMetric {
 @Component({
   selector: 'sfu-teacher-analytics',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [ScrollReveal, DateTimePicker, TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './teacher-analytics.html',
   styleUrl: './teacher-analytics.scss',
   changeDetection: ChangeDetectionStrategy.Eager

@@ -2,7 +2,6 @@
 <main id="main-content" class="class-library-shell site-page discovery-page">
   <section class="library-hero">
     <div>
-      <p class="eyebrow">Class library</p>
       <h1>Find class resources</h1>
       <p>Find your lessons, notes, recordings, assignments, announcements and questions.</p>
     </div>
@@ -70,7 +69,7 @@
     <section class="data-table-shell">
       <div class="data-table-toolbar">
         <div>
-          <h2>{{ total() }} results</h2>
+          <h2>{{ total() }} {{ total() === 1 ? 'result' : 'results' }}</h2>
           <p>Page {{ page() }}</p>
         </div>
       </div>
@@ -81,7 +80,7 @@
               <span class="data-pill">{{ typeLabel(result.artifactType) }}</span>
               <h3>{{ result.title }}</h3>
               @if (result.description) {
-                <p>{{ result.description }}</p>
+                <p>{{ result.artifactType === 'session' ? className(result.description) : result.description }}</p>
               }
               <small>
                 {{ className(result.batchName || 'Class resource') }}

@@ -15,14 +15,10 @@ import { Footer } from '../../shared/footer/footer';
   standalone: true,
   imports: [RouterLink, Header, Footer, FormsModule, TableScroll],
   template: ` <sfu-header />
-    <main class="booking-page site-page" id="main-content">
+    <main class="booking-page site-page booking-list" id="main-content">
       <div class="list-heading">
-        <div>
-          <p class="eyebrow">{{ teacher ? 'Teaching' : 'Your learning' }}</p>
-          <h1>{{ teacher ? 'Lesson bookings' : 'My bookings' }}</h1>
-          <p>
-            Reservations, confirmed lessons, payments and refunds in one place.
-          </p>
+        <div><h1>{{ teacher ? 'Lesson bookings' : 'My bookings' }}</h1>
+          <p class="booking-help">{{ teacher ? 'Check lesson times, student names and booking status.' : 'Open a booking to join a lesson or review your payment.' }}</p>
         </div>
         <div class="actions">
           @if (teacher) {
@@ -42,7 +38,7 @@ import { Footer } from '../../shared/footer/footer';
       }
       <section class="data-table-shell">
         <div class="data-table-toolbar">
-          <h2>Recent bookings</h2>
+          <h2>Recent bookings <span class="booking-count">{{ visibleOrders().length }}</span></h2>
           <button
             class="secondary"
             type="button"
@@ -120,7 +116,7 @@ import { Footer } from '../../shared/footer/footer';
                     {{ money.display(item.price) }}
                   </td>
                   <td role="cell" data-label="Status">
-                    <span class="data-pill">{{
+                    <span class="data-pill booking-state" [attr.data-state]="item.status">{{
                       item.status.replaceAll('_', ' ')
                     }}</span>
                   </td>

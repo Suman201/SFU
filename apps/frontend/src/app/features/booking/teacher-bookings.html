@@ -46,16 +46,12 @@
               type="number"
               [(ngModel)]="amount"
               min="0"
+              [disabled]="!currency"
               [step]="step()"
               required /></label
-          ><label
-            >Price currency<select name="currency" [(ngModel)]="currency">
-              @for(code of data()?.chargeCurrencies||['EUR','GBP','USD'];track
-              code){
-              <option [value]="code">{{code}}</option>
-              }
-            </select></label
-          ><button class="primary wide" [disabled]="busy()" type="submit">
+          >
+          <sfu-price-unit [currency]="currency" [message]="data() ? 'Choose an enabled currency.' : error() ? 'Pricing currency unavailable' : ''" />
+          <button class="primary wide" [disabled]="busy() || !currency" type="submit">
             Publish lesson
           </button>
         </form>

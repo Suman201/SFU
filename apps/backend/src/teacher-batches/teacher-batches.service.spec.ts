@@ -319,6 +319,7 @@ function harnessWith(options: { batchExists?: boolean; batches?: unknown[]; sche
       connection as never,
       studentEnrollments as never,
       profiles as never,
+      { get: (_key: string, fallback: unknown) => fallback } as never,
       (options.withoutAudit ? undefined : auditLogs) as never
     ),
     batches,

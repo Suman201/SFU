@@ -51,7 +51,7 @@
   </div>
   @if (auth.can('admin:teaching:write')) {
   <form [formGroup]="createForm" (ngSubmit)="createBatch()">
-    <admin-form-feedback [labels]="{courseId:'Course',courseName:'Course name',name:'Class group name',teacherId:'Teacher',year:'Year',maxCapacity:'Capacity',feeAmount:'Fee',feeCurrency:'Price currency',startTime:'Start time'}" />
+    <admin-form-feedback [labels]="{courseId:'Course',courseName:'Course name',name:'Class group name',teacherId:'Teacher',year:'Year',maxCapacity:'Capacity',feeAmount:'Fee',startTime:'Start time'}" />
     <div class="course-choice">
       @if (newCourse()) {
         <label>New course name<input type="text" formControlName="courseName" maxlength="120" required /></label>
@@ -82,16 +82,13 @@
     <label><span>Fee</span><input
       type="number"
       min="0"
-      [step]="priceStep(createForm.controls.feeCurrency.value)"
+      [step]="priceStep(pricing().currency ?? '')"
+      [readOnly]="!pricing().currency"
       formControlName="feeAmount"
       aria-label="Fee"
       placeholder="Fee"
     /></label>
-    <label><span>Price currency</span><select formControlName="feeCurrency" aria-label="Price currency">
-      @for(code of currencies; track code){
-      <option [value]="code">{{code}}</option>
-      }
-    </select></label>
+    <p class="muted" aria-live="polite">{{ pricing().message }}</p>
     <label><span>Weekday</span><select formControlName="dayOfWeek" aria-label="Weekday">
       <option value="MONDAY">Monday</option>
       <option value="TUESDAY">Tuesday</option>

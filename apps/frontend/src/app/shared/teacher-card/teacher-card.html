@@ -6,6 +6,7 @@
       } @else { <span>{{ initials() }}</span> }
     </div>
   </div>
+  <ng-content />
   @if (headingLevel === 3) { <h3>{{ teacher.displayName }}</h3> }
   @else { <h2>{{ teacher.displayName }}</h2> }
   @let reviews = reviewSummary();

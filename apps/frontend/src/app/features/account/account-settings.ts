@@ -8,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SectionNavigation } from '../../shared/section-navigation/section-navigation';
 import { firstValueFrom } from 'rxjs';
 import type { AccountOverview, AccountSession, AccountSessionPage, ProfileSettings } from '@native-sfu/contracts';
-import { AccountApi, accountDate } from '../../core/services/account-api.service';
+import { AccountApi, accountDate, type TeacherPricing } from '../../core/services/account-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrencyService } from '../../core/services/currency.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -21,9 +21,14 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 @Component({ standalone: true, selector: 'sfu-account-settings', imports: [SectionNavigation, TableScroll, SearchSelect, FormsModule, RouterLink, Header, Footer], templateUrl: './account-settings.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
 export class AccountSettings implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  protected readonly auth = inject(AuthService);
+  protected readonly pricing = signal<TeacherPricing | null>(null);
+  protected readonly pricingFailed = signal(false);
+  protected priceCode: TeacherPricing['currency'] | '' = '';
   protected readonly sections = [
     { id: 'details', label: 'Personal details', description: 'Name, phone and time zone' },
     { id: 'preferences', label: 'Preferences', description: 'Appearance, formats and currency' },
+    ...(this.auth.role() === 'teacher' ? [{ id: 'pricing', label: 'Pricing', description: 'Class and lesson currency' }] : []),
     { id: 'notifications', label: 'Notifications' },
     { id: 'privacy', label: 'Privacy' },
     { id: 'security', label: 'Sign-in and security', description: 'Email, password and connected accounts' },
@@ -34,7 +39,6 @@ export class AccountSettings implements OnInit {
   protected readonly formatExample = formatExample;
   protected readonly timeZoneOptions = timeZoneOptions;
   private readonly api = inject(AccountApi);
-  protected readonly auth = inject(AuthService);
   protected readonly currency = inject(CurrencyService);
   private readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
@@ -58,6 +62,7 @@ export class AccountSettings implements OnInit {
   ngOnInit(): void {
     const section = this.route.snapshot.queryParamMap.get('section');
     if (this.sections.some(item => item.id === section)) this.activeSection.set(section!);
+    if (this.auth.role() === 'teacher') void this.loadPricing();
     void this.load(); this.social.providers().subscribe({ next: value => this.providers.set(value), error: () => undefined });
   }
   private async load(): Promise<void> {
@@ -85,6 +90,26 @@ export class AccountSettings implements OnInit {
     if (this.displayName.trim().length < 2) { this.error.set('Enter a display name with at least two characters.'); return; }
     void this.run('details', async () => { await firstValueFrom(this.api.profile({ displayName: this.displayName.trim(), phone: this.phone.trim(), timezone: this.timezone.trim() })); await firstValueFrom(this.auth.refreshUser()); await this.load(); }, 'Account details saved.');
   }
+  protected async loadPricing(): Promise<void> {
+    this.pricingFailed.set(false);
+    const owner = this.auth.user()?.id;
+    try {
+      const pricing = await firstValueFrom(this.api.pricing());
+      if (!owner || owner !== this.auth.user()?.id) return;
+      this.pricing.set(pricing);
+      this.priceCode = pricing.currencies.includes(pricing.currency) ? pricing.currency : '';
+    } catch {
+      this.pricingFailed.set(true);
+    }
+  }
+  protected savePricing(): void {
+    const currency = this.priceCode;
+    if (!currency || !this.pricing()?.currencies.includes(currency)) return;
+    void this.run('pricing', async () => {
+      this.pricing.set(await firstValueFrom(this.api.savePricing(currency)));
+    }, 'New classes and lesson offers will be priced in ' + currency + '.');
+  }
+
   protected savePreferences(): void {
     void this.run('preferences', async () => { await firstValueFrom(this.api.preferences({ theme: this.themePreference, locale: this.locale.trim() })); this.theme.setPreference(this.themePreference); await this.load(); }, 'Preferences saved.');
   }

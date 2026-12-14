@@ -1,3 +1,4 @@
+import { checkPriceCurrency, newPriceCurrency, teacherPricing } from '../currencies/teacher-pricing';
 import { needsBookingRefundReview } from './refund-review';
 import { BookingFinanceService } from '../payments/booking-finance.service';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service';
@@ -244,7 +245,7 @@ export class BookingsService {
     };
   }
   async teacherAvailability(user: AuthenticatedUser) {
-    await this.teacher(user.sub);
+    const teacher = await this.teacher(user.sub);
     const offers = await this.offers
       .find({ teacherId: user.sub })
       .sort({ createdAt: -1 })
@@ -256,6 +257,7 @@ export class BookingsService {
       .lean();
     return {
       ...this.configuration(),
+      pricingCurrency: teacherPricing(this.config, teacher).currency,
       offers: offers.map((o) => ({ id: o._id, ...o.value })),
       slots: slots.map((s) => this.slotView(s)),
     };
@@ -265,7 +267,7 @@ export class BookingsService {
     input: LessonOfferDto,
     offerId?: string,
   ): Promise<LessonOffer> {
-    await this.teacher(user.sub);
+    const teacher = await this.teacher(user.sub);
     if (input.durationMinutes % 5)
       throw new BadRequestException(
         'Lesson duration must use five-minute increments.',
@@ -283,31 +285,35 @@ export class BookingsService {
         description: input.title,
       },
     ]);
-    this.gateway.assertCurrency(input.currency, total.totalMinor);
+    if (offerId && input.version === undefined)
+      throw new BadRequestException('The current offer version is required.');
+    const existing = offerId ? await this.offers.findOne({
+      _id: offerId, teacherId: user.sub, 'value.version': input.version,
+    }) : null;
+    if (offerId && !existing)
+      throw new ConflictException('This offer changed. Reload before editing.');
+    // Pausing and resuming retain the original unit. The first paid price uses the current account.
+    const firstPrice = !existing || (existing.value.netMinor === 0 && input.amountMinor > 0);
+    const currency = firstPrice
+      ? newPriceCurrency(this.config, teacher, input.currency)
+      : existing.value.price.currency;
+    if (!firstPrice) checkPriceCurrency(currency, input.currency);
+    this.gateway.assertCurrency(currency, total.totalMinor);
     const value: Omit<LessonOffer, 'id'> = {
       teacherId: user.sub,
       title: input.title.trim(),
       description: input.description.trim(),
       durationMinutes: input.durationMinutes,
-      price: { amountMinor: total.totalMinor, currency: input.currency },
+      price: { amountMinor: total.totalMinor, currency },
       netMinor: input.amountMinor,
       taxRateBps,
       active: input.active,
       version: 0,
     };
-    if (!offerId) {
+    if (!existing) {
       const created = await this.offers.create({ teacherId: user.sub, value });
       return { id: created.id, ...value };
     }
-    if (input.version === undefined)
-      throw new BadRequestException('The current offer version is required.');
-    const existing = await this.offers.findOne({
-      _id: offerId,
-      teacherId: user.sub,
-      'value.version': input.version,
-    });
-    if (!existing)
-      throw new ConflictException('This offer changed. Reload before editing.');
     if (
       existing.value.durationMinutes !== input.durationMinutes &&
       (await this.slots.exists({
@@ -318,7 +324,7 @@ export class BookingsService {
       throw new ConflictException(
         'Create a new offer to change duration after times have been published.',
       );
-    value.version = input.version + 1;
+    value.version = existing.value.version + 1;
     const saved = await this.offers.findOneAndUpdate(
       { _id: offerId, teacherId: user.sub, 'value.version': input.version },
       { $set: { value } },

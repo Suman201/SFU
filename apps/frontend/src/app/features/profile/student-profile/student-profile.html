@@ -1,5 +1,5 @@
 <sfu-header />
-<main class="profile-shell site-page">
+<main id="main-content" class="profile-shell site-page">
   @if (loading()) {
     <section class="profile-hero">
       <div class="identity">
@@ -29,7 +29,7 @@
         <button type="button" [disabled]="uploadingAvatar()" (click)="avatarInput.click()">
           {{ uploadingAvatar() ? 'Uploading...' : 'Change avatar' }}
         </button>
-        <button type="button" (click)="editing.set(!editing())">{{ editing() ? 'Close editor' : 'Edit profile' }}</button>
+        <button class="edit-profile" type="button" [attr.aria-expanded]="editing()" (click)="editing.set(!editing())">{{ editing() ? 'Close editor' : 'Edit profile' }}</button>
         <a routerLink="/student/dashboard">Student dashboard</a>
         <input #avatarInput type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden (change)="uploadAvatar($event)" />
       </div>
@@ -42,7 +42,7 @@
       <div class="form-alert success" role="status">{{ notice() }}</div>
     }
 
-    <section class="metric-grid" aria-label="Student profile summary">
+    <section class="metric-grid workspace-summary" aria-label="Student profile summary">
       <article>
         <span>{{ enrolledCount() }}</span>
         <p>Your class groups</p>
@@ -96,16 +96,9 @@
       </section>
     }
 
-    <section class="profile-panel settings-panel">
-      <h2>Your preferences</h2><p>Manage appearance, notifications and privacy in your private account settings.</p><a class="primary-link" routerLink="/account/settings" [queryParams]="{section: 'preferences'}">Open account preferences</a>
-    </section>
-
+    <div class="profile-overview">
     <section class="profile-panel">
-      <header>
-        <p class="eyebrow">Account</p>
-        <h2>Profile details</h2>
-      </header>
-
+      <header><h2>Profile details</h2></header>
       <div class="detail-grid">
         <article>
           <span>Display name</span>
@@ -139,18 +132,23 @@
         @for (goal of profile.learningGoals; track goal) {
           <span>{{ goal }}</span>
         } @empty {
-          <span>Add learning goals</span>
+          <p>Edit your profile to add learning goals.</p>
         }
       </div>
       <div class="pill-list subtle">
         @for (interest of profile.interests; track interest) {
           <span>{{ interest }}</span>
         } @empty {
-          <span>Add interests</span>
+          <p>No interests added yet.</p>
         }
       </div>
     </section>
 
+    </div>
+    <section class="profile-panel settings-panel">
+      <div><h2>Your preferences</h2><p>Appearance, notifications and privacy</p></div>
+      <a class="table-action" routerLink="/account/settings" [queryParams]="{section: 'preferences'}">Open account preferences</a>
+    </section>
     <section class="profile-panel">
       <header>
         <p class="eyebrow">Classes</p>

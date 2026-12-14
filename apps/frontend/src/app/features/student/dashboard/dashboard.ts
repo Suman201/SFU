@@ -1,3 +1,5 @@
+import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
+import { LessonDate } from '../../../shared/workspace/lesson-date';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { displayClassName } from '../../../shared/workspace/class-name';
 import { DestroyRef } from '@angular/core';
@@ -30,7 +32,7 @@ import {
 @Component({
   selector: 'sfu-student-dashboard',
   standalone: true,
-  imports: [UiIcon, Footer, Header, RouterLink],
+  imports: [ScrollReveal, LessonDate, UiIcon, Footer, Header, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

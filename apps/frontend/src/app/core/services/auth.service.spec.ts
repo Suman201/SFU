@@ -26,6 +26,20 @@ describe('AuthService', () => {
     clearAuthCookies();
   });
 
+  it('keeps room hosting separate from the teaching role', () => {
+    for (const roles of [['TEACHER'], ['TEACHER', 'HOST']]) {
+      service.login('teacher@example.com', 'Password@12345', 'teacher').subscribe();
+      http.expectOne(`${API_BASE_URL}/auth/login`).flush({
+        data: {
+          accessToken: jwt({ sub: 'teacher-1', roles, exp: futureExp() }),
+          user: { id: 'teacher-1', role: 'teacher' }
+        }
+      });
+      expect(service.user()?.canHostRooms).toBe(roles.includes('HOST'));
+      expect(service.role()).toBe('teacher');
+    }
+  });
+
   it('stores a teacher login and exposes the teacher role', () => {
     let role = '';
 

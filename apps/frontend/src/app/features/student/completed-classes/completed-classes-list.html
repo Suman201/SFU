@@ -2,9 +2,8 @@
 <main class="student-history-shell site-page" id="main-content">
   <section class="history-heading">
     <div>
-      <p class="eyebrow">Past classes</p>
       <h1>Class history</h1>
-      <p>Revisit a lesson or ask your teacher a private follow-up question. Choose a class to find its recording, notes and homework.</p>
+      <p>Review recordings, notes and homework, or ask your teacher a private question.</p>
     </div>
     <a class="button" routerLink="/student/dashboard">Dashboard</a>
   </section>
@@ -12,13 +11,14 @@
   <section class="data-table-shell">
     <div class="data-table-toolbar">
       <div>
-        <p class="eyebrow">Completed sessions</p>
         <h2>Your completed classes</h2>
       </div>
       <button class="table-action" type="button" [disabled]="loading()" (click)="load()">Refresh</button>
     </div>
 
-    <div class="data-table-filters"><label>Find a completed class<input type="search" placeholder="Class, teacher or subject" [value]="search()" (input)="searchClasses($event)" /></label></div>
+    <div class="data-table-filters"><label>Find a completed class<input type="search" placeholder="Class, teacher or subject" [value]="search()" (input)="searchClasses($event)" /></label>
+      @if (search()) { <button type="button" class="table-action" (click)="search.set('')">Clear search</button> }
+    </div>
 
     @if (loading()) {
       <div class="history-empty">
@@ -31,7 +31,7 @@
       <div class="history-empty">
         <h3>{{ search().trim() ? 'No classes match your search' : 'No completed classes yet' }}</h3>
         <p>{{ search().trim() ? 'Try the class name, teacher or subject.' : 'Completed sessions will appear here after your teacher ends class. You can then review materials and ask follow-up questions.' }}</p>
-        @if(search().trim()){<button type="button" (click)="search.set('')">Clear search</button>}@else{<a class="button" routerLink="/student/dashboard">View upcoming classes</a>}
+        @if(!search().trim()){<a class="button" routerLink="/student/dashboard">View upcoming classes</a>}
       </div>
     } @else {
       <div class="data-table-wrap" sfuTableScroll aria-label="Completed classes table">

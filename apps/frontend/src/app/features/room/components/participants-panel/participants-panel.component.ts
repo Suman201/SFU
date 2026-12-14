@@ -14,13 +14,17 @@ import type { Participant } from '@native-sfu/contracts';
         @for (participant of participants; track participant.id) {
           <article>
             <div>
-              <strong>{{ participant.displayName }}</strong>
+              <strong>{{ participant.displayName }}{{ participant.id === localParticipantId ? ' (you)' : '' }}</strong>
               <span>{{ participant.role }}</span>
             </div>
-            <div class="toolbar">
-              <button class="icon-button" type="button" title="Mute" (click)="mute.emit(participant.id)" [disabled]="participant.id === localParticipantId">M</button>
-              <button class="icon-button danger" type="button" title="Kick" (click)="kick.emit(participant.id)" [disabled]="participant.id === localParticipantId">K</button>
-            </div>
+            @if (canManageRoom && participant.id !== localParticipantId) {
+              <div class="toolbar">
+                @if (participant.permissions.canPublishAudio) {
+                  <button type="button" [attr.aria-label]="'Mute ' + participant.displayName" (click)="mute.emit(participant.id)">Mute</button>
+                }
+                <button class="danger" type="button" [attr.aria-label]="'Remove ' + participant.displayName" (click)="kick.emit(participant.id)">Remove</button>
+              </div>
+            }
           </article>
         }
       </div>
@@ -42,7 +46,12 @@ import type { Participant } from '@native-sfu/contracts';
         gap: 10px;
       }
 
+      article { flex-wrap: wrap; }
+      article > div { min-width: 0; overflow-wrap: anywhere; }
+      .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+      button { min-height: 40px; font-size: 14px; }
       h2 {
+        font-size: 18px;
         margin: 0;
       }
 
@@ -71,6 +80,7 @@ import type { Participant } from '@native-sfu/contracts';
   ]
 })
 export class ParticipantsPanelComponent {
+  @Input() canManageRoom = false;
   @Input() participants: Participant[] = [];
   @Input() localParticipantId: string | null = null;
   @Output() mute = new EventEmitter<string>();

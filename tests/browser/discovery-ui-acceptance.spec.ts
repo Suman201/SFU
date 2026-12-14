@@ -14,9 +14,13 @@ async function setTheme(page: Page, theme: string) {
       name: `Switch to ${theme} mode`,
       exact: true,
     });
-  if (!(await toggle.isVisible()))
-    await header.getByRole('button', { name: 'Menu', exact: true }).click();
+  const workspace = header.getByRole('button', { name: 'Workspace controls', exact: true });
+  if (!(await toggle.isVisible())) {
+    if (await workspace.isVisible()) await workspace.click();
+    else await header.getByRole('button', { name: 'Menu', exact: true }).click();
+  }
   await toggle.click();
+  if (await workspace.isVisible()) await page.keyboard.press('Escape');
   const close = header.getByRole('button', { name: 'Close', exact: true });
   if (await close.isVisible()) await close.click();
   await settle(page);
@@ -41,6 +45,7 @@ test('P0 discovery uses real offers, private-safe previews and accessible bookin
   });
   const page = await context.newPage(),
     errors: string[] = [];
+  page.setDefaultTimeout(15_000);
   page.on('pageerror', (error) => errors.push(error.message));
   const folder = path.resolve(
     process.env.DISCOVERY_UI_OUTPUT ?? 'reports/product-usability/discovery',
@@ -142,6 +147,10 @@ test('P0 discovery uses real offers, private-safe previews and accessible bookin
       amountMinor: number,
       offset: number,
     ) => {
+      const pricing = await request.patch(api + 'account/pricing-currency', {
+        headers: { authorization: 'Bearer ' + teacherToken }, data: { currency },
+      });
+      expect(pricing.ok()).toBe(true);
       const response = await request.post(api + 'bookings/teacher/offers', {
         headers: { authorization: 'Bearer ' + teacherToken },
         data: {
@@ -241,29 +250,24 @@ test('P0 discovery uses real offers, private-safe previews and accessible bookin
     await expect(card).toContainText('€60.00 EUR');
     await expect(card).toContainText('30 min');
     await review('directory');
-    const filters = page.getByRole('button', { name: 'Filters', exact: false });
+    const filters = page.getByRole('button', { name: 'Filters', exact: true });
+    const panel = page.getByRole('dialog', { name: 'Filters', exact: true });
+    const morning = panel.getByRole('radio', { name: 'Morning', exact: true });
     await filters.click();
     await expect(filters).toHaveAttribute('aria-expanded', 'true');
-    await page
-      .getByRole('combobox', { name: 'Availability', exact: true })
-      .focus();
+    await morning.focus();
     await page.keyboard.press('Escape');
     await expect(filters).toHaveAttribute('aria-expanded', 'false');
     await expect(filters).toBeFocused();
     await filters.click();
-    await page
-      .getByRole('combobox', { name: 'Availability', exact: true })
-      .selectOption('morning');
-    await page
-      .getByRole('button', { name: 'Find teachers', exact: true })
-      .click();
+    await morning.press('Space');
+    await expect(morning).toBeChecked();
+    await panel.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page).toHaveURL(/availability=morning/);
-    await page
-      .getByRole('button', { name: 'Clear filters', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'Clear all', exact: true }).click();
     await expect(card).toBeVisible();
     await card
-      .getByRole('link', { name: 'View profile', exact: false })
+      .getByRole('link', { name: 'View Avery Morgan’s profile', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Avery Morgan', exact: true }),

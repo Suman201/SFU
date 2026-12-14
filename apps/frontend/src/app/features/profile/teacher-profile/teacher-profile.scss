@@ -1029,3 +1029,14 @@ h3 {
 }
 
 /* Focused editing sections, with catalogue selections shared across Europe. */
+
+.profile-shell {
+  .profile-identity-panel { padding-block: 8px; }
+  .current-step { margin: 0 0 10px; font-size: 18px; line-height: 1.4; color: var(--text); }
+  .editor-steps button { text-align: start; min-height: 40px; font-size: 14px; }
+  .draft-label { text-transform: capitalize; }
+  .promotion-panel a { color: var(--accent-strong); text-underline-offset: 3px; }
+  @media (max-width: 900px) {
+    .current-step { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  }
+}

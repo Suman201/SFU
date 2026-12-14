@@ -1,3 +1,4 @@
+import { displayClassName } from '../../shared/workspace/class-name';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { DesktopPlayback, DesktopRecording, DesktopService } from './desktop.ser
 
 @Component({ selector: 'sfu-desktop-recordings', standalone: true, imports: [DatePipe, FormsModule, Whiteboard, MediaStreamDirective], changeDetection: ChangeDetectionStrategy.OnPush, styleUrl: './desktop.scss', template: `
   <section aria-labelledby="recordings-title">
-    <div class="page-heading"><div><p class="eyebrow">LEARN AT YOUR PACE</p><h1 id="recordings-title">Recordings</h1><p class="muted">Revisit lessons and pick up where you left off.</p></div><button class="secondary" (click)="load()" [disabled]="loading()">Refresh</button></div>
+    <div class="page-heading"><div><h1 id="recordings-title">Recordings</h1><p class="muted">Revisit lessons and pick up where you left off.</p></div><button class="secondary" (click)="load()" [disabled]="loading()">Refresh</button></div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (selectedId()) {
       <section class="player-panel" aria-label="Recording player">
@@ -30,13 +31,14 @@ import { DesktopPlayback, DesktopRecording, DesktopService } from './desktop.ser
     @if (loading() && !items().length) { <p class="empty" role="status">Loading recordings…</p> }
     @else if (!items().length && !error()) { <div class="empty"><h2>{{ query || courseId ? 'No matching recordings' : 'No recordings yet' }}</h2><p>Recordings appear here after your teacher publishes them.</p></div> }
     <div class="recording-grid">@for (item of items(); track item.recordingId) {
-      <article class="recording-card"><div class="recording-preview" aria-hidden="true">{{ item.status === 'available' ? '▶' : '◷' }}<span>{{ duration(item.durationSeconds) }}</span></div><div class="recording-body"><span class="status">{{ statusLabel(item) }}</span><h2>{{ item.sessionTitle || item.title }}</h2><p class="muted">{{ item.courseName || item.batchName }}</p><p class="muted small">{{ item.teacherName }} · {{ item.startedAt | date:'mediumDate' }}</p>
+      <article class="recording-card"><div class="recording-preview" aria-hidden="true">{{ item.status === 'available' ? '▶' : '◷' }}<span>{{ duration(item.durationSeconds) }}</span></div><div class="recording-body"><span class="status">{{ statusLabel(item) }}</span><h2>{{ item.sessionTitle || item.title }}</h2><p class="muted">{{ className(item.courseName || item.batchName) }}</p><p class="muted small">{{ item.teacherName }} · {{ item.startedAt | date:'mediumDate' }}</p>
         @if (item.status === 'available') { <button class="primary" (click)="selectRecording(item)">{{ item.lastPositionSeconds > 0 ? 'Resume lesson' : 'Watch lesson' }}</button> }
         @else { <p class="muted small">{{ statusHelp(item) }}</p> }
       </div></article>
     }</div>
   </section>` })
 export class DesktopRecordings implements OnDestroy {
+  protected readonly className = displayClassName;
   @ViewChild('player') private player?: ElementRef<HTMLVideoElement>;
   private readonly desktop = inject(DesktopService);
   private readonly sessions = inject(ClassSessionService);
@@ -80,7 +82,7 @@ export class DesktopRecordings implements OnDestroy {
       next: (response) => {
         this.items.set(response.items); this.loading.set(false); this.error.set('');
         const courses = new Map(this.courses().map((course) => [course.id, course.name]));
-        response.items.forEach((item) => { if (item.courseId) courses.set(item.courseId, item.courseName || item.batchName); });
+        response.items.forEach((item) => { if (item.courseId) courses.set(item.courseId, displayClassName(item.courseName || item.batchName)); });
         this.courses.set([...courses].map(([id, name]) => ({ id, name })));
       }, error: (error) => { this.loading.set(false); this.error.set(this.sessions.errorMessage(error)); }
     });

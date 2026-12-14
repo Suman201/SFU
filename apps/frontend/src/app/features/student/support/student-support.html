@@ -1,10 +1,9 @@
 <sfu-header />
-<main class="student-support-shell site-page">
+<main id="main-content" class="student-support-shell site-page">
   <section class="support-heading">
     <div>
-      <p class="eyebrow">Student support</p>
       <h1>Get help</h1>
-      <p>Report class access, recording, audio/video, assignment, or other learning issues.</p>
+      <p>Report a problem with a class, recording, assignment or device.</p>
     </div>
     <a class="button ghost" routerLink="/student/dashboard">Back to dashboard</a>
   </section>
@@ -19,7 +18,6 @@
   <section class="support-grid">
     <article class="support-card">
       <header>
-        <p class="eyebrow">New request</p>
         <h2>Tell us what happened</h2>
       </header>
       <form [formGroup]="form" (ngSubmit)="submit()">

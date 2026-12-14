@@ -1,8 +1,6 @@
 <section class="page-head">
   <div>
-    <p class="eyebrow">Your workspace at a glance</p>
     <h1>Dashboard</h1>
-    <p>Today’s classes, platform activity and the work that needs attention.</p>
   </div>
   <div class="table-toolbar-actions">@if(auth.can('admin:finance:read')){<a
   class="table-action"
@@ -198,7 +196,7 @@
     >}
   </section>
 </section>
-<section class="activity-strip" aria-label="Platform totals">
+<section class="activity-strip" sfuScrollReveal aria-label="Platform totals">
   <a
     [routerLink]="auth.can('admin:users:read') ? '/users' : null"
     [class.permission-link-disabled]="!(auth.can('admin:users:read'))"
@@ -243,7 +241,7 @@
     ></a
   >
 </section>
-<section class="quick-access">
+<section class="quick-access" sfuScrollReveal>
   <div>
     <h2>Quick access</h2>
     <p>Manage your day-to-day operations.</p>

@@ -1,3 +1,4 @@
+import { PriceUnit } from '../../shared/workspace/price-unit';
 import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { timeZoneOptions } from '../../shared/preferences/preference-options';
@@ -23,7 +24,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-teacher-bookings',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, FormsModule, RouterLink, Header, Footer],
+  imports: [PriceUnit, DateTimePicker, TableScroll, FormsModule, RouterLink, Header, Footer],
   templateUrl: './teacher-bookings.html',
   styleUrl: './booking.scss',
 })
@@ -40,7 +41,10 @@ export class TeacherBookings {
   protected description = '';
   protected duration = 50;
   protected amount = '';
-  protected currency = 'EUR';
+  protected get currency(): string {
+    const data = this.data();
+    return data?.chargeCurrencies.includes(data.pricingCurrency) ? data.pricingCurrency : '';
+  }
   protected offerId = '';
   protected localTime = signal('');
   protected timezone = signal(
@@ -63,6 +67,7 @@ export class TeacherBookings {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (data) => {
+          if (this.data() && this.currency !== data.pricingCurrency) this.amount = '';
           this.data.set(data);
           if (!this.offerId)
             this.offerId = data.offers.find((offer) => offer.active)?.id ?? '';
@@ -85,7 +90,7 @@ export class TeacherBookings {
     let amountMinor: number;
     try {
       if (!isCurrencyCode(this.currency))
-        throw new Error('Choose a supported currency.');
+        throw new Error('Check your pricing currency in Account settings.');
       amountMinor = majorToMinor(this.amount, this.currency);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Invalid price.');

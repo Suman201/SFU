@@ -47,6 +47,8 @@
   }
 
   .detail-grid article {
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: grid;
     gap: 6px;
     padding: 15px;

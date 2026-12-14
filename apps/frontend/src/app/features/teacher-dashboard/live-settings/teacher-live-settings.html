@@ -1,10 +1,9 @@
 <sfu-header />
-<main class="live-settings-shell site-page">
+<main id="main-content" class="live-settings-shell site-page">
   <a class="back-link" [routerLink]="backLink()">Back</a>
 
   <section class="settings-hero">
     <div>
-      <p class="eyebrow">{{ isBatchMode() ? 'Class group overrides' : 'Teacher defaults' }}</p>
       <h1>{{ pageTitle() }}</h1>
       <p>{{ pageDescription() }}</p>
       @if (isBatchMode()) {
@@ -51,7 +50,6 @@
         <article class="settings-panel" [id]="'live-panel-' + index" role="tabpanel" [attr.aria-labelledby]="'live-tab-' + index" tabindex="0" [hidden]="activeSection() !== '' + index">
           <header>
             <div>
-              <p class="eyebrow">Live class</p>
               <h2>{{ section.title }}</h2>
               <p>{{ section.description }}</p>
             </div>

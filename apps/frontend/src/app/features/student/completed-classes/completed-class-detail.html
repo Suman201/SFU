@@ -18,7 +18,7 @@
         <p class="eyebrow">Completed class</p>
         <h1>{{ detail.session.title }}</h1>
         <p>
-          {{ className(detail.session.batchName) }} · {{ detail.session.courseName || 'Course' }}
+          {{ className(detail.session.batchName) }} @if (detail.session.courseName) { · {{ detail.session.courseName }} }
           · completed {{ formatDate(detail.session.completedAt) }}
         </p>
       </div>
@@ -39,10 +39,10 @@
       </div>
     </section>
 
-    <nav class="task-links" aria-label="Class review"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-playback">Recording</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-materials">Materials</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-homework">Homework</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="ask-teacher">Ask the teacher</a></nav>
-    <section class="summary-grid" aria-label="Completed class summary">
+    <nav class="task-links" aria-label="Class review"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-playback">Recording</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-notes">Notes</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-materials">Materials</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="class-homework">Homework</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="ask-teacher">Ask the teacher</a></nav>
+    <section class="summary-grid workspace-summary" aria-label="Completed class summary">
       <article>
-        <span>{{ detail.attendance.status }}</span>
+        <span class="attendance-state">{{ detail.attendance.status }}</span>
         <p>Attendance</p>
       </article>
       <article>
@@ -118,7 +118,7 @@
         }
       </article>
 
-      <article class="detail-card whiteboard-review-card">
+      <article class="detail-card whiteboard-review-card" [class.has-board]="detail.whiteboard.available && detail.whiteboard.summary" id="class-notes">
         <header>
           <p class="eyebrow">Whiteboard</p>
           <h2>Shared notes</h2>
@@ -185,7 +185,7 @@
             @for (assignment of assignments(); track assignment.assignmentId) {
               <a [routerLink]="['/student/assignments', assignment.assignmentId]">
                 <strong>{{ assignment.title }}</strong>
-                <small>{{ assignmentStatus(assignment) }} · Due {{ formatDate(assignment.dueAt) }}</small>
+                <small>{{ assignmentStatus(assignment) }} · {{ assignment.dueAt ? 'Due ' + formatDate(assignment.dueAt) : 'No due date' }}</small>
               </a>
             }
           </div>
@@ -220,7 +220,7 @@
           <h2>Ask the teacher</h2>
           <p>Your question and your teacher’s reply stay private. Include the part of the lesson you need help with.</p>
         </header>
-        <div class="message-list" #privateThread (scroll)="thread.markVisibleRead(privateThread)" aria-live="polite">
+        <div class="message-list" #privateThread (scroll)="thread.onScroll(privateThread)" tabindex="0" role="region" aria-label="Private conversation" aria-live="polite">
           @if (privateMessages().length) {
             @for (message of privateMessages(); track message.id) {
               <div class="message" [class.mine]="message.senderRole === 'student'" [attr.data-message-created-at]="message.createdAt">

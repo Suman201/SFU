@@ -4,6 +4,8 @@ const PATHS = {
   plus: 'M12 4v16M4 12h16',
   refresh:
     'M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 14-3l1 2M4 17l1 2a8 8 0 0 0 14-3',
+  sidebar: 'M3 4h18v16H3zM9 4v16',
+  explore: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 8l-2 6-6 2 2-6z',
   menu: 'M4 6h16M4 12h16M4 18h16',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',

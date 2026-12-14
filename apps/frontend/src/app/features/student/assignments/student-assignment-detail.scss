@@ -44,7 +44,8 @@
 
 .assignment-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, .75fr);
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 3fr);
+  align-items: start;
   gap: 16px;
 }
 
@@ -165,5 +166,27 @@ button {
 
   .assignment-heading {
     display: grid;
+  }
+}
+
+.assignment-detail-shell {
+  gap: var(--work-gap);
+  .assignment-heading { border: 0; padding: 0; box-shadow: none; margin: 0; background: none; align-items: center; }
+  .assignment-heading p:last-child { margin-top: 5px; }
+  .assignment-card { gap: 14px; min-width: 0; }
+  .instructions { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+  .answer-field { display: grid; gap: 6px; min-width: 0; }
+  .answer-label label { color: var(--text); font-size: 14px; font-weight: 600; }
+  .answer-label, .accepted-work { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .answer-label { justify-content: space-between; }
+  .answer-label small, .accepted-work { color: var(--muted); font-size: 13px; font-weight: 500; }
+  .accepted-work { border-top: 1px solid var(--line-soft); padding-top: 14px; }
+  .accepted-work strong { color: var(--text); }
+  .accepted-work span + span::before { content: '·'; margin-right: 8px; }
+  textarea { resize: vertical; min-height: 160px; }
+  .submit-card form .primary { justify-self: end; width: auto; }
+  @media (max-width: 640px) {
+    .assignment-heading { align-items: start; }
+    .submit-card form .primary { width: 100%; }
   }
 }

@@ -27,6 +27,7 @@ test('bookings fund exact, currency-separated teacher earnings and guarded payou
   }
   await settings();
   async function reserve(currency = 'EUR', netMinor = 10000) {
+    await api('teacher', 'PATCH', 'account/pricing-currency', { currency });
     const offer = await api('teacher', 'POST', 'bookings/teacher/offers', { title: 'Finance lesson ' + (++offset), description: 'Synthetic accounting acceptance lesson.', durationMinutes: 30, amountMinor: netMinor, currency, active: true });
     const slot = await api('teacher', 'POST', 'bookings/teacher/slots', { offerId: offer.id, startsAt: new Date(Math.ceil((Date.now() + (72 + offset) * 3600000) / 300000) * 300000).toISOString() });
     return api('student', 'POST', 'bookings/slots/' + slot.id + '/reserve', { requestId: randomUUID(), expectedTotalMinor: offer.price.amountMinor, expectedOfferVersion: offer.version, billing });

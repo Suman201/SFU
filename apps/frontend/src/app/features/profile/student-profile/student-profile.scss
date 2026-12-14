@@ -360,3 +360,22 @@
 
 .format-example { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .form-grid > sfu-search-select { min-width: 0; }
+
+.profile-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--work-gap);
+  .detail-grid { gap: 0 16px; }
+  .detail-grid article { padding: 10px 0; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; }
+  .detail-grid strong { white-space: normal; overflow-wrap: anywhere; }
+  .pill-list p { font-size: 14px; color: var(--muted); margin: 0; }
+  @media (max-width: 920px) { grid-template-columns: minmax(0, 1fr); }
+}
+.profile-shell {
+  .profile-panel { align-content: start; gap: 12px; min-width: 0; }
+  .profile-panel h2 { font-size: 18px; }
+  .profile-panel .eyebrow { display: none; }
+  .settings-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .settings-panel p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .profile-hero .edit-profile { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+}

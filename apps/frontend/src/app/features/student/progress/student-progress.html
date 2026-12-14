@@ -2,9 +2,7 @@
 <main class="student-progress-shell site-page">
   <section class="progress-heading">
     <div>
-      <p class="eyebrow">Learning progress</p>
       <h1>My progress</h1>
-      <p>Track your own classes, attendance, homework, recordings, and private follow-ups.</p>
     </div>
     <div class="heading-actions">
       <a routerLink="/student/dashboard">Dashboard</a>
@@ -34,11 +32,9 @@
       <section class="progress-panel progress-focus" aria-label="Learning priorities">
         <header>
           <div>
-            <p class="eyebrow">Review</p>
             <h2>Suggested focus</h2>
           </div>
         </header>
-        @if (signals().length) {
           <div class="signal-list">
             @for (signal of signals(); track signal.label + signal.batchId) {
               <div class="signal-row" [class.danger]="signalTone(signal) === 'danger'" [class.warning]="signalTone(signal) === 'warning'">
@@ -46,6 +42,9 @@
                 <div>
                   <strong>{{ signal.label }}</strong>
                   <p>{{ signal.explanation || signal.detail }}</p>
+                  @if (signal.type === 'missed_class') {
+                    <a class="history-link" routerLink="/student/classes/completed">View class history</a>
+                  }
                   <div class="signal-meta">
                     @if (signal.topic || signal.tag) {
                       <small>{{ signal.topic || signal.tag }}</small>
@@ -58,29 +57,30 @@
               </div>
             }
           </div>
-        } @else {
-          <div class="progress-empty compact">
-            <h3>No focus alerts</h3>
-            <p>Your recent class records show no learning concerns.</p>
-          </div>
-        }
       </section>
     }
 
-    <section class="metric-grid" aria-label="Student progress summary">
+    <section class="metric-grid" sfuScrollReveal aria-label="Student progress summary">
       @for (metric of metrics(); track metric.label) {
-        <article class="metric-card" [class.tone-rose]="metric.tone === 'rose'" [class.tone-coral]="metric.tone === 'coral'" [class.tone-amber]="metric.tone === 'amber'">
+        <article class="metric-card" [class.quiet-metric]="metric.quiet" [class.tone-rose]="metric.tone === 'rose'" [class.tone-coral]="metric.tone === 'coral'" [class.tone-amber]="metric.tone === 'amber'">
           <span>{{ metric.value }}</span>
           <strong>{{ metric.label }}</strong>
           <p>{{ metric.hint }}</p>
         </article>
       }
+      @if (quietMetrics().length) {
+        <details class="quiet-metrics">
+          <summary>More activity ({{ quietMetrics().length }})</summary>
+          <dl>@for (metric of quietMetrics(); track metric.label) {
+            <div><dt>{{ metric.label }}</dt><dd>{{ metric.value }} · {{ metric.hint }}</dd></div>
+          }</dl>
+        </details>
+      }
     </section>
 
-    <section class="progress-panel">
+    <section class="progress-panel" sfuScrollReveal>
       <header>
         <div>
-          <p class="eyebrow">Class groups</p>
           <h2>Progress by class group</h2>
         </div>
         <button type="button" [disabled]="loading()" (click)="load()">Refresh</button>
@@ -160,26 +160,19 @@
       </div>
     </section>
 
-    <section class="progress-columns">
-
-
-      <article class="progress-panel">
-        <header>
-          <div>
-            <p class="eyebrow">Data notes</p>
-            <h2>Availability</h2>
-          </div>
-        </header>
+    @if (availabilityNotes().length) {
+      <details class="availability-notes">
+        <summary>About your progress data</summary>
         <div class="availability-list">
           @for (note of availabilityNotes(); track note.key) {
             <div>
-              <strong>{{ note.key }}</strong>
+              <strong>{{ note.key === 'qna' ? 'Questions and answers' : note.key }}</strong>
               <p>{{ note.reason }}</p>
             </div>
           }
         </div>
-      </article>
-    </section>
+      </details>
+    }
   }
 </main>
 <sfu-footer />

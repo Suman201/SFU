@@ -1,9 +1,9 @@
 <sfu-header />
-<main class="profile-shell site-page">
+<main id="main-content" class="profile-shell site-page">
   @if (loading()) {
   <section class="empty-state">
     <h1>Loading profile</h1>
-    <p>Preparing your teacher profile workspace.</p>
+    <p>Loading your teaching details and media.</p>
   </section>
   } @else if (profile(); as profile) {
   <section
@@ -67,7 +67,7 @@
   >
     <header class="edit-header">
       <div>
-        <h2>Paid profile promotions</h2><a routerLink="/teacher/promotions">Buy online, view invoices and campaign analytics</a>
+        <h2>Paid profile promotions</h2><a routerLink="/teacher/promotions">Manage promotions and invoices</a>
         <p class="promotion-intro">Choose a placement and the dates you want to promote your profile.</p>
       </div>
       <span class="status-pill"
@@ -80,8 +80,7 @@
     <div class="promotion-callout">
       <strong>Complete your public profile first.</strong>
       <p>
-        Promotion requests require an active public profile with a headline and
-        bio so marketplace visitors see useful teacher context.
+        Add a headline and bio, then make your profile public before requesting a promotion.
       </p>
     </div>
     }
@@ -493,7 +492,7 @@
     </aside>
     <div class="editor-workspace">
       <div class="workspace-topline">
-        <h2 class="sr-only">@for(step of editorSteps;track step.id){@if(step.id===editorStep()){{{step.label}}}}</h2>
+        <h2 class="current-step">@for(step of editorSteps;track step.id){@if(step.id===editorStep()){{{step.label}}}}</h2>
         <sfu-search-select class="editor-step-select" label="Profile setup step" [allowEmpty]="false" [hideLabel]="true" [options]="editorStepOptions" [value]="editorStep()" (valueChange)="selectEditorStep($event)" />
       </div>
       <div class="form-grid">

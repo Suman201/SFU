@@ -1,6 +1,17 @@
 // Shared foundations for public, student, teacher and admin portals.
 :root {
   --ui-canvas: #f2f5f6;
+  // The navigation rail keeps the same contrast in both themes.
+  --rail-bg: #183337;
+  --rail-text: #e4f0ef;
+  --rail-muted: #a9c5c5;
+  --rail-line: #345154;
+  --rail-hover: #29494c;
+  --rail-current: #b6efe2;
+  --rail-current-text: #103f3c;
+  --work-gap: 14px;
+  --work-inset: 16px;
+  --work-radius: 10px;
   --ui-surface: #ffffff;
   --ui-elevated: #ffffff;
   --ui-field: #ffffff;
@@ -43,4 +54,7 @@
   --ui-on-danger: #311516;
   --ui-danger-soft: rgba(255, 143, 143, .12);
   --ui-warning: #ffd150;
+}
+@media (max-width: 700px) {
+  :root { --work-gap: 12px; --work-inset: 14px; }
 }

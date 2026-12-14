@@ -11,8 +11,9 @@
   <div>
     <p class="eyebrow">{{ item.status }}</p>
     <h1>{{ item.title }}</h1>
-    <p>{{ item.batchName }} · Session {{ item.sessionNumber }}</p>
+    <p>@if (className(item.batchName) !== item.title) { {{ className(item.batchName) }} · }Session {{ item.sessionNumber }} @if (item.teacherName) { · {{ item.teacherName }} }</p>
   </div>
+  @if (item.startedAt || item.status === 'completed') {
   <button
     type="button"
     class="primary-action"
@@ -21,6 +22,7 @@
   >
     {{ downloading() ? 'Downloading...' : 'Download attendance' }}
   </button>
+  }
 </section>
 
 <section class="detail-grid">
@@ -38,13 +40,14 @@
   <article>
     <span>Completed</span>
     <strong
-      >{{ item.completedAt ? (item.completedAt | date: 'medium') : 'Open'
+      >{{ item.completedAt ? (item.completedAt | date: 'medium') : (item.status === 'scheduled' ? 'Pending' : '—')
       }}</strong
     >
   </article>
   <article>
     <span>Room</span>
-    <strong>{{ item.roomId || 'Not created' }}</strong>
+    @if (item.roomId) { <details><summary>Room ID</summary><code>{{ item.roomId }}</code></details> }
+    @else { <strong>Not created</strong> }
   </article>
 </section>
 
@@ -63,10 +66,10 @@
   <div class="health-head">
     <div>
       <p class="eyebrow">Session health</p>
-      <h2>{{ ops.teacher.state }}</h2>
+      <h2>{{ stateLabel(ops.teacher.state) }}</h2>
       <p>
-        {{ ops.room?.incidentHealth || 'no-room-health' }} · {{
-        ops.participants.admitted }} admitted · {{ ops.issues.total }} safe
+        {{ ops.room?.incidentHealth ? stateLabel(ops.room!.incidentHealth) : 'No room activity' }} · {{
+        ops.participants.admitted }} admitted · {{ ops.issues.total }}
         issue{{ ops.issues.total === 1 ? '' : 's' }}
       </p>
     </div>
@@ -94,7 +97,7 @@
     <article>
       <span>Teacher</span>
       <strong
-        >{{ ops.teacher.connected ? 'Connected' : ops.teacher.state }}</strong
+        >{{ ops.teacher.connected ? 'Connected' : stateLabel(ops.teacher.state) }}</strong
       >
       <small>
         @if (ops.teacher.reconnectDeadlineAt) { Grace until {{
@@ -117,10 +120,10 @@
       <span>Media</span>
       <strong
         >{{ ops.media.audioProducers + ops.media.videoProducers +
-        ops.media.screenProducers }} live producers</strong
+        ops.media.screenProducers }} live streams</strong
       >
       <small
-        >{{ ops.media.liveConsumers }} consumers · {{
+        >{{ ops.media.liveConsumers }} subscriptions · {{
         ops.media.whiteboardProducers }} whiteboard</small
       >
     </article>
@@ -167,6 +170,7 @@
 </section>
 }
 
+@if (item.startedAt || item.status === 'completed') {
 <section class="attendance-card">
   <div>
     <p class="eyebrow">Attendance</p>
@@ -178,7 +182,9 @@
     </p>
   </div>
   <div class="attendance-metrics">
-    <span><strong>{{ item.attendance.absent }}</strong> absent</span>
+    @if (item.status === 'completed') {
+      <span><strong>{{ item.attendance.absent }}</strong> absent</span>
+    }
     <span><strong>{{ item.attendance.reconnects }}</strong> reconnects</span>
     <span
       ><strong>{{ item.attendance.averageDurationSeconds }}s</strong> avg
@@ -187,7 +193,12 @@
   </div>
 </section>
 
-@if (reportLoading() && !report()) {
+}
+@if (item.status === 'cancelled') {
+  <p class="report-note">This class was cancelled.</p>
+} @else if (item.status !== 'completed') {
+  <p class="report-note">The session report will be available after class.</p>
+} @else if (reportLoading() && !report()) {
 <section class="detail-state">Loading completed-session recap...</section>
 } @else if(reportError()) {
 <section class="detail-state">{{ reportError() }}</section>

@@ -415,3 +415,20 @@ select {
 .setting-copy p { font-size: 14px; line-height: 1.5; }
 
 .toggle-control input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+.live-settings-shell {
+  gap: var(--work-gap);
+  grid-template-columns: minmax(0, 1fr);
+  .settings-hero { align-items: center; gap: 14px; flex-wrap: wrap; padding: 0; border: 0; box-shadow: none; background: none; }
+  .settings-hero h1 { font-size: var(--page-title-size); }
+  .settings-hero .batch-name { font-size: 14px; overflow-wrap: anywhere; }
+  .settings-panel { padding: var(--work-inset); }
+  .settings-panel h2 { margin: 0 0 4px; font-size: 18px; }
+  .setting-row { gap: 12px; padding-block: 14px; }
+  .setting-copy p { font-size: 14px; }
+  @media (max-width: 610px) {
+    .hero-actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .hero-actions > .settings-save-state { grid-column: 1 / -1; }
+    .hero-actions :is(.button,.primary) { font-size: 13px; padding-inline: 6px; text-align: center; }
+  }
+}

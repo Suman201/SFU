@@ -1,7 +1,7 @@
 <main class="sfu-forms-shell">
   <section class="brand-band">
     <div>
-      <p class="eyebrow">Native WebRTC SFU</p>
+      <p class="eyebrow">Live rooms</p>
       <h1>Room console</h1>
     </div>
     <div class="brand-actions">
@@ -22,7 +22,8 @@
     </div>
   </section>
 
-  <section class="workspace">
+  <section class="workspace" [class.join-only]="!auth.user()?.canHostRooms">
+    @if (!auth.authenticated()) {
     <form class="panel" [formRoot]="authForm" (submit)="submitAuth($event)">
       <header>
         <h2>{{ authMode() === 'login' ? 'Sign in' : 'Create account' }}</h2>
@@ -46,12 +47,13 @@
         {{ authMode() === 'login' ? 'Sign in' : 'Register' }}
       </button>
     </form>
-
+    } @else {
+    @if (auth.user()?.canHostRooms) {
     <form class="panel" [formRoot]="roomForm" (submit)="createRoom($event)">
       <header>
         <h2>Create room</h2>
-        <span class="status" [class.ready]="auth.authenticated()">{{ auth.authenticated() ? 'Authenticated' : 'Auth required' }}</span>
       </header>
+      <p>Choose who can enter, then share the room ID with your guests.</p>
       <label>
         Room name
         <input [formField]="roomForm.name">
@@ -87,11 +89,13 @@
       </div>
       <button class="primary" type="submit" [disabled]="roomForm().invalid() || !auth.authenticated() || busy()">Create</button>
     </form>
+    }
 
     <form class="panel" [formRoot]="joinForm" (submit)="joinRoom($event)">
       <header>
         <h2>Join room</h2>
       </header>
+      <p>Use the room ID from your host and the name you want others to see.</p>
       <label>
         Room ID
         <input [formField]="joinForm.roomId">
@@ -103,9 +107,10 @@
       <label class="toggle-row"><input type="checkbox" [formField]="joinForm.asViewer"> Join as viewer</label>
       <button class="primary" type="submit" [disabled]="joinForm().invalid() || !auth.authenticated() || busy()">Join</button>
     </form>
+    }
   </section>
 
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 </main>

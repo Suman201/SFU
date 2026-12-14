@@ -2,13 +2,8 @@
 <main class="calendar-page site-page" id="main-content">
   <header class="page-heading">
     <div>
-      <p class="eyebrow">YOUR CLASSROOM, ON TIME</p>
       <h1>Class calendar<span>.</span></h1>
-      <p>
-        {{teacher()?'A clear view of your teaching week. Keep every class in
-        sync.':'Your learning, one class at a time. All times are shown in your
-        timezone.'}}
-      </p>
+      <p>{{ teacher() ? 'Review your schedule and update lesson times.' : 'Select a class to see lesson details and joining options.' }}</p>
     </div>
     <a
       class="quiet-link"

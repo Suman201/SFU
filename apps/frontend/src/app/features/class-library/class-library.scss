@@ -349,3 +349,13 @@
 }
 
 .library-apply { display: none; }@media(max-width:700px){.library-apply { display: inline-flex; }}
+
+.class-library-shell {
+  .library-results { gap: 10px; }
+  .library-result-card { padding: 14px 16px; background: var(--panel); border-radius: var(--work-radius); }
+  .result-main { min-width: 0; gap: 5px; }
+  .result-main > .data-pill { justify-self: start; width: fit-content; }
+  .result-main h3 { font-size: 17px; overflow-wrap: anywhere; }
+  .result-main :is(p, small) { font-size: 14px; overflow-wrap: anywhere; }
+  .result-meta { flex-wrap: wrap; }
+}

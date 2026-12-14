@@ -1904,6 +1904,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly selectionHasInk = computed(() => this.textDraft()?.mode === 'text' || this.selectionItems().some(element => element.type !== 'file'));
   protected readonly selectionHasFill = computed(() => this.textDraft()?.mode === 'text' || this.selectionItems().some(element => this.canElementReceiveFill(element)));
   protected readonly selectionSurfaceSize = signal({ width: 800, height: 600 });
+  private fittedView?: WhiteboardPageView & { pageId: string };
   private readonly selectionToolbarHeight = signal(112);
   private selectionToolbarObserver?: ResizeObserver;
   @ViewChild('selectionToolbar')
@@ -3828,6 +3829,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.panX.set(Math.round(padding + (width - bounds.width * scale) / 2 - bounds.x * scale));
     this.panY.set(Math.round(top + (height - bounds.height * scale) / 2 - bounds.y * scale));
     this.persistActivePageView();
+    this.fittedView = { pageId: this.activePageId(), zoom: scale, panX: this.panX(), panY: this.panY() };
     this.render();
   }
 
@@ -4747,6 +4749,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected selectionToolbarKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault(); event.stopPropagation();
+      const more = (event.currentTarget as HTMLElement).querySelector<HTMLDetailsElement>('.selection-more[open]');
+      if (more) {
+        more.open = false;
+        more.querySelector('summary')?.focus();
+        return;
+      }
       (this.textDraft() ? this.textEditor?.nativeElement : this.whiteboardCanvas?.nativeElement)?.focus();
       return;
     }
@@ -5804,6 +5812,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.context.lineCap = 'round';
     this.context.lineJoin = 'round';
+    // A participant's manual view takes precedence over their last explicit Fit.
+    const view = this.fittedView;
+    if (view && view.pageId === this.activePageId() && view.zoom === this.zoom()
+      && view.panX === this.panX() && view.panY === this.panY() && !this.textDraft()
+      && bounds.width > 0 && bounds.height > 0) {
+      this.fitContent();
+      return;
+    }
     this.render();
   }
 
@@ -10737,6 +10753,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private persistActivePageView(): void {
+    this.fittedView = undefined;
     const activePageId = this.activePageId();
     const view: WhiteboardPageView = {
       zoom: this.zoom(),
@@ -11267,16 +11284,17 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
     const bounds = this.boundsForElements(selectedIds);
     context.save();
-    context.setLineDash([6, 5]);
-    context.lineWidth = 1.5;
-    context.strokeStyle = this.cssVariable('--accent', '#0f5bf1');
-    context.strokeRect(bounds.x - 6, bounds.y - 6, bounds.width + 12, bounds.height + 12);
+    const scale = this.zoom();
     context.setLineDash([]);
+    context.lineWidth = 1.5 / scale;
+    context.strokeStyle = this.cssVariable('--accent', '#0b7973');
+    context.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
     context.fillStyle = this.cssVariable('--canvas-selection-fill', '#ffffff');
-    context.strokeStyle = this.cssVariable('--accent', '#0f5bf1');
     for (const handle of this.transformHandles(bounds)) {
-      context.fillRect(handle.x - 5, handle.y - 5, 10, 10);
-      context.strokeRect(handle.x - 5, handle.y - 5, 10, 10);
+      context.beginPath();
+      context.arc(handle.x, handle.y, 4.5 / scale, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
     }
     context.restore();
   }
@@ -11436,7 +11454,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!selectedIds.length) {
       return null;
     }
-    const tolerance = 9;
+    const tolerance = (window.matchMedia('(pointer: coarse)').matches ? 13 : 9) / this.zoom();
     for (const handle of this.transformHandles(this.boundsForElements(selectedIds))) {
       if (Math.abs(point.x - handle.x) <= tolerance && Math.abs(point.y - handle.y) <= tolerance) {
         return handle.handle;

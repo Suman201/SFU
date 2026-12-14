@@ -28,15 +28,16 @@ export class FinanceTeachersPage implements OnInit {
   protected readonly money = money;
   protected readonly initials = initials;
   protected readonly totals = computed(() => {
-    const rows = this.rows();
-    const sum = (key: keyof TeacherFinanceRow) => rows.reduce((total, row) => total + (row[key] as number), 0);
-    return {
-      currency: rows[0]?.currency ?? 'USD',
-      gross: sum('grossMinor'),
-      commission: sum('commissionMinor'),
-      owed: sum('pendingMinor') + sum('availableMinor') + sum('reservedMinor') + sum('frozenMinor'),
-      paidOut: sum('paidOutMinor'),
-    };
+    const groups = new Map<TeacherFinanceRow['currency'], { gross: number; commission: number; owed: number; paidOut: number }>();
+    for (const row of this.rows()) {
+      const total = groups.get(row.currency) ?? { gross: 0, commission: 0, owed: 0, paidOut: 0 };
+      total.gross += row.grossMinor;
+      total.commission += row.commissionMinor;
+      total.owed += row.pendingMinor + row.availableMinor + row.reservedMinor + row.frozenMinor;
+      total.paidOut += row.paidOutMinor;
+      groups.set(row.currency, total);
+    }
+    return Array.from(groups, ([currency, amounts]) => ({ currency, ...amounts }));
   });
 
   ngOnInit(): void {

@@ -142,6 +142,8 @@ export class UserDocument {
   @Prop({ type: String, index: true }) adminRoleId?: string;
   @Prop({ type: String, enum: SUPPORTED_CURRENCIES })
   preferredCurrency?: CurrencyCode;
+  @Prop({ type: String, enum: SUPPORTED_CURRENCIES })
+  pricingCurrency?: CurrencyCode;
   @Prop({ trim: true, maxlength: 120 })
   name?: string;
 

@@ -4,7 +4,7 @@
 }
 .admin-shell {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   min-height: 100dvh;
   background: var(--bg);
 }
@@ -15,15 +15,26 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--line);
-  background: var(--panel);
+  color: var(--rail-text);
+  background: var(--rail-bg);
   z-index: 50;
+  --nav-text: var(--rail-text);
+  --text: var(--rail-text);
+  --muted: var(--rail-muted);
+  --line: var(--rail-line);
+  --line-soft: var(--rail-line);
+  --green-ink: var(--rail-current-text);
+  --green-soft: var(--rail-current);
+  --hover: var(--rail-hover);
+  --focus: var(--rail-current);
+  --focus-ring: var(--rail-current);
+  scrollbar-color: var(--rail-line) transparent;
 }
 .brand-row {
   display: flex;
   align-items: center;
-  padding: 20px 20px 16px;
-  min-height: 78px;
+  padding: 10px 18px;
+  min-height: 64px;
 }
 .brand {
   display: block;
@@ -31,57 +42,23 @@
   overflow: hidden;
 }
 .brand .sapiovian-logo {
-  width: 176px;
+  width: 144px;
+  filter: brightness(0) invert(1);
   max-width: none;
-}
-.sidebar-caption {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 12px 14px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-}
-.workspace-mark {
-  display: grid;
-  place-items: center;
-  height: 29px;
-  width: 29px;
-  border-radius: 6px;
-  background: var(--green-soft);
-  color: var(--green-ink);
-  font-weight: 650;
-}
-.sidebar-caption strong {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-}
-.sidebar-caption small {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.workspace-role {
-  margin-left: auto;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  color: var(--muted);
 }
 .nav-search {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin: 0 12px 12px;
+  margin: 0 10px 8px;
   padding: 0 9px;
-  height: 42px;
-  border: 1px solid var(--line);
+  min-height: 36px;
+  border: 1px solid var(--rail-line);
   border-radius: 6px;
   color: var(--muted);
-  background: var(--bg);
+  background: var(--rail-hover);
 }
+.nav-search input::placeholder { color: var(--rail-muted); opacity: 1; }
 .nav-search admin-icon {
   width: 15px;
   height: 15px;
@@ -122,25 +99,24 @@ nav {
   margin-bottom: 13px;
 }
 .nav-group h2 {
-  margin: 12px 10px 6px;
+  margin: 10px 10px 6px;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.75px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .09em;
   text-transform: uppercase;
 }
 nav a {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
-  margin: 2px 0;
-  padding: 7px 10px;
-  border-radius: 5px;
+  min-height: 35px;
+  padding: 6px 10px;
+  border-radius: 7px;
   color: var(--nav-text);
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 450;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.35;
 }
 nav a admin-icon {
@@ -190,8 +166,8 @@ nav a.active admin-icon {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  height: 62px;
-  padding: 0 28px;
+  min-height: 48px;
+  padding: 5px 20px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -272,7 +248,7 @@ nav a.active admin-icon {
   color: var(--muted);
 }
 .page-content {
-  padding: 26px 28px 40px;
+  padding: var(--work-gap) 20px 32px;
   width: 100%;
   max-width: 1800px;
   margin: auto;
@@ -301,12 +277,11 @@ nav a.active admin-icon {
     grid-template-columns: 68px minmax(0, 1fr);
   }
   .nav-collapsed .brand-row {
-    padding: 20px 17px;
+    padding: 12px 19px;
   }
   .nav-collapsed .brand {
-    width: 34px;
+    width: 28px;
   }
-  .nav-collapsed .sidebar-caption,
   .nav-collapsed .nav-search,
   .nav-collapsed .nav-group h2,
   .nav-collapsed nav a span,
@@ -369,11 +344,11 @@ nav a.active admin-icon {
     z-index: 2390;
   }
   .topbar {
-    height: 58px;
+    min-height: 52px;
     padding: 0 18px;
   }
   .page-content {
-    padding: 22px 20px 32px;
+    padding: var(--work-gap) 18px 28px;
   }
 }
 @media (max-width: 560px) {
@@ -400,7 +375,7 @@ nav a.active admin-icon {
     padding-left: 8px;
   }
   .page-content {
-    padding: 20px 14px 28px;
+    padding: var(--work-gap) 14px 28px;
   }
 }
 

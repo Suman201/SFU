@@ -145,7 +145,7 @@ export class WorkspaceNavigation {
               {
                 label: 'Explore classes',
                 path: '/student/explore',
-                icon: 'search',
+                icon: 'explore',
               },
               { label: 'Learning resources', path: '/resources', icon: 'book' },
             ],

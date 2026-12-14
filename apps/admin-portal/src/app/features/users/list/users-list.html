@@ -1,12 +1,5 @@
 <section class="page-head">
-  <div>
-    <p class="eyebrow">Access control</p>
-    <h1>Users</h1>
-    <p>
-      Manage teacher, student, admin, and super admin accounts from one
-      workspace.
-    </p>
-  </div>
+  <h1>Users</h1>
 </section>
 
 <section class="summary-grid" aria-label="User summary">
@@ -153,30 +146,30 @@
   }
 
   <div class="data-table-wrap" style="--data-table-min-width: 1060px" sfuTableScroll aria-label="User directory table">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>User</th>
-          <th>Role</th>
-          <th>Status</th>
-          <th>Phone</th>
-          <th>Created</th>
-          <th>Last login</th>
-          <th class="row-menu-cell">Actions</th>
+    <table class="data-table mobile-cards" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">User</th>
+          <th role="columnheader" scope="col">Role</th>
+          <th role="columnheader" scope="col">Status</th>
+          <th role="columnheader" scope="col">Phone</th>
+          <th role="columnheader" scope="col">Created</th>
+          <th role="columnheader" scope="col">Last login</th>
+          <th role="columnheader" scope="col" class="row-menu-cell">Actions</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         @if (loading()) {
-        <tr>
-          <td colspan="7" class="empty-state">Loading users...</td>
+        <tr role="row">
+          <td role="cell" colspan="7" class="empty-state">Loading users...</td>
         </tr>
         } @else if(!rows().length) {
-        <tr>
-          <td colspan="7" class="empty-state">No users match these filters.</td>
+        <tr role="row">
+          <td role="cell" colspan="7" class="empty-state">No users match these filters.</td>
         </tr>
         } @else { @for (row of rows(); track trackByUser($index, row)) {
-        <tr>
-          <td>
+        <tr role="row">
+          <td role="cell" data-label="User">
             <div class="primary-cell">
               <span class="table-avatar">{{ initials(row) || 'US' }}</span>
               <div>
@@ -185,47 +178,45 @@
               </div>
             </div>
           </td>
-          <td>
+          <td role="cell" data-label="Role">
             <span class="data-pill {{ roleClass(row.primaryRole) }}"
               >{{ roleLabel(row.primaryRole) }}</span
             >
           </td>
-          <td>
+          <td role="cell" data-label="Status">
             <span class="data-pill {{ statusClass(row.status) }}"
               >{{ row.disabled ? 'disabled' : row.status }}</span
             >
           </td>
-          <td>{{ row.phone || 'Not added' }}</td>
-          <td>
+          <td role="cell" data-label="Phone">{{ row.phone || 'Not added' }}</td>
+          <td role="cell" data-label="Created">
             {{ row.createdAt ? (row.createdAt | date: 'mediumDate') : 'Unknown'
             }}
           </td>
-          <td>
+          <td role="cell" data-label="Last login">
             {{ row.lastLoginAt ? (row.lastLoginAt | date: 'medium') : 'Never' }}
           </td>
-          <td class="row-menu-cell">
+          <td role="cell" data-label="Actions" class="row-menu-cell">
             <div class="table-row-menu">
               @if (auth.can('admin:users:read')) {<a
                 class="table-action"
                 [routerLink]="['/users', row.id]"
                 >View</a
-              >} @if (row.disabled || row.status !== 'active') { @if
-              (auth.canManageAccount(row)) {<button
-                type="button"
-                class="table-action primary"
-                [disabled]="pendingUserId() === row.id"
-                (click)="activate(row)"
-              >
-                Activate</button
-              >} } @else { @if (auth.canManageAccount(row) && row.id !==
-              auth.user()?.id) {<button
-                type="button"
-                class="table-action danger"
-                [disabled]="pendingUserId() === row.id"
-                (click)="deactivate(row)"
-              >
-                Deactivate</button
-              >} }
+              >}
+              @let inactive = row.disabled || row.status !== 'active';
+              @if (auth.canManageAccount(row) && (inactive || row.id !== auth.user()?.id)) {
+                <button #trigger type="button" class="table-menu-button" [attr.aria-label]="'Actions for ' + row.name"
+                  [attr.popovertarget]="'user-actions-' + row.id" [disabled]="pendingUserId() === row.id">
+                  <span aria-hidden="true">•••</span>
+                </button>
+                <div #actions popover="auto" [id]="'user-actions-' + row.id" class="user-actions-panel"
+                  (beforetoggle)="positionActions($event, trigger, actions)">
+                  <button type="button" [class.danger]="!inactive" class="table-action"
+                    (click)="actions.hidePopover(); trigger.focus(); inactive ? activate(row) : deactivate(row)">
+                    {{ inactive ? 'Activate' : 'Deactivate' }}
+                  </button>
+                </div>
+              }
             </div>
           </td>
         </tr>

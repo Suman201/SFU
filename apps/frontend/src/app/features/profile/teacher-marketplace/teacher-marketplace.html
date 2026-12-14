@@ -88,7 +88,13 @@
       @for (teacher of teachers(); track teacher.teacherId) {
         @if (featuredCount() && $first) { <div class="placement-heading"><h2>Featured teachers</h2><p>Explore their subjects, teaching style and lesson options.</p></div> }
         @else if (featuredCount() && $index === featuredCount()) { <div class="placement-heading more-teachers-heading"><h2>More teachers</h2></div> }
-        <sfu-teacher-card animate.enter="teacher-card-enter" [teacher]="teacher" [preview]="previews()[teacher.teacherId]" [subjects]="subjectNames(teacher)" [headingLevel]="featuredCount() ? 3 : 2" [tone]="$index" />
+        <sfu-teacher-card animate.enter="teacher-card-enter" [teacher]="teacher" [preview]="previews()[teacher.teacherId]" [subjects]="subjectNames(teacher)" [headingLevel]="featuredCount() ? 3 : 2" [tone]="$index">
+          @if (teacher.promoted) {
+            <span class="promotion-label promotion-badge">
+              {{ teacher.promotionPlacement === 'marketplace_featured' ? 'Featured · Paid placement' : 'Sponsored' }}
+            </span>
+          }
+        </sfu-teacher-card>
       } @empty {
         @if (!error()) {
           <div class="ui-state empty-state">

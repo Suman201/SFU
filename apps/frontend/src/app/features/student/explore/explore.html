@@ -1,5 +1,5 @@
 @if(!desktop){<sfu-header />}
-<main class="student-page-shell site-page">
+<main id="main-content" class="student-page-shell site-page">
   <section class="page-heading">
     <div>
 
@@ -16,6 +16,17 @@
     </div>
   </section>
 
+  @if (batches().length) {
+    <div class="catalog-tools" role="search" aria-label="Explore classes">
+      <label>Find a class
+        <input #query type="search" placeholder="Class, teacher or subject" [value]="search()" (input)="search.set(query.value)" />
+      </label>
+      <span role="status">{{ matches().length }} {{ matches().length === 1 ? 'class' : 'classes' }}</span>
+      @if (search()) {
+        <button type="button" class="table-action" (click)="search.set(''); query.focus()">Clear search</button>
+      }
+    </div>
+  }
   <section class="batch-grid" aria-label="Available classes">
     @if (enrollment.availableBatchesError()) {
       <div class="form-alert">{{ enrollment.availableBatchesError() }}</div>
@@ -36,17 +47,17 @@
         <p>Finding classes open for enrollment.</p>
       </div>
     } @else if (batches().length) {
-      @for (batch of batches(); track batch.id) {
+      @for (batch of matches(); track batch.id) {
         <article class="batch-card" [class.enrolled]="isEnrolled(batch)">
           <header>
             <div>
               @if(batch.level){<p class="level">{{ batch.level }}</p>}
               <h2>{{ batch.title }}</h2>
             </div>
-            <span class="capacity">{{ enrollment.enrollmentCount(batch) }}/{{ batch.capacity }}</span>
+            <span class="capacity" title="Places taken">{{ enrollment.enrollmentCount(batch) }}/{{ batch.capacity }}</span>
           </header>
 
-          <p class="subject">{{ batch.subject }}</p>
+          @if (batch.subject && batch.subject !== 'General course') { <p class="subject">{{ batch.subject }}</p> }
 
           <a class="teacher-row" [routerLink]="['/teachers', batch.teacherId]">
             <span>{{ batch.teacherName[0] }}</span>
@@ -57,11 +68,11 @@
           </a>
 
           <div class="batch-meta">
-            <span>{{ batch.schedule }}</span>
+            <span class="schedule">{{ batch.schedule }}</span>
             <span>{{ batch.durationMinutes }} min</span>
-            <span>{{ batch.totalWeeks }} weeks</span>
+            <span>{{ batch.totalWeeks }} {{ batch.totalWeeks === 1 ? 'week' : 'weeks' }}</span>
             <span class="money-value">{{ feeLabel(batch) }}</span>
-            <span>Starts {{ formatStart(batch.startsAt) }}</span>
+            <span class="start">Starts {{ formatStart(batch.startsAt) }}</span>
           </div>
 
           <div class="progress-track" role="progressbar" aria-label="Class enrollment" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="enrollmentPercent(batch)">
@@ -79,6 +90,8 @@
             }
           </footer>
         </article>
+      } @empty {
+        <div class="empty-state"><h3>No matching classes</h3><p>Try a different subject or teacher, or clear your search.</p></div>
       }
     } @else if (enrollment.availableBatchesError()) {
       <div class="empty-state">

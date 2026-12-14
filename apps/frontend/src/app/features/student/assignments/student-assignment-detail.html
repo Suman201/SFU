@@ -1,5 +1,5 @@
 <sfu-header />
-<main class="assignment-detail-shell site-page">
+<main id="main-content" class="assignment-detail-shell site-page">
   @if (loading()) {
     <section class="assignment-state">
       <h1>Loading assignment</h1>
@@ -25,10 +25,17 @@
     <section class="assignment-grid">
       <article class="assignment-card">
         <header>
-          <p class="eyebrow">Instructions</p>
           <h2>What to do</h2>
         </header>
-        <p>{{ assignment.instructions }}</p>
+        <p class="instructions">{{ assignment.instructions }}</p>
+        @if (!readOnly()) {
+          <div class="accepted-work">
+            <strong>Accepted formats</strong>
+            @if (canUse('text')) { <span>Written response</span> }
+            @if (canUse('link')) { <span>Web link</span> }
+            @if (canUse('file')) { <span>File upload</span> }
+          </div>
+        }
         @if (assignment.attachments.length) {
           <div class="attachment-list">
             @for (attachment of assignment.attachments; track attachment.id) {
@@ -43,7 +50,6 @@
 
       <article class="assignment-card submit-card">
         <header>
-          <p class="eyebrow">Your work</p>
           <h2>{{ readOnly() ? 'Saved response' : 'Submit response' }}</h2>
         </header>
         @if (submission()?.feedback) {
@@ -70,10 +76,13 @@
         } @else {
           <form (submit)="submit($event)">
             @if (canUse('text')) {
-              <label>
-                <span>Your answer</span>
-                <textarea rows="7" [value]="text()" (input)="updateText($event)" placeholder="Write your response"></textarea>
-              </label>
+              <div class="answer-field">
+                <div class="answer-label">
+                  <label for="assignment-answer">Your answer</label>
+                  <small id="answer-length">{{ text().length }} {{ text().length === 1 ? 'character' : 'characters' }}</small>
+                </div>
+                <textarea id="assignment-answer" aria-describedby="answer-length" rows="7" [value]="text()" (input)="updateText($event)" placeholder="Write your response"></textarea>
+              </div>
             }
             @if (canUse('link')) {
               <div class="link-grid">

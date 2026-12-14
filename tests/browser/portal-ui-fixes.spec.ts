@@ -73,17 +73,49 @@ test('portal fixes preserve real notifications, lesson times and a consistent re
         const first=await student.locator('.metric-card').nth(0).boundingBox(),second=await student.locator('.metric-card').nth(1).boundingBox();
         expect(first!.y).toBeCloseTo(second!.y,0); expect(second!.x).toBeGreaterThan(first!.x);
       }
+      await expect(student.getByRole('link',{name:'View class history',exact:true})).toHaveAttribute('href','/student/classes/completed');
+      if(width===390) {
+        const activity=student.locator('.quiet-metrics');
+        await expect(activity.locator('dd').first()).toBeHidden();
+        await activity.locator('summary').click();
+        await expect(activity.getByText('Assignments',{exact:true})).toBeVisible();
+        await activity.locator('summary').click();
+      }
       await capture(student,'progress-'+suffix);
+      await student.goto(web.origin+'/desktop/settings');
+      const report=student.locator('.report-card');
+      await expect(report.getByLabel('What happened?')).toBeHidden();
+      await capture(student,'desktop-settings-'+suffix);
+      await report.locator('summary').press('Enter');
+      await report.getByLabel('What happened?').fill('Test audio report');
+      await report.locator('summary').click();
+      await report.locator('summary').click();
+      await expect(report.getByLabel('What happened?')).toHaveValue('Test audio report');
+      const downloaded=student.waitForEvent('download');
+      await report.getByRole('button',{name:'Save problem report'}).click();
+      expect((await downloaded).suggestedFilename()).toBe('classroom-problem-report.json');
       const teacher=await open('teacher'); await teacher.goto(web.origin+'/teacher/dashboard');
       await expect(teacher.locator('.data-table tbody tr').first()).toContainText('Algebra practice lesson');
       await expect(teacher.locator('.data-table tbody tr').first()).toContainText(/GMT\+5:30|IST/);
       await expect(teacher.locator('.schedule-summary').first()).toHaveText('');
+      await expect(teacher.getByRole('button',{name:'Create a class group',exact:true})).toHaveCount(1);
+      await expect(teacher.locator('.teaching-focus time')).toContainText(/GMT\+5:30|IST/);
       await capture(teacher,'teacher-dashboard-'+suffix);
       const operator=await open('admin');await operator.goto(admin.origin+'/users');
       await expect(operator.getByRole('button',{name:'Apply',exact:true})).toBeVisible();
       const action=await operator.getByRole('button',{name:'Apply',exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor);
       expect(action).toBe(mode==='dark'?'rgb(120, 201, 191)':'rgb(11, 121, 115)');
       await capture(operator,'admin-users-'+suffix);
+      const row=operator.locator('tbody tr').filter({hasText:stack.users.student.email});
+      const actions=row.getByRole('button',{name:/^Actions for/});
+      await expect(row.getByRole('link',{name:'View',exact:true})).toBeVisible();
+      await actions.press('Enter');
+      const deactivate=row.getByRole('button',{name:'Deactivate',exact:true});
+      await expect(deactivate).toBeInViewport();
+      await deactivate.press('Enter');
+      const confirm=operator.getByRole('dialog',{name:/Deactivate/});
+      await confirm.getByRole('button',{name:'Cancel',exact:true}).press('Enter');
+      await expect(actions).toBeFocused();
       const guest=await open('guest');
       for(const route of ['/','/teachers','/about','/contact-us','/student/login']) {
         await guest.goto(web.origin+route);

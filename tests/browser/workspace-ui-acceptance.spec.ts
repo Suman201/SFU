@@ -68,15 +68,14 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
             name: `Switch to ${theme} mode`,
             exact: true,
           });
-        if (!(await toggle.isVisible()))
-          await header
-            .getByRole('button', { name: 'Menu', exact: true })
-            .click();
+        const controls = header.getByRole('button', { name: 'Workspace controls', exact: true });
+        if (!(await toggle.isVisible())) {
+          const trigger = await controls.isVisible() ? controls : header.getByRole('button', { name: 'Menu', exact: true });
+          await trigger.click();
+        }
         await toggle.click();
-        const close = header.getByRole('button', {
-          name: 'Close',
-          exact: true,
-        });
+        if (await controls.isVisible()) await page.keyboard.press('Escape');
+        const close = header.getByRole('button', { name: 'Close', exact: true });
         if (await close.isVisible()) await close.click();
       }
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -378,6 +377,8 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
         .locator('sfu-header')
         .getByRole('dialog', { name: 'Notifications', exact: true });
       await expect(panel).toBeVisible();
+      // Measure the open drawer after its slide-in animation finishes.
+      await settle(teacher);
       const bounds = await panel.boundingBox();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
@@ -398,6 +399,13 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
     await expect(
       teacher.getByRole('dialog', { name: 'New class group', exact: true }),
     ).not.toBeVisible();
+    await teacher.setViewportSize({ width: 390, height: 844 });
+    const groups = teacher.getByRole('region', { name: 'Class groups table' });
+    expect(await groups.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    const more = groups.locator('.group-menu summary').first();
+    await more.press('Enter');
+    await expect(groups.getByRole('link', { name: 'Reschedule', exact: true })).toBeVisible();
+    await more.press('Enter');
     await teacher.setViewportSize({ width: 1440, height: 1000 });
     await teacher.locator('.group-menu summary').last().click();
     const reschedule = teacher

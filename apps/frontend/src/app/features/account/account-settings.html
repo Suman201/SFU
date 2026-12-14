@@ -1,6 +1,6 @@
 <sfu-header />
 <main class="pay-shell site-page account-shell">
-  <header class="pay-head"><div><p class="eyebrow">Your account</p><h1>Account settings</h1><p>Manage your details, preferences and sign-in security.</p></div><a class="table-action" [routerLink]="auth.role() === 'teacher' ? '/teacher/profile' : '/student/profile'">Edit profile</a></header>
+  <header class="pay-head"><div><h1>Account settings</h1><p>Manage your details, preferences and sign-in security.</p></div><a class="table-action" [routerLink]="auth.role() === 'teacher' ? '/teacher/profile' : '/student/profile'">Edit profile</a></header>
   <nav class="account-tabs" aria-label="Account"><a routerLink="/account/settings" aria-current="page">Account settings</a><a routerLink="/account/billing">Billing</a></nav>
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
@@ -30,6 +30,29 @@
         <p class="muted small">Display currency saves automatically. Payments retain their original currency.</p>
         @if (currency.notice()) { <p class="notice attention" role="status">{{ currency.notice() }}</p> }
       </section>
+      @if (auth.role() === 'teacher') {
+        <section class="panel-card" id="account-panel-pricing" role="tabpanel" aria-labelledby="account-tab-pricing" tabindex="0" [hidden]="activeSection() !== 'pricing'">
+          <h2>Class and lesson pricing</h2>
+          <p>Choose the currency students pay in for new classes and lesson offers.</p>
+          @if (pricing(); as saved) {
+            <form class="account-form" (ngSubmit)="savePricing()">
+              <label>Pricing currency
+                <select name="pricingCurrency" [(ngModel)]="priceCode" [disabled]="!!busy()" required>
+                  @if (!saved.currencies.includes(saved.currency)) {
+                    <option value="" disabled>{{ saved.currency }} is unavailable. Choose a currency</option>
+                  }
+                  @for (code of saved.currencies; track code) { <option [value]="code">{{ code }}</option> }
+                </select>
+              </label>
+              <p class="muted small">Existing prices, bookings and invoices keep their original currency. You can change your display currency in Preferences.</p>
+              <button class="action-button" type="submit" [disabled]="!!busy() || !priceCode || priceCode === saved.currency">Save pricing currency</button>
+            </form>
+          } @else if (pricingFailed()) {
+            <p role="alert">We couldn’t load your pricing currency.</p>
+            <button type="button" class="table-action" (click)="loadPricing()">Try again</button>
+          } @else { <p role="status">Loading pricing currency…</p> }
+        </section>
+      }
       <section class="panel-card" id="account-panel-notifications" role="tabpanel" aria-labelledby="account-tab-notifications" tabindex="0" [hidden]="activeSection() !== 'notifications'"><h2 id="notification-title">Notifications</h2>
         <form ngNativeValidate (ngSubmit)="saveNotifications()" class="account-form">
           <label class="check-row"><input name="notificationEmail" type="checkbox" [(ngModel)]="notificationEmail" /> Email notifications</label>

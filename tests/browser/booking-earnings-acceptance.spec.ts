@@ -29,6 +29,7 @@ test('booking earnings, currency payouts and reviewed historical policies use re
   }
   let offset = 0;
   async function booking(title: string, currency: string, netMinor: number) {
+    await api('teacher', 'PATCH', 'account/pricing-currency', { currency });
     const offer = await api('teacher', 'POST', 'bookings/teacher/offers', { title, description: 'Synthetic finance browser acceptance.', amountMinor: netMinor, currency, durationMinutes: 30, active: true });
     const slot = await api('teacher', 'POST', 'bookings/teacher/slots', { offerId: offer.id, startsAt: new Date(Math.ceil((Date.now() + (96 + offset++) * 3600000) / 300000) * 300000).toISOString() });
     const order = await api('student', 'POST', 'bookings/slots/' + slot.id + '/reserve', { requestId: randomUUID(), expectedTotalMinor: offer.price.amountMinor, expectedOfferVersion: offer.version, billing: { name: 'Synthetic finance learner', email: stack.users.student.email, address: '123 Browser Test Street', countryCode: 'GB', vatNumber: '' } });
@@ -76,7 +77,10 @@ test('booking earnings, currency payouts and reviewed historical policies use re
     await staff.goto(admin.origin + '/finance/payouts');
     const payoutRow = staff.getByRole('row').filter({ hasText: 'Avery Morgan' });
     await payoutRow.getByRole('button', { name: 'Approve & send', exact: true }).click();
+    const approved = staff.waitForResponse(response =>
+      response.request().method() === 'POST' && /\/payouts\/[^/]+\/approve$/.test(response.url()));
     await staff.getByRole('button', { name: 'Send payout', exact: true }).click();
+    expect((await approved).ok()).toBe(true);
     await expect(staff.getByRole('status')).toContainText('Sent');
     await teacher.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(teacher.getByRole('region', { name: 'Balances' }).getByText('€20.00', { exact: true })).toBeVisible();
@@ -106,10 +110,11 @@ test('booking earnings, currency payouts and reviewed historical policies use re
       expect((await new AxeBuilder({ page: teacher }).include('.pay-shell').withRules(['button-name', 'label', 'aria-valid-attr-value', 'color-contrast']).analyze()).violations).toEqual([]);
       await teacher.screenshot({ path: path.join(folder, 'teacher-earnings-' + width + '.png'), fullPage: true });
     }
-    // Workspace appearance controls stay in the top bar at mobile widths.
     const header = teacher.locator('sfu-header');
+    await header.getByRole('button', { name: 'Workspace controls', exact: true }).click();
     await header.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
     await expect(teacher.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await teacher.keyboard.press('Escape');
     await settlePresentation(teacher);
     expect((await new AxeBuilder({ page: teacher }).include('.pay-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await teacher.screenshot({ path: path.join(folder, 'teacher-earnings-dark.png'), fullPage: true });

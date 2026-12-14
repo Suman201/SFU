@@ -3,7 +3,8 @@ import { AdminFormFeedback, manageInlineEditorFocus } from '../../../shared/admi
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
 import { AuthService } from '../../../core/services/auth.service';
-import { SUPPORTED_CURRENCIES, CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
+import { selectedTeacherPricing } from '../teacher-pricing';
+import { CURRENCY_DECIMALS, isCurrencyCode, formatMoneyWithCode, majorToMinor, type CurrencyCode } from '@native-sfu/contracts';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,6 +17,7 @@ import type {
   AdminBatchSummary,
   AdminBatchWeekday
 } from '@native-sfu/contracts';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
@@ -39,7 +41,6 @@ type BatchStatusFilter = AdminBatchStatus | 'all';
 })
 export class BatchesList implements OnInit {
   protected readonly auth = inject(AuthService);
-  protected readonly currencies = SUPPORTED_CURRENCIES;
   protected priceStep(code: string): number { return isCurrencyCode(code) ? 10 ** -CURRENCY_DECIMALS[code] : 0.01; }
   protected feeLabel(batch: { feeAmount?: number; feeMinor?: number; feeCurrency?: CurrencyCode }): string {
     if (batch.feeCurrency && batch.feeMinor !== undefined) return batch.feeMinor === 0 ? 'Free' : formatMoneyWithCode({ amountMinor: batch.feeMinor, currency: batch.feeCurrency });
@@ -83,17 +84,20 @@ export class BatchesList implements OnInit {
     year: [new Date().getUTCFullYear(), [Validators.required, Validators.min(2000), Validators.max(2100)]],
     maxCapacity: [30, [Validators.required, Validators.min(1), Validators.max(1000)]],
     feeAmount: [0, [Validators.required, Validators.min(0)]],
-    feeCurrency: ['EUR', [Validators.required]],
     dayOfWeek: ['MONDAY' as AdminBatchWeekday],
     startTime: ['10:00', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]]
   });
 
-  constructor() { manageInlineEditorFocus(this.showCreate); }
+  protected readonly pricing = selectedTeacherPricing(this.createForm.controls.teacherId);
+
+  constructor() {
+    manageInlineEditorFocus(this.showCreate);
+    this.createForm.controls.teacherId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.createForm.controls.feeAmount.reset(0);
+    });
+  }
 
   ngOnInit(): void {
-    this.api.getCurrencyCatalogue().subscribe({ next: catalogue => {
-      if (this.createForm.controls.feeCurrency.pristine) this.createForm.controls.feeCurrency.setValue(catalogue.defaultCurrency);
-    }, error: () => undefined });
     this.readQueryParams();
 
 
@@ -169,9 +173,10 @@ export class BatchesList implements OnInit {
     this.saving.set(true);
     this.error.set('');
     this.success.set('');
-    if (!isCurrencyCode(value.feeCurrency)) { this.error.set('Select a price currency.'); this.saving.set(false); return; }
+    const feeCurrency = this.pricing().currency;
+    if (!feeCurrency) { this.error.set(this.pricing().message); this.saving.set(false); return; }
     let feeMinor: number;
-    try { feeMinor = majorToMinor(value.feeAmount, value.feeCurrency); }
+    try { feeMinor = majorToMinor(value.feeAmount, feeCurrency); }
     catch (error) { this.error.set(error instanceof Error ? error.message : 'Invalid price.'); this.saving.set(false); return; }
     this.api
       .createBatch(value.courseId.trim(), {
@@ -181,7 +186,7 @@ export class BatchesList implements OnInit {
         year: Number(value.year),
         maxCapacity: Number(value.maxCapacity),
         feeMinor,
-        feeCurrency: value.feeCurrency,
+        feeCurrency,
         schedule: [{ dayOfWeek: value.dayOfWeek, startTime: value.startTime }]
       })
       .pipe(finalize(() => this.saving.set(false)))

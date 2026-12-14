@@ -4,14 +4,7 @@
   class="teacher-dashboard-shell site-page discovery-page"
 >
   <section class="dashboard-hero">
-    <div>
-      <p class="eyebrow">Teacher workspace</p>
-      <h1>My teaching</h1>
-      <p class="dashboard-description">
-        Manage your class groups, schedules and students.
-      </p>
-    </div>
-
+    <h1>My teaching</h1>
     <div class="hero-actions">
       <button
         class="button"
@@ -19,9 +12,7 @@
         [disabled]="loading()"
         (click)="refreshDashboard()"
       >
-        <sfu-ui-icon name="refresh" /> Refresh</button
-      ><button class="primary" type="button" (click)="openCreateDrawer()">
-        Create a class group <sfu-ui-icon name="plus" />
+        <sfu-ui-icon name="refresh" /> Refresh
       </button>
     </div>
   </section>
@@ -32,8 +23,11 @@
     </div>
   }
   <section class="teaching-focus" aria-label="Next teaching action">
-    <div>
-      <p class="ui-kicker">
+    @if (focusSession(); as session) {
+      <sfu-lesson-date [start]="session.scheduledAt" />
+    }
+    <div class="lesson-heading">
+      <p class="ui-kicker" [class.live]="focusSession()?.status === 'live'">
         {{
           focusSession()?.status === "live"
             ? "Your classroom is live"
@@ -42,11 +36,11 @@
       </p>
       @if (focusSession(); as session) {
         <h2>{{ session.title }}</h2>
-        <p>
-          {{ sessionBatchName(session) }} ·
-          {{ formatDateTime(session.scheduledAt) }} ·
-          {{ session.durationMinutes }} min
-        </p>
+        <div class="lesson-schedule">
+          <time [attr.datetime]="session.scheduledAt">{{ formatDateTime(session.scheduledAt) }}</time>
+          <span>{{ session.durationMinutes }} min</span>
+        </div>
+        @if (sessionBatchName(session) !== session.title) { <p>{{ sessionBatchName(session) }}</p> }
       } @else {
         <h2>
           {{
@@ -103,15 +97,10 @@
   </ol>
   }
   @if (loading() || batches().length) {
-  <section class="metric-grid" aria-label="Teacher operations summary">
+  <section class="metric-grid" sfuScrollReveal aria-label="Teacher operations summary">
     @for (metric of metrics(); track metric.label) {
-      <article
-        class="metric-card"
-        [class.green]="metric.tone === 'green'"
-        [class.rose]="metric.tone === 'rose'"
-        [class.coral]="metric.tone === 'coral'"
-        [class.amber]="metric.tone === 'amber'"
-      >
+      <article class="metric-card">
+        <sfu-ui-icon [name]="metric.icon" />
         <span>{{ loading() ? "—" : metric.value }}</span>
         <p>{{ metric.label }}</p>
       </article>
@@ -121,7 +110,7 @@
   @if (todaySessions().length || nextBatchActions().length > 1) {
   <section class="ops-grid">
     @if(todaySessions().length){
-    <article class="panel today-panel">
+    <article class="panel today-panel" sfuScrollReveal>
       <header>
         <div>
           <p class="eyebrow">Today</p>
@@ -208,7 +197,7 @@
     </article>
 
     }
-    <article class="panel upcoming-panel" [class.full-width]="!todaySessions().length">
+    <article class="panel upcoming-panel" sfuScrollReveal [class.full-width]="!todaySessions().length">
       <header>
         <div>
           <p class="eyebrow">Upcoming sessions</p>
@@ -276,15 +265,15 @@
   </section>
 
   }
+  }
   <section class="panel table-panel">
     <header>
       <div>
-        <p class="eyebrow">Manage</p>
         <h2>Class groups</h2>
       </div>
-      @if (batches().length) { <button type="button" (click)="openCreateDrawer()">
-        Create a class group
-      </button> }
+      <button type="button" (click)="openCreateDrawer()">
+        <sfu-ui-icon name="plus" /> Create a class group
+      </button>
     </header>
 
     @if (loading()) {
@@ -299,14 +288,14 @@
       <div class="data-table-shell">
         <div class="data-table-toolbar">
           <label class="group-search"
-            >Search class groups<input
+            ><span class="sr-only">Search class groups</span><sfu-ui-icon name="search" /><input
               type="search"
               aria-label="Search class groups"
               [value]="groupQuery()"
               (input)="groupQuery.set($any($event.target).value)"
-              placeholder="Class or course name" /></label
+              placeholder="Search class groups" /></label
           ><label class="group-status"
-            >Class group status<select
+            ><span class="sr-only">Class group status</span><select
               [value]="groupStatus()"
               (change)="groupStatus.set($any($event.target).value)"
             >
@@ -324,21 +313,21 @@
           aria-label="Class groups table"
           style="--data-table-min-width: 820px"
         >
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Class group</th>
-                <th scope="col">Fee</th>
-                <th scope="col">Students</th>
-                <th scope="col">Next class</th>
-                <th scope="col">Attendance</th>
-                <th scope="col">Actions</th>
+          <table class="data-table mobile-cards" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Class group</th>
+                <th role="columnheader" scope="col">Fee</th>
+                <th role="columnheader" scope="col">Students</th>
+                <th role="columnheader" scope="col">Next class</th>
+                <th role="columnheader" scope="col">Attendance</th>
+                <th role="columnheader" scope="col">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (batch of visibleBatches(); track batch.id) {
-                <tr>
-                  <td>
+                <tr role="row">
+                  <td role="cell" data-label="Class group">
                     <a
                       class="table-primary-cell"
                       [routerLink]="['/teacher/dashboard/batches', batch.id]"
@@ -353,9 +342,9 @@
                       ></a
                     >
                   </td>
-                  <td>{{ feeLabel(batch) }}</td>
-                  <td>{{ batch.enrolledCount }}/{{ batch.maxCapacity }}</td>
-                  <td>
+                  <td role="cell" data-label="Fee">{{ feeLabel(batch) }}</td>
+                  <td role="cell" data-label="Students">{{ batch.enrolledCount }}/{{ batch.maxCapacity }}</td>
+                  <td role="cell" data-label="Next class">
                     @if (nextSession(batch); as session) {
                       <span>{{ formatDateTime(session.scheduledAt) }}</span>
                     } @else {
@@ -365,8 +354,8 @@
                       scheduleLabel(batch)
                     }}</small>
                   </td>
-                  <td>{{ averageAttendanceLabel(batch) }}</td>
-                  <td>
+                  <td role="cell" data-label="Attendance">{{ averageAttendanceLabel(batch) }}</td>
+                  <td role="cell" data-label="Actions">
                     <div class="table-actions">
                       @if (nextSession(batch)) {
                         <button
@@ -417,8 +406,8 @@
                   </td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="6">
+                <tr role="row">
+                  <td role="cell" colspan="6">
                     No class groups match your search.
                     <button
                       class="table-action"
@@ -435,8 +424,7 @@
         </div>
         <div class="data-table-footer">
           <span
-            >{{ visibleBatches().length }} of {{ batches().length }} class
-            groups</span
+            >{{ visibleBatches().length }} of {{ batches().length }} class {{ batches().length === 1 ? 'group' : 'groups' }}</span
           ><a class="table-action" routerLink="/calendar">Open calendar</a>
         </div>
       </div>
@@ -452,8 +440,6 @@
       </div>
     }
   </section>
-
-  }
 
   <dialog
     #createDrawer
@@ -568,24 +554,14 @@
           <input
             type="number"
             min="0"
+            [disabled]="!pricingCurrency()"
             [step]="priceStep()"
             [ngModel]="batchModel().feeAmount"
             (ngModelChange)="updateModel('feeAmount', +$event)"
             name="feeAmount"
           />
         </label>
-        <label
-          >Price currency
-          <select
-            [ngModel]="batchModel().feeCurrency"
-            (ngModelChange)="updateModel('feeCurrency', $event)"
-            name="feeCurrency"
-          >
-            @for (code of money.currencies; track code) {
-              <option [value]="code">{{ code }}</option>
-            }
-          </select>
-        </label>
+        <sfu-price-unit [currency]="pricingCurrency()" [message]="pricingError()" />
 
         <div class="year-range">
           <strong>Class group duration</strong>
@@ -656,7 +632,7 @@
         <button
           class="primary"
           type="submit"
-          [disabled]="saving() || formInvalid()"
+          [disabled]="saving() || !pricingCurrency() || formInvalid()"
         >
           {{ saving() ? "Creating..." : "Create class group" }}
         </button>
@@ -664,7 +640,7 @@
     </form>
   </dialog>
   @if (batches().length) {
-  <details class="teaching-details">
+  <details class="teaching-details" sfuScrollReveal>
     <summary>
       Class health, recordings and messages <sfu-ui-icon name="arrow-down" />
     </summary>

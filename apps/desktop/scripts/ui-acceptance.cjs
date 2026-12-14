@@ -348,6 +348,8 @@ async function launch(fixture) {
           await page.getByRole('combobox', {
             name: 'Sign in as'
           }).selectOption(role);
+          // A previous sign-in can leave a valid-looking but already used URL in the fixture.
+          const previousCount = await app.evaluate(() => global.uiFixture.external.length);
           await page.getByRole('button', {
             name: 'Continue with ' + provider,
             exact: true
@@ -355,6 +357,7 @@ async function launch(fixture) {
           await expect(page.getByText('Complete sign-in in your browser, then return here.', {
             exact: true
           })).toBeVisible();
+          await expect.poll(() => app.evaluate(() => global.uiFixture.external.length)).toBe(previousCount + 1);
           await expect.poll(async () => (await app.evaluate(() => global.uiFixture.external)).at(-1)?.startsWith('https://')).toBe(true);
           if (role === 'student' && provider === 'Google') {
             await capture('social-waiting');
@@ -476,6 +479,7 @@ async function launch(fixture) {
         await openDesktop('settings');
         await page.getByLabel('Remind me before class', {exact:true}).uncheck();
         await expect.poll(async () => JSON.parse(await fs.readFile(path.join(temp,'profile/classroom.json'),'utf8')).remindersEnabled).toBe(false);
+        await page.locator('.report-card summary').click();
         await page.getByLabel('What happened?', {
           exact: true
         }).fill('The classroom audio stopped during my lesson.');
@@ -511,6 +515,8 @@ async function launch(fixture) {
           name: 'Sign out',
           exact: true
         }).click();
+        await expect(page).toHaveURL(origin + '/desktop/login');
+        await expect(page.getByRole('heading', { name: 'Welcome back', exact: true })).toBeVisible();
       });
       await step('remembered institution configuration reopens without setup', async () => {
         await closeApp();

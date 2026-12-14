@@ -2,11 +2,19 @@ sfu-root.workspace-mode {
   display: block;
   min-height: 100dvh;
   padding-left: var(--workspace-sidebar-width);
+  --page-title-size: clamp(22px, 1.8vw, 26px);
+  --card-radius: var(--work-radius);
+  --control-height: var(--workspace-control-height);
+  --control-radius: 7px;
+  --workspace-gutter: 20px;
+  @media (min-width: 1001px) {
+    &.compact-nav { --workspace-sidebar-width: 66px; }
+  }
 }
 .workspace-mode .site-page {
-  width: calc(100% - 48px);
-  max-width: 1320px;
-  margin: 16px auto 40px;
+  width: calc(100% - 2 * var(--workspace-gutter));
+  max-width: 1480px;
+  margin: var(--work-gap) auto 24px;
 }
 .workspace-mode sfu-footer {
   display: none;
@@ -16,15 +24,59 @@ sfu-root.workspace-mode {
 @media (max-width: 1000px) {
   sfu-root.workspace-mode {
     padding-left: 0;
-  }
-  .workspace-mode .site-page {
-    width: calc(100% - 40px);
-    margin-top: 16px;
+    --workspace-control-height: 44px;
   }
 }
 @media (max-width: 600px) {
-  .workspace-mode .site-page {
-    width: calc(100% - 32px);
-    margin-top: 16px;
+  sfu-root.workspace-mode { --workspace-gutter: 14px; }
+}
+
+// Compact summaries on signed-in task pages share a single surface.
+.workspace-mode main.site-page {
+  .workspace-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 1px;
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--work-radius);
+    overflow: hidden;
+    margin: 0;
+    > article {
+      display: grid;
+      align-content: center;
+      min-width: 0;
+      gap: 3px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 0;
+      background: var(--panel);
+      box-shadow: none;
+      overflow-wrap: anywhere;
+      &::before { display: none; }
+      > :is(span, strong) {
+        color: var(--text);
+        line-height: 1.25;
+        font-size: 21px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        text-transform: none;
+      }
+      > :is(p, small), &.stat > span {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: none;
+      }
+    }
+  }
+  @media (max-width: 650px) {
+    .workspace-summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      > article { padding: 10px 12px; }
+      > article:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    }
   }
 }

@@ -1,6 +1,7 @@
 .student-support-shell {
   display: grid;
-  gap: 22px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .support-heading,
@@ -40,13 +41,15 @@
 
 .support-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, .85fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
   gap: 16px;
   align-items: start;
 }
 
 .support-card {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
@@ -74,12 +77,16 @@
 .support-card input,
 .support-card select,
 .support-card textarea {
+  min-width: 0;
+  max-width: 100%;
   width: 100%;
+  box-sizing: border-box;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-soft);
   color: var(--text);
   font: inherit;
+  font-weight: 400;
   padding: 11px 12px;
 }
 
@@ -121,7 +128,7 @@
 }
 
 .button.primary {
-  border-color: rgba(242, 96, 118, .35);
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -147,7 +154,7 @@
 .form-success {
   border: 1px solid rgba(69, 139, 115, .28);
   background: rgba(69, 139, 115, .12);
-  color: #458B73;
+  color: var(--success-ink);
 }
 
 .request-row {
@@ -159,9 +166,8 @@
 
 .request-row strong,
 .request-row small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .request-row p {
@@ -174,7 +180,7 @@
   border: 1px solid rgba(255, 151, 96, .3);
   border-radius: 999px;
   background: rgba(255, 151, 96, .12);
-  color: #FF9760;
+  color: var(--text);
   padding: 5px 9px;
   font-size: 12px;
   font-weight: 700;
@@ -202,7 +208,7 @@
 
 @media (max-width: 900px) {
   .support-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .support-heading {
@@ -222,3 +228,14 @@
 }
 
 .context-note { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
+
+.support-card :is(form, label, .request-list, .request-row, .empty-state, sfu-search-select) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.support-card header { flex-wrap: wrap; gap: 6px 12px; }
+.support-card .diagnostics-toggle input { width: 18px; min-height: 18px; padding: 0; }
+.support-card .diagnostics-toggle { align-items: center; }
+.support-card :is(label:not(.diagnostics-toggle), form, .request-list, .request-row, .empty-state) {
+  grid-template-columns: minmax(0, 1fr);
+}

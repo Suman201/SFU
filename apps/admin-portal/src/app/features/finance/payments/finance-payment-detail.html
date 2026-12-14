@@ -33,7 +33,7 @@
     </article>
 
     <article class="panel">
-      <h2>Split</h2>
+      <h2>Payment breakdown</h2>
       <dl class="kv">
         <div class="strong"><dt>Amount paid</dt><dd>{{ money(p.amountMinor, p.currency) }}</dd></div>
         <div><dt>Platform commission ({{ p.commissionBps / 100 }}%)</dt><dd>{{ money(p.commissionMinor, p.currency) }}</dd></div>
@@ -47,9 +47,9 @@
     </article>
 
     <article class="panel">
-      <h2>Refund</h2>
+      <h2>Refund options</h2>
       @if (auth.can('admin:finance:write') && refundable() > 0) {
-        <p>Up to {{ money(refundable(), p.currency) }} can be refunded. Retried requests are never refunded twice.</p>
+        <p>Available to refund · <strong>{{ money(refundable(), p.currency) }}</strong></p>
         <form class="form-grid" (ngSubmit)="refund()">
           <label class="field">
             Amount ({{ p.currency }})
@@ -83,7 +83,7 @@
 
   <section class="data-table-shell">
     <div class="data-table-toolbar">
-      <div><h2>Refunds</h2><p>{{ p.refunds.length }} records</p></div>
+      <div><h2>Refunds</h2><p>{{ p.refunds.length }} {{ p.refunds.length === 1 ? 'record' : 'records' }}</p></div>
     </div>
     <div class="data-table-wrap" style="--data-table-min-width: 720px" sfuTableScroll aria-label="Refunds table">
       <table class="data-table">
