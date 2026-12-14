@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/browser',
-  testMatch: 'product-experience-acceptance.spec.ts',
+  testMatch: ['product-experience-acceptance.spec.ts', 'portal-ui-fixes.spec.ts', 'portal-navigation-accessibility.spec.ts'],
   workers: 1,
   retries: 0,
   forbidOnly: Boolean(process.env.CI),

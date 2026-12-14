@@ -576,3 +576,7 @@ pre {
 }
 
 :host-context([data-theme="dark"]) { --guide-link: #91cdb8; }
+
+@media (max-width: 600px) {
+  input, select { min-height: 44px; font-size: 16px; }
+}

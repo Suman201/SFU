@@ -30,13 +30,16 @@ import { ThemeService } from '../../core/services/theme.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Header {
-  readonly appearance = input<'default' | 'editorial'>('default');
+  readonly appearance = input<'default' | 'editorial'>('editorial');
   protected readonly workspace = inject(WorkspaceService);
   private readonly menuButton =
     viewChild<ElementRef<HTMLButtonElement>>('menuButton');
   protected readonly menuOpen = signal(false);
   protected toggleMenu(): void {
     this.menuOpen.update((open) => !open);
+    // Safari does not focus buttons on pointer activation. Keep Escape and
+    // subsequent keyboard navigation inside the navigation that was opened.
+    this.menuButton()?.nativeElement.focus({ preventScroll: true });
   }
   protected closeMenu(): void {
     this.menuOpen.set(false);

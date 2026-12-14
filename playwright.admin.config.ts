@@ -11,6 +11,8 @@ export default defineConfig({
     'payment-merge.spec.ts',
     'admin-usability-acceptance.spec.ts',
     'date-time-picker-acceptance.spec.ts',
+    'portal-ui-fixes.spec.ts',
+    'portal-navigation-accessibility.spec.ts',
   ],
   projects: base.projects?.filter((project) =>
     ['chromium', 'firefox', 'webkit'].includes(project.name!),

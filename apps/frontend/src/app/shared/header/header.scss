@@ -240,8 +240,7 @@ svg {
 
 :host(.in-workspace) { top: 0; width: 100%; margin: 0; contain: none; container-type: normal; }
 
-// The public home page uses a flat editorial masthead. Other headers retain
-// their existing workspace and floating navigation treatments.
+// Public pages share one flat masthead. Authenticated workspaces use their dedicated navigation.
 :host(.editorial) {
   position: relative;
   top: 0;

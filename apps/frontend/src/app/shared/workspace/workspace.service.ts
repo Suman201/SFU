@@ -33,7 +33,7 @@ export class WorkspaceService {
       /^\/(student|teacher)\/(?!login(?:\/|$))/.test(path) ||
       /^\/account\/(settings|billing)$/.test(path) ||
       /^\/(calendar|class-library|bookings)(\/|$)/.test(path) ||
-      /^\/payments\//.test(path)
+      /^\/payments\/(?!test-checkout(?:\/|$))/.test(path)
     );
   });
 }

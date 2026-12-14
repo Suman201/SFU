@@ -140,8 +140,8 @@ export class CurrencySelector {
     const view = this.host.ownerDocument.defaultView;
     if (!view) return;
     const bounds = this.trigger().nativeElement.getBoundingClientRect();
-    const width = view.visualViewport?.width ?? view.innerWidth;
-    const height = view.visualViewport?.height ?? view.innerHeight;
+    const width = Math.min(view.innerWidth, view.visualViewport?.width ?? view.innerWidth);
+    const height = Math.min(view.innerHeight, view.visualViewport?.height ?? view.innerHeight);
     const offsetTop = view.visualViewport?.offsetTop ?? 0;
     const offsetLeft = view.visualViewport?.offsetLeft ?? 0;
     const below = height + offsetTop - bounds.bottom - 20;
@@ -155,5 +155,11 @@ export class CurrencySelector {
     this.panelLeft.set(Math.max(offsetLeft + 12, Math.min(bounds.right - panelWidth, offsetLeft + width - panelWidth - 12)));
     const top = aboveTrigger ? bounds.top - actualHeight - 8 : bounds.bottom + 8;
     this.panelTop.set(Math.max(offsetTop + 12, Math.min(top, offsetTop + height - actualHeight - 12)));
+    // Native popovers enter the top layer before Angular paints style bindings.
+    // Commit the same coordinates now so reopening after a resize never flashes off-screen.
+    Object.assign(this.panel().nativeElement.style, {
+      left: `${this.panelLeft()}px`, top: `${this.panelTop()}px`,
+      width: `${panelWidth}px`, maxHeight: `${panelHeight}px`,
+    });
   }
 }

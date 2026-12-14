@@ -1,0 +1,46 @@
+// Shared foundations for public, student, teacher and admin portals.
+:root {
+  --ui-canvas: #f2f5f6;
+  --ui-surface: #ffffff;
+  --ui-elevated: #ffffff;
+  --ui-field: #ffffff;
+  --ui-field-border: #a9bec1;
+  --ui-field-hover-border: #789b9f;
+  --ui-text: #203438;
+  --ui-muted: #52666b;
+  --ui-line: #c0cdd0;
+  --ui-line-soft: rgba(192, 205, 208, .7);
+  --ui-hover: #e4f1ef;
+  --ui-action: #0b7973;
+  --ui-action-strong: #09665f;
+  --ui-action-hover: #09665f;
+  --ui-on-action: #ffffff;
+  --ui-action-soft: rgba(11, 121, 115, .1);
+  --ui-danger: #b94141;
+  --ui-on-danger: #ffffff;
+  --ui-danger-soft: #fff3f3;
+  --ui-warning: #8a5500;
+  --ui-warning-soft: rgba(255, 209, 80, .18);
+}
+:root[data-theme='dark'] {
+  --ui-canvas: #142125;
+  --ui-surface: #1e3035;
+  --ui-elevated: #23373d;
+  --ui-field: #1e3035;
+  --ui-field-border: #66878e;
+  --ui-field-hover-border: #90b1b5;
+  --ui-text: #eff6f5;
+  --ui-muted: #b5c9cc;
+  --ui-line: #405c63;
+  --ui-line-soft: rgba(64, 92, 99, .65);
+  --ui-hover: #263f43;
+  --ui-action: #78c9bf;
+  --ui-action-strong: #98ddd4;
+  --ui-action-hover: #98ddd4;
+  --ui-on-action: #142b2b;
+  --ui-action-soft: rgba(120, 201, 191, .12);
+  --ui-danger: #ff8f8f;
+  --ui-on-danger: #311516;
+  --ui-danger-soft: rgba(255, 143, 143, .12);
+  --ui-warning: #ffd150;
+}

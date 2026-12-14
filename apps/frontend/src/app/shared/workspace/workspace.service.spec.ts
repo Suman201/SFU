@@ -28,6 +28,7 @@ describe('Workspace presentation boundaries', () => {
       '/calendar',
       '/class-library',
       '/bookings/abc',
+      '/payments/owned-payment',
       '/account/settings',
       '/account/billing?source=booking',
     ]) {
@@ -59,6 +60,7 @@ describe('Workspace presentation boundaries', () => {
       '/class-session/teacher',
       '/rooms/abc',
       '/whiteboard',
+      '/payments/test-checkout/owned-payment',
     ]) {
       visit(path);
       expect(workspace.active()).withContext(path).toBeFalse();

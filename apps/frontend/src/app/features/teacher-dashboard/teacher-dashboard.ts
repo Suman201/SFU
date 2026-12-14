@@ -357,7 +357,7 @@ export class TeacherDashboard {
   }
 
   protected scheduleLabel(batch: TeacherBatch): string {
-    return batch.schedule.map((item) => `${this.weekdayLabel(item.dayOfWeek)} ${item.startTime}`).join(', ')+` (${batch.scheduleTimezone??'UTC'})`;
+    return batch.schedule.map((item) => `${this.weekdayLabel(item.dayOfWeek)} ${item.startTime}`).join(', ') + (batch.schedule.length ? ` · Schedule: ${batch.scheduleTimezone ?? 'UTC'}` : '');
   }
 
   protected formatDateTime(value: string): string {
@@ -366,7 +366,8 @@ export class TeacherDashboard {
       month: 'short',
       day: 'numeric',
       hour: 'numeric',
-      minute: '2-digit'
+      minute: '2-digit',
+      timeZoneName: 'short'
     }).format(new Date(value));
   }
 

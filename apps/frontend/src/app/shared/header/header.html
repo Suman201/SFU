@@ -9,9 +9,7 @@
     routerLink="/"
     aria-label="Sapiovian home"
     (click)="closeMenu()"
-    >@if (appearance() === 'editorial') {
-      <span class="editorial-wordmark">Sapiovian<span aria-hidden="true">.</span></span>
-    } @else { <sfu-brand-logo /> }</a>
+    ><sfu-brand-logo [tagline]="false" /></a>
   <button
     #menuButton
     class="menu-toggle"

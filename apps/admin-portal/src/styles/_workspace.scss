@@ -602,11 +602,12 @@
     color: var(--on-action);
   }
   .primary-action {
-    background: var(--product-rose);
-    border-color: var(--product-rose);
-    color: #29131a;
+    background: var(--action);
+    border-color: var(--action);
+    color: var(--on-action);
   }
   .table-action.primary:hover,
+  .primary-action:hover,
   .primary-button:hover {
     background: var(--action-hover);
     border-color: var(--action-hover);

@@ -59,7 +59,7 @@ test('merged payment screens use real settlement, earnings and Finance permissio
     await teacher.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
     if (collapsedHeader) await teacher.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(teacher.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect.poll(() => teacher.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(10, 25, 48)');
+    await expect.poll(() => teacher.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(20, 33, 37)');
     await teacher.setViewportSize({ width: 390, height: 844 });
     await teacher.screenshot({ path: path.join(output, info.project.name + '-teacher-earnings-mobile.png'), fullPage: true });
     const staff = await stack.bookings.users.create({ name: 'Finance UI reader', displayName: 'Finance UI reader', email: 'finance-ui-reader@booking.test', passwordHash: await bcrypt.hash(stack.password, 4), roles: ['ADMIN'], permissions: [], status: 'active', disabled: false });

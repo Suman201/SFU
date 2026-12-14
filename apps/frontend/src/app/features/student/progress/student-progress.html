@@ -30,6 +30,43 @@
       <a routerLink="/student/explore">Explore classes</a>
     </section>
   } @else {
+    @if (signals().length) {
+      <section class="progress-panel progress-focus" aria-label="Learning priorities">
+        <header>
+          <div>
+            <p class="eyebrow">Review</p>
+            <h2>Suggested focus</h2>
+          </div>
+        </header>
+        @if (signals().length) {
+          <div class="signal-list">
+            @for (signal of signals(); track signal.label + signal.batchId) {
+              <div class="signal-row" [class.danger]="signalTone(signal) === 'danger'" [class.warning]="signalTone(signal) === 'warning'">
+                <span>{{ signalTypeLabel(signal) }}</span>
+                <div>
+                  <strong>{{ signal.label }}</strong>
+                  <p>{{ signal.explanation || signal.detail }}</p>
+                  <div class="signal-meta">
+                    @if (signal.topic || signal.tag) {
+                      <small>{{ signal.topic || signal.tag }}</small>
+                    }
+                    @if (signalSourceCount(signal)) {
+                      <small>{{ signalSourceCount(signal) }} source{{ signalSourceCount(signal) === 1 ? '' : 's' }}</small>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="progress-empty compact">
+            <h3>No focus alerts</h3>
+            <p>Your recent class records show no learning concerns.</p>
+          </div>
+        }
+      </section>
+    }
+
     <section class="metric-grid" aria-label="Student progress summary">
       @for (metric of metrics(); track metric.label) {
         <article class="metric-card" [class.tone-rose]="metric.tone === 'rose'" [class.tone-coral]="metric.tone === 'coral'" [class.tone-amber]="metric.tone === 'amber'">
@@ -124,40 +161,7 @@
     </section>
 
     <section class="progress-columns">
-      <article class="progress-panel">
-        <header>
-          <div>
-            <p class="eyebrow">Review</p>
-            <h2>Suggested focus</h2>
-          </div>
-        </header>
-        @if (signals().length) {
-          <div class="signal-list">
-            @for (signal of signals(); track signal.label + signal.batchId) {
-              <div class="signal-row" [class.danger]="signalTone(signal) === 'danger'" [class.warning]="signalTone(signal) === 'warning'">
-                <span>{{ signalTypeLabel(signal) }}</span>
-                <div>
-                  <strong>{{ signal.label }}</strong>
-                  <p>{{ signal.explanation || signal.detail }}</p>
-                  <div class="signal-meta">
-                    @if (signal.topic || signal.tag) {
-                      <small>{{ signal.topic || signal.tag }}</small>
-                    }
-                    @if (signalSourceCount(signal)) {
-                      <small>{{ signalSourceCount(signal) }} source{{ signalSourceCount(signal) === 1 ? '' : 's' }}</small>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="progress-empty compact">
-            <h3>No focus alerts</h3>
-            <p>Your recent class records show no learning concerns.</p>
-          </div>
-        }
-      </article>
+
 
       <article class="progress-panel">
         <header>

@@ -103,8 +103,8 @@ import { AuthService } from '../../core/services/auth.service';
       a.primary {
         border: 0;
         padding: 0 14px;
-        color: #29131a;
-        background: var(--product-rose);
+        color: var(--on-action);
+        background: var(--action);
         cursor: pointer;
       }
       a.primary {

@@ -28,9 +28,13 @@
       <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">All <span>{{ feed.items().length }}</span></button>
       <button type="button" [attr.aria-pressed]="filter() === 'unread'" (click)="filter.set('unread')">Unread <span>{{ feed.unread() }}</span></button>
     </div>
-    <button class="mark-read" type="button" [disabled]="!feed.unread()" (click)="feed.markAllRead()">Mark all read</button>
+    <button class="mark-read" type="button" [disabled]="!feed.unread() || feed.saving() || feed.loading()" (click)="feed.markAllRead()">{{ feed.saving() ? 'Saving…' : 'Mark all read' }}</button>
   </div>
-  <div class="notification-content" aria-live="polite" aria-atomic="false">
+  <div class="notification-content" aria-live="polite" aria-atomic="false" [attr.aria-busy]="feed.loading() || feed.saving()">
+    @if (feed.error()) {
+      <div class="notification-feedback" role="alert"><p>{{ feed.error() }}</p><button type="button" [disabled]="feed.loading() || feed.saving()" (click)="feed.refresh()">Refresh notifications</button></div>
+    }
+    @if (feed.loading() && !feed.items().length) { <p class="notification-feedback" role="status">Loading notifications…</p> }
     <ul class="notification-list" aria-label="Notifications">
       @for (item of visibleItems(); track item.id) {
         <li [class.unread]="!item.read">
@@ -40,16 +44,17 @@
               <span class="notification-category">{{ item.category }}</span>
               <strong>{{ item.title }}</strong>
               <span class="notification-body">{{ item.body }}</span>
+              <time class="notification-date" [attr.datetime]="item.createdAt">{{ date(item.createdAt) }}</time>
             </span>
             @if (!item.read) { <span class="item-unread"><span class="sr-only">Unread</span></span> }
           </a>
         </li>
       } @empty {
-        <li class="notification-empty">
+        @if (!feed.loading() && !feed.error()) { <li class="notification-empty">
           <sfu-ui-icon name="bell" />
-          <strong>All caught up</strong>
-          <p>You’ve read all your notifications.</p>
-        </li>
+          <strong>{{ filter() === 'unread' ? 'All caught up' : 'No notifications yet' }}</strong>
+          <p>{{ filter() === 'unread' ? 'You’ve read all your notifications.' : 'Class, booking and teaching updates will appear here.' }}</p>
+        </li> }
       }
     </ul>
   </div>

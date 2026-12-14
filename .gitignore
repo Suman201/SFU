@@ -89,3 +89,8 @@ reports/desktop-native/
 
 /reports/desktop-classroom/
 /test-results/desktop-classroom/
+
+# Generated portal fix and isolated browser evidence.
+/reports/portal-ui-fixes/
+/test-results/browser/
+/test-results/ui-final*/

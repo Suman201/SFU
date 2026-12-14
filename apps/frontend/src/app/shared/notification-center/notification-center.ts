@@ -35,6 +35,7 @@ export class NotificationCenter {
   }
 
   protected show(): void {
+    this.feed.refresh();
     const document = this.drawer()?.nativeElement.ownerDocument;
     const view = document?.defaultView;
     if (document && view) {
@@ -60,6 +61,10 @@ export class NotificationCenter {
     this.feed.markRead(id);
     this.close(false);
     this.navigated.emit();
+  }
+
+  protected date(value: string): string {
+    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
   }
 
   private restoreScroll(): void {

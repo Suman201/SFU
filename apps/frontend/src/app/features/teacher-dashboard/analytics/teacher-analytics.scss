@@ -391,3 +391,5 @@ h3 {
 .availability-list details p { margin: 0 0 12px; font-size: 12px; }
 
 .filter-error { padding: .7rem 1rem; color: var(--danger); }
+.analytics-heading { display: grid; gap: 8px; }
+.analytics-heading p { color: var(--muted); margin: 0; }

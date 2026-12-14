@@ -19,7 +19,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
     </nav>
   `,
   styleUrl: './finance.scss',
-  styles: [`.finance-section { display: none; } @media(max-width:700px) { .finance-section { display: grid; gap: 6px; font-size: 14px; color: var(--muted); } .finance-section select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--text); font: inherit; } :host .view-tabs { display: none; } }`],
+  styles: [`.finance-section { display: none; } @media(max-width:700px) { .finance-section { display: grid; gap: 6px; font-size: 14px; color: var(--muted); } .finance-section select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: 6px; background: var(--field); color: var(--text); font: inherit; font-size: 16px; } :host .view-tabs { display: none; } }`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceTabs {

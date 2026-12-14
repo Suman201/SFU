@@ -14,6 +14,11 @@ export async function startBuiltUiTestServer(
   root: string,
   port = 0,
 ) {
+  // A versioned build keeps parallel audits independent of later rebuilds.
+  if (root === path.resolve('apps/frontend/dist/frontend/browser') && process.env['SFU_FRONTEND_UI_DIST'])
+    root = path.resolve(process.env['SFU_FRONTEND_UI_DIST']);
+  if (root === path.resolve('apps/admin-portal/dist/admin-portal/browser') && process.env['SFU_ADMIN_UI_DIST'])
+    root = path.resolve(process.env['SFU_ADMIN_UI_DIST']);
   if (!existsSync(path.join(root, 'index.html')))
     throw new Error(`Build the app before running acceptance tests: ${root}`);
   const server = createServer((req, res) => {

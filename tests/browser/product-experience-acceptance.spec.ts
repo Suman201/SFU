@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type BrowserContext } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { auditControls } from './helpers/control-audit';
 import {
   startBuiltUiTestServer,
   startAdminTestServer,
@@ -46,12 +47,14 @@ async function theme(page: Page, value: string) {
     await settle(page);
     return;
   }
-  if (!(await toggle.isVisible()))
-    await page
-      .locator('sfu-header')
-      .getByRole('button', { name: 'Menu', exact: true })
-      .click();
+  if (!(await toggle.isVisible())) {
+    const workspaceControls = page.getByRole('button', { name: 'Workspace controls', exact: true });
+    if (await workspaceControls.isVisible()) await workspaceControls.click();
+    else await page.locator('sfu-header').getByRole('button', { name: 'Menu', exact: true }).click();
+  }
   await toggle.click();
+  const tools = page.locator('#workspace-tools-panel');
+  if (await tools.count() && await tools.evaluate(el => el.matches(':popover-open'))) await page.keyboard.press('Escape');
   const close = page
     .locator('sfu-header')
     .getByRole('button', { name: 'Close', exact: true });
@@ -73,6 +76,27 @@ async function review(
     await theme(page, mode);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await settle(page);
+    if (process.env.CONTROL_AUDIT === '1') {
+      // Collapsed details can retain layout boxes while their fields cannot
+      // receive focus. Inspect their actual expanded form/filter state.
+      await page.evaluate(() => {
+        for (const details of document.querySelectorAll('details'))
+          if (details.querySelector('input,select,textarea')) details.open = true;
+      });
+      await settle(page);
+      const controls = await auditControls(page);
+      const controlFolder = process.env.CONTROL_AUDIT_DIR ?? folder;
+      await mkdir(controlFolder, { recursive: true });
+      await writeFile(path.join(controlFolder, `${name}-${mode}-${width}-controls.json`), JSON.stringify(controls, null, 2));
+      if (process.env.CONTROL_AUDIT_STRICT === '1') {
+        expect.soft(controls.controls.filter(control => control.focusChanges === false || control.focused === false), `${name} field focus`).toEqual([]);
+        expect.soft(controls.controls.filter(control => control.dateAdapter === false), `${name} date adapter`).toEqual([]);
+        if (width <= 600) {
+          expect.soft(controls.controls.filter(control => !['radio', 'checkbox', 'range', 'color', 'file'].includes(control.type) && control.fontSize < 16), `${name} phone field text`).toEqual([]);
+        }
+        expect.soft(controls.cards.filter(card => card.horizontalClip || card.verticalClip), `${name} card clipping`).toEqual([]);
+      }
+    }
     expect
       .soft(
         await page.evaluate(

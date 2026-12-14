@@ -22,6 +22,8 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
+  &:focus { border-color: var(--field-focus, var(--focus)); }
+  &[aria-invalid='true'] { border-color: var(--danger, var(--rose-ink)); }
 }
 .sfu-date-input > input::-webkit-calendar-picker-indicator {
   display: none;
@@ -179,7 +181,7 @@
 .sfu-date-dialog__actions .sfu-date-dialog__apply:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, var(--text)); }
 .sfu-date-dialog .wts-date-time-picker__dropdown-option + .wts-date-time-picker__dropdown-option { border-top-color: var(--line); border-radius: 0; }
 @media (max-width: 600px) {
-  .sfu-date-input.sfu-date-input > input[sfuDateTime][type] { min-height: 44px; }
+  .sfu-date-input.sfu-date-input > input[sfuDateTime][type] { min-height: 44px; font-size: 16px; }
   .sfu-date-input > .sfu-date-input__trigger { width: 40px; }
   .sfu-date-dialog { width: min(352px, calc(100vw - 24px)); --wts-date-time-picker-day-min-height: 38px; --wts-date-time-picker-nav-size: 36px; --wts-date-time-picker-dropdown-button-min-height: 44px; --wts-date-time-picker-dropdown-option-min-height: 44px; }
   .sfu-date-dialog__actions button { min-height: 44px; }

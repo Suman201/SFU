@@ -32,7 +32,11 @@ label {
 }
 input {
   min-height: 46px;
+  border-color: var(--field-border);
 }
+input:hover:enabled:not(:focus) { border-color: var(--field-hover-border); }
+input:focus { border-color: var(--field-focus); }
+input[aria-invalid='true'] { border-color: var(--danger); }
 small {
   font-size: 12px;
 }

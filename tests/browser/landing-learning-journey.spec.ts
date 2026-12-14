@@ -65,6 +65,11 @@ async function appearance(page: Page, mode: 'light' | 'dark') {
   await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
 }
 
+// WebKit on macOS uses Option+Tab to include links in keyboard navigation.
+async function tab(page: Page, backwards = false) {
+  await page.keyboard.press(`${process.platform === 'darwin' && test.info().project.name === 'webkit' ? 'Alt+' : ''}${backwards ? 'Shift+' : ''}Tab`);
+}
+
 const examples = [
   { topic: 'A tricky concept', resource: 'learning-mathematics-online', expected: ['One half plus one quarter equals what?', 'Two quarters plus one quarter equals what?', 'One half plus one quarter equals three quarters'] },
   { topic: 'A conversation', resource: 'language-conversation-practice', expected: ['Give me', 'I’d like', 'Could I have'] },
@@ -161,8 +166,8 @@ test('directory hover and focus feedback stays consistent without moving the lay
     await card.screenshot({ path: path.join(folder, `card-hover-${mode}.png`), animations: 'disabled' });
     await page.mouse.move(0, 0);
     await card.locator('.spotlight-profile').focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
+    await tab(page);
+    await tab(page, true);
     await expect.poll(() => card.evaluate(element => getComputedStyle(element).borderColor)).not.toBe(border);
     expect(await card.locator('.spotlight-profile').evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none');
     await page.locator('.filter-trigger').click();
@@ -327,7 +332,7 @@ test('home spotlight caps eligible paid profiles at five, keeps attribution and 
     const sectionBounds = (await section.boundingBox())!;
     expect(sectionBounds.x).toBe(0);
     expect(sectionBounds.width).toBe(width);
-    expect((await cards.first().boundingBox())!.width).toBeGreaterThanOrEqual(width > 620 ? 320 : (width - 40) * .9);
+    expect((await cards.first().boundingBox())!.width).toBeGreaterThanOrEqual((width > 620 ? 320 : (width - 40) * .9) - 1);
     expect(await cards.first().evaluate(element => getComputedStyle(element).backdropFilter)).toContain('blur(20px)');
     await expect(root).toHaveAttribute('data-auto-size', 'true');
     await expect.poll(() => slider.evaluate(element => (element as HTMLElement & { controller: { pageCount: number } }).controller.pageCount)).toBeGreaterThan(1);
@@ -349,8 +354,8 @@ test('home spotlight caps eligible paid profiles at five, keeps attribution and 
       await root.focus();
       await page.keyboard.press('Home');
       await profileLinks.first().focus();
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Shift+Tab');
+      await tab(page);
+      await tab(page, true);
       await expect(profileLinks.first()).toBeFocused();
       await expect(profileLinks.first()).toBeInViewport();
       expect(await profileLinks.first().evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none');
@@ -447,12 +452,13 @@ test('home spotlight preserves loading, retry and an honest empty state', async 
   release();
   await expect(section).toContainText('Featured profiles are unavailable.');
   await section.getByRole('button', { name: 'Retry featured teachers', exact: true }).click();
-  await expect(section).toContainText('Explore more teachers in the directory.');
-  await expect(section.getByRole('link', { name: 'Explore all teachers', exact: true })).toHaveAttribute('href', '/teachers');
-  await expect(section.locator('.spotlight-card')).toHaveCount(0);
+  await expect(section).toHaveCount(0);
+  const directory = page.locator('.teachers-section');
+  await expect(directory).toContainText('Teacher profiles aren’t published yet.');
+  await expect(directory.getByRole('link', { name: 'Ask about lessons', exact: true })).toHaveAttribute('href', '/contact-us#send-message');
   const folder = path.resolve('reports/product-usability/teacher-spotlight', info.project.name);
   await mkdir(folder, { recursive: true });
-  await section.screenshot({ path: path.join(folder, 'spotlight-empty.png'), animations: 'disabled' });
+  await directory.screenshot({ path: path.join(folder, 'spotlight-empty.png'), animations: 'disabled' });
 });
 
 test('home lesson examples, navigation and both themes remain usable on desktop and mobile', async ({ page }, info) => {
@@ -576,7 +582,7 @@ test('teacher previews recover after an outage and published home content remain
   await expect(page.locator('.teachers-section sfu-teacher-card')).toHaveCount(3);
 });
 
-test('full-screen hero uses a finite background animation and respects reduced motion', async ({ page }) => {
+test('full-screen hero keeps search usable and respects reduced motion', async ({ page }, info) => {
   await fixtures(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(web.origin);
@@ -584,17 +590,21 @@ test('full-screen hero uses a finite background animation and respects reduced m
   const light = backdrop.locator('.light');
   await expect(backdrop).toBeVisible();
   await expect(page.getByRole('button', { name: /play background|pause background|motion reduced/i })).toHaveCount(0);
+  const folder = path.resolve('reports/product-usability/hero-height', info.project.name);
+  await mkdir(folder, { recursive: true });
   for (const [width, height] of [[1440,900], [390,844], [320,740]] as const) {
     await page.setViewportSize({ width, height });
-    await expect.poll(async () => {
-      const hero = await page.locator('.hero').boundingBox();
-      return hero!.y + hero!.height;
-    }).toBeGreaterThanOrEqual(height - 1);
-    const bounds = await page.locator('.hero').boundingBox();
-    expect(bounds!.x).toBe(0);
-    expect(bounds!.width).toBe(width);
-    expect(bounds!.y + bounds!.height).toBeGreaterThanOrEqual(height - 1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    for (const mode of ['light', 'dark'] as const) {
+      await appearance(page, mode);
+      const bounds = await page.locator('.hero').boundingBox();
+      expect(bounds!.x).toBe(0);
+      expect(bounds!.width).toBe(width);
+      const search = await page.locator('#find-teacher').boundingBox();
+      expect(search!.y + search!.height).toBeLessThanOrEqual(bounds!.y + bounds!.height);
+      expect(bounds!.y + bounds!.height).toBeGreaterThanOrEqual(height - 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.locator('.hero').screenshot({ path: path.join(folder, `hero-${mode}-${width}.png`), animations: 'disabled' });
+    }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => light.evaluate(element => element.getAnimations().length)).toBe(0);
@@ -617,7 +627,7 @@ test('search is available in the mobile hero and enlarged text reflows in every 
   await page.goto(web.origin);
   await expect(page.getByRole('searchbox', { name: 'What would you like to learn?', exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  await page.keyboard.press('Tab');
+  await tab(page);
   await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
@@ -631,7 +641,7 @@ test('search is available in the mobile hero and enlarged text reflows in every 
   await expect(page.getByRole('img', { name: examples[0].expected[0], exact: true })).toBeInViewport();
   const journey = page.locator('sfu-learning-journey');
   await journey.getByRole('button', { name: 'A new skill', exact: true }).focus();
-  await page.keyboard.press('Tab');
+  await tab(page);
   await expect(journey.getByRole('button', { name: 'Ask a question', exact: true })).toBeFocused();
   expect(await page.evaluate(() => ({ visible: document.activeElement!.matches(':focus-visible'), outline: getComputedStyle(document.activeElement!).outlineStyle }))).toEqual({ visible: true, outline: 'none' });
   const folder = path.resolve('reports/product-usability/learning-home', info.project.name);

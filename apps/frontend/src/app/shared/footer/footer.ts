@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Footer {
-  readonly appearance = input<'default' | 'editorial'>('default');
+  readonly appearance = input<'default' | 'editorial'>('editorial');
   readonly compact = input(false);
   protected readonly year = new Date().getFullYear();
 }

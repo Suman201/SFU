@@ -1,63 +1,103 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { Injectable, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { QUIET_ERROR } from '@sapiovian/error-ui';
+import type { InboxNotification } from '@native-sfu/contracts';
+import type { Subscription } from 'rxjs';
+import { API_BASE_URL } from '../../core/services/app-environment';
 import { AuthService } from '../../core/services/auth.service';
 import { UiIcon } from '../ui-icon/ui-icon';
 
-interface NotificationItem {
-  id: string;
-  title: string;
-  body: string;
-  category: string;
+interface NotificationItem extends InboxNotification {
   icon: UiIcon['name'];
-  path: string;
   read: boolean;
 }
+const unwrap = <T>(value: T | { data: T }): T =>
+  value && typeof value === 'object' && 'data' in value ? value.data : value as T;
 
-/** Static onboarding notices until the unified notification API is connected. */
 @Injectable({ providedIn: 'root' })
 export class NotificationFeed {
   private readonly auth = inject(AuthService);
-  private readonly accountId = computed(() => this.auth.user()?.id);
-  private readonly readIds = signal<ReadonlySet<string>>(new Set());
-  readonly items = computed<NotificationItem[]>(() => {
-    const teacher = this.auth.role() === 'teacher';
-    const role = teacher ? 'teacher' : 'student';
-    const readIds = this.readIds();
-    return [
-      {
-        id: 'profile', title: teacher ? 'Make your teaching profile stand out' : 'Make your profile your own',
-        body: teacher ? 'Add your subjects, experience and introduction so learners can get to know you.' : 'Add your learning interests and a short introduction to your profile.',
-        category: 'Profile', icon: 'user' as const, path: `/${role}/profile`, read: false,
-      },
-      {
-        id: 'calendar', title: 'Your schedule, in one place',
-        body: 'View your classes and lesson bookings together in your calendar.',
-        category: 'Classes', icon: 'calendar' as const, path: '/calendar', read: false,
-      },
-      {
-        id: 'lessons', title: teacher ? 'Set up your lessons' : 'Find your next teacher',
-        body: teacher ? 'Choose lesson durations, pricing and availability for learners to book.' : 'Explore teachers by subject, learning level and availability.',
-        category: teacher ? 'Bookings' : 'Learning', icon: 'book' as const,
-        path: teacher ? '/teacher/bookings/availability' : '/teachers', read: false,
-      },
-      {
-        id: 'security', title: 'Keep your account up to date',
-        body: 'Review your sign-in details and account preferences whenever you need to.',
-        category: 'Account', icon: 'settings' as const, path: '/account/settings', read: true,
-      },
-      {
-        id: 'welcome', title: 'Welcome to Sapiovian',
-        body: teacher ? 'Your teaching workspace brings your classes, learners and resources together.' : 'Your learning workspace brings your classes, teachers and resources together.',
-        category: 'Getting started', icon: 'grid' as const, path: `/${role}/dashboard`, read: true,
-      },
-    ].map(item => ({ ...item, read: item.read || readIds.has(item.id) }));
+  private readonly http = inject(HttpClient);
+  private readonly destroy = inject(DestroyRef);
+  private readonly account = computed(() => {
+    const user = this.auth.user();
+    return user ? `${user.id}:${user.role}` : null;
   });
+  private generation = 0;
+  private request?: Subscription;
+  readonly items = signal<NotificationItem[]>([]);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
   readonly unread = computed(() => this.items().filter(item => !item.read).length);
 
   constructor() {
-    // Read state belongs to the current account and lasts for this page session.
-    effect(() => { this.accountId(); this.readIds.set(new Set()); });
+    effect(() => {
+      this.account();
+      untracked(() => {
+        this.generation++;
+        this.request?.unsubscribe();
+        this.items.set([]);
+        this.loading.set(false);
+        this.saving.set(false);
+        this.error.set('');
+        this.refresh();
+      });
+    });
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') this.refresh();
+    }, 30_000);
+    this.destroy.onDestroy(() => { clearInterval(timer); this.request?.unsubscribe(); });
   }
 
-  markRead(id: string): void { this.readIds.update(ids => new Set([...ids, id])); }
-  markAllRead(): void { this.readIds.set(new Set(this.items().map(item => item.id))); }
+  refresh(): void {
+    if (!this.account() || this.loading() || this.saving()) return;
+    const generation = this.generation;
+    this.loading.set(true);
+    this.error.set('');
+    this.request = this.http.get<InboxNotification[] | { data: InboxNotification[] }>(`${API_BASE_URL}/notifications/inbox`, {
+      context: new HttpContext().set(QUIET_ERROR, true),
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => {
+        if (generation !== this.generation) return;
+        this.items.set(unwrap(response).map(item => ({ ...item, read: !!item.readAt,
+          icon: item.category === 'Classes' ? 'calendar' : item.category === 'Bookings' ? 'book' : 'user',
+        })));
+        this.loading.set(false);
+      },
+      error: () => {
+        if (generation !== this.generation) return;
+        this.loading.set(false);
+        this.error.set('Notifications could not load. Refresh to try again.');
+      },
+    });
+  }
+
+  markRead(id: string): void { this.read([id]); }
+  markAllRead(): void { this.read(this.items().filter(item => !item.read).map(item => item.id)); }
+
+  private read(ids: string[]): void {
+    if (!ids.length || !this.account() || this.saving()) return;
+    const generation = this.generation;
+    this.request?.unsubscribe();
+    this.loading.set(false);
+    this.saving.set(true);
+    this.error.set('');
+    this.http.post<{ readIds: string[] } | { data: { readIds: string[] } }>(`${API_BASE_URL}/notifications/inbox/read`, { ids }, {
+      context: new HttpContext().set(QUIET_ERROR, true),
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => {
+        if (generation !== this.generation) return;
+        const readIds = new Set(unwrap(response).readIds);
+        this.items.update(items => items.map(item => readIds.has(item.id) ? { ...item, read: true } : item));
+        this.saving.set(false);
+      },
+      error: () => {
+        if (generation !== this.generation) return;
+        this.saving.set(false);
+        this.error.set('Read status could not be saved. Refresh notifications and try again.');
+      },
+    });
+  }
 }

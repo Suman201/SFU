@@ -22,6 +22,15 @@ test('WTS selections reach real booking forms and admin date/time filters', asyn
     await settlePresentation(page);
     const dialog = page.locator('.sfu-date-dialog');
     await expect(dialog).toBeVisible();
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(901);
+    if (width <= 600) {
+      const sizes = await page.locator('.sfu-date-input > input:visible').evaluateAll(inputs => inputs.map(input => parseFloat(getComputedStyle(input).fontSize)));
+      expect(sizes.every(size => size >= 16)).toBe(true);
+    }
     expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     const results = await new AxeBuilder({ page }).include('.sfu-date-dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(results.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => ({ target: n.target, message: n.failureSummary })) }))).toEqual([]);

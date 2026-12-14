@@ -11,10 +11,8 @@ sfu-root.workspace-mode {
 .workspace-mode sfu-footer {
   display: none;
 }
-// The workspace bar owns the page heading on authenticated task pages.
-.workspace-mode main.site-page h1 { display: none; }
+// Keep the task heading and dynamic result state visible in the reading landmark.
 .workspace-mode main.site-page > .back-link { display: none; }
-.workspace-mode main.site-page :is(header, .page-heading, .pay-head, .history-heading, .progress-heading, .analytics-hero) > div:has(> h1:only-child) { display: none; }
 @media (max-width: 1000px) {
   sfu-root.workspace-mode {
     padding-left: 0;

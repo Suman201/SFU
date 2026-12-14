@@ -311,8 +311,8 @@
 }
 
 .signal-row.warning > span {
-  background: rgb(255 209 80 / .18);
-  color: #7b5a00;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .signal-row.danger > span {
@@ -420,7 +420,6 @@
 }
 
 @media (max-width: 430px) {
-  .metric-grid,
   .batch-stats,
   .attendance-strip,
   .signal-row {
@@ -432,4 +431,17 @@
   .progress-panel button {
     width: 100%;
   }
+}
+
+.progress-columns { grid-template-columns: 1fr; }
+.progress-focus { border-left: 3px solid var(--warning); }
+@media (max-width: 760px) {
+  .metric-grid { gap: 10px; }
+  .metric-card { min-height: 0; padding: 12px; gap: 6px; border-top-width: 1px; }
+  .metric-card span { font-size: 24px; }
+  .metric-card p { font-size: 12px; line-height: 1.5; }
+  .progress-panel h2 { font-size: 20px; }
+  .progress-heading { gap: 12px; }
+  .heading-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .heading-actions a { padding: 8px; text-align: center; }
 }

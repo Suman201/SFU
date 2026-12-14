@@ -127,6 +127,10 @@
 .notification-category { font-size: 11px; color: var(--muted); line-height: 16px; }
 .notification-copy strong { font-size: 13px; line-height: 19px; font-weight: 600; }
 .notification-body { color: var(--muted); font-size: 12px; line-height: 19px; }
+.notification-date { color: var(--muted); font-size: 12px; line-height: 18px; }
+.notification-feedback { margin: 0; padding: 16px 20px; color: var(--muted); font-size: 13px; }
+.notification-feedback p { margin: 0 0 8px; }
+.notification-feedback button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--accent-strong); font: inherit; cursor: pointer; }
 .item-unread { margin-top: 7px; }
 .notification-list .notification-empty {
   display: grid;

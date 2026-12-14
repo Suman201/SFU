@@ -30,28 +30,13 @@
     </div>
   </section>
 
+  @if (teachersLoading() || teachersError() || promotedTeachers().length) {
   <section class="promotions-section" aria-labelledby="spotlight-title">
     <sfu-teacher-spotlight [teachers]="promotedTeachers()" [previews]="previews()" [loading]="teachersLoading()" [error]="teachersError()" (retry)="loadTeachers()" />
   </section>
+  }
 
-  <section id="lesson-experience" class="lesson-section" aria-label="See a lesson unfold">
-    <sfu-learning-journey />
-  </section>
-
-  <section sfuReveal class="continuity section" aria-labelledby="continuity-title">
-    <div class="continuity-heading">
-      <p class="home-kicker">More than a moment on a call</p>
-      <h2 id="continuity-title">The class ends.<br />The connection stays.</h2>
-      <a class="text-link" routerLink="/classroom">Explore the classroom <sfu-ui-icon name="arrow-right" /></a>
-    </div>
-    <div class="continuity-points">
-      <article><span class="point-mark green" aria-hidden="true"><sfu-ui-icon name="book" /></span><h3>Keep what you worked on.</h3><p>Return to shared materials and recordings when your teacher records and publishes them.</p></article>
-      <article><span class="point-mark coral" aria-hidden="true"><sfu-ui-icon name="help" /></span><h3>Ask the next question.</h3><p>Use your private class follow-up to share the step you’re stuck on and come back for replies.</p></article>
-      <article><span class="point-mark amber" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span><h3>Bring it into your next lesson.</h3><p>Try another example. Notice what changed. Give your next conversation a place to begin.</p></article>
-    </div>
-  </section>
-
-  <section sfuReveal class="teachers-section section" aria-labelledby="teachers-title">
+  <section class="teachers-section section" aria-labelledby="teachers-title">
     <header class="section-heading">
       <div><p class="home-kicker">The person makes a difference</p><h2 id="teachers-title">Find someone to learn with.</h2><p>Compare teaching backgrounds, lesson options and published availability.</p></div>
       <a class="text-link" routerLink="/teachers">Browse all teachers <sfu-ui-icon name="arrow-right" /></a>
@@ -77,6 +62,25 @@
     }
     @if (!directoryEmpty()) { <p class="directory-note">Check each teacher’s published options, final lesson price and availability before booking.</p> }
   </section>
+
+  <section id="lesson-experience" class="lesson-section" aria-label="See a lesson unfold">
+    <sfu-learning-journey />
+  </section>
+
+  <section sfuReveal class="continuity section" aria-labelledby="continuity-title">
+    <div class="continuity-heading">
+      <p class="home-kicker">More than a moment on a call</p>
+      <h2 id="continuity-title">The class ends.<br />The connection stays.</h2>
+      <a class="text-link" routerLink="/classroom">Explore the classroom <sfu-ui-icon name="arrow-right" /></a>
+    </div>
+    <div class="continuity-points">
+      <article><span class="point-mark green" aria-hidden="true"><sfu-ui-icon name="book" /></span><h3>Keep what you worked on.</h3><p>Return to shared materials and recordings when your teacher records and publishes them.</p></article>
+      <article><span class="point-mark coral" aria-hidden="true"><sfu-ui-icon name="help" /></span><h3>Ask the next question.</h3><p>Use your private class follow-up to share the step you’re stuck on and come back for replies.</p></article>
+      <article><span class="point-mark amber" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span><h3>Bring it into your next lesson.</h3><p>Try another example. Notice what changed. Give your next conversation a place to begin.</p></article>
+    </div>
+  </section>
+
+
 
   @if (homeSections().length || cmsHome()?.bodyMarkdown) {
   <section sfuReveal class="cms-home section" aria-label="More from Sapiovian">

@@ -1,30 +1,40 @@
+@use '../../frontend/src/styles/product-theme';
 @use '../../frontend/src/styles/date-time-picker';
 @use '../../frontend/src/styles/overlays';
 @use './styles/workspace';
 @layer admin-pages;
 :root {
   color-scheme: light;
-  --product-rose: #f26076;
+  --product-rose: var(--ui-danger);
   --product-coral: #ff9760;
   --product-amber: #ffd150;
-  --product-green: #458b73;
-  --bg: #f6f8f9;
-  --panel: #fff;
-  --panel-elevated: #fff;
-  --field: #fff;
-  --text: #192624;
-  --muted: #5f6e6a;
-  --nav-text: #465752;
-  --line: #dfe6e3;
-  --line-soft: #edf1ef;
-  --hover: #f3f6f5;
-  --green-ink: #286149;
-  --green-soft: #eaf3ee;
-  --rose-ink: #ad2946;
+  --product-green: var(--ui-action);
+  --bg: var(--ui-canvas);
+  --panel: var(--ui-surface);
+  --panel-elevated: var(--ui-elevated);
+  --field: var(--ui-field);
+  --control-bg: var(--ui-field);
+  --field-border: var(--ui-field-border);
+  --field-hover-border: var(--ui-field-hover-border);
+  --field-focus: var(--ui-action);
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  --nav-text: var(--ui-muted);
+  --line: var(--ui-line);
+  --line-soft: var(--ui-line-soft);
+  --hover: var(--ui-hover);
+  --green-ink: var(--ui-action-strong);
+  --green-soft: var(--ui-action-soft);
+  --rose-ink: var(--ui-danger);
   --coral-ink: #99521f;
-  --amber-ink: #795b14;
-  --action: var(--product-rose);
-  --on-action: #29131a;
+  --amber-ink: var(--ui-warning);
+  --action: var(--ui-action);
+  --on-action: var(--ui-on-action);
+  --accent: var(--ui-action);
+  --accent-strong: var(--ui-action-strong);
+  --accent-soft: var(--ui-action-soft);
+  --on-accent: var(--ui-on-action);
+  --brand-green: var(--ui-action);
   --dialog-surface: var(--panel-elevated);
   --feedback-error: var(--rose-ink);
   --feedback-error-bg: color-mix(in srgb, var(--product-rose) 12%, var(--panel));
@@ -33,34 +43,35 @@
   --dialog-action-text: var(--on-action);
   --dialog-warning-text: var(--amber-ink);
   --dialog-warning-bg: var(--product-amber);
-  --dialog-danger-bg: var(--product-rose);
-  --dialog-danger-text: #29131a;
-  --action-hover: #ff8598;
-  --focus: #458b73;
+  --dialog-danger-bg: var(--ui-danger);
+  --dialog-danger-text: var(--ui-on-danger);
+  --action-hover: var(--ui-action-hover);
+  --focus: var(--ui-action);
+  --focus-ring: var(--ui-action);
   --shadow-sm: 0 1px 2px #19262405;
   --shadow-md: 0 5px 20px #1926240d;
   --shadow-lg: 0 16px 48px #19262426;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111819;
-  --panel: #182122;
-  --panel-elevated: #1c2728;
-  --field: #172021;
-  --text: #edf4f1;
-  --muted: #a5b6af;
-  --nav-text: #c3cec9;
-  --line: #33413f;
-  --line-soft: #293634;
-  --hover: #23312e;
-  --green-ink: #a4d9ba;
-  --green-soft: #243b30;
-  --rose-ink: #ffa9b9;
+  --bg: var(--ui-canvas);
+  --panel: var(--ui-surface);
+  --panel-elevated: var(--ui-elevated);
+  --field: var(--ui-field);
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  --nav-text: var(--ui-muted);
+  --line: var(--ui-line);
+  --line-soft: var(--ui-line-soft);
+  --hover: var(--ui-hover);
+  --green-ink: var(--ui-action-strong);
+  --green-soft: var(--ui-action-soft);
+  --rose-ink: var(--ui-danger);
   --coral-ink: #ffbd94;
-  --amber-ink: #efcf88;
-  --action: var(--product-rose);
-  --action-hover: #ff8598;
-  --focus: #96d2af;
+  --amber-ink: var(--ui-warning);
+  --action: var(--ui-action);
+  --action-hover: var(--ui-action-hover);
+  --focus: var(--ui-action);
   --shadow-sm: 0 1px 2px #0002;
   --shadow-md: 0 5px 20px #0003;
   --shadow-lg: 0 16px 48px #0006;
@@ -77,7 +88,7 @@ body {
   color: var(--text);
   background: var(--bg);
   font:
-    14px/1.5 Inter,
+    14px/1.5 'Plus Jakarta Sans', Inter,
     ui-sans-serif,
     system-ui,
     -apple-system,

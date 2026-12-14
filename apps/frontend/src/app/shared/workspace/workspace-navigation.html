@@ -15,7 +15,7 @@
       (click)="showMenu()"
     >
       <sfu-ui-icon name="menu" /><span class="sr-only">Menu</span></button
-    ><button class="workspace-back icon-button" type="button" aria-label="Go back" (click)="back()"><sfu-ui-icon name="arrow-left" /></button><h1 class="workspace-label">{{ workspace.pageTitle() }}</h1>
+    ><button class="workspace-back icon-button" type="button" aria-label="Go back" (click)="back()"><sfu-ui-icon name="arrow-left" /></button><span class="workspace-label">{{ workspace.pageTitle() }}</span>
   </div>
   <button class="workspace-tools icon-button" type="button" popovertarget="workspace-tools-panel" aria-label="Workspace controls"><sfu-ui-icon name="settings" /></button>
   <div #tools id="workspace-tools-panel" class="bar-actions" [attr.popover]="mobileTools() ? 'auto' : null">

@@ -53,3 +53,4 @@ export * from './billing.js';
 
 export * from './promotions.js';
 export * from './desktop-distribution.js';
+export * from './notification-inbox.js';

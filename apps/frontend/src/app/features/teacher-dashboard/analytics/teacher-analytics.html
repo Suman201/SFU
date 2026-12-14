@@ -1,5 +1,9 @@
 <sfu-header />
 <main class="teacher-analytics-shell site-page">
+  <header class="analytics-heading">
+    <h1>Learning overview</h1>
+    <p>Review attendance, participation and follow-up work across your classes.</p>
+  </header>
   <section class="data-table-shell analytics-filters">
     @if (filterError()) {
       <p class="filter-error" role="alert">{{ filterError() }} <button type="button" class="table-action" (click)="loadFilterOptions()">Retry names</button></p>

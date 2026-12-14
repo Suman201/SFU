@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: './tests/browser',
   timeout: 30_000,
   workers: 1,
+  outputDir: 'test-results/browser',
   projects: [
     {
       name: 'chromium',
