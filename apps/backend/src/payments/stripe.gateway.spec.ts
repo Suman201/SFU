@@ -22,6 +22,21 @@ function event(type: string, object: Record<string, unknown>): Record<string, un
 describe('StripeGateway webhooks', () => {
   const gateway = new StripeGateway('sk_test_123', secret, true, stripe);
 
+  it('checks the original event and current provider payment status before replay', async () => {
+    const session = { id: 'cs_1', payment_intent: 'pi_1', amount_total: 4500, currency: 'usd', payment_status: 'paid', client_reference_id: 'p_1' };
+    const original = event('checkout.session.completed', session) as unknown as Stripe.Event;
+    const stored = StripeGateway.normalize(original);
+    const client = {
+      events: { retrieve: jest.fn().mockResolvedValue(original) },
+      checkout: { sessions: { retrieve: jest.fn().mockResolvedValue(session) } },
+    };
+    const replay = new StripeGateway('sk_test_123', secret, true, client as unknown as Stripe);
+    expect(await replay.verifyReplay(stored)).toBe(true);
+    expect(await replay.verifyReplay({ ...stored, eventId: 'other' })).toBe(false);
+    client.checkout.sessions.retrieve.mockResolvedValueOnce({ ...session, payment_status: 'unpaid' });
+    expect(await replay.verifyReplay(stored)).toBe(false);
+  });
+
   it('verifies signatures and normalises a completed checkout', () => {
     const { body, header } = signed(
       event('checkout.session.completed', {

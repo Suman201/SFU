@@ -1,6 +1,6 @@
 import { PaymentDocument, type PaymentMongo } from '../payments/payment.schemas';
 import { batchMoneyFields } from '../teacher-batches/batch-money';
-import { planClassSessions } from '../class-sessions/class-session-planner';
+import { effectiveClassTimes, planClassSessions } from '../class-sessions/class-session-planner';
 import { randomUUID } from 'node:crypto';
 import { scheduleEvent } from '../scheduling/schedule-event';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, Optional } from '@nestjs/common';
@@ -23,6 +23,8 @@ import {
   BatchMongoDocument,
   BatchScheduleDocument,
   BatchScheduleMongoDocument,
+  ClassSessionDocument,
+  ClassSessionMongoDocument,
   STUDENT_ENROLLMENT_STATUSES,
   StudentEnrollmentDocument,
   StudentEnrollmentMongoDocument,
@@ -52,6 +54,7 @@ export interface StudentEnrolledBatch {
   durationMinutes: number;
   totalWeeks: number;
   enrolledCount: number;
+  placesAvailable?: number;
   capacity: number;
   feeAmount: number;
   paymentOrderId?: string;
@@ -94,6 +97,7 @@ export class StudentEnrollmentsService {
     @InjectModel(BatchDocument.name) private readonly batches: Model<BatchMongoDocument>,
     @InjectModel(BatchScheduleDocument.name) private readonly schedules: Model<BatchScheduleMongoDocument>,
     @InjectModel(UserDocument.name) private readonly users: Model<UserMongoDocument>,
+    @InjectModel(ClassSessionDocument.name) private readonly classes: Model<ClassSessionMongoDocument>,
     @Optional() private readonly auditLogs?: AuditLogsService,
     @Optional() private readonly config?: ConfigService,
     @Optional() @InjectModel(PaymentDocument.name) private readonly paymentCheckouts?: Model<PaymentMongo>
@@ -102,6 +106,67 @@ export class StudentEnrollmentsService {
   /** Paid batches need a verified payment before access when online payments are enabled. */
   requiresPayment(batch: Pick<BatchMongoDocument, 'feeAmount' | 'feeMinor' | 'isPrivateBooking'>): boolean {
     return !batch.isPrivateBooking && Boolean(this.config?.get<boolean>('payments.enabled', false)) && ((batch.feeMinor ?? 0) > 0 || (batch.feeAmount ?? 0) > 0);
+  }
+
+  /** Persisted cancellations and reschedules override the generated timetable. */
+  async nextClassAt(batch: BatchMongoDocument, session?: ClientSession): Promise<Date | undefined> {
+    const schedules = await this.schedules.find({ batchId: batch.id }).session(session ?? null).exec();
+    const overrides = await this.classes.find({ batchId: batch.id })
+      .select('_id scheduledAt durationMinutes status').session(session ?? null).exec();
+    const now = new Date();
+    return effectiveClassTimes(batch, schedules, overrides)
+      .find(item => item.status === 'scheduled' && item.scheduledAt > now)?.scheduledAt;
+  }
+
+  /** One set of queries per group of batches, including one-off schedule changes and both checkout paths. */
+  async classInventory(batches: BatchMongoDocument[]) {
+    const inventory = new Map<string, {
+      schedules: BatchScheduleMongoDocument[];
+      enrolledCount: number;
+      placesAvailable: number;
+      times: Date[];
+    }>();
+    if (!batches.length) return inventory;
+    const ids = batches.map(batch => batch.id);
+    const now = new Date();
+    const [schedules, counts, holds, sessions] = await Promise.all([
+      this.scheduleMap(ids),
+      this.activeCountByBatchIds(ids),
+      this.paymentCheckouts?.aggregate<{ _id: string; count: number }>([
+        { $match: { batchId: { $in: ids }, status: 'pending', seatHoldUntil: { $gt: now } } },
+        { $group: { _id: '$batchId', count: { $sum: 1 } } },
+      ]).exec() ?? [],
+      this.classes.find({ batchId: { $in: ids } }).select('batchId scheduledAt durationMinutes status').lean().exec(),
+    ]);
+    const direct = new Map(holds.map(row => [row._id, row.count]));
+    const overrides = new Map<string, typeof sessions>();
+    for (const session of sessions) {
+      const rows = overrides.get(session.batchId) ?? [];
+      rows.push(session);
+      overrides.set(session.batchId, rows);
+    }
+    for (const batch of batches) {
+      const weekly = schedules.get(batch.id) ?? [];
+      const enrolledCount = counts.get(batch.id) ?? 0;
+      const placesAvailable = Math.max(0, batch.maxCapacity - enrolledCount -
+        (batch.paymentReservedCount ?? 0) - (direct.get(batch.id) ?? 0));
+      const times = effectiveClassTimes(batch, weekly, overrides.get(batch.id) ?? [])
+        .filter(item => item.status === 'scheduled' && item.scheduledAt > now)
+        .map(item => item.scheduledAt);
+      inventory.set(batch.id, { schedules: weekly, enrolledCount, placesAvailable, times });
+    }
+    return inventory;
+  }
+
+  async hasDirectCheckout(batchId: string, studentId: string, session: ClientSession): Promise<boolean> {
+    if (!this.paymentCheckouts) return false;
+    return Boolean(await this.paymentCheckouts.exists({
+      batchId, studentId,
+      $or: [
+        { status: 'pending', seatHoldUntil: { $gt: new Date() } },
+        { status: { $in: ['succeeded', 'partially_refunded'] }, enrollmentState: { $in: ['pending', 'granted'] } },
+      ],
+    }).session(session));
   }
 
   async countPaymentCheckoutHolds(batchId: string, session?: ClientSession): Promise<number> {
@@ -134,6 +199,8 @@ export class StudentEnrollmentsService {
     ).exec();
     if (!locked) return { ok: false, reason: 'busy' };
     try {
+      if (locked.status !== 'ACTIVE' || locked.deletedAt || locked.isPrivateBooking || locked.endDate <= new Date() ||
+          !(await this.nextClassAt(locked))) return { ok: false, reason: 'closed' };
       // This captured payment no longer holds a pending seat; preserve all other checkout reservations.
       if ((await this.countActiveByBatch(batch.id)) + (locked.paymentReservedCount ?? 0) + (await this.countPaymentCheckoutHolds(batch.id)) >= locked.maxCapacity) return { ok: false, reason: 'full' };
       try {
@@ -467,18 +534,20 @@ export class StudentEnrollmentsService {
       return [];
     }
     const batchIds = batches.map((batch) => batch.id);
-    const [scheduleMap, countMap, teachers, enrollments] = await Promise.all([
-      this.scheduleMap(batchIds),
-      this.activeCountByBatchIds(batchIds),
+    const [inventory, teachers, enrollments] = await Promise.all([
+      this.classInventory(batches),
       this.teacherMap(batches.map((batch) => batch.teacherId).filter(Boolean)),
       studentId
         ? this.enrollments.find({ studentId, batchId: { $in: batchIds }, deletedAt: { $exists: false }, status: 'active' }).exec()
         : Promise.resolve([])
     ]);
     const enrollmentMap = new Map(enrollments.map((enrollment) => [enrollment.batchId, enrollment]));
-    return batches.map((batch) =>
-      this.toStudentBatch(enrollmentMap.get(batch.id) ?? null, batch, scheduleMap.get(batch.id) ?? [], countMap.get(batch.id) ?? 0, teachers.get(batch.teacherId))
-    );
+    return batches.flatMap((batch) => {
+      const { schedules, enrolledCount, placesAvailable, times } = inventory.get(batch.id)!;
+      if (!times.length) return [];
+      const view = this.toStudentBatch(enrollmentMap.get(batch.id) ?? null, batch, schedules, enrolledCount, teachers.get(batch.teacherId), times[0]);
+      return [{ ...view, placesAvailable }];
+    });
   }
 
   async isStudentEnrolledInBatch(studentId: string, batchId: string): Promise<boolean> {
@@ -791,9 +860,9 @@ export class StudentEnrollmentsService {
     batch: BatchMongoDocument,
     schedules: BatchScheduleMongoDocument[],
     enrolledCount: number,
-    teacher?: UserMongoDocument
+    teacher?: UserMongoDocument,
+    nextStart = this.nextClassStart(batch, schedules)
   ): StudentEnrolledBatch {
-    const nextStart = this.nextClassStart(batch, schedules);
     return {
       id: batch.id,
       title: batch.name,
@@ -811,7 +880,8 @@ export class StudentEnrollmentsService {
       ...batchMoneyFields(batch),
       priceMinor: batch.feeMinor,
       currency: batch.feeCurrency ?? batch.currency,
-      paymentRequired: this.requiresPayment(batch) && (batch.feeCurrency ?? batch.currency) === 'USD',
+      // The portal routes priced classes to the invoiced booking form unless direct checkout is requested.
+      paymentRequired: !this.config?.get<boolean>('BOOKINGS_ENABLED', false) && this.requiresPayment(batch) && (batch.feeCurrency ?? batch.currency) === 'USD',
       startsAt: nextStart.toISOString(),
       ...(enrollment?.status ? { enrollmentStatus: enrollment.status } : {})
     };

@@ -8,7 +8,8 @@ MongoDB must run as a replica set or mongos: booking credits and payout balance 
 
 | Variable | Purpose |
 | --- | --- |
-| `PAYMENTS_ENABLED` | `true` makes paid classes require a verified payment. When `false`, paid classes retain the existing booking checkout and cannot self-enroll for free. |
+| `BOOKINGS_ENABLED` | When enabled, new paid class purchases use the reservation, tax and invoice flow. A new direct checkout request returns HTTP 409. |
+| `PAYMENTS_ENABLED` | Enables direct payments when bookings are disabled and runs the payment recovery worker. Keep it enabled while direct payments or refunds remain outstanding. Paid classes always require verification. |
 | `PAYMENT_GATEWAY` | `stripe` (required in production) or `test` (local simulator; never moves money; rejected in production). |
 | `STRIPE_SECRET_KEY` / `PAYMENTS_STRIPE_WEBHOOK_SECRET` | Secret key and webhook signing secret (`*_FILE` variants supported). Production requires live keys. |
 | `STRIPE_CONNECT_ENABLED` | Teacher payouts through Connect (default `true`). |
@@ -21,12 +22,18 @@ Stripe setup:
 2. Add a webhook endpoint `https://<api-host>/api/v1/payments/webhooks/stripe` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.payment_failed`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn`, `account.updated`, `transfer.reversed`. Also enable "Listen to events on Connected accounts" for `account.updated`.
 3. Locally: `stripe listen --forward-to localhost:3000/api/v1/payments/webhooks/stripe` and set `PAYMENTS_STRIPE_WEBHOOK_SECRET` to the printed `whsec_` secret. This endpoint and the booking webhook require their respective signing secrets.
 
-## Flow
+## Class checkout selection
+
+With bookings enabled, **Book class** opens the [reservation form](booking-preview.md). The server calculates the full amount using the configured booking tax treatment. Reservations, checkout and settlement recheck the effective timetable, including cancellations and reschedules. If the promised next class changes after payment, the order cannot grant access. A captured payment goes through the booking refund queue and the seat is released. A teacher must reschedule the last lesson or resolve existing paid enrollments before cancellation.
+
+Before switching modes, check the configured booking currencies, issuer details, tax settings and webhook delivery. Keep existing checkout links and provider callbacks working until the old orders settle. The server counts outstanding direct holds against booking capacity and checks both systems for conflicting reservations. A switch preserves earlier receipts, invoices and amounts.
+
+## Direct payment flow
 
 1. **Checkout** – the student chooses *Pay & enroll*. The server rechecks the class, price, enrollment and capacity, holds a seat for the checkout lifetime, records a `pending` payment with the commission rate in force, and returns a Stripe Checkout URL. A second click reuses the open checkout; only one open or paid payment per student and class can exist (unique `activeKey`).
 2. **Verification** – access is granted only from a signed webhook, never from the browser redirect. Webhooks are verified on the raw body, stored once by event id (`payment_gateway_events`), acknowledged immediately and applied by a worker with retries and backoff.
 3. **Settlement** (idempotent, re-runnable): mark paid and assign `RCPT-YYYY-NNNNNN`; post the ledger capture; record the Stripe processing fee (borne by the platform); grant enrollment. If the class filled up or closed, the payment is refunded automatically.
-4. **Holding period** – the teacher share stays *pending* for `holdDays`, then becomes *available*. Disputed payments are not released.
+4. **Holding period** – release requires granted access, an enrollment ID, a completed hold and consistent refund totals. An open or lost dispute blocks release. If access fails, the durable `refund_required` state drives recovery even if the first refund write fails. The worker reuses the original refund key. Finance should review unresolved cases in reconciliation and verify any provider refusals before issuing a manual refund.
 5. **Payouts** – the teacher connects a Stripe Express account and requests a payout up to the available balance. Reservation, cancellation and financial adjustments share a database transaction lock per teacher. Approval sends the original idempotent Stripe transfer. Unknown outcomes keep funds reserved; after 23 hours another send is blocked until finance verifies the original transfer ID. Partial transfer reversals return only the newly confirmed amount.
 
 ## Money and currency
@@ -52,6 +59,14 @@ Stripe setup:
 
 *Admin → Finance → Ledger & reconciliation* checks that every entry balances, every paid payment has a capture entry with the right teacher share, access was granted, and no gateway event failed. Super admins can re-run settlement for flagged payments.
 
+### Reconciliation and recovery
+
+`GET /api/v1/admin/finance/reconciliation` scans the full direct payment history in batches of 500, ordered by payment time and ID. Compare `paymentsChecked` with `paymentsTotal` and rerun if writes changed the count during the scan. Check `paymentsAwaitingRefund` for pending refunds and payments where access failed. A balanced ledger alone cannot detect an entirely missing capture.
+
+`POST /api/v1/admin/finance/reconciliation/repair` retries up to 100 flagged direct payments per call. When the response includes `nextRepairAfter`, send that value as the next request's `paymentAfter` query parameter. Booking earnings retain their separate `bookingAfter` cursor. Review unresolved cases after the last page. A mismatched split requires manual review.
+
+When a worker loses its last processing lease, the event moves to failed for staff review on the next cycle. Before a manual Stripe retry the server checks the original event with Stripe and verifies checkout status for checkout events. If verification is unavailable or the details disagree, the event stays in review. Inspect the provider and local records before resolving it.
+
 ## Roles
 
 | Area | Roles |
@@ -76,7 +91,7 @@ The test gateway opens `/payments/test-checkout/:id` instead of Stripe, with *Pa
 - Recurring (monthly) billing per batch: fees are one-time per batch.
 - Teacher promotion fees retain their existing manually confirmed payment flow. Individual and batch bookings retain the implemented reservation, Stripe verification, invoice and credit-note flow described in [booking payments](booking-preview.md).
 - Responding to disputes with evidence happens in the Stripe dashboard.
-- Tax/VAT on the separate class-payment checkout is not calculated; bookings retain their existing invoice tax snapshot.
+- Standalone direct checkout does not calculate tax. Use the booking flow where tax or a booking invoice is required.
 - Booking dispute evidence, lost-chargeback accounting, tax treatment and any recovery of an already-sent transfer require manual finance review. Verified open or lost booking disputes block further payouts in that teacher/currency; a provider-confirmed win or closed inquiry clears that dispute hold. See [booking earnings](booking-earnings.md).
 
 ## Local merge integration

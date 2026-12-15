@@ -295,6 +295,14 @@ async function startBookingStack(options = {}) {
     get app() {
       return app;
     },
+    // Simulate an original direct receipt or an in-flight checkout from before bookings were enabled.
+    async withDirectCheckout(work) {
+      const config = app.get(ConfigService);
+      const previous = config.get('BOOKINGS_ENABLED');
+      config.set('BOOKINGS_ENABLED', false);
+      try { return await work(); }
+      finally { config.set('BOOKINGS_ENABLED', previous); }
+    },
     get worker() {
       return worker;
     },

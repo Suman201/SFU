@@ -45,6 +45,8 @@ test('payment branch coexists with bookings, currency and staff access', { timeo
   await api('admin', 'PATCH', 'admin/finance/settings', {
     version: settings.version, commissionBps: 1500, holdDays: 0, minimumPayoutMinor: 100, enabledCurrencies: ['USD'], teacherOverrides: [],
   });
+  const direct = (batchId, name = 'student', status = 201) =>
+    stack.withDirectCheckout(() => api(name, 'POST', 'payments/checkout', { batchId }, status));
   let payment;
   await t.test('retains original currency and blocks free paid enrollment', async () => {
     const euro = await batch('EUR');
@@ -54,8 +56,8 @@ test('payment branch coexists with bookings, currency and staff access', { timeo
     await api('student', 'POST', 'payments/checkout', { batchId: legacy }, 400);
     const paid = await batch();
     await api('student', 'POST', 'student-enrollments/me/batches/' + paid, undefined, 402);
-    const first = await api('student', 'POST', 'payments/checkout', { batchId: paid });
-    const again = await api('student', 'POST', 'payments/checkout', { batchId: paid });
+    const first = await direct(paid);
+    const again = await direct(paid);
     assert.equal(again.paymentId, first.paymentId);
     payment = await api('student', 'POST', 'payments/test-gateway/' + first.paymentId + '/complete', { outcome: 'succeed' });
     assert.equal(payment.status, 'succeeded');
@@ -72,11 +74,11 @@ test('payment branch coexists with bookings, currency and staff access', { timeo
   await t.test('booking reservations protect the last seat from new checkout', async () => {
     const id = await batch('USD', 1);
     await api('student', 'POST', 'bookings/batches/' + id + '/reserve', reservation('student'));
-    await api('other', 'POST', 'payments/checkout', { batchId: id }, 409);
+    await direct(id, 'other', 409);
   });
   await t.test('new checkout holds protect the last seat from bookings and admin enrollment', async () => {
     const id = await batch('USD', 1);
-    await api('student', 'POST', 'payments/checkout', { batchId: id });
+    await direct(id);
     await api('other', 'POST', 'bookings/batches/' + id + '/reserve', reservation('other'), 409);
     await api('admin', 'POST', 'admin/enrollments', { studentId: stack.users.other.id, batchId: id, status: 'active' }, 409);
   });
@@ -109,6 +111,139 @@ test('payment branch coexists with bookings, currency and staff access', { timeo
     assert.equal(after.balances.find((b) => b.currency === 'USD').availableMinor, 0);
     const report = await api('admin', 'GET', 'admin/finance/reconciliation');
     assert.equal(report.ledgerBalanced, true);
+  });
+  await t.test('bookings own the taxable quote, with no parallel checkout even after a feature switch', async () => {
+    const id = await batch('USD', 3);
+    const explore = await api('student', 'GET', 'student-enrollments/batches');
+    assert.equal(explore.find(item => item.id === id).paymentRequired, false);
+    const quote = await api('student', 'GET', 'bookings/batches/' + id);
+    assert.equal(quote.price.amountMinor, 12000);
+    await api('student', 'POST', 'payments/checkout', { batchId: id }, 409);
+    const request = reservation('student');
+    const reserve = (data, status = 201) => api('student', 'POST', 'bookings/batches/' + id + '/reserve', data, status);
+    await reserve({ ...request, expectedTotalMinor: 10000 }, 409);
+    const order = await reserve(request);
+    assert.equal((await reserve(request)).id, order.id);
+    await reserve(reservation('student'), 409);
+    await direct(id, 'student', 409);
+    assert.equal(await stack.connection.db.collection('payments').countDocuments({ batchId: id }), 0);
+    assert.equal((await stack.bookings.batches.findById(id)).paymentReservedCount, 1);
+  });
+  await t.test('legacy checkout holds survive cutover and compete with reservations and capacity edits', async () => {
+    const id = await batch('USD', 3);
+    await direct(id);
+    await api('student', 'POST', 'bookings/batches/' + id + '/reserve', reservation('student'), 409);
+    await direct(id, 'other');
+    assert.equal((await api('student', 'GET', 'bookings/batches/' + id)).placesAvailable, 1);
+    await api('teacher', 'PATCH', 'teacher/batches/' + id, { maxCapacity: 1 }, 409);
+    assert.equal((await stack.bookings.batches.findById(id)).paymentReservedCount ?? 0, 0);
+  });
+  await t.test('a failed automatic refund write recovers once and never releases earnings', async () => {
+    const { PaymentsService } = require('../../apps/backend/dist/payments/payments.service.js');
+    const service = stack.app.get(PaymentsService);
+    const id = await batch();
+    const { paymentId } = await direct(id);
+    await stack.bookings.batches.updateOne({ _id: id }, { $set: { status: 'INACTIVE' } });
+    const create = service.refunds.create;
+    try {
+      service.refunds.create = async () => { throw new Error('Simulated temporary storage failure'); };
+      await api('student', 'POST', 'payments/test-gateway/' + paymentId + '/complete', { outcome: 'succeed' });
+      await service.releaseDueEarnings();
+      const stuck = await service.payments.findById(paymentId);
+      assert.equal(stuck.enrollmentState, 'refund_required');
+      assert.equal(stuck.earningsReleasedAt, undefined);
+      assert.equal(await service.refunds.countDocuments({ paymentId }), 0);
+      const report = await api('admin', 'GET', 'admin/finance/reconciliation');
+      assert.ok(report.paymentsAwaitingEnrollment.includes(paymentId));
+    } finally { service.refunds.create = create; }
+    await service.sweep();
+    await service.sweep();
+    await service.releaseDueEarnings();
+    const final = await service.payments.findById(paymentId);
+    assert.equal(final.status, 'refunded');
+    assert.equal(final.refundedMinor, 10000);
+    assert.equal(await service.refunds.countDocuments({ paymentId }), 1);
+    assert.equal(await stack.bookings.enrollments.countDocuments({ batchId: id }), 0);
+    for (const bucket of ['teacher_pending', 'teacher_available'])
+      assert.equal(await service.ledger.paymentTeacherBalance(paymentId, final.teacherId, bucket), 0);
+    assert.equal((await service.ledger.trialBalance()).balanced, true);
+  });
+  await t.test('a crash after refund confirmation repairs the ledger without another provider refund', async () => {
+    const { PaymentsService } = require('../../apps/backend/dist/payments/payments.service.js');
+    const service = stack.app.get(PaymentsService);
+    const id = await batch();
+    const { paymentId } = await direct(id);
+    await stack.bookings.batches.updateOne({ _id: id }, { $set: { status: 'INACTIVE' } });
+    const post = service.ledger.post;
+    const refund = service.gateway.refund;
+    let sends = 0;
+    try {
+      service.gateway.refund = async request => { sends++; return refund.call(service.gateway, request); };
+      service.ledger.post = async entry => {
+        if (entry.type === 'refund') throw new Error('Simulated ledger interruption');
+        return post.call(service.ledger, entry);
+      };
+      await api('student', 'POST', 'payments/test-gateway/' + paymentId + '/complete', { outcome: 'succeed' });
+      const receipt = await service.refunds.findOne({ paymentId });
+      assert.equal(receipt.status, 'succeeded');
+      assert.ok(receipt.gatewayRefundId);
+      assert.equal(await service.ledger.exists('refund:' + receipt.id), false);
+      service.ledger.post = post;
+      await service.sweep();
+      await service.ensureSettled(paymentId);
+      assert.equal(sends, 1);
+      assert.equal(await service.ledger.exists('refund:' + receipt.id), true);
+      assert.equal((await service.payments.findById(paymentId)).status, 'refunded');
+    } finally {
+      service.ledger.post = post;
+      service.gateway.refund = refund;
+    }
+  });
+  async function cancelLesson(id, status = 200) {
+    const item = await stack.bookings.classes.findOne({ batchId: id });
+    await api('teacher', 'PATCH', 'calendar/batches/' + id + '/classes/' + item.id, {
+      expectedScheduledAt: item.scheduledAt.toISOString(), action: 'cancel', reason: 'Teacher unavailable for this class',
+    }, status);
+  }
+  await t.test('cancellation before checkout blocks a new charge and a direct payment for an unavailable class is refunded', async () => {
+    const id = await batch();
+    const order = await api('student', 'POST', 'bookings/batches/' + id + '/reserve', reservation('student'));
+    await cancelLesson(id);
+    await api('student', 'POST', 'bookings/orders/' + order.id + '/checkout', {}, 409);
+    assert.equal(stack.gateway.sessions.has(order.id), false);
+    await direct(id, 'other', 409);
+    const legacy = await batch();
+    const { paymentId } = await direct(legacy);
+    await cancelLesson(legacy);
+    const result = await api('student', 'POST', 'payments/test-gateway/' + paymentId + '/complete', { outcome: 'succeed' });
+    assert.equal(result.status, 'refunded');
+  });
+  await t.test('verified payment after cancellation is refunded exactly once and releases the seat', async () => {
+    const id = await batch();
+    const order = await api('student', 'POST', 'bookings/batches/' + id + '/reserve', reservation('student'));
+    await api('student', 'POST', 'bookings/orders/' + order.id + '/checkout');
+    await cancelLesson(id);
+    const remote = stack.gateway.pay(order.id);
+    await stack.bookings.verifyPayment(remote);
+    await stack.bookings.verifyPayment(remote);
+    const pending = await stack.bookings.orders.findById(order.id);
+    assert.equal(pending.status, 'refund_pending');
+    assert.equal(pending.earningsEligible, false);
+    assert.equal((await stack.bookings.batches.findById(id)).paymentReservedCount, 0);
+    assert.equal(await stack.bookings.enrollments.countDocuments({ batchId: id }), 0);
+    await stack.worker.tick();
+    const final = await stack.bookings.orders.findById(order.id);
+    assert.equal(final.status, 'refunded');
+    assert.equal(final.refundedMinor, 12000);
+    assert.equal(await stack.bookings.refunds.countDocuments({ orderId: order.id }), 1);
+  });
+  await t.test('the last lesson cannot be removed after confirmed paid enrollment', async () => {
+    const id = await batch();
+    const order = await api('student', 'POST', 'bookings/batches/' + id + '/reserve', reservation('student'));
+    await api('student', 'POST', 'bookings/orders/' + order.id + '/checkout');
+    await stack.bookings.verifyPayment(stack.gateway.pay(order.id));
+    await cancelLesson(id, 409);
+    assert.equal((await stack.bookings.classes.findOne({ batchId: id })).status, 'scheduled');
   });
   await t.test('managed Finance readers cannot mutate payments or payouts', async () => {
     const staff = await stack.bookings.users.create({ name: 'Finance Reader', displayName: 'Finance Reader', email: 'finance-reader@booking.test', passwordHash: await bcrypt.hash(stack.password, 4), roles: ['ADMIN'], permissions: [], status: 'active', disabled: false });

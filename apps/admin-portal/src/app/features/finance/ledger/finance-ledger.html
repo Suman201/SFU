@@ -22,7 +22,9 @@
     <article [class.accent-rose]="r.paymentsMissingLedger.length" [class.accent-green]="!r.paymentsMissingLedger.length">
       <span>Paid without ledger entry</span>
       <strong>{{ r.paymentsMissingLedger.length }}</strong>
-      <small>Should be 0</small>
+      @if (r.paymentsChecked !== undefined) {
+        <small>{{ r.paymentsChecked }} of {{ r.paymentsTotal }} class payments checked</small>
+      }
     </article>
     <article [class.accent-rose]="r.paymentsWithMismatchedSplit.length" [class.accent-green]="!r.paymentsWithMismatchedSplit.length">
       <span>Split mismatches</span>
@@ -32,7 +34,7 @@
     <article [class.accent-amber]="r.paymentsAwaitingEnrollment.length">
       <span>Paid, access pending</span>
       <strong>{{ r.paymentsAwaitingEnrollment.length }}</strong>
-      <small>Older than 5 minutes</small>
+      <small>{{ r.paymentsAwaitingRefund?.length ?? 0 }} awaiting refund</small>
     </article>
     <article [class.accent-amber]="r.failedEvents.length">
       <span>Failed gateway events</span>
@@ -43,14 +45,25 @@
   @if (issues() > 0) {
     <section class="panel">
       <h2>Issues found</h2>
-      <p>Re-running settlement repeats only the steps that are missing; it never posts an entry twice.</p>
-      <ul class="action-list">
-        @for (id of r.paymentsMissingLedger; track id) { <li><span>Missing ledger entry</span><a class="table-action" [routerLink]="['/finance/payments', id]">Open payment</a></li> }
-        @for (id of r.paymentsWithMismatchedSplit; track id) { <li><span>Split mismatch</span><a class="table-action" [routerLink]="['/finance/payments', id]">Open payment</a></li> }
-        @for (id of r.paymentsAwaitingEnrollment; track id) { <li><span>Access not yet granted</span><a class="table-action" [routerLink]="['/finance/payments', id]">Open payment</a></li> }
-      </ul>
+      @if (paymentIssues().length) {
+        <ul class="action-list">
+          @for (issue of issuePage(); track issue.label + issue.id) {
+            <li><span>{{ issue.label }}</span><a class="table-action" [routerLink]="['/finance/payments', issue.id]">Open payment</a></li>
+          }
+        </ul>
+        @if (paymentIssues().length > 25) {
+          <div class="inline-actions">
+            <button type="button" class="table-action" [disabled]="!issueOffset()" (click)="issueOffset.set(issueOffset() - 25)">Previous</button>
+            <span>{{ issueOffset() + 1 }}–{{ issueOffset() + issuePage().length }} of {{ paymentIssues().length }}</span>
+            <button type="button" class="table-action" [disabled]="issueOffset() + 25 >= paymentIssues().length" (click)="issueOffset.set(issueOffset() + 25)">Next</button>
+          </div>
+        }
+      }
       @if (superAdmin()) {
-        <div class="inline-actions"><button type="button" class="table-action primary" [disabled]="busy()" (click)="repair()">Re-run settlement</button></div>
+        <p>Retry missing settlement steps for up to 100 class payments at a time. Review split mismatches separately.</p>
+        <div class="inline-actions">
+          <button type="button" class="table-action primary" [disabled]="busy()" (click)="repair()">{{ repairAfter() ? 'Continue settlement' : 'Re-run settlement' }}</button>
+        </div>
       }
     </section>
   }

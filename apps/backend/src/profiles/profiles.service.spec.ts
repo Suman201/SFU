@@ -735,6 +735,8 @@ describe('ProfilesService', () => {
         batches as never,
         schedules as never,
         enrollments as never,
+        { classInventory: async (rows: { id: string; startDate: Date }[]) => new Map(rows.map(row =>
+          [row.id, { times: [row.startDate], schedules: [], placesAvailable: 1, enrolledCount: 0 }])) } as never,
         config as never,
         auditLogs as never
       ),
@@ -785,6 +787,8 @@ describe('ProfilesService', () => {
       status: 'ACTIVE',
       maxCapacity: 20,
       feeAmount: 1200,
+      feeCurrency: 'USD',
+      feeMinor: 120000,
       startDate: new Date('2026-06-24T00:00:00.000Z'),
       ...values
     };
@@ -837,6 +841,7 @@ describe('ProfilesService', () => {
   }
 
   interface QueryResult<T> {
+    cursor: jest.Mock;
     exec: jest.Mock<Promise<T>, []>;
     sort: jest.Mock;
     select: jest.Mock;
@@ -846,6 +851,7 @@ describe('ProfilesService', () => {
 
   function queryResult<T>(value: T): QueryResult<T> {
     const query: QueryResult<T> = {
+      cursor: jest.fn(() => ({ eachAsync: (visit: (rows: T) => Promise<void>) => visit(value), close: jest.fn() })),
       exec: jest.fn(async () => value),
       sort: jest.fn(() => query),
       select: jest.fn(() => query),

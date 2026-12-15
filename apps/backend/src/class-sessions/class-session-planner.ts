@@ -51,7 +51,8 @@ export function planClassSessions(batch: ClassSessionBatchLike, schedules: Batch
     while (current <= end) {
       const sessionDate = current.toISOString().slice(0,10);
       const wallTime = `${sessionDate}T${schedule.startTime}`;
-      let choices = utcInstantsForLocal(wallTime, zone);
+      // UTC batches have no gaps or folds and don't require offset sampling.
+      let choices = zone === 'UTC' ? [wallTime + ':00Z'] : utcInstantsForLocal(wallTime, zone);
       // A recurring time in the spring gap moves to the first valid clock minute.
       for (let minutes = 1; !choices.length && minutes <= 180; minutes++) {
         const next = new Date(Date.parse(wallTime + ':00Z') + minutes * 60000).toISOString().slice(0,16);
@@ -78,6 +79,33 @@ export function planClassSessions(batch: ClassSessionBatchLike, schedules: Batch
       title: `${batch.name} - Session ${index + 1}`,
       sessionNumber: index + 1
     }));
+}
+
+export interface ClassTime {
+  id: string;
+  scheduledAt: Date;
+  durationMinutes: number;
+  status: string;
+}
+
+/** Persisted cancellations and one-off changes take precedence over the weekly plan. */
+export function effectiveClassTimes(
+  batch: ClassSessionBatchLike,
+  schedules: BatchScheduleMongoDocument[],
+  persisted: (Omit<ClassTime, 'id'> & { _id: string; individualScheduleOverride?: boolean })[],
+  replacingSchedule = false,
+): ClassTime[] {
+  const plan = new Map<string, ClassTime>(
+    planClassSessions(batch, schedules).map(item => [item.id, { ...item, status: 'scheduled' }]),
+  );
+  for (const item of persisted) {
+    // Replacing the weekly plan moves or cancels ordinary materialized lessons.
+    if (replacingSchedule && item.status === 'scheduled' && !item.individualScheduleOverride) continue;
+    const { _id: id, scheduledAt, durationMinutes, status } = item;
+    plan.set(id, { id, scheduledAt, durationMinutes, status });
+  }
+  return [...plan.values()].filter(item => item.status === 'scheduled' || item.status === 'live')
+    .sort((left, right) => +left.scheduledAt - +right.scheduledAt);
 }
 
 export function classSessionChannelIds(sessionId: string): { roomId: string; chatChannelId: string; whiteboardChannelId: string } {

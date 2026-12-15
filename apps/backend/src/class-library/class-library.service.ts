@@ -23,6 +23,7 @@ import {
 } from '../database/schemas';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service';
 
+const ASSIGNMENT_FIELDS = 'assignmentId sessionId batchId title instructions status createdAt updatedAt dueAt sessionTitle';
 type SearchAudience = 'student' | 'teacher' | 'admin';
 
 interface NormalizedSearchQuery extends Required<Pick<ClassLibrarySearchQuery, 'page' | 'limit'>> {
@@ -81,50 +82,129 @@ export class ClassLibraryService {
       return this.emptyResponse(normalized);
     }
 
-    const batchMap = new Map(batches.map((batch) => [batch.id, batch]));
-    const batchIds = batches.map((batch) => batch.id);
-    const sessions = await this.classSessions
-      .find({ batchId: { $in: batchIds }, status: 'completed' })
-      .sort({ completedAt: -1, scheduledAt: -1 })
-      .limit(500)
-      .exec();
-    const filteredSessions = sessions.filter((session) => this.resultDateMatches(session.completedAt ?? session.scheduledAt, normalized));
-    const sessionIds = filteredSessions.map((session) => session.id);
-    const sessionMap = new Map(filteredSessions.map((session) => [session.id, session]));
-
-    const results: ClassLibrarySearchResult[] = [];
-    if (this.includeType(normalized, 'session')) {
-      results.push(...filteredSessions.map((session) => this.sessionResult(session, batchMap.get(session.batchId), audience)));
-    }
-    if (sessionIds.length) {
-      const [materialDocs, recordingDocs, whiteboardDocs, assignmentDocs, announcements, qnaStates] = await Promise.all([
-        this.includeType(normalized, 'material') ? this.loadMaterials(batchIds, sessionIds, audience) : Promise.resolve([]),
-        this.includeType(normalized, 'recording') ? this.loadRecordings(batchIds, sessionIds, audience) : Promise.resolve([]),
-        this.includeType(normalized, 'whiteboard') ? this.loadWhiteboards(batchIds, sessionIds, audience) : Promise.resolve([]),
-        this.includeType(normalized, 'assignment') ? this.loadAssignments(batchIds, sessionIds, audience) : Promise.resolve([]),
-        this.includeType(normalized, 'announcement') ? this.loadAnnouncements(batchIds, sessionIds) : Promise.resolve([]),
-        this.includeType(normalized, 'qna') ? this.loadQnaStates(batchIds, sessionIds, user, audience) : Promise.resolve([])
-      ]);
-      results.push(...materialDocs.map((doc) => this.materialResult(doc, batchMap.get(doc.batchId), sessionMap.get(doc.sessionId), audience)));
-      results.push(...recordingDocs.map((doc) => this.recordingResult(doc, batchMap.get(doc.batchId ?? ''), sessionMap.get(doc.sessionId ?? ''), audience)));
-      results.push(...whiteboardDocs.map((doc) => this.whiteboardResult(doc, batchMap.get(doc.batchId), sessionMap.get(doc.sessionId), audience)));
-      results.push(...assignmentDocs.map((doc) => this.assignmentResult(doc, batchMap.get(doc.batchId), sessionMap.get(doc.sessionId ?? ''), audience)));
-      results.push(...announcements.map((doc) => this.announcementResult(doc, batchMap.get(doc.batchId ?? ''), sessionMap.get(doc.sessionId ?? ''), audience)));
-      results.push(...qnaStates.map((doc) => this.qnaResult(doc, batchMap.get(doc.batchId), sessionMap.get(doc.sessionId), audience)));
-    }
-
-    const filtered = results
-      .filter((result) => this.matchesStatus(result, normalized))
-      .filter((result) => this.matchesText(result, normalized.q))
-      .sort((left, right) => this.compareResults(left, right, normalized.q));
-    const start = (normalized.page - 1) * normalized.limit;
-    return {
-      items: filtered.slice(start, start + normalized.limit),
-      page: normalized.page,
-      limit: normalized.limit,
-      total: filtered.length,
-      query: this.responseQuery(normalized)
+    const batchMap = new Map(batches.map(batch => [batch.id, batch]));
+    const sessionFilter: Record<string, unknown> = {
+      batchId: { $in: [...batchMap.keys()] }, status: 'completed',
     };
+    if (normalized.dateFrom || normalized.dateTo) {
+      const range = {
+        ...(normalized.dateFrom ? { $gte: normalized.dateFrom } : {}),
+        ...(normalized.dateTo ? { $lte: normalized.dateTo } : {}),
+      };
+      sessionFilter.$or = [{ completedAt: range }, { completedAt: null, scheduledAt: range }];
+    }
+
+    const start = (normalized.page - 1) * normalized.limit;
+    const response = { page: normalized.page, limit: normalized.limit, query: this.responseQuery(normalized) };
+    const sessionFields = 'batchId teacherId title sessionNumber durationMinutes status createdAt updatedAt scheduledAt completedAt';
+    if (normalized.artifactType === 'session' && !normalized.q) {
+      if (normalized.status && normalized.status !== 'completed') return this.emptyResponse(normalized);
+      const [rows, total] = await Promise.all([
+        this.classSessions.find(sessionFilter).select(sessionFields)
+          .sort({ updatedAt: -1, _id: 1 }).skip(start).limit(normalized.limit).exec(),
+        this.classSessions.countDocuments(sessionFilter).exec(),
+      ]);
+      return { ...response, total, items: rows.map(row => this.sessionResult(row, batchMap.get(row.batchId), audience)) };
+    }
+
+    // A keyword may match a computed title, a tag or metadata from several
+    // collections. Keep only the best matches needed to serve the requested page.
+    const keep = start + normalized.limit;
+    const results: ClassLibrarySearchResult[] = [];
+    const compare = (a: ClassLibrarySearchResult, b: ClassLibrarySearchResult) => this.compareResults(a, b, normalized.q);
+    let total = 0;
+    const add = (result: ClassLibrarySearchResult) => {
+      if (!this.matchesStatus(result, normalized) || !this.matchesText(result, normalized.q)) return;
+      total++;
+      results.push(result);
+      if (results.length >= keep + Math.max(keep, 256)) {
+        results.sort(compare);
+        results.length = keep;
+      }
+    };
+
+    const parentBatches = new Set<string>();
+    const sessions = this.classSessions.find(sessionFilter).select(sessionFields).cursor({ batchSize: 200 });
+    try {
+      await sessions.eachAsync(async rows => {
+        const byId = new Map(rows.map(row => [row.id, row]));
+        for (const row of rows) {
+          parentBatches.add(row.batchId);
+          if (this.includeType(normalized, 'session')) add(this.sessionResult(row, batchMap.get(row.batchId), audience));
+        }
+        const filter = {
+          batchId: { $in: [...new Set(rows.map(row => row.batchId))] },
+          sessionId: { $in: [...byId.keys()] },
+        };
+        const published = audience === 'student' ? { publishedAt: { $exists: true }, unpublishedAt: { $exists: false } } : {};
+        const visible = audience === 'student' ? { status: 'published' } : {};
+        const parent = (item: { sessionId?: string; batchId?: string }) => {
+          const row = byId.get(item.sessionId ?? '');
+          return row && row.batchId === item.batchId ? row : undefined;
+        };
+        // Project only the fields used in a result. Never fetch board drawing data,
+        // storage paths, private messages or Q&A bodies to build the search page.
+        if (this.includeType(normalized, 'material')) {
+          const access = audience === 'student' ? { $or: [{ shared: true }, published] } : {};
+          for await (const doc of this.materials.find({ ...filter, ...access, deletedAt: { $exists: false } })
+            .select('materialId sessionId batchId title description fileName kind shared publishedAt unpublishedAt createdAt updatedAt source url size').cursor()) {
+            const session = parent(doc);
+            if (session) add(this.materialResult(doc, batchMap.get(session.batchId), session, audience));
+          }
+        }
+        if (this.includeType(normalized, 'recording')) {
+          for await (const doc of this.recordings.find({ ...filter, ...published })
+            .select('recordingId sessionId batchId scope status createdAt updatedAt durationSeconds publishedAt unpublishedAt').cursor()) {
+            const session = parent(doc);
+            if (session) add(this.recordingResult(doc, batchMap.get(session.batchId), session, audience));
+          }
+        }
+        if (this.includeType(normalized, 'whiteboard')) {
+          for await (const doc of this.whiteboardStates.find({ ...filter, ...published })
+            .select('sessionId batchId pages.title pages.tags publishedAt unpublishedAt createdAt updatedAt pageCount elementCount snapshotVersion').cursor()) {
+            const session = parent(doc);
+            if (session) add(this.whiteboardResult(doc, batchMap.get(session.batchId), session, audience));
+          }
+        }
+        if (this.includeType(normalized, 'assignment')) {
+          for await (const doc of this.assignments.find({ ...filter, ...visible, deletedAt: { $exists: false } })
+            .select(ASSIGNMENT_FIELDS).cursor()) {
+            const session = parent(doc);
+            if (session) add(this.assignmentResult(doc, batchMap.get(session.batchId), session, audience));
+          }
+        }
+        if (this.includeType(normalized, 'announcement')) {
+          for await (const doc of this.chatMessages.find({ ...filter, scope: 'broadcast', deletedAt: { $exists: false } })
+            .select('sessionId batchId message context createdAt updatedAt senderName senderRole senderId').cursor()) {
+            const session = parent(doc);
+            if (session) add(this.announcementResult(doc, batchMap.get(session.batchId), session, audience));
+          }
+        }
+        if (this.includeType(normalized, 'qna')) {
+          const own = audience === 'student' ? { studentId: user.sub } : {};
+          for await (const doc of this.postClassThreadStates.find({ ...filter, ...own })
+            .select('sessionId batchId studentId answered important followUp createdAt updatedAt').cursor()) {
+            const session = parent(doc);
+            if (session) add(this.qnaResult(doc, batchMap.get(session.batchId), session, audience));
+          }
+        }
+      }, { batchSize: 200 });
+    } finally {
+      await sessions.close();
+    }
+
+    // An assignment attached to the whole group must appear once, even if the
+    // group's completed sessions span many cursor batches.
+    if (parentBatches.size && this.includeType(normalized, 'assignment')) {
+      for await (const doc of this.assignments.find({
+        batchId: { $in: [...parentBatches] }, sessionId: { $exists: false }, deletedAt: { $exists: false },
+        ...(audience === 'student' ? { status: 'published' } : {}),
+      }).select(ASSIGNMENT_FIELDS).cursor()) {
+        add(this.assignmentResult(doc, batchMap.get(doc.batchId), undefined, audience));
+      }
+    }
+    results.sort(compare);
+    return { ...response, items: results.slice(start, keep), total };
   }
 
   private async accessibleBatches(
@@ -147,89 +227,10 @@ export class ClassLibraryService {
     }
     if (audience === 'student') {
       const batchIds = await this.studentEnrollments.listStudentClassHistoryBatchIds(user.sub);
-      filter._id = query.batchId ? (batchIds.includes(query.batchId) ? query.batchId : '__none__') : { $in: batchIds.length ? batchIds : ['__none__'] };
+      if (!batchIds.length || (query.batchId && !batchIds.includes(query.batchId))) return [];
+      filter._id = query.batchId ?? { $in: batchIds };
     }
-    return this.batches.find(filter).sort({ updatedAt: -1 }).limit(500).exec();
-  }
-
-  private loadMaterials(batchIds: string[], sessionIds: string[], audience: SearchAudience): Promise<ClassSessionMaterialMongoDocument[]> {
-    const filter: Record<string, unknown> = {
-      batchId: { $in: batchIds },
-      sessionId: { $in: sessionIds },
-      deletedAt: { $exists: false }
-    };
-    if (audience === 'student') {
-      filter.$or = [
-        { shared: true },
-        { publishedAt: { $exists: true }, unpublishedAt: { $exists: false } }
-      ];
-    }
-    return this.materials.find(filter).sort({ updatedAt: -1 }).limit(500).exec();
-  }
-
-  private loadRecordings(batchIds: string[], sessionIds: string[], audience: SearchAudience): Promise<RecordingMongoDocument[]> {
-    const filter: Record<string, unknown> = {
-      batchId: { $in: batchIds },
-      sessionId: { $in: sessionIds }
-    };
-    if (audience === 'student') {
-      filter.publishedAt = { $exists: true };
-      filter.unpublishedAt = { $exists: false };
-    }
-    return this.recordings.find(filter).sort({ startedAt: -1 }).limit(500).exec();
-  }
-
-  private loadWhiteboards(batchIds: string[], sessionIds: string[], audience: SearchAudience): Promise<ClassSessionWhiteboardStateMongoDocument[]> {
-    const filter: Record<string, unknown> = {
-      batchId: { $in: batchIds },
-      sessionId: { $in: sessionIds }
-    };
-    if (audience === 'student') {
-      filter.publishedAt = { $exists: true };
-      filter.unpublishedAt = { $exists: false };
-    }
-    return this.whiteboardStates.find(filter).sort({ updatedAt: -1 }).limit(500).exec();
-  }
-
-  private loadAssignments(batchIds: string[], sessionIds: string[], audience: SearchAudience): Promise<AssignmentMongoDocument[]> {
-    const filter: Record<string, unknown> = {
-      batchId: { $in: batchIds },
-      deletedAt: { $exists: false },
-      $or: [{ sessionId: { $in: sessionIds } }, { sessionId: { $exists: false } }]
-    };
-    if (audience === 'student') {
-      filter.status = 'published';
-    }
-    return this.assignments.find(filter).sort({ updatedAt: -1 }).limit(500).exec();
-  }
-
-  private loadAnnouncements(batchIds: string[], sessionIds: string[]): Promise<ChatMessageMongoDocument[]> {
-    return this.chatMessages
-      .find({
-        batchId: { $in: batchIds },
-        sessionId: { $in: sessionIds },
-        scope: 'broadcast',
-        deletedAt: { $exists: false }
-      })
-      .sort({ createdAt: -1 })
-      .limit(500)
-      .exec();
-  }
-
-  private loadQnaStates(
-    batchIds: string[],
-    sessionIds: string[],
-    user: AuthenticatedUser,
-    audience: SearchAudience
-  ): Promise<ClassSessionPostClassThreadStateMongoDocument[]> {
-    const filter: Record<string, unknown> = {
-      batchId: { $in: batchIds },
-      sessionId: { $in: sessionIds }
-    };
-    if (audience === 'student') {
-      filter.studentId = user.sub;
-    }
-    return this.postClassThreadStates.find(filter).sort({ updatedAt: -1 }).limit(500).exec();
+    return this.batches.find(filter).select('teacherId name courseName courseId').exec();
   }
 
   private sessionResult(session: ClassSessionMongoDocument, batch: BatchMongoDocument | undefined, audience: SearchAudience): ClassLibrarySearchResult {
@@ -457,7 +458,7 @@ export class ClassLibraryService {
   }
 
   private normalizeQuery(query: ClassLibrarySearchQuery): NormalizedSearchQuery {
-    const page = this.toBoundedNumber(query.page, 1, 1, 500);
+    const page = this.toBoundedNumber(query.page, 1, 1, Math.floor(Number.MAX_SAFE_INTEGER / 50));
     const limit = this.toBoundedNumber(query.limit, 20, 1, 50);
     const artifactType = query.artifactType && query.artifactType !== 'all' ? query.artifactType : undefined;
     return {
@@ -521,7 +522,8 @@ export class ClassLibraryService {
         return scoreDelta;
       }
     }
-    return Date.parse(right.updatedAt ?? right.completedAt ?? right.createdAt) - Date.parse(left.updatedAt ?? left.completedAt ?? left.createdAt);
+    return Date.parse(right.updatedAt ?? right.completedAt ?? right.createdAt) - Date.parse(left.updatedAt ?? left.completedAt ?? left.createdAt)
+      || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
   }
 
   private score(result: ClassLibrarySearchResult, query: string): number {
@@ -533,14 +535,6 @@ export class ClassLibraryService {
     if ((result.courseName ?? '').toLowerCase().includes(needle)) score += 10;
     if ((result.status ?? '').toLowerCase().includes(needle)) score += 6;
     return score;
-  }
-
-  private resultDateMatches(value: Date | undefined, query: NormalizedSearchQuery): boolean {
-    if (!value) {
-      return true;
-    }
-    const time = value.getTime();
-    return (!query.dateFrom || time >= query.dateFrom.getTime()) && (!query.dateTo || time <= query.dateTo.getTime());
   }
 
   private sessionDetailUrl(sessionId: string, batchId: string | undefined, audience: SearchAudience): string {

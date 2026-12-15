@@ -51,10 +51,25 @@ export class FinanceLedgerPage implements OnInit {
   protected readonly entryLabels = ENTRY_LABELS;
   protected readonly accountLabels = ACCOUNT_LABELS;
   protected readonly superAdmin = computed(() => (this.auth.user()?.roles ?? []).map((role) => role.toUpperCase()).includes('SUPER_ADMIN'));
+  protected readonly issueOffset = signal(0);
+  protected readonly repairAfter = signal<string | undefined>(undefined);
+  private bookingAfter?: string;
+  protected readonly paymentIssues = computed(() => {
+    const report = this.report();
+    if (!report) return [];
+    const refunds = new Set(report.paymentsAwaitingRefund);
+    return [
+      ...report.paymentsMissingLedger.map(id => ({ id, label: 'Missing ledger entry' })),
+      ...report.paymentsWithMismatchedSplit.map(id => ({ id, label: 'Split mismatch' })),
+      ...report.paymentsAwaitingEnrollment.filter(id => !refunds.has(id)).map(id => ({ id, label: 'Access not yet granted' })),
+      ...Array.from(refunds, id => ({ id, label: 'Refund pending' })),
+    ];
+  });
+  protected readonly issuePage = computed(() => this.paymentIssues().slice(this.issueOffset(), this.issueOffset() + 25));
   protected readonly issues = computed(() => {
     const report = this.report();
     if (!report) return 0;
-    return report.unbalancedEntries + report.paymentsMissingLedger.length + report.paymentsWithMismatchedSplit.length + report.paymentsAwaitingEnrollment.length + report.failedEvents.length + (report.bookingEarnings?.missingCaptureOrderIds.length ?? 0) + (report.bookingEarnings?.missingRefundOrderIds.length ?? 0) + (report.bookingEarnings?.missingReleaseOrderIds.length ?? 0) + (report.bookingEarnings?.mismatchedOrderIds.length ?? 0);
+    return report.unbalancedEntries + this.paymentIssues().length + report.failedEvents.length + (report.bookingEarnings?.missingCaptureOrderIds.length ?? 0) + (report.bookingEarnings?.missingRefundOrderIds.length ?? 0) + (report.bookingEarnings?.missingReleaseOrderIds.length ?? 0) + (report.bookingEarnings?.mismatchedOrderIds.length ?? 0);
   });
 
   ngOnInit(): void {
@@ -65,7 +80,17 @@ export class FinanceLedgerPage implements OnInit {
   }
 
   protected checkReconciliation(bookingAfter?: string): void {
-    this.api.reconciliation(bookingAfter).subscribe({ next: (report) => this.report.set(report), error: (error) => this.error.set(financeError(error)) });
+    this.api.reconciliation(bookingAfter).subscribe({
+      next: report => this.showReport(report, bookingAfter),
+      error: error => this.error.set(financeError(error)),
+    });
+  }
+
+  private showReport(report: ReconciliationReport, bookingAfter?: string): void {
+    this.bookingAfter = bookingAfter;
+    this.issueOffset.set(0);
+    this.repairAfter.set(undefined);
+    this.report.set(report);
   }
 
   protected loadLegacy(page: number): void {
@@ -85,7 +110,7 @@ export class FinanceLedgerPage implements OnInit {
     if (!confirmed) return;
     this.busy.set(true); this.error.set('');
     this.api.adoptBookingEarnings(order.orderId, { commissionBps: majorToMinor(this.reviewCommission(), 'USD'), holdDays, reason: this.reviewReason().trim(), expectedUpdatedAt: order.updatedAt }).subscribe({
-      next: report => { this.busy.set(false); this.report.set(report); this.review.set(null); this.success.set('The reviewed booking and its confirmed refunds are recorded in earnings.'); this.loadLegacy(1); this.loadEntries(1); },
+      next: report => { this.busy.set(false); this.showReport(report); this.review.set(null); this.success.set('The reviewed booking and its confirmed refunds are recorded in earnings.'); this.loadLegacy(1); this.loadEntries(1); },
       error: error => { this.busy.set(false); this.error.set(financeError(error)); },
     });
   }
@@ -93,7 +118,7 @@ export class FinanceLedgerPage implements OnInit {
   protected repairBooking(id: string): void {
     if (!this.auth.isSuperAdmin() || this.busy()) return;
     this.busy.set(true); this.error.set('');
-    this.api.repairBookingEarnings(id).subscribe({ next: report => { this.busy.set(false); this.report.set(report); this.success.set('Missing booking entries were restored from verified invoices and credit notes.'); this.loadEntries(1); }, error: error => { this.busy.set(false); this.error.set(financeError(error)); } });
+    this.api.repairBookingEarnings(id).subscribe({ next: report => { this.busy.set(false); this.showReport(report); this.success.set('Missing booking entries were restored from verified invoices and credit notes.'); this.loadEntries(1); }, error: error => { this.busy.set(false); this.error.set(financeError(error)); } });
   }
 
   protected loadEntries(page = this.page()): void {
@@ -118,14 +143,18 @@ export class FinanceLedgerPage implements OnInit {
   }
 
   protected repair(): void {
-    if (!this.auth.isSuperAdmin()) return;
+    if (!this.auth.isSuperAdmin() || this.busy()) return;
     this.busy.set(true);
+    this.error.set('');
     this.success.set('');
-    this.api.repair().subscribe({
+    this.api.repair(this.repairAfter(), this.bookingAfter).subscribe({
       next: (report) => {
         this.busy.set(false);
-        this.report.set(report);
-        this.success.set('Settlement steps were re-run for flagged payments.');
+        this.showReport(report, this.bookingAfter);
+        this.repairAfter.set(report.nextRepairAfter);
+        this.success.set(report.nextRepairAfter
+          ? 'Settlement ran for 100 payments. Continue to check the next group.'
+          : 'Settlement finished. Review any remaining issues.');
         this.loadEntries(1);
       },
       error: (error) => {

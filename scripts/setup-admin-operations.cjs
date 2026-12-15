@@ -3,20 +3,36 @@
 const fs = require('node:fs');
 const mongoose = require('mongoose');
 const { setupBookingIndexes } = require('./setup-bookings.cjs');
-async function setupAdminOperationsIndexes(connection) {
-  await setupBookingIndexes(connection);
+const { classroomModels, missingClassroomIndexes, verifyClassroomIndexes } =
+  require('../apps/backend/dist/database/classroom-indexes.js');
+
+async function setupAdminOperationsIndexes(connection, { checkOnly = false } = {}) {
   const schemas = require('../apps/backend/dist/database/schemas.js');
-  for (const name of [
+  const models = [
     'Role',
     'ClassSessionWhiteboardState',
     'ClassSessionWhiteboardVersion',
-  ]) {
-    const model =
-      connection.models[name + 'Document'] ||
-      connection.model(name + 'Document', schemas[name + 'Schema']);
+    ...classroomModels,
+  ].map(name => connection.models[name + 'Document'] || connection.model(name + 'Document', schemas[name + 'Schema']));
+  if (checkOnly) return verifyClassroomIndexes(connection);
+
+  // Check all missing uniqueness rules before creating any indexes. Never print student identifiers.
+  for (const { collection, fields, filter } of await missingClassroomIndexes(connection)) {
+    const key = Object.fromEntries(fields.map(field => [field, { $ifNull: ['$' + field, null] }]));
+    const duplicate = await connection.db.collection(collection).aggregate([
+      ...(filter ? [{ $match: filter }] : []),
+      { $group: { _id: key, count: { $sum: 1 } } },
+      { $match: { count: { $gt: 1 } } },
+      { $limit: 1 },
+    ], { allowDiskUse: true }).hasNext();
+    if (duplicate) throw new Error('Resolve duplicate ' + collection + ' records for ' + fields.join(', ') + ' before setup. No records were changed.');
+  }
+  await setupBookingIndexes(connection);
+  for (const model of models) {
     await model.createCollection();
     await model.createIndexes();
   }
+  await verifyClassroomIndexes(connection);
 }
 module.exports = { setupAdminOperationsIndexes };
 if (require.main === module) {
@@ -37,6 +53,7 @@ if (require.main === module) {
     const connection = await mongoose
       .createConnection(uri, {
         autoIndex: false,
+        autoCreate: false,
         serverSelectionTimeoutMS: 10000,
       })
       .asPromise();
@@ -46,10 +63,11 @@ if (require.main === module) {
         throw new Error(
           'Admin whiteboard recovery requires a MongoDB replica set or mongos.',
         );
-      await setupAdminOperationsIndexes(connection);
-      process.stdout.write(
-        'Admin access, whiteboard and booking reporting indexes are ready. Existing records and access assignments were preserved.\n',
-      );
+      const checkOnly = process.argv.includes('--check-only');
+      await setupAdminOperationsIndexes(connection, { checkOnly });
+      process.stdout.write(checkOnly
+        ? 'Required classroom uniqueness rules verified. No changes made.\n'
+        : 'Admin, classroom and booking indexes are ready. Existing records and access assignments were preserved.\n');
     } finally {
       await connection.close();
     }

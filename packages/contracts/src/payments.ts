@@ -593,6 +593,12 @@ export interface GatewayEventRecord {
 }
 
 export interface ReconciliationReport {
+  /** Direct class payments scanned, including those with no matching ledger entries. */
+  paymentsChecked?: number;
+  paymentsTotal?: number;
+  /** Continue the bounded class payment repair after this payment. */
+  nextRepairAfter?: string;
+  paymentsAwaitingRefund?: string[];
   bookingEarnings?: BookingEarningsReconciliation;
   checkedAt: string;
   ledgerBalanced: boolean;

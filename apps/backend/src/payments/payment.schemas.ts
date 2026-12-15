@@ -94,6 +94,8 @@ export class PaymentDocument {
 
   @Prop({ required: true, enum: ['pending', 'granted', 'refund_required', 'not_granted'], default: 'pending' })
   enrollmentState!: PaymentEnrollmentState;
+  /** Last sweep attempt for the durable refund_required state. */
+  @Prop({ type: Date }) accessRefundCheckedAt?: Date;
   @Prop({ type: String }) enrollmentId?: string;
 
   @Prop({ required: true, enum: PAYMENT_DISPUTE_STATES, default: 'none' }) disputeState!: PaymentDisputeState;
@@ -124,9 +126,11 @@ PaymentSchema.index({ gateway: 1, gatewaySessionId: 1 }, { unique: true, partial
 PaymentSchema.index({ gateway: 1, gatewayPaymentId: 1 }, { unique: true, partialFilterExpression: { gatewayPaymentId: { $type: 'string' } } });
 PaymentSchema.index({ receiptNumber: 1 }, { unique: true, partialFilterExpression: { receiptNumber: { $type: 'string' } } });
 PaymentSchema.index({ createdAt: -1, _id: 1 });
+PaymentSchema.index({ paidAt: -1, _id: -1 });
 PaymentSchema.index({ studentId: 1, createdAt: -1 });
 PaymentSchema.index({ teacherId: 1, status: 1, createdAt: -1 });
 PaymentSchema.index({ batchId: 1, status: 1, seatHoldUntil: 1 });
+PaymentSchema.index({ accessRefundCheckedAt: 1 }, { partialFilterExpression: { enrollmentState: 'refund_required' } });
 PaymentSchema.index({ status: 1, earningsReleasedAt: 1, earningsAvailableAt: 1 });
 PaymentSchema.index({ 'receiptEmail.status': 1, 'receiptEmail.nextAttemptAt': 1 });
 
@@ -312,6 +316,7 @@ export class GatewayEventDocument {
 export type GatewayEventMongo = HydratedDocument<GatewayEventDocument>;
 export const GatewayEventSchema = SchemaFactory.createForClass(GatewayEventDocument);
 GatewayEventSchema.index({ status: 1, nextAttemptAt: 1 });
+GatewayEventSchema.index({ status: 1, leaseUntil: 1, attempts: 1 });
 GatewayEventSchema.index({ receivedAt: -1 });
 
 export const PAYMENT_MODELS = [

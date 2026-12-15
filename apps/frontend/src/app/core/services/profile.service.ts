@@ -344,6 +344,9 @@ export class ProfileService {
       }
       params[key] = String(value);
     }
+    if (query.availability && !query.timeZone) {
+      params['timeZone'] = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    }
     return params;
   }
 

@@ -1,3 +1,4 @@
+import { StudentEnrollmentsModule } from '../student-enrollments/student-enrollments.module';
 import { PromotionAnalyticsModule } from '../promotions/promotion-analytics.module';
 import { TeachingCatalogModule } from '../teaching-catalog/teaching-catalog.module';
 import { Module } from '@nestjs/common';
@@ -14,7 +15,7 @@ import {
 import { ProfilesService } from './profiles.service';
 
 @Module({
-  imports: [PromotionAnalyticsModule, TeachingCatalogModule, AuthModule, DatabaseModule, AuditLogsModule],
+  imports: [StudentEnrollmentsModule, PromotionAnalyticsModule, TeachingCatalogModule, AuthModule, DatabaseModule, AuditLogsModule],
   controllers: [
     ProfilesController,
     PublicTeacherProfilesController,

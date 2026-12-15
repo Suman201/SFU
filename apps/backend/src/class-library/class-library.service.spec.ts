@@ -296,13 +296,15 @@ describe('ClassLibraryService', () => {
   }
 
   function query(items: Record<string, unknown>[]) {
-    const chain: { sort: jest.Mock; limit: jest.Mock; exec: jest.Mock } = {
-      sort: jest.fn(),
-      limit: jest.fn(),
+    const chain = {
+      select: jest.fn().mockReturnThis(),
+      cursor: () => ({
+        async *[Symbol.asyncIterator]() { yield* items; },
+        async eachAsync(visitor: (rows: typeof items) => Promise<void>) { if (items.length) await visitor(items); },
+        close: async () => undefined,
+      }),
       exec: jest.fn(async () => items)
     };
-    chain.sort.mockReturnValue(chain);
-    chain.limit.mockReturnValue(chain);
     return chain;
   }
 
@@ -318,6 +320,10 @@ describe('ClassLibraryService', () => {
       const actual = item[key];
       if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
         const condition = expected as Record<string, unknown>;
+        if ('$gte' in condition || '$lte' in condition) {
+          return actual instanceof Date && (!condition.$gte || actual >= (condition.$gte as Date)) &&
+            (!condition.$lte || actual <= (condition.$lte as Date));
+        }
         if ('$in' in condition) {
           return Array.isArray(condition.$in) && condition.$in.includes(actual as never);
         }

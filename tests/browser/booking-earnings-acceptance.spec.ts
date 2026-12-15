@@ -16,7 +16,7 @@ test('booking earnings, currency payouts and reviewed historical policies use re
   const { BookingFinanceService } = require('../../apps/backend/dist/payments/booking-finance.service.js');
   const finance = stack.app.get(BookingFinanceService);
   const contexts: BrowserContext[] = [], errors: string[] = [], forbiddenReads: string[] = [];
-  const folder = path.resolve('reports/finance', info.project.name); await mkdir(folder, { recursive: true });
+  const folder = path.resolve(process.env.FINANCE_UI_OUTPUT ?? 'reports/finance', info.project.name); await mkdir(folder, { recursive: true });
   const tokens: Record<string, string> = {};
   async function api(name: string, method: string, endpoint: string, data?: unknown, expected = method === 'POST' ? 201 : 200) {
     const response = await request.fetch(stack.origin + '/api/v1/' + endpoint, { method, headers: tokens[name] ? { authorization: 'Bearer ' + tokens[name] } : {}, data });
@@ -124,6 +124,29 @@ test('booking earnings, currency payouts and reviewed historical policies use re
     const summary = await api('teacher', 'GET', 'teacher/earnings');
     expect(summary.balances.find((item: any) => item.currency === 'EUR')).toMatchObject({ availableMinor: 6500, pendingMinor: 4000, paidOutMinor: 2000 });
     expect(summary.balances.find((item: any) => item.currency === 'JPY').availableMinor).toBe(86);
+    // Simulate historical direct captures missing from the journal after migration.
+    const paidAt = new Date(Date.UTC(2025, 1, 1));
+    await stack.connection.db.collection('payments').insertMany(Array.from({ length: 101 }, () => ({
+      _id: randomUUID(), status: 'succeeded', currency: 'USD', amountMinor: 2000, teacherMinor: 1700, commissionMinor: 300,
+      description: 'Historical class payment', teacherId: stack.users.teacher.id, studentId: stack.users.student.id,
+      batchId: randomUUID(), enrollmentState: 'granted', feeRecorded: true, paidAt, earningsReleasedAt: paidAt,
+    })));
+    await readonly.getByRole('button', { name: 'Run check', exact: true }).click();
+    await expect(readonly.getByText('101 of 101 class payments checked')).toBeVisible();
+    await expect(readonly.getByRole('button', { name: 'Re-run settlement' })).toHaveCount(0);
+    await staff.getByRole('button', { name: 'Run check', exact: true }).click();
+    await expect(staff.getByText('1–25 of 101')).toBeVisible();
+    await expect(staff.getByRole('link', { name: 'Open payment', exact: true })).toHaveCount(25);
+    await staff.getByRole('button', { name: 'Re-run settlement' }).click();
+    await expect(staff.getByRole('button', { name: 'Continue settlement' })).toBeVisible();
+    await expect(staff.getByRole('link', { name: 'Open payment', exact: true })).toHaveCount(1);
+    await staff.setViewportSize({ width: 1440, height: 1000 });
+    await staff.evaluate(() => window.scrollTo(0, 0));
+    await settlePresentation(staff);
+    await staff.screenshot({ path: path.join(folder, 'class-payment-repair.png') });
+    await staff.getByRole('button', { name: 'Continue settlement' }).click();
+    await expect(staff.getByText('Settlement finished.', { exact: false })).toBeVisible();
+    await expect(staff.getByRole('link', { name: 'Open payment', exact: true })).toHaveCount(0);
     expect(errors).toEqual([]); expect(forbiddenReads).toEqual([]);
   } finally {
     for (const context of contexts) await context.close().catch(() => undefined);

@@ -25,6 +25,16 @@ import {
 const runFile = promisify(execFile);
 const MAX_RECORDING_BYTES = 4 * 1024 * 1024 * 1024;
 const MAX_CHUNKS = 7200;
+const CLEANUP_INTERVAL_MS = 5 * 60_000;
+const MEDIA_LEASE_MS = 11 * 60_000;
+
+function writableMedia() {
+  return {
+    mediaPurgeToken: { $exists: false }, mediaPurgedAt: { $exists: false },
+    mediaArchivePreserved: { $ne: true },
+    $and: [{ $or: [{ retentionExpiresAt: { $exists: false } }, { retentionExpiresAt: { $gt: new Date() } }] }],
+  };
+}
 const MAX_CHUNK_BYTES = 16 * 1024 * 1024;
 const MEDIA_TICKET_MS = 30 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,7 +85,7 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    this.cleanupTimer = setInterval(() => { void this.cleanupExpiredMedia().catch(() => this.logger.warn('Expired lesson media cleanup will retry.')); }, 5 * 60 * 1000);
+    this.cleanupTimer = setInterval(() => { void this.cleanupExpiredMedia().catch(() => this.logger.warn('Expired lesson media cleanup will retry.')); }, CLEANUP_INTERVAL_MS);
     this.cleanupTimer.unref();
     void this.cleanupExpiredMedia().catch(() => this.logger.warn('Expired lesson media cleanup will retry.'));
   }
@@ -84,19 +94,35 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
 
   async cleanupExpiredMedia(): Promise<number> {
     const now = new Date();
-    const expired = await this.recordings.find({ retentionExpiresAt: { $lte: now }, mediaPurgedAt: { $exists: false }, mediaArchivePreserved: { $ne: true },
+    // Playback expires immediately. Allow one polling interval for a retention edit before deletion.
+    const eligible = {
+      retentionExpiresAt: { $lte: new Date(now.getTime() - CLEANUP_INTERVAL_MS) },
+      mediaPurgedAt: { $exists: false }, mediaArchivePreserved: { $ne: true },
       $and: [{ $or: [{ mediaPath: { $exists: true } }, { mediaCaptureId: { $exists: true } }] },
-        { $or: [{ mediaProcessingUntil: { $exists: false } }, { mediaProcessingUntil: { $lt: now } }] }]
-    }).limit(100).exec();
+        { $or: [{ mediaProcessingUntil: { $exists: false } }, { mediaProcessingUntil: { $lt: now } }] }],
+    };
+    const expired = await this.recordings.find(eligible).limit(100).exec();
     let purged = 0;
-    for (const recording of expired) {
-      await this.lock(recording.recordingId, async () => {
-        // Derive both paths from a validated recording ID; never unlink arbitrary database paths.
-        await rm(this.finalPath(recording.recordingId), { force: true });
-        await rm(this.chunkDirectory(recording.recordingId), { recursive: true, force: true });
-        await this.recordings.updateOne({ recordingId: recording.recordingId, retentionExpiresAt: { $lte: now } }, {
-          $set: { mediaPurgedAt: new Date() }, $unset: { mediaPath: 1, mediaReadyAt: 1 }
+    for (const { recordingId } of expired) {
+      await this.lock(recordingId, async () => {
+        // Validate the storage paths before claiming. Never unlink arbitrary database paths.
+        const media = this.finalPath(recordingId);
+        const chunks = this.chunkDirectory(recordingId);
+        const token = randomUUID();
+        const claimed = await this.recordings.findOneAndUpdate({ recordingId, ...eligible }, {
+          $set: { mediaPurgeToken: token, mediaProcessingUntil: new Date(Date.now() + MEDIA_LEASE_MS) },
+          $unset: { mediaProcessingToken: 1 },
+        }, { new: true }).exec();
+        if (!claimed) return;
+        // A crash here must not permit edits that would promise restoration of a missing file.
+        // The next worker retries both idempotent removals once the lease expires.
+        await rm(media, { force: true });
+        await rm(chunks, { recursive: true, force: true });
+        const result = await this.recordings.updateOne({ recordingId, mediaPurgeToken: token }, {
+          $set: { mediaPurgedAt: new Date() },
+          $unset: { mediaPath: 1, mediaReadyAt: 1, mediaPurgeToken: 1, mediaProcessingUntil: 1, mediaProcessingToken: 1 }
         }).exec();
+        if (result.modifiedCount !== 1) throw new ConflictException('Recording cleanup lost its claim.');
         purged++;
       });
     }
@@ -254,7 +280,7 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
     this.validCaptureId(captureId);
     const recording = await this.writableRecording(user, id);
     if (recording.mediaCaptureId && recording.mediaCaptureId !== captureId) throw new ConflictException('This recording is already being captured in another classroom window.');
-    const claimed = await this.recordings.findOneAndUpdate({ recordingId: id, $or: [{ mediaCaptureId: { $exists: false } }, { mediaCaptureId: captureId }] },
+    const claimed = await this.recordings.findOneAndUpdate({ recordingId: id, ...writableMedia(), $or: [{ mediaCaptureId: { $exists: false } }, { mediaCaptureId: captureId }] },
       { $set: { mediaCaptureId: captureId, mediaUploadState: recording.mediaReadyAt ? 'ready' : 'uploading' } }, { new: true }).exec();
     if (!claimed) throw new ConflictException('Another classroom window claimed this recording.');
     return { recordingId: id, captureId, finalized: Boolean(claimed.mediaReadyAt) };
@@ -266,7 +292,7 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
       const recording = await this.writableRecording(user, id, undefined, true);
       if (recording.mediaCaptureId && recording.mediaCaptureId !== captureId) throw new ConflictException('This recording belongs to another capture.');
       if (recording.mediaReadyAt || (recording.mediaUploadBytes ?? 0) > 0 || (await this.chunkIndices(id)).length) return { recordingId: id, status: recording.status, preserved: true };
-      const claimed = await this.recordings.findOneAndUpdate({ recordingId: id, $or: [{ mediaCaptureId: { $exists: false } }, { mediaCaptureId: captureId }] },
+      const claimed = await this.recordings.findOneAndUpdate({ recordingId: id, ...writableMedia(), $or: [{ mediaCaptureId: { $exists: false } }, { mediaCaptureId: captureId }] },
         { $set: { mediaCaptureId: captureId, mediaUploadState: 'failed', mediaFailureReason: 'Lesson recording could not start on the teacher device.' } }, { new: true }).exec();
       if (!claimed) throw new ConflictException('Another capture claimed this recording.');
       await this.recordingLifecycle.failClassSessionCapture(recording.sessionId!, id, user);
@@ -278,6 +304,21 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
     const recording = await this.writableRecording(user, id);
     const indices = await this.chunkIndices(id);
     return { recordingId: id, captureId: recording.mediaCaptureId, indices, chunkCount: indices.length, finalized: Boolean(recording.mediaReadyAt) };
+  }
+
+  private async acquireMediaLease(id: string, captureId: string): Promise<string> {
+    const token = randomUUID();
+    const lease = await this.recordings.findOneAndUpdate({
+      recordingId: id, mediaCaptureId: captureId, mediaReadyAt: { $exists: false }, ...writableMedia(),
+      $or: [{ mediaProcessingUntil: { $exists: false } }, { mediaProcessingUntil: { $lt: new Date() } }]
+    }, { $set: { mediaProcessingToken: token, mediaProcessingUntil: new Date(Date.now() + MEDIA_LEASE_MS) } }, { new: true }).exec();
+    if (!lease) throw new ConflictException('Recording unavailable or processing. Retry shortly.');
+    return token;
+  }
+
+  private async releaseMediaLease(id: string, token: string): Promise<void> {
+    await this.recordings.updateOne({ recordingId: id, mediaProcessingToken: token },
+      { $unset: { mediaProcessingToken: 1, mediaProcessingUntil: 1 } }).exec();
   }
 
   async uploadChunk(user: AuthenticatedUser, id: string, rawIndex: string, captureId: string, bytes?: Buffer) {
@@ -292,23 +333,30 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
         if (index < (recording.mediaChunkCount ?? 0)) return { recordingId: id, index, received: true };
         throw new ConflictException('Recording has already been finalized.');
       }
-      const directory = this.chunkDirectory(id);
-      await mkdir(directory, { recursive: true });
-      const target = join(directory, `${index}.part`);
+      const token = await this.acquireMediaLease(id, captureId);
       try {
-        const existing = await readFile(target);
-        if (!existing.equals(bytes)) throw new ConflictException('This chunk index already contains different media.');
+        const directory = this.chunkDirectory(id);
+        await mkdir(directory, { recursive: true });
+        const target = join(directory, `${index}.part`);
+        try {
+          const existing = await readFile(target);
+          if (!existing.equals(bytes)) throw new ConflictException('This chunk index already contains different media.');
+          return { recordingId: id, index, received: true };
+        } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+        if (recording.mediaReadyAt) throw new ConflictException('Recording has already been finalized.');
+        const indices = await this.chunkIndices(id);
+        if (index !== indices.length) throw new ConflictException(`Upload chunk ${indices.length} before chunk ${index}.`);
+        if ((recording.mediaUploadBytes ?? 0) + bytes.length > MAX_RECORDING_BYTES) throw new BadRequestException('Recording exceeds the 4 GiB storage limit.');
+        const temp = join(directory, `${index}.${randomUUID()}.tmp`);
+        await writeFile(temp, bytes, { flag: 'wx', mode: 0o600 });
+        try { await link(temp, target); } finally { await rm(temp, { force: true }); }
+        const saved = await this.recordings.updateOne({ recordingId: id, mediaProcessingToken: token },
+          { $inc: { mediaUploadBytes: bytes.length }, $set: { mediaUploadState: 'uploading' } }).exec();
+        if (!saved.modifiedCount) throw new ConflictException('The upload lease changed. Check recording status.');
         return { recordingId: id, index, received: true };
-      } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-      if (recording.mediaReadyAt) throw new ConflictException('Recording has already been finalized.');
-      const indices = await this.chunkIndices(id);
-      if (index !== indices.length) throw new ConflictException(`Upload chunk ${indices.length} before chunk ${index}.`);
-      if ((recording.mediaUploadBytes ?? 0) + bytes.length > MAX_RECORDING_BYTES) throw new BadRequestException('Recording exceeds the 4 GiB storage limit.');
-      const temp = join(directory, `${index}.${randomUUID()}.tmp`);
-      await writeFile(temp, bytes, { flag: 'wx', mode: 0o600 });
-      try { await link(temp, target); } finally { await rm(temp, { force: true }); }
-      await this.recordings.updateOne({ recordingId: id }, { $inc: { mediaUploadBytes: bytes.length }, $set: { mediaUploadState: 'uploading' } }).exec();
-      return { recordingId: id, index, received: true };
+      } finally {
+        await this.releaseMediaLease(id, token);
+      }
     });
   }
 
@@ -327,11 +375,7 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
       }
       const indices = await this.chunkIndices(id);
       if (indices.length !== request.chunkCount || indices.some((index, position) => index !== position)) throw new ConflictException('Upload all recording chunks before finalizing.');
-      const leaseId = randomUUID();
-      const lease = await this.recordings.findOneAndUpdate({ recordingId: id, mediaCaptureId: captureId, mediaReadyAt: { $exists: false },
-        $or: [{ mediaProcessingUntil: { $exists: false } }, { mediaProcessingUntil: { $lt: new Date() } }]
-      }, { $set: { mediaProcessingToken: leaseId, mediaProcessingUntil: new Date(Date.now() + 11 * 60 * 1000) } }, { new: true }).exec();
-      if (!lease) throw new ConflictException('Recording processing is already running. Retry shortly.');
+      const leaseId = await this.acquireMediaLease(id, captureId);
       try {
       const directory = this.chunkDirectory(id);
       const first = await open(join(directory, '0.part'), 'r');
@@ -352,7 +396,15 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
       } finally { await output.close(); }
       const temp = join(directory, 'seekable.webm');
       const mediaPath = this.finalPath(id);
-      await this.recordings.updateOne({ recordingId: id }, { $set: { mediaUploadState: 'processing' } }).exec();
+      // Joining a large capture can take time. Renew before conversion and again before publishing.
+      const lease = { recordingId: id, mediaProcessingToken: leaseId, mediaPurgeToken: { $exists: false } };
+      const renew = async () => {
+        const result = await this.recordings.updateOne(lease, {
+          $set: { mediaProcessingUntil: new Date(Date.now() + MEDIA_LEASE_MS), mediaUploadState: 'processing' },
+        }).exec();
+        if (!result.matchedCount) throw new ConflictException('Recording processing no longer owns this capture.');
+      };
+      await renew();
       try {
         // Remux to add a duration and seek index. No shell, transcoding, or complete-file buffering.
         await runFile(this.config.get<string>('recording.ffmpegPath', process.env.FFMPEG_PATH || 'ffmpeg'),
@@ -364,24 +416,27 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
           ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', temp], { timeout: 30_000, maxBuffer: 8192 });
         const durationSeconds = Number(probe.stdout.trim());
         if (!Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > DAY_MS / 1000) throw new Error('Invalid finalized media duration.');
+        await renew();
         await rename(temp, mediaPath);
-        await this.recordings.updateOne({ recordingId: id, mediaCaptureId: captureId }, { $set: {
+        const published = await this.recordings.updateOne({ ...lease, mediaCaptureId: captureId }, { $set: {
           mediaPath, mediaMimeType: 'video/webm', mediaSize: details.size, mediaDurationSeconds: durationSeconds,
           mediaChunkCount: request.chunkCount, mediaReadyAt: new Date(), mediaUploadState: 'ready'
         }, $unset: { mediaFailureReason: 1 } }).exec();
+        if (!published.matchedCount) throw new ConflictException('The recording changed before publication.');
         // Complete exactly this recording; a recovered older capture must never stop a newer class recording.
         await this.recordingLifecycle.stopClassSessionRecording(recording.sessionId!, id, user);
         // The immutable finalized file is the retry authority; remove temporary duplicate media.
         await rm(directory, { recursive: true, force: true }).catch(() => undefined);
         return { recordingId: id, finalized: true, durationSeconds };
       } catch (error) {
-        await this.recordings.updateOne({ recordingId: id }, { $set: { mediaUploadState: 'failed', mediaFailureReason: 'Unable to prepare video playback. Retry finalization or contact support.' } }).exec();
+        if (error instanceof ConflictException) throw error;
+        await this.recordings.updateOne(lease, { $set: { mediaUploadState: 'failed', mediaFailureReason: 'Unable to prepare video playback. Retry finalization or contact support.' } }).exec();
         throw new ConflictException((error as NodeJS.ErrnoException).code === 'ENOENT'
           ? 'Recording processing requires FFmpeg on the backend server. Uploaded lesson media is retained.'
           : 'Recording processing failed. Uploaded lesson media is retained; retry finalization.');
       }
       } finally {
-        await this.recordings.updateOne({ recordingId: id, mediaProcessingToken: leaseId }, { $unset: { mediaProcessingToken: 1, mediaProcessingUntil: 1 } }).exec();
+        await this.releaseMediaLease(id, leaseId);
       }
     });
   }
@@ -456,7 +511,7 @@ export class DesktopService implements OnModuleInit, OnModuleDestroy {
     const batch = await this.batchFor(recording.batchId);
     if (this.role(user, batch) !== 'teacher' || recording.startedBy !== user.sub) throw new ForbiddenException('Only the recording teacher can upload this lesson.');
     if (recording.storageDriver !== 'local') throw new BadRequestException('Desktop lesson recording requires the backend local or shared recording filesystem.');
-    if ((!allowFailed && recording.status === 'failed') || (recording.retentionExpiresAt && recording.retentionExpiresAt.getTime() <= Date.now())) throw new ConflictException('This recording no longer accepts uploads.');
+    if (recording.mediaPurgeToken || recording.mediaPurgedAt || recording.mediaArchivePreserved || (!allowFailed && recording.status === 'failed') || (recording.retentionExpiresAt && recording.retentionExpiresAt.getTime() <= Date.now())) throw new ConflictException('This recording no longer accepts uploads.');
     if (captureId !== undefined) {
       this.validCaptureId(captureId);
       if (recording.mediaCaptureId !== captureId) throw new ConflictException('Claim this recording before uploading, using the original capture identifier.');

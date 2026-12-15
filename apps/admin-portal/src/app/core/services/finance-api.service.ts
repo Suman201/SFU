@@ -158,7 +158,9 @@ export class FinanceApi {
     return this.http.get<Envelope<ReconciliationReport>>(`${this.base}/reconciliation`, { params: clean({ bookingAfter }) }).pipe(map(unwrap));
   }
 
-  repair(): Observable<ReconciliationReport> {
-    return this.http.post<Envelope<ReconciliationReport>>(`${this.base}/reconciliation/repair`, {}).pipe(map(unwrap));
+  repair(paymentAfter?: string, bookingAfter?: string): Observable<ReconciliationReport> {
+    return this.http.post<Envelope<ReconciliationReport>>(`${this.base}/reconciliation/repair`, {}, {
+      params: clean({ paymentAfter, bookingAfter }),
+    }).pipe(map(unwrap));
   }
 }

@@ -1,6 +1,7 @@
 import { PromotionAnalyticsService } from '../promotions/promotion-analytics.service';
 import { batchMoneyFields } from '../teacher-batches/batch-money';
-import { PROMOTION_CURRENCY, PROMOTION_FEES_CENTS, teachingCategoryIds } from '@native-sfu/contracts';
+import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service';
+import { validTimeZone, PROMOTION_CURRENCY, PROMOTION_FEES_CENTS, teachingCategoryIds } from '@native-sfu/contracts';
 import { normalizeTeachingAreas } from '../teaching-catalog/teaching-areas';
 import { normalizeIntroVideoUrl } from '../teaching-catalog/intro-video-url';
 import { IntroVideoService } from '../teaching-catalog/intro-video.service';
@@ -268,6 +269,7 @@ export class ProfilesService {
     @InjectModel(BatchDocument.name) private readonly batches: Model<BatchMongoDocument>,
     @InjectModel(BatchScheduleDocument.name) private readonly schedules: Model<BatchScheduleMongoDocument>,
     @InjectModel(StudentEnrollmentDocument.name) private readonly enrollments: Model<StudentEnrollmentMongoDocument>,
+    private readonly studentEnrollments: StudentEnrollmentsService,
     private readonly config: ConfigService,
     @Optional() private readonly auditLogs?: AuditLogsService,
     @Optional() private readonly catalog?: TeachingCatalogService,
@@ -498,34 +500,17 @@ export class ProfilesService {
       }
       andFilters.push({ $or: alternatives });
     }
-    const teacherIdFilters: string[][] = [];
     const subject = this.optionalTrim(query.subject);
-    if (subject) {
-      const subjectRegex = this.searchRegex(subject);
-      const batches = await this.batches
-        .find({
-          deletedAt: { $exists: false },
-          status: 'ACTIVE',
-          $or: [{ courseName: subjectRegex }, { name: subjectRegex }]
-        })
-        .select({ teacherId: 1 })
-        .exec();
-      teacherIdFilters.push([...new Set(batches.map((batch) => batch.teacherId).filter(Boolean))]);
-    }
-
-    const availability = this.optionalTrim(query.availability);
-    if (availability && /^(open|available|has_batches|with_batches)$/i.test(availability)) {
-      const batches = await this.batches
-        .find({ deletedAt: { $exists: false }, status: 'ACTIVE' })
-        .select({ teacherId: 1 })
-        .exec();
-      teacherIdFilters.push([...new Set(batches.map((batch) => batch.teacherId).filter(Boolean))]);
-    } else if (availability) {
-      const availabilityRegex = this.searchRegex(availability);
-      andFilters.push({ $or: [{ availability: availabilityRegex }, { timezone: availabilityRegex }, { location: availabilityRegex }] });
-    }
-
-    const allowedTeacherIds = this.intersectTeacherIds(teacherIdFilters);
+    const availability = this.optionalTrim(query.availability)?.toLowerCase();
+    const timeZone = this.optionalTrim(query.timeZone) || 'UTC';
+    if (availability && !['open', 'available', 'has_batches', 'with_batches', 'morning', 'evening', 'weekend'].includes(availability))
+      throw new BadRequestException('Choose a supported availability filter.');
+    if (availability && !validTimeZone(timeZone)) throw new BadRequestException('Choose a valid time zone.');
+    // Subject and time must match the same bookable class, before teacher pagination.
+    const matched = subject || availability
+      ? await this.publicBatchSummaryMap(undefined, subject, availability, timeZone)
+      : undefined;
+    const allowedTeacherIds = matched && [...matched.keys()];
     if (allowedTeacherIds && !allowedTeacherIds.length) {
       return { teachers: [], page, limit, total: 0, totalPages: 0 };
     }
@@ -569,7 +554,7 @@ export class ProfilesService {
       filter.$and = andFilters;
     }
 
-    const isSearch = andFilters.length > 0 || teacherIdFilters.length > 0;
+    const isSearch = andFilters.length > 0 || Boolean(matched);
     const placement = isSearch ? 'search_boost' : 'marketplace_featured';
     const promotedTeacherIds = await this.promotions.distinct('teacherId', this.livePromotionFilter(placement)).exec();
     const promotedFilter = this.withTeacherIdFilter(filter, promotedTeacherIds, 'in');
@@ -602,7 +587,7 @@ export class ProfilesService {
     const teachers = [...promotedTeachers, ...nonPromotedTeachers];
     const teacherIds = teachers.map((teacher) => teacher.id);
     const [batchSummaryMap, contentSummaryMap] = await Promise.all([
-      this.publicBatchSummaryMap(teacherIds),
+      matched ?? this.publicBatchSummaryMap(teacherIds),
       this.publicContentSummaryMap(teacherIds)
     ]);
     const publicTeachers = teachers.map((teacher, index) => this.toPublicTeacherListItem(teacher, batchSummaryMap, contentSummaryMap, index < promotedTeachers.length ? placement : undefined));
@@ -1863,11 +1848,15 @@ export class ProfilesService {
     options: { publicOnly: boolean }
   ): Promise<ProfileBatchAssociation[]> {
     const filter: Record<string, unknown> = { teacherId, deletedAt: { $exists: false } };
-    if (options.publicOnly) {
-      filter.status = 'ACTIVE';
-    }
+    if (options.publicOnly) Object.assign(filter, this.publicBatchFilter());
     const batches = await this.batches.find(filter).sort({ startDate: -1, name: 1 }).exec();
-    return this.batchAssociationsFromBatches(batches);
+    if (!options.publicOnly) return this.batchAssociationsFromBatches(batches);
+    const inventory = await this.studentEnrollments.classInventory(batches);
+    const open = batches.filter(batch => {
+      const item = inventory.get(batch.id)!;
+      return this.hasPublicPrice(batch) && item.placesAvailable > 0 && item.times.length;
+    });
+    return this.batchAssociationsFromBatches(open, inventory);
   }
 
   private async studentBatchAssociations(studentId: string): Promise<ProfileBatchAssociation[]> {
@@ -1891,15 +1880,18 @@ export class ProfilesService {
     return this.batchAssociationsFromBatches(orderedBatches);
   }
 
-  private async batchAssociationsFromBatches(batches: BatchMongoDocument[]): Promise<ProfileBatchAssociation[]> {
+  private async batchAssociationsFromBatches(
+    batches: BatchMongoDocument[],
+    inventory?: Awaited<ReturnType<StudentEnrollmentsService['classInventory']>>
+  ): Promise<ProfileBatchAssociation[]> {
     batches = batches.filter(batch => !batch.isPrivateBooking);
     if (!batches.length) {
       return [];
     }
     const batchIds = batches.map((batch) => batch.id);
     const [scheduleMap, countMap, teacherMap] = await Promise.all([
-      this.scheduleMap(batchIds),
-      this.activeEnrollmentCountMap(batchIds),
+      inventory ? new Map(batches.map(b => [b.id, inventory.get(b.id)!.schedules])) : this.scheduleMap(batchIds),
+      inventory ? new Map(batches.map(b => [b.id, inventory.get(b.id)!.enrolledCount])) : this.activeEnrollmentCountMap(batchIds),
       this.teacherNameMap(batches.map((batch) => batch.teacherId))
     ]);
     return batches.map((batch) => ({
@@ -1910,10 +1902,11 @@ export class ProfilesService {
       teacherName: teacherMap.get(batch.teacherId) ?? 'Teacher',
       schedule: this.scheduleLabel(scheduleMap.get(batch.id) ?? []),
       enrolledCount: countMap.get(batch.id) ?? 0,
+      ...(inventory ? { placesAvailable: inventory.get(batch.id)!.placesAvailable } : {}),
       capacity: batch.maxCapacity,
       feeAmount: this.batchFeeAmount(batch),
       ...batchMoneyFields(batch),
-      startsAt: batch.startDate.toISOString(),
+      startsAt: (inventory?.get(batch.id)?.times[0] ?? batch.startDate).toISOString(),
       status: batch.status
     }));
   }
@@ -1965,24 +1958,53 @@ export class ProfilesService {
     return docs.map((doc) => this.toPublicContentItem(doc));
   }
 
+  private hasPublicPrice(batch: BatchMongoDocument): boolean {
+    if (!batch.feeMinor && !batch.feeAmount) return true;
+    const price = batchMoneyFields(batch);
+    return Boolean(price.feeCurrency && price.feeMinor && price.feeMinor > 0);
+  }
+
+  private publicBatchFilter() {
+    return { isPrivateBooking: { $ne: true }, status: 'ACTIVE', deletedAt: { $exists: false }, endDate: { $gt: new Date() } };
+  }
+
   private async publicBatchSummaryMap(
-    teacherIds: readonly string[]
+    teacherIds?: readonly string[], subject?: string, availability?: string, timeZone = 'UTC'
   ): Promise<Map<string, { activePublicBatchCount: number; nextPublicBatchStartAt?: string }>> {
-    if (!teacherIds.length) {
-      return new Map();
-    }
-    const batches = await this.batches
-      .find({ isPrivateBooking: { $ne: true }, teacherId: { $in: [...new Set(teacherIds)] }, status: 'ACTIVE', deletedAt: { $exists: false } })
-      .sort({ startDate: 1 })
-      .exec();
     const summaries = new Map<string, { activePublicBatchCount: number; nextPublicBatchStartAt?: string }>();
-    for (const batch of batches) {
-      const summary = summaries.get(batch.teacherId) ?? { activePublicBatchCount: 0 };
-      summary.activePublicBatchCount += 1;
-      if (!summary.nextPublicBatchStartAt && batch.startDate) {
-        summary.nextPublicBatchStartAt = batch.startDate.toISOString();
-      }
-      summaries.set(batch.teacherId, summary);
+    if (teacherIds && !teacherIds.length) return summaries;
+    const pattern = subject && this.searchRegex(subject);
+    const batches = this.batches.find({
+      ...this.publicBatchFilter(),
+      ...(teacherIds ? { teacherId: { $in: teacherIds } } : {}),
+      ...(pattern ? { $or: [{ courseName: pattern }, { name: pattern }] } : {}),
+    }).select('name teacherId startDate endDate scheduleTimezone maxCapacity paymentReservedCount feeAmount feeMinor feeCurrency')
+      .cursor({ batchSize: 100 });
+    const local = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: '2-digit', hourCycle: 'h23' });
+    const matches = (date: Date) => {
+      if (!availability || !['morning', 'evening', 'weekend'].includes(availability)) return true;
+      const parts = local.formatToParts(date);
+      if (availability === 'weekend') return ['Sat', 'Sun'].includes(parts.find(p => p.type === 'weekday')!.value);
+      const hour = Number(parts.find(p => p.type === 'hour')!.value);
+      return availability === 'morning' ? hour >= 6 && hour < 12 : hour >= 17;
+    };
+    try {
+      await batches.eachAsync(async page => {
+        const eligible = page.filter(batch => this.hasPublicPrice(batch));
+        const inventory = await this.studentEnrollments.classInventory(eligible);
+        for (const batch of eligible) {
+          const item = inventory.get(batch.id)!;
+          if (item.placesAvailable < 1) continue;
+          const next = item.times.find(matches)?.toISOString();
+          if (!next) continue;
+          const summary = summaries.get(batch.teacherId) ?? { activePublicBatchCount: 0 };
+          summary.activePublicBatchCount++;
+          if (!summary.nextPublicBatchStartAt || next < summary.nextPublicBatchStartAt) summary.nextPublicBatchStartAt = next;
+          summaries.set(batch.teacherId, summary);
+        }
+      }, { batchSize: 100 });
+    } finally {
+      await batches.close();
     }
     return summaries;
   }

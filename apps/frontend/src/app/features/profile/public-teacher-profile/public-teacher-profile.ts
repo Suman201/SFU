@@ -235,7 +235,7 @@ export class PublicTeacherProfile implements OnInit {
   protected seatsLabel(batch: ProfileBatchAssociation): string {
     const capacity = batch.capacity ?? 0;
     const enrolled = batch.enrolledCount ?? 0;
-    const seatsLeft = Math.max(0, capacity - enrolled);
+    const seatsLeft = Math.max(0, batch.placesAvailable ?? (capacity - enrolled));
     return seatsLeft === 1 ? '1 seat left' : `${seatsLeft} seats left`;
   }
 

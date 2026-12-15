@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { CURRENCY_DECIMALS } from '@native-sfu/contracts';
 import Stripe from 'stripe';
 import type { PaymentCurrency } from '@native-sfu/contracts';
@@ -96,6 +97,18 @@ export class StripeGateway implements PaymentGateway {
     );
     if (!session.url) throw new Error('Stripe did not return a checkout URL.');
     return { sessionId: session.id, url: session.url, expiresAt: new Date(session.expires_at * 1000) };
+  }
+
+  async verifyReplay(event: GatewayEvent): Promise<boolean> {
+    const original = await this.client.events.retrieve(event.eventId);
+    const verified = StripeGateway.normalize(original);
+    if (!isDeepStrictEqual(JSON.parse(JSON.stringify(verified)), event)) return false;
+    if (!('sessionId' in verified)) return true;
+    const session = await this.client.checkout.sessions.retrieve(verified.sessionId);
+    if (verified.kind === 'checkout.expired') return session.status === 'expired';
+    if (verified.kind === 'checkout.async_failed') return session.payment_status === 'unpaid';
+    return session.amount_total === verified.amountMinor && session.currency?.toUpperCase() === verified.currency &&
+      (verified.kind === 'checkout.async_succeeded' || verified.paid) === (session.payment_status !== 'unpaid');
   }
 
   async expireCheckout(sessionId: string): Promise<void> {

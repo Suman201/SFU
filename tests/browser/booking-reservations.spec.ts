@@ -145,9 +145,9 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
       fullPage: true,
       animations: 'disabled',
     });
-    await page
-      .getByRole('textbox', { name: 'Reason', exact: true })
-      .fill('I need to rearrange my lesson.');
+    const reason = page.getByRole('textbox', { name: /^Reason\b/ });
+    await expect(reason).toHaveAttribute('minlength', '5');
+    await reason.fill('I need to rearrange my lesson.');
     await page
       .getByRole('button', { name: 'Cancel and request refund' })
       .click();
@@ -184,7 +184,7 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
     const teacherPage = await teacherContext.newPage();
     await teacherPage.goto(ui.origin + '/teacher/bookings/availability');
     await expect(
-      teacherPage.getByRole('heading', { name: 'Lessons and availability', exact: true }),
+      teacherPage.getByRole('heading', { name: 'Lessons & pricing', exact: true }),
     ).toBeVisible();
     await expect(teacherPage.locator('table')).toContainText(
       'Mathematics confidence',
@@ -199,9 +199,9 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
       .getByRole('spinbutton', { name: 'Price before tax' })
       .fill('25');
     await teacherPage
-      .getByRole('button', { name: 'Publish lesson offer' })
+      .locator('#lesson-offer').getByRole('button', { name: 'Publish lesson', exact: true })
       .click();
-    await expect(teacherPage.getByRole('complementary').filter({ has: teacherPage.getByRole('heading', { name: 'Your lesson offers', exact: true }) })).toContainText(
+    await expect(teacherPage.getByRole('complementary').filter({ has: teacherPage.getByRole('heading', { name: 'Your lessons', exact: true }) })).toContainText(
       'Algebra foundations',
     );
     await teacherPage.evaluate(() => window.scrollTo(0, 0));
@@ -239,7 +239,7 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(
       page.getByRole('button', { name: 'Download paid invoice' }),
-    ).toHaveCSS('color', 'rgb(248, 250, 252)');
+    ).toHaveCSS('color', 'rgb(239, 246, 245)'); // Graphite–Teal dark theme text.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({

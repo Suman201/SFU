@@ -150,7 +150,7 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
     const batchId = randomUUID(), start = new Date(Date.now() + 300 * 3600000);
     await stack.bookings.batches.create({ _id: batchId, name: 'Billing receipt class', teacherId: stack.users.teacher.id, year: start.getUTCFullYear(), startDate: start, endDate: new Date(start.getTime() + 3600000), maxCapacity: 10, feeAmount: 25, feeMinor: 2500, feeCurrency: 'USD', status: 'ACTIVE' });
     await stack.bookings.classes.create({ _id: randomUUID(), batchId, teacherId: stack.users.teacher.id, title: 'Receipt class', sessionNumber: 1, scheduledAt: start, durationMinutes: 30, status: 'scheduled', roomId: 'room-' + batchId, chatChannelId: 'chat-' + batchId, whiteboardChannelId: 'board-' + batchId });
-    const checkout = await api('student', 'POST', 'payments/checkout', { batchId });
+    const checkout = await stack.withDirectCheckout(() => api('student', 'POST', 'payments/checkout', { batchId }));
     await api('student', 'POST', 'payments/test-gateway/' + checkout.paymentId + '/complete', { outcome: 'succeed' });
     await api('admin', 'POST', 'admin/bookings/' + euro._id + '/refunds', { requestId: randomUUID(), amountMinor: 2400, reason: 'Synthetic billing partial refund.' }); await stack.worker.tick();
     const context = await browser.newContext({ viewport: { width: 1366, height: 1000 } }); contexts.push(context);

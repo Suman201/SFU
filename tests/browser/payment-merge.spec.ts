@@ -38,8 +38,17 @@ test('merged payment screens use real settlement, earnings and Finance permissio
     const batchId = randomUUID();
     const startsAt = new Date(Date.now() + 7 * 86400000);
     await stack.bookings.batches.create({ _id: batchId, name: 'Merged payment lesson', teacherId: stack.users.teacher.id, year: startsAt.getUTCFullYear(), startDate: startsAt, endDate: new Date(startsAt.getTime() + 3600000), maxCapacity: 5, feeAmount: 100, feeMinor: 10000, feeCurrency: 'USD', status: 'ACTIVE' });
-    const checkout = await api('student', 'POST', 'payments/checkout', { batchId });
+    await stack.bookings.classes.create({ _id: randomUUID(), batchId, teacherId: stack.users.teacher.id, title: 'Merged lesson', sessionNumber: 1, scheduledAt: startsAt, durationMinutes: 30, status: 'scheduled', roomId: 'room-' + batchId, chatChannelId: 'chat-' + batchId, whiteboardChannelId: 'board-' + batchId });
     const student = await page('student');
+    await student.goto(web.origin + '/student/explore?batchId=' + batchId);
+    await student.getByRole('button', { name: 'Book class', exact: true }).click();
+    await expect(student).toHaveURL(web.origin + '/booking/batches/' + batchId);
+    const summary = student.getByRole('complementary', { name: 'Booking summary' });
+    await expect(summary).toContainText('Total including tax');
+    await expect(summary).toContainText('120.00');
+    await expect(summary).toContainText('Payment currency: USD');
+    await student.screenshot({ path: path.join(output, 'booking-quote.png'), fullPage: true });
+    const checkout = await stack.withDirectCheckout(() => api('student', 'POST', 'payments/checkout', { batchId }));
     await student.goto(web.origin + '/payments/test-checkout/' + checkout.paymentId);
     await expect(student.getByRole('heading', { name: 'Pay $100.00' })).toBeVisible();
     await student.getByRole('button', { name: 'Pay with test card', exact: true }).click();

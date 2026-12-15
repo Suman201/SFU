@@ -372,7 +372,7 @@ function createService(): {
     find: jest.fn(() => queryResult([]))
   };
   return {
-    service: new StudentEnrollmentsService(enrollments as never, batches as never, schedules as never, users as never),
+    service: new StudentEnrollmentsService(enrollments as never, batches as never, schedules as never, users as never, {} as never),
     enrollments,
     batches,
     schedules,
@@ -457,11 +457,16 @@ describe('StudentEnrollmentsService paid classes', () => {
   function withPayments(enabled: boolean) {
     const base = createService();
     const config = { get: jest.fn((key: string, fallback?: unknown) => (key === 'payments.enabled' ? enabled : fallback)) };
+    const scheduled = { id: 'lesson', status: 'scheduled', scheduledAt: new Date(Date.now() + 3600000) };
+    const sessionQuery = (value: unknown) => ({ session: () => queryResult(value) });
+    base.schedules.find.mockReturnValue(sessionQuery([]));
+    const classes = { find: () => ({ select: () => sessionQuery([scheduled]) }) };
     const service = new StudentEnrollmentsService(
       base.enrollments as never,
       base.batches as never,
       base.schedules as never,
       base.users as never,
+      classes as never,
       undefined,
       config as never
     );

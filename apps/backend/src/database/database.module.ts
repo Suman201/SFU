@@ -1,5 +1,8 @@
-import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { Module, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectConnection, MongooseModule } from '@nestjs/mongoose';
+import type { Connection } from 'mongoose';
+import { verifyClassroomIndexes } from './classroom-indexes';
 import {
   AccessPermissionDocument,
   AccessPermissionSchema,
@@ -151,4 +154,10 @@ import {
   ],
   exports: [MongooseModule]
 })
-export class DatabaseModule {}
+export class DatabaseModule implements OnModuleInit {
+  constructor(@InjectConnection() private readonly connection: Connection, private readonly config: ConfigService) {}
+
+  async onModuleInit(): Promise<void> {
+    if (this.config.get('app.nodeEnv') === 'production') await verifyClassroomIndexes(this.connection);
+  }
+}

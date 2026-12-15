@@ -266,12 +266,19 @@ describe('RecordingsService', () => {
     harness.classSessions.find.mockReturnValue(queryResult([classSessionDoc()]));
     harness.batches.find.mockReturnValue(queryResult([batchDoc()]));
 
+    harness.recordings.findOneAndUpdate.mockImplementation((_filter: unknown, update: any) => queryResult(Object.assign(recording, update.$set)));
     const updated = await harness.service.updateAdminRecordingRetention('recording-1', '2026-08-01T00:00:00.000Z', admin());
     const expired = await harness.service.expireAdminRecording('recording-1', admin());
 
     expect(updated.retentionExpiresAt).toBe('2026-08-01T00:00:00.000Z');
     expect(expired.status).toBe('expired');
-    expect(recording.save).toHaveBeenCalledTimes(2);
+    expect(recording.mediaArchivePreserved).toBe(true);
+    expect(harness.recordings.findOneAndUpdate).toHaveBeenCalledTimes(2);
+    harness.recordings.findOneAndUpdate.mockReturnValue(queryResult(null));
+    const archive = await harness.service.expireAdminRecording('recording-1', admin()).catch(error => error);
+    const extension = await harness.service.updateAdminRecordingRetention('recording-1', '2030-04-01', admin()).catch(error => error);
+    expect(archive).toBeInstanceOf(ConflictException);
+    expect(extension).toBeInstanceOf(ConflictException);
   });
 
   it('guards admin recording download and reuses ready manifest checks', async () => {
@@ -442,6 +449,7 @@ function createHarness() {
     find: jest.fn(() => queryResult([]))
   };
   const recordings: any = {
+    findOneAndUpdate: jest.fn(),
     create: jest.fn(),
     findById: jest.fn(),
     findOne: jest.fn(async () => null),

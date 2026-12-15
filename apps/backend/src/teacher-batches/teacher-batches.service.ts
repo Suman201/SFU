@@ -177,7 +177,9 @@ export class TeacherBatchesService {
     Object.assign(update, await this.priceUpdate(teacherId, dto, existing));
 
     return this.withTransaction(async (session) => {
-      await this.assertCapacityUpdate(id, update.maxCapacity, session);
+      if (!schedule && nextYear !== existing.year && existing.status === 'ACTIVE')
+        await this.checkExistingSchedule(id, session, update);
+      await this.assertCommitments(id, update, session);
       if (Object.keys(update).length) {
         await this.batches.updateOne({ _id: id, teacherId, deletedAt: { $exists: false } }, { $set: update }, { session });
       }
@@ -193,7 +195,7 @@ export class TeacherBatchesService {
     next: BatchScheduleDto[],
     transaction: ClientSession | undefined
   ): Promise<void> {
-    await this.bookingCalendar?.assertBatchCompatible(batch.teacherId, batch, next as BatchScheduleMongoDocument[], transaction);
+    await this.bookingCalendar?.assertBatchCompatible(batch.teacherId, batch, next as BatchScheduleMongoDocument[], transaction, true);
     const previous = await this.schedules.find({ batchId: batch.id }).session(transaction ?? null);
     const changedAt = new Date();
     const replacement = withScheduleHistory(next, previous, changedAt);
@@ -222,15 +224,33 @@ export class TeacherBatchesService {
     }
   }
 
+  private async checkExistingSchedule(id: string, session?: ClientSession, update: Partial<BatchDocument> = {}) {
+    if (!this.bookingCalendar) return;
+    const batch = await this.batches.findOne({ _id: id, deletedAt: { $exists: false } }).session(session ?? null);
+    if (!batch) throw new NotFoundException('Batch not found.');
+    const schedules = await this.schedules.find({ batchId: id }).session(session ?? null);
+    await this.bookingCalendar.assertBatchCompatible(update.teacherId ?? batch.teacherId, {
+      id, name: batch.name, startDate: update.startDate ?? batch.startDate, endDate: update.endDate ?? batch.endDate,
+      scheduleTimezone: batch.scheduleTimezone,
+    }, schedules, session);
+  }
+
+  private async changeStatus(id: string, status: BatchStatus, teacherId?: string) {
+    return this.withTransaction(async session => {
+      if (status === 'ACTIVE') await this.checkExistingSchedule(id, session);
+      const batch = await this.batches.findOneAndUpdate(
+        { _id: id, ...(teacherId ? { teacherId } : {}), deletedAt: { $exists: false } },
+        { $set: { status } }, { new: true, session },
+      ).exec();
+      if (!batch) throw new NotFoundException('Batch not found.');
+      return batch;
+    });
+  }
+
   async updateStatus(teacherId: string, id: string, status: BatchStatus): Promise<Record<string, unknown>> {
     await this.assertBookingMutable(await this.findOwnedBatch(teacherId, id));
     if (status === 'CANCELLED' || status === 'COMPLETED') await this.cancelFutureClasses(teacherId, id);
-    const batch = await this.batches.findOneAndUpdate(
-      { _id: id, teacherId, deletedAt: { $exists: false } },
-      { $set: { status } },
-      { new: true }
-    );
-    if (!batch) throw new NotFoundException('Batch not found');
+    const batch = await this.changeStatus(id, status, teacherId);
     const schedules = await this.schedules.find({ batchId: id }).sort({ dayOfWeek: 1 });
     const classSessions = await this.classSessions.find({ batchId: id }).sort({ scheduledAt: 1 });
     return this.serialize(batch, schedules, classSessions);
@@ -365,7 +385,7 @@ export class TeacherBatchesService {
     await this.assertUniqueBatch(teacher.id, request.name, request.year);
     const dates = this.yearDates(request.year);
     const detail = await this.withTransaction(async (session) => {
-      await this.bookingCalendar?.assertBatchCompatible(teacher.id, { name: request.name, startDate: dates.startDate, endDate: dates.endDate, scheduleTimezone: teacher.timezone ?? 'UTC' }, schedule as BatchScheduleMongoDocument[], session);
+      await this.bookingCalendar?.assertBatchCompatible(teacher.id, { name: request.name, startDate: dates.startDate, endDate: dates.endDate, scheduleTimezone: teacher.timezone && validTimeZone(teacher.timezone) ? teacher.timezone : 'UTC' }, schedule as BatchScheduleMongoDocument[], session);
       const [batch] = await this.batches.create(
         [
           {
@@ -448,7 +468,9 @@ export class TeacherBatchesService {
     if (request.status !== undefined) update.status = request.status;
     if(request.status==='CANCELLED'||request.status==='COMPLETED') await this.cancelFutureClasses(existing.teacherId,batchId);
     const detail = await this.withTransaction(async (session) => {
-      await this.assertCapacityUpdate(batchId, update.maxCapacity, session);
+      if (!schedule && (update.status ?? existing.status) === 'ACTIVE' && (structuralChange || existing.status !== 'ACTIVE'))
+        await this.checkExistingSchedule(batchId, session, update);
+      await this.assertCommitments(batchId, update, session);
       if (Object.keys(update).length) {
         await this.batches.updateOne({ _id: batchId, deletedAt: { $exists: false } }, { $set: update }, { session });
         if (update.teacherId !== undefined) {
@@ -496,10 +518,7 @@ export class TeacherBatchesService {
     this.assertAdmin(user);
     await this.assertBookingMutable(await this.findAdminBatch(batchId));
     if(status==='CANCELLED'||status==='COMPLETED'){const previous=await this.findAdminBatch(batchId);await this.cancelFutureClasses(previous.teacherId,batchId);}
-    const batch = await this.batches.findOneAndUpdate({ _id: batchId, deletedAt: { $exists: false } }, { $set: { status } }, { new: true }).exec();
-    if (!batch) {
-      throw new NotFoundException('Batch not found.');
-    }
+    const batch = await this.changeStatus(batchId, status);
     const detail = await this.adminBatchDetail(batch.id);
     await this.auditLogs?.record({
       actor: user,
@@ -527,17 +546,22 @@ export class TeacherBatchesService {
     return { batchId, items: detail.sessions, total: detail.sessions.length };
   }
 
-  private async assertCapacityUpdate(batchId: string, capacity: number | undefined, session?: ClientSession): Promise<void> {
-    if (!this.bookingCalendar?.enabled || capacity === undefined) return;
+  private async assertCommitments(batchId: string, update: Partial<BatchDocument>, session?: ClientSession): Promise<void> {
+    const capacity = update.maxCapacity;
+    if (!this.bookingCalendar || (capacity === undefined && update.feeMinor === undefined)) return;
     const current = await this.batches.findById(batchId).session(session ?? null);
     if (!current) throw new NotFoundException('Batch not found.');
     if (current.enrollmentLockUntil && current.enrollmentLockUntil > new Date()) throw new ConflictException('Enrollment is being updated. Try again.');
+    const holds = (current.paymentReservedCount ?? 0) + await this.studentEnrollments.countPaymentCheckoutHolds(batchId, session);
+    if (holds && update.feeMinor !== undefined && (current.feeMinor !== update.feeMinor || current.feeCurrency !== update.feeCurrency))
+      throw new ConflictException('Wait for pending checkouts to finish before changing the price.');
+    if (capacity === undefined) return;
     const active = await this.studentEnrollments.countActiveByBatch(batchId, session);
-    if (capacity < active + (current.paymentReservedCount ?? 0)) throw new ConflictException('Capacity cannot be lower than enrolled students and held places.');
+    if (capacity < active + holds) throw new ConflictException('Capacity cannot be lower than enrolled students and held places.');
   }
 
   private async assertBookingMutable(batch: BatchMongoDocument): Promise<void> {
-    if (batch.isPrivateBooking || (batch.paymentReservedCount ?? 0) > 0 || (this.bookingCalendar?.enabled && await this.studentEnrollments.hasPaidBookings(batch.id))) throw new ConflictException('This class has purchased access or payment reservations. Resolve bookings and refunds before changing its schedule or status.');
+    if (batch.isPrivateBooking || (batch.paymentReservedCount ?? 0) > 0 || (this.bookingCalendar && (await this.studentEnrollments.countPaymentCheckoutHolds(batch.id) || await this.studentEnrollments.hasPaidBookings(batch.id)))) throw new ConflictException('This class has purchased access or payment reservations. Resolve bookings and refunds before changing its schedule or status.');
   }
 
   private async findOwnedBatch(teacherId: string, id: string, session?: ClientSession): Promise<BatchMongoDocument> {
@@ -1052,7 +1076,9 @@ export class TeacherBatchesService {
     try {
       return await session.withTransaction(() => work(session));
     } catch (error) {
-      if (this.isStandaloneTransactionError(error)) {
+      if ((error as { code?: number }).code === 11000)
+        throw new ConflictException('This class or calendar changed. Check the timetable and try again.');
+      if (this.isStandaloneTransactionError(error) && !this.bookingCalendar?.enabled) {
         return work();
       }
       throw error;

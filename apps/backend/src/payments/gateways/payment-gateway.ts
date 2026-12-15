@@ -108,6 +108,7 @@ export interface PaymentGateway {
   readonly payoutsSupported: boolean;
   supportsCurrency(currency: PaymentCurrency): boolean;
   supportsPayoutCurrency?(currency: PaymentCurrency): boolean;
+  verifyReplay?(event: GatewayEvent): Promise<boolean>;
   retrieveTransfer?(transferId: string): Promise<VerifiedTransfer>;
   createCheckout(input: CheckoutInput): Promise<CheckoutSession>;
   expireCheckout(sessionId: string): Promise<void>;

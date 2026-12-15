@@ -28,6 +28,13 @@ describe('StudentEnrollmentStore', () => {
     expect(store.isEnrolled('legacy-demo-batch')).toBeFalse();
   });
 
+  it('honors temporary holds without increasing the number of enrolled students', () => {
+    const held = batch({ capacity: 4, enrolledCount: 2, placesAvailable: 0 });
+    expect(store.enrollmentCount(held)).toBe(2);
+    expect(store.seatsLeft(held)).toBe(0);
+    expect(store.seatsLeft(batch({ capacity: 4, enrolledCount: 2 }))).toBe(2);
+  });
+
   it('loads available and enrolled batches from backend responses', () => {
     const available = batch({ id: 'batch-1', title: 'Backend Batch' });
     const enrolled = batch({ id: 'batch-2', title: 'Backend Enrollment' });

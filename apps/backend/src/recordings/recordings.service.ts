@@ -603,16 +603,24 @@ export class RecordingsService {
     return download;
   }
 
+  private async changeMediaRetention(recordingId: string, expiresAt: Date, archive: boolean) {
+    const current = await this.findAdminRecording(recordingId);
+    const updated = await this.recordings.findOneAndUpdate({
+      _id: current._id, mediaPurgeToken: { $exists: false }, mediaPurgedAt: { $exists: false },
+    }, {
+      $set: { retentionExpiresAt: expiresAt, mediaArchivePreserved: archive },
+    }, { new: true }).exec();
+    if (!updated) throw new ConflictException('Media cleanup has already started. This recording cannot be restored.');
+    return updated;
+  }
+
   async updateAdminRecordingRetention(recordingId: string, retentionExpiresAt: string, user: AuthenticatedUser): Promise<AdminRecordingDetail> {
     this.assertAdmin(user);
     const expiresAt = new Date(retentionExpiresAt);
     if (Number.isNaN(expiresAt.getTime())) {
       throw new BadRequestException('Retention expiry must be a valid date.');
     }
-    const recording = await this.findAdminRecording(recordingId);
-    recording.retentionExpiresAt = expiresAt;
-    recording.mediaArchivePreserved = undefined;
-    await recording.save();
+    const recording = await this.changeMediaRetention(recordingId, expiresAt, false);
     const hydration = await this.hydrateAdminRecording(recording);
     const engagement = await this.engagementForRecordings([recording], hydration.batch);
     const detail = this.toAdminRecordingDetail(recording, hydration, engagement);
@@ -630,10 +638,7 @@ export class RecordingsService {
 
   async expireAdminRecording(recordingId: string, user: AuthenticatedUser): Promise<AdminRecordingDetail> {
     this.assertAdmin(user);
-    const recording = await this.findAdminRecording(recordingId);
-    recording.retentionExpiresAt = new Date();
-    recording.mediaArchivePreserved = true;
-    await recording.save();
+    const recording = await this.changeMediaRetention(recordingId, new Date(), true);
     const hydration = await this.hydrateAdminRecording(recording);
     const engagement = await this.engagementForRecordings([recording], hydration.batch);
     const detail = this.toAdminRecordingDetail(recording, hydration, engagement);

@@ -955,6 +955,8 @@ export const ClassSessionSchema = SchemaFactory.createForClass(ClassSessionDocum
 ClassSessionSchema.index({ batchId: 1, scheduledAt: 1 });
 ClassSessionSchema.index({status:1,scheduledAt:1});
 ClassSessionSchema.index({ batchId: 1, status: 1, scheduledAt: 1 });
+ClassSessionSchema.index({ batchId: 1, status: 1, updatedAt: -1, _id: 1 });
+ClassSessionSchema.index({ batchId: 1, status: 1, completedAt: -1 });
 ClassSessionSchema.index({ teacherId: 1, status: 1, scheduledAt: 1 });
 ClassSessionSchema.index({ status: 1, teacherReconnectDeadlineAt: 1 });
 ClassSessionSchema.index(
@@ -3256,6 +3258,10 @@ export class RecordingDocument {
 
   @Prop({ type: Date })
   mediaPurgedAt?: Date;
+
+  /** Once deletion starts, only cleanup may reclaim this media, even after a crash. */
+  @Prop()
+  mediaPurgeToken?: string;
 
   @Prop()
   mediaArchivePreserved?: boolean;

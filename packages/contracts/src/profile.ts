@@ -27,6 +27,7 @@ export interface ProfileBatchAssociation {
   schedule?: string;
   durationMinutes?: number;
   enrolledCount?: number;
+  placesAvailable?: number;
   capacity?: number;
   feeAmount?: number;
   feeMinor?: number;
@@ -139,6 +140,8 @@ export interface PublicTeacherListQuery {
   subject?: string;
   language?: string;
   availability?: string;
+  /** IANA zone for time-of-day and weekend filters. Defaults to UTC. */
+  timeZone?: string;
   page?: number;
   limit?: number;
 }

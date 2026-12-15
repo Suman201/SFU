@@ -268,8 +268,8 @@ export class AdminFinanceController {
 
   @Post('reconciliation/repair')
   @Roles('SUPER_ADMIN')
-  repair() {
-    return this.reports.repair();
+  repair(@Query('paymentAfter') paymentAfter?: string, @Query('bookingAfter') bookingAfter?: string) {
+    return this.reports.repair(paymentAfter, bookingAfter);
   }
 }
 

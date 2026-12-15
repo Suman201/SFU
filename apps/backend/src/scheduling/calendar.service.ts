@@ -139,7 +139,14 @@ export class CalendarService {
     });
   }
   async change(user: AuthenticatedUser, batchId: string, sessionId: string, request: CalendarChangeDto) {
-    if (this.bookingCalendar?.enabled) return this.bookingCalendar.withTeacherLock(user.sub, session => this.changeLocked(user, batchId, sessionId, request, session));
+    if (this.bookingCalendar) {
+      try {
+        return await this.bookingCalendar.withTeacherLock(user.sub, session => this.changeLocked(user, batchId, sessionId, request, session));
+      } catch (error) {
+        // Only non-booking development installations support standalone MongoDB.
+        if (this.bookingCalendar.enabled || (error as { code?: number }).code !== 20) throw error;
+      }
+    }
     return this.changeLocked(user, batchId, sessionId, request);
   }
   private async changeLocked(
@@ -160,9 +167,8 @@ export class CalendarService {
         'Only the batch teacher can change this class.',
       );
     if (batch.isPrivateBooking) throw new ConflictException('Cancel booked lessons through Bookings so payment and refund records stay consistent.');
-    const item = (await this.classesForBatches([batch])).find(
-      (c) => c.id === sessionId,
-    );
+    const classes = await this.classesForBatches([batch]);
+    const item = classes.find((c) => c.id === sessionId);
     if (!item) throw new NotFoundException('Class not found.');
     if (
       item.status !== 'scheduled' ||
@@ -202,25 +208,42 @@ export class CalendarService {
       if (scheduledAt.getTime() < Date.now() + 60000)
         throw new BadRequestException('Choose a future class time.');
       await this.bookingCalendar?.assertFree(user.sub, scheduledAt, new Date(scheduledAt.getTime() + item.durationMinutes * 60000), transaction, undefined, sessionId);
-      const peers = await this.batches.find({
-        teacherId: user.sub,
-        status: 'ACTIVE',
-        deletedAt: { $exists: false },
-      });
-      const overlap = (await this.classesForBatches(peers)).find(
-        (c) =>
-          c.id !== sessionId &&
-          ['scheduled', 'live'].includes(c.status) &&
-          Date.parse(c.scheduledAt) <
-            scheduledAt.getTime() + item.durationMinutes * 60000 &&
-          Date.parse(c.scheduledAt) + c.durationMinutes * 60000 >
-            scheduledAt.getTime(),
-      );
-      if (overlap)
-        throw new ConflictException(
-          `This time overlaps ${overlap.batchName}. Choose another time.`,
+      if (!this.bookingCalendar) {
+        const peers = await this.batches.find({
+          teacherId: user.sub,
+          status: 'ACTIVE',
+          deletedAt: { $exists: false },
+        });
+        const overlap = (await this.classesForBatches(peers)).find(
+          (c) =>
+            c.id !== sessionId &&
+            ['scheduled', 'live'].includes(c.status) &&
+            Date.parse(c.scheduledAt) <
+              scheduledAt.getTime() + item.durationMinutes * 60000 &&
+            Date.parse(c.scheduledAt) + c.durationMinutes * 60000 >
+              scheduledAt.getTime(),
         );
+        if (overlap)
+          throw new ConflictException(
+            `This time overlaps ${overlap.batchName}. Choose another time.`,
+          );
+      }
       if (scheduledAt.toISOString() === item.scheduledAt) return item;
+    }
+    if (request.action === 'cancel' && !classes.some(c =>
+      c.id !== sessionId && c.status === 'scheduled' && Date.parse(c.scheduledAt) > Date.now()
+    )) {
+      // Serialize the final cancellation with direct enrollment, which uses the batch lock.
+      const available = await this.batches.updateOne({
+        _id: batchId, status: 'ACTIVE',
+        $or: [{ enrollmentLockUntil: { $exists: false } }, { enrollmentLockUntil: { $lt: new Date() } }],
+      }, { $currentDate: { updatedAt: true } }, { session: transaction, timestamps: false });
+      if (!available.matchedCount) throw new ConflictException('Enrollment is being updated. Try again shortly.');
+      const purchased = await this.enrollments.exists({
+        batchId, status: 'active', deletedAt: { $exists: false },
+        $or: [{ paymentOrderId: { $type: 'string' } }, { paymentId: { $type: 'string' } }],
+      }).session(transaction ?? null);
+      if (purchased) throw new ConflictException('Reschedule the last lesson or resolve paid enrollments before cancelling it.');
     }
     const schedules = await this.schedules.find({ batchId });
     const planned = planClassSessions(batch, schedules).find(

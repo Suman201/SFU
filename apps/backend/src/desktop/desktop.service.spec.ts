@@ -37,7 +37,7 @@ async function harness(overrides: Record<string, unknown> = {}) {
       Object.assign(recording, update.$set ?? {});
       for (const [key, value] of Object.entries(update.$inc ?? {})) recording[key] = (recording[key] ?? 0) + Number(value);
       for (const key of Object.keys(update.$unset ?? {})) delete recording[key];
-      return query({ modifiedCount: 1 });
+      return query({ matchedCount: 1, modifiedCount: 1 });
     })
   };
   const progress = { find: jest.fn(() => query([])), findOne: jest.fn(() => query(progressRow)), findOneAndUpdate: jest.fn((_filter: unknown, update: any) => { Object.assign(progressRow, update.$set); return query(progressRow); }) };
@@ -187,8 +187,23 @@ describe('durable composed lesson upload', () => {
     expect(h.recording.mediaReadyAt).toBeUndefined();
   });
 
+  it('stops finalization if cleanup or another worker took over the media lease', async () => {
+    const h = await harness();
+    const capture = randomUUID();
+    const id = h.recording.recordingId;
+    await h.service.claimCapture(teacher, id, capture);
+    await h.service.uploadChunk(teacher, id, '0', capture, Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    h.recordings.updateOne.mockReturnValueOnce(query({ matchedCount: 0, modifiedCount: 0 }));
+    await expect(h.service.finalize(teacher, id, capture, {
+      chunkCount: 1, durationSeconds: 1, mimeType: 'video/webm'
+    })).rejects.toThrow('no longer owns');
+    expect(h.recording.mediaReadyAt).toBeUndefined();
+    expect(h.recording.mediaPath).toBeUndefined();
+    expect(h.recordingLifecycle.stopClassSessionRecording).not.toHaveBeenCalled();
+  });
+
   it('purges expired desktop video and partial chunks only inside its recording storage', async () => {
-    const h = await harness({ retentionExpiresAt: new Date(Date.now() - 1000), mediaCaptureId: randomUUID() });
+    const h = await harness({ retentionExpiresAt: new Date(Date.now() - 3600000), mediaCaptureId: randomUUID() });
     const directory = join(h.directory, 'desktop-media');
     const chunks = join(directory, `${h.recording.recordingId}.chunks`);
     const media = join(directory, `${h.recording.recordingId}.webm`);

@@ -1,3 +1,4 @@
+import { RecordingsService } from '../src/recordings/recordings.service';
 import { type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Role } from '@native-sfu/contracts';
@@ -13,6 +14,11 @@ describe('RoomsGateway Socket.IO ack integration (e2e)', () => {
   let socket: Socket;
 
   const rooms = {
+    onRoomClosed: jest.fn(() => jest.fn()),
+    onChatReadReceipt: jest.fn(() => jest.fn()),
+    onClassSessionLifecycleEvent: jest.fn(() => jest.fn()),
+    onClassSessionMaterialEvent: jest.fn(() => jest.fn()),
+
     onConsumerLayerEvent: jest.fn(() => jest.fn()),
     onProducerDynacastEvent: jest.fn(() => jest.fn()),
     onConsumerScoreUpdated: jest.fn(() => jest.fn()),
@@ -58,6 +64,7 @@ describe('RoomsGateway Socket.IO ack integration (e2e)', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         RoomsGateway,
+        { provide: RecordingsService, useValue: { onClassSessionRecordingEvent: jest.fn(() => jest.fn()) } },
         { provide: RoomsService, useValue: rooms },
         { provide: AuthService, useValue: auth },
         { provide: RoomSignalService, useValue: signals }
@@ -89,7 +96,7 @@ describe('RoomsGateway Socket.IO ack integration (e2e)', () => {
 
   afterAll(async () => {
     socket?.disconnect();
-    await app.close();
+    await app?.close();
   });
 
   it('returns an acknowledgement payload for room:create', async () => {

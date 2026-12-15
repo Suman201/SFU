@@ -2,7 +2,7 @@ import { UserDocument, type UserMongoDocument } from '../database/schemas';
 import { BookingFinanceService } from './booking-finance.service';
 import { LedgerEntryDocument } from './payment.schemas';
 import { currencyDefinition } from '@native-sfu/contracts';
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import {
@@ -157,44 +157,99 @@ export class FinanceReportsService {
   }
 
   async reconciliation(bookingAfter?: string): Promise<ReconciliationReport> {
-    const paid = await this.payments
-      .find({ status: { $in: ['succeeded', 'partially_refunded', 'refunded'] }, amountMinor: { $gt: 0 } })
-      .select('_id teacherMinor enrollmentState status paidAt')
-      .sort({ paidAt: -1 })
-      .limit(5_000)
-      .exec();
-    const [shares, trial, failedEvents, stalePendingPayments] = await Promise.all([
-      this.ledger.capturedTeacherShares(paid.map((payment) => payment.id)),
+    return (await this.scanPayments(bookingAfter)).report;
+  }
+
+  private async scanPayments(bookingAfter?: string, paymentAfter?: string) {
+    const paymentsAwaitingRefund: string[] = [];
+    const repairs: { id: string; batchId: string }[] = [];
+    let afterCursor = !paymentAfter;
+    let hasMore = false;
+    let paymentsChecked = 0;
+    const paymentsMissingLedger: string[] = [];
+    const paymentsWithMismatchedSplit: string[] = [];
+    const paymentsAwaitingEnrollment: string[] = [];
+    const cutoff = Date.now() - 5 * 60_000;
+    // Read every paid record, retaining only exceptions and one bounded ledger lookup.
+    const filter = { status: { $in: ['succeeded', 'partially_refunded', 'refunded'] }, amountMinor: { $gt: 0 } };
+    const paymentsTotal = await this.payments.countDocuments(filter).exec();
+    const paid = this.payments
+      .find(filter)
+      .select('_id batchId teacherMinor enrollmentState status paidAt refundPendingMinor')
+      .sort({ paidAt: -1, _id: -1 })
+      .lean()
+      .cursor({ batchSize: 500 });
+    try {
+      await paid.eachAsync(async (rows) => {
+        const shares = await this.ledger.capturedTeacherShares(rows.map(row => row._id));
+        for (const row of rows) {
+          paymentsChecked++;
+          const missing = !shares.has(row._id);
+          const awaitingAccess = row.status === 'succeeded' && row.enrollmentState === 'pending' && (row.paidAt?.getTime() ?? 0) < cutoff;
+          const needsRefund = row.status !== 'refunded' && row.enrollmentState === 'refund_required';
+          if (missing) paymentsMissingLedger.push(row._id);
+          else if (shares.get(row._id) !== row.teacherMinor) paymentsWithMismatchedSplit.push(row._id);
+          if (awaitingAccess || needsRefund) paymentsAwaitingEnrollment.push(row._id);
+          if (needsRefund || row.refundPendingMinor > 0) paymentsAwaitingRefund.push(row._id);
+          if (!afterCursor) {
+            afterCursor = row._id === paymentAfter;
+          } else if (missing || awaitingAccess || needsRefund) {
+            if (repairs.length < 100) repairs.push({ id: row._id, batchId: row.batchId });
+            else hasMore = true;
+          }
+        }
+      }, { batchSize: 500 });
+    } finally {
+      await paid.close();
+    }
+    if (!afterCursor) throw new BadRequestException('Invalid payment repair cursor.');
+    const [trial, failedEvents, stalePendingPayments] = await Promise.all([
       this.ledger.trialBalance(),
       this.events.failedEvents(),
       this.payments.countDocuments({ status: 'pending', expiresAt: { $lt: new Date(Date.now() - 60 * 60_000) } }).exec(),
     ]);
-    const cutoff = Date.now() - 5 * 60_000;
-    return {
+    const report: ReconciliationReport = {
+      paymentsTotal, paymentsChecked, paymentsAwaitingRefund,
+      ...(hasMore ? { nextRepairAfter: repairs.at(-1)?.id } : {}),
       bookingEarnings: await this.bookingFinance.reconciliation(bookingAfter),
       checkedAt: new Date().toISOString(),
       ledgerBalanced: trial.balanced,
       unbalancedEntries: trial.unbalancedEntries,
-      paymentsMissingLedger: paid.filter((payment) => !shares.has(payment.id)).map((payment) => payment.id),
-      paymentsWithMismatchedSplit: paid.filter((payment) => shares.has(payment.id) && shares.get(payment.id) !== payment.teacherMinor).map((payment) => payment.id),
-      paymentsAwaitingEnrollment: paid
-        .filter((payment) => payment.status === 'succeeded' && payment.enrollmentState === 'pending' && (payment.paidAt?.getTime() ?? 0) < cutoff)
-        .map((payment) => payment.id),
+      paymentsMissingLedger,
+      paymentsWithMismatchedSplit,
+      paymentsAwaitingEnrollment,
       failedEvents,
       stalePendingPayments,
     };
+    return { report, repairs };
   }
 
   /** Re-runs the idempotent settlement steps for payments flagged by reconciliation. */
-  async repair(): Promise<ReconciliationReport> {
-    const report = await this.reconciliation();
-    for (const id of [...new Set([...report.paymentsMissingLedger, ...report.paymentsAwaitingEnrollment])]) {
-      await this.paymentsService.ensureSettled(id).catch(() => undefined);
+  async repair(paymentAfter?: string, bookingAfter?: string): Promise<ReconciliationReport> {
+    const { report, repairs } = await this.scanPayments(bookingAfter, paymentAfter);
+    // Keep access changes for the same class serial. Independent classes can
+    // make progress without waiting on a single slow payment or refund.
+    const byBatch = new Map<string, string[]>();
+    for (const { batchId, id } of repairs) {
+      const ids = byBatch.get(batchId) ?? [];
+      ids.push(id);
+      byBatch.set(batchId, ids);
     }
+    const groups = byBatch.values();
+    const worker = async () => {
+      for (const ids of groups) {
+        for (const id of ids) {
+          // A locked payment remains in the post-repair report for follow-up.
+          await this.paymentsService.ensureSettled(id).catch(() => undefined);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, byBatch.size) }, worker));
     for (const id of [...new Set([...(report.bookingEarnings?.missingCaptureOrderIds ?? []), ...(report.bookingEarnings?.missingRefundOrderIds ?? []), ...(report.bookingEarnings?.missingReleaseOrderIds ?? [])])]) await this.bookingFinance.repairOrder(id);
     await this.bookingFinance.releaseDue();
     await this.paymentsService.sweep();
-    return this.reconciliation();
+    const updated = await this.reconciliation(bookingAfter);
+    return { ...updated, nextRepairAfter: report.nextRepairAfter };
   }
 
   async paymentsCsv(query: PaymentListQuery): Promise<string> {

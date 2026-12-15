@@ -52,7 +52,7 @@ test('signed-in workspaces keep populated records usable at compact and desktop 
     await stack.bookings.classes.create({ _id: randomUUID(), batchId, teacherId, title: 'Working with angles', sessionNumber: 1,
       scheduledAt: start, durationMinutes: 30, status: 'scheduled', roomId: 'room-' + batchId,
       chatChannelId: 'chat-' + batchId, whiteboardChannelId: 'board-' + batchId });
-    const { paymentId } = await api('student', 'payments/checkout', { batchId });
+    const { paymentId } = await stack.withDirectCheckout(() => api('student', 'payments/checkout', { batchId }));
     await api('student', 'payments/test-gateway/' + paymentId + '/complete', { outcome: 'succeed' });
     await api('teacher', 'account/pricing-currency', { currency: 'EUR' }, 'PATCH');
     const audit = await stack.connection.db.collection('audit_logs').findOne({ action: 'account.pricing_currency_changed' });

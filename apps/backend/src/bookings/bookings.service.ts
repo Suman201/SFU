@@ -26,13 +26,10 @@ import {
   type LessonSlot,
   type TeacherBookingPreview,
 } from '@native-sfu/contracts';
-import { planClassSessions } from '../class-sessions/class-session-planner';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import {
   BatchDocument,
   BatchMongoDocument,
-  BatchScheduleDocument,
-  BatchScheduleMongoDocument,
   ClassSessionDocument,
   ClassSessionMongoDocument,
   StudentEnrollmentDocument,
@@ -85,8 +82,6 @@ export class BookingsService {
     @InjectModel(UserDocument.name) readonly users: Model<UserMongoDocument>,
     @InjectModel(BatchDocument.name)
     readonly batches: Model<BatchMongoDocument>,
-    @InjectModel(BatchScheduleDocument.name)
-    readonly schedules: Model<BatchScheduleMongoDocument>,
     @InjectModel(StudentEnrollmentDocument.name)
     readonly enrollments: Model<StudentEnrollmentDocument>,
     @InjectModel(ClassSessionDocument.name)
@@ -416,25 +411,9 @@ export class BookingsService {
         taxRateBps,
       },
     ]);
-    const enrolled = await this.enrollments.countDocuments({
-      batchId: id,
-      status: 'active',
-      deletedAt: { $exists: false },
-    });
-    const schedules = await this.schedules.find({ batchId: id });
-    const planned = new Map(
-      planClassSessions(batch, schedules).map((item) => [
-        item.id,
-        { ...item, status: 'scheduled' },
-      ]),
-    );
-    for (const item of await this.classes.find({ batchId: id }))
-      planned.set(item.id, { ...item.toObject(), id: item.id });
-    const next = [...planned.values()]
-      .filter(
-        (item) => item.status === 'scheduled' && item.scheduledAt > new Date(),
-      )
-      .sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime())[0];
+    const inventory = await this.enrollmentService.classInventory([batch]);
+    const { placesAvailable, times } = inventory.get(id)!;
+    const next = times[0];
     if (!next)
       throw new ConflictException(
         'This class has no upcoming scheduled lessons.',
@@ -445,12 +424,9 @@ export class BookingsService {
       teacherId: teacher.id,
       teacherName: teacher.displayName ?? teacher.name ?? 'Teacher',
       price: { amountMinor: total.totalMinor, currency: batch.feeCurrency },
-      startsAt: next.scheduledAt.toISOString(),
+      startsAt: next.toISOString(),
       endsAt: batch.endDate.toISOString(),
-      placesAvailable: Math.max(
-        0,
-        batch.maxCapacity - enrolled - (batch.paymentReservedCount ?? 0),
-      ),
+      placesAvailable,
       bookingsAvailable: this.enabled,
       paymentsAvailable: this.enabled && this.gateway.enabled,
       cancellationNoticeHours: this.noticeHours,
@@ -739,6 +715,7 @@ export class BookingsService {
     const earningsPolicy = await this.finance.snapshot(batch.teacherId, invoiceSource.netMinor);
     try {
       await this.calendar.transaction(async (session) => {
+        await this.calendar.lockTeacher(batch.teacherId, session);
         await this.calendar.lockStudent(user.sub, session);
         const locked = await this.batches.findOneAndUpdate(
           {
@@ -746,6 +723,8 @@ export class BookingsService {
             status: 'ACTIVE',
             isPrivateBooking: { $ne: true },
             deletedAt: { $exists: false },
+            teacherId: batch.teacherId,
+            endDate: { $gt: new Date() },
             feeMinor: batch.feeMinor,
             feeCurrency: batch.feeCurrency,
             $or: [
@@ -760,6 +739,11 @@ export class BookingsService {
           throw new ConflictException(
             'This class changed or enrollment is being updated. Try again.',
           );
+        const next = await this.enrollmentService.nextClassAt(locked, session);
+        if (next?.toISOString() !== summary.startsAt)
+          throw new ConflictException('The class schedule changed. Review the new times before reserving.');
+        if (await this.enrollmentService.hasDirectCheckout(batchId, user.sub, session))
+          throw new ConflictException('You already have a payment in progress for this class.');
         const active = await this.enrollments
           .countDocuments({
             batchId,
@@ -853,6 +837,8 @@ export class BookingsService {
       throw new ConflictException(
         'This reservation is too close to expiry. Cancel it and reserve again.',
       );
+    if (order.kind === 'batch' && !order.checkoutAttemptedAt && !(await this.deliverable(order)))
+      throw new ConflictException('This class schedule changed. Cancel your reservation and review available lessons.');
     const attempted = await this.orders.updateOne(
       { _id: id, status: 'awaiting_payment' },
       {
@@ -1331,6 +1317,17 @@ export class BookingsService {
         { $set: { status: 'processing' } },
       );
   }
+  private async deliverable(order: BookingOrderMongo, session?: ClientSession): Promise<boolean> {
+    if (!order.batchId || order.capacityReleased) return false;
+    const batch = await this.batches.findOne({
+      _id: order.batchId, teacherId: order.teacherId, status: 'ACTIVE',
+      isPrivateBooking: { $ne: true }, deletedAt: { $exists: false }, endDate: { $gt: new Date() },
+    }).session(session ?? null);
+    if (!batch) return false;
+    const scheduled = await this.enrollmentService.nextClassAt(batch, session);
+    return scheduled?.getTime() === order.startsAt.getTime();
+  }
+
   private async fulfill(id: string, remote?: VerifiedCheckout): Promise<void> {
     await this.calendar.transaction(async (session) => {
       const order = await this.orders.findById(id).session(session);
@@ -1377,15 +1374,8 @@ export class BookingsService {
           .findOne({ _id: order.slotId, status: 'held', orderId: id })
           .session(session);
         if (!slot || order.capacityReleased) canFulfill = false;
-      } else {
-        const batch = await this.batches
-          .findOne({
-            _id: order.batchId,
-            status: 'ACTIVE',
-            deletedAt: { $exists: false },
-          })
-          .session(session);
-        if (!batch || order.capacityReleased) canFulfill = false;
+      } else if (canFulfill) {
+        canFulfill = await this.deliverable(order, session);
       }
       if (canFulfill) {
         if (order.kind === 'lesson') {

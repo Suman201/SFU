@@ -1,5 +1,5 @@
 import { BookingFinanceService } from './booking-finance.service';
-import { Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
@@ -125,8 +125,13 @@ export class PaymentEventsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async retry(id: string): Promise<GatewayEventRecord> {
+    const current = await this.events.findOne({ _id: id, status: { $in: ['failed', 'pending'] } }).lean().exec();
+    if (!current) throw new NotFoundException('Only failed or waiting events can be retried.');
+    if (current.gateway !== this.gateway.id || (current.gateway === 'stripe' &&
+        !await this.gateway.verifyReplay?.(current.event as unknown as GatewayEvent).catch(() => false)))
+      throw new ConflictException('Unable to confirm this event with the payment provider. Review it before retrying.');
     const updated = await this.events
-      .findOneAndUpdate({ _id: id, status: { $in: ['failed', 'pending'] } }, { $set: { status: 'pending', attempts: 0, nextAttemptAt: new Date() } }, { new: true })
+      .findOneAndUpdate({ _id: id, status: current.status, attempts: current.attempts, updatedAt: current.updatedAt }, { $set: { status: 'pending', attempts: 0, nextAttemptAt: new Date() } }, { new: true })
       .exec();
     if (!updated) throw new NotFoundException('Only failed or waiting events can be retried.');
     await this.process(id);
@@ -173,6 +178,16 @@ export class PaymentEventsService implements OnModuleInit, OnModuleDestroy {
     if (this.busy) return;
     this.busy = true;
     try {
+      // A worker can disappear after claiming the last attempt. Invalidate its
+      // token atomically so a stale completion cannot overwrite a later retry.
+      const now = new Date();
+      await this.events.updateMany(
+        { status: 'processing', attempts: { $gte: MAX_ATTEMPTS }, leaseUntil: { $lte: now } },
+        {
+          $set: { status: 'failed', lastError: 'Final processing lease expired. Check the provider outcome before retrying.' },
+          $unset: { leaseToken: '', leaseUntil: '', nextAttemptAt: '' },
+        },
+      ).exec();
       const due = await this.events
         .find({
           attempts: { $lt: MAX_ATTEMPTS },

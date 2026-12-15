@@ -34,6 +34,7 @@ import { BatchDocument, UserDocument, type BatchMongoDocument, type UserMongoDoc
 import { InvoicesService } from '../invoices/invoices.service';
 import { EmailNotificationService } from '../notifications/email-notification.service';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service';
+import { BookingOrderDocument, type BookingOrderMongo } from '../bookings/booking.schema';
 import { batchPrice } from './batch-price';
 import { FinanceSettingsService } from './finance-settings.service';
 import { PAYMENT_GATEWAY, type GatewayEvent, type PaymentGateway } from './gateways/payment-gateway';
@@ -90,6 +91,7 @@ export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
 
   constructor(
+    @InjectModel(BookingOrderDocument.name) private readonly orders: Model<BookingOrderMongo>,
     @InjectModel(PaymentDocument.name) private readonly payments: Model<PaymentMongo>,
     @InjectModel(RefundDocument.name) private readonly refunds: Model<RefundMongo>,
     @InjectModel(DisputeDocument.name) private readonly disputes: Model<DisputeMongo>,
@@ -163,6 +165,10 @@ export class PaymentsService {
       throw new ConflictException('You are already enrolled in this class.');
     }
 
+    if (this.config.get<boolean>('BOOKINGS_ENABLED', false)) {
+      throw new ConflictException('Use Book class to review the full price, billing details and reservation before paying.');
+    }
+
     const activeKey = `${student.id}:${batch.id}`;
     const reusable = await this.reusableCheckout(activeKey);
     if (reusable) return reusable;
@@ -183,6 +189,14 @@ export class PaymentsService {
       ]);
       const currentBatch = await this.batches.findById(batch.id).exec();
       if (!currentBatch || currentBatch.isPrivateBooking || currentBatch.status !== 'ACTIVE') throw new ConflictException('This class is no longer open for enrollment.');
+      if (currentBatch.deletedAt || currentBatch.endDate <= now || !(await this.enrollments.nextClassAt(currentBatch)))
+        throw new ConflictException('This class has no upcoming scheduled lessons.');
+      const currentPrice = batchPrice(currentBatch);
+      if (currentBatch.teacherId !== batch.teacherId || currentPrice.amountMinor !== price.amountMinor || currentPrice.currency !== price.currency)
+        throw new ConflictException('This class changed. Review the current price before checkout.');
+      if (await this.orders.exists({ batchId, studentId: student.id, status: { $in: ['awaiting_payment', 'processing', 'confirmed'] } }) ||
+          await this.enrollments.isStudentEnrolledInBatch(student.id, batch.id))
+        throw new ConflictException('You already have a reservation or enrollment for this class.');
       if (active + holds + (currentBatch.paymentReservedCount ?? 0) >= currentBatch.maxCapacity) {
         throw new ConflictException('This class is full. Places held by students who are checking out are released if they do not finish paying.');
       }
@@ -450,12 +464,23 @@ export class PaymentsService {
           not_student: 'The paying account is not a student account.',
         }[result.reason];
         await this.payments.updateOne({ _id: payment.id }, { $set: { enrollmentState: 'refund_required', failureReason: why } }).exec();
-        const refreshed = await this.payments.findById(payment.id).exec();
-        await this.refundLocked(refreshed!, {
-          reason: `Automatic refund: ${why}`,
-          requestKey: 'system:access-not-granted',
-          initiatedBy: 'system',
-        }).catch((error) => this.logger.error(`Automatic refund for ${payment.id} failed: ${error instanceof Error ? error.message : 'unknown'}`));
+        payment.enrollmentState = 'refund_required';
+        payment.failureReason = why;
+      }
+
+      // Persist the intent before contacting the provider. A crash before the refund row
+      // exists is recoverable with the same key, including payments from older builds.
+      if (payment.enrollmentState === 'refund_required' && payment.status !== 'refunded'
+          && payment.disputeState !== 'open' && payment.disputeState !== 'lost') {
+        try {
+          await this.refundLocked(payment, {
+            reason: `Automatic refund: ${payment.failureReason ?? 'Class access was not granted.'}`,
+            requestKey: 'system:access-not-granted',
+            initiatedBy: 'system',
+          });
+        } catch (error) {
+          this.logger.error(`Automatic refund for ${payment.id} failed: ${error instanceof Error ? error.message : 'unknown'}`);
+        }
       }
     });
   }
@@ -490,7 +515,12 @@ export class PaymentsService {
     input: { amountMinor?: number; reason: string; requestKey: string; initiatedBy: 'admin' | 'system' | 'gateway'; actor?: AuthenticatedUser },
   ): Promise<RefundMongo> {
     const existing = await this.refunds.findOne({ paymentId: payment.id, requestKey: input.requestKey }).exec();
-    if (existing) return existing;
+    if (existing) {
+      // The process may have stopped after persisting a provider result but before posting the reversal.
+      if (input.initiatedBy === 'system' && existing.status === 'succeeded' && payment.refundedMinor < payment.amountMinor)
+        await this.completeRefundLocked(payment.id, existing.id);
+      return existing;
+    }
     if (!['succeeded', 'partially_refunded'].includes(payment.status)) throw new BadRequestException('Only completed payments can be refunded.');
     if (payment.disputeState === 'open') throw new ConflictException('This payment is disputed. Resolve the dispute with the payment provider instead of refunding.');
     if (payment.disputeState === 'lost') throw new ConflictException('This payment was charged back through a dispute and cannot be refunded again.');
@@ -547,9 +577,11 @@ export class PaymentsService {
         refundId: refund.id,
         paymentId: payment.id,
       });
-      await this.refunds.updateOne({ _id: refund.id }, { $set: { gatewayRefundId: result.gatewayRefundId }, $unset: { failureReason: '' } }).exec();
-      if (result.status === 'succeeded') await this.completeRefundLocked(payment.id, refund.id);
-      if (result.status === 'failed') await this.failRefundLocked(payment.id, refund.id, result.failureReason ?? 'The payment provider declined the refund.');
+      // Save a terminal status and its provider ID together. If this write fails,
+      // the missing ID keeps the request eligible for an idempotent retry.
+      if (result.status === 'succeeded') await this.completeRefundLocked(payment.id, refund.id, result.gatewayRefundId);
+      else if (result.status === 'failed') await this.failRefundLocked(payment.id, refund.id, result.failureReason ?? 'The payment provider declined the refund.', result.gatewayRefundId);
+      else await this.refunds.updateOne({ _id: refund.id, status: 'pending' }, { $set: { gatewayRefundId: result.gatewayRefundId }, $unset: { failureReason: '' } }).exec();
     } catch (error) {
       // The outcome is unknown; the retry sweep resends with the same idempotency key.
       await this.refunds.updateOne({ _id: refund.id, status: 'pending' }, { $set: { failureReason: 'Waiting for the payment provider to confirm.' } }).exec();
@@ -591,9 +623,9 @@ export class PaymentsService {
     return (await this.payments.findOneAndUpdate({ _id: paymentId }, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) }, { new: true }).exec())!;
   }
 
-  private async completeRefundLocked(paymentId: string, refundId: string): Promise<void> {
+  private async completeRefundLocked(paymentId: string, refundId: string, gatewayRefundId?: string): Promise<void> {
     const refund =
-      (await this.refunds.findOneAndUpdate({ _id: refundId, status: 'pending' }, { $set: { status: 'succeeded', completedAt: new Date() }, $unset: { failureReason: '' } }, { new: true }).exec()) ??
+      (await this.refunds.findOneAndUpdate({ _id: refundId, status: 'pending' }, { $set: { status: 'succeeded', completedAt: new Date(), ...(gatewayRefundId ? { gatewayRefundId } : {}) }, $unset: { failureReason: '' } }, { new: true }).exec()) ??
       (await this.refunds.findOne({ _id: refundId, status: 'succeeded' }).exec());
     if (!refund) return;
     const before = await this.payments.findById(paymentId).exec();
@@ -631,13 +663,13 @@ export class PaymentsService {
       .catch(() => undefined);
   }
 
-  private async failRefundLocked(paymentId: string, refundId: string, reason: string): Promise<void> {
+  private async failRefundLocked(paymentId: string, refundId: string, reason: string, gatewayRefundId?: string): Promise<void> {
     const refund = await this.refunds.findOne({ _id: refundId }).exec();
     if (!refund) return;
     if (refund.status === 'succeeded') {
       throw new Error(`Refund ${refundId} failed after it had succeeded. Review it with the payment provider before adjusting the ledger.`);
     }
-    await this.refunds.updateOne({ _id: refundId, status: 'pending' }, { $set: { status: 'failed', failureReason: reason, completedAt: new Date() } }).exec();
+    await this.refunds.updateOne({ _id: refundId, status: 'pending' }, { $set: { status: 'failed', failureReason: reason, completedAt: new Date(), ...(gatewayRefundId ? { gatewayRefundId } : {}) } }).exec();
     await this.syncRefundTotals(paymentId);
   }
 
@@ -782,10 +814,11 @@ export class PaymentsService {
   async releaseDueEarnings(limit = 50): Promise<number> {
     const due = await this.payments
       .find({
-        status: { $in: PAID_STATUSES },
+        status: { $in: ['succeeded', 'partially_refunded'] },
+        enrollmentState: 'granted',
         earningsReleasedAt: { $exists: false },
         earningsAvailableAt: { $lte: new Date() },
-        disputeState: { $ne: 'open' },
+        disputeState: { $nin: ['open', 'lost'] },
         refundPendingMinor: 0,
       })
       .select('_id')
@@ -796,7 +829,11 @@ export class PaymentsService {
       try {
         await this.withPaymentLock(id, async () => {
           const payment = await this.payments.findById(id).exec();
-          if (!payment || payment.earningsReleasedAt || payment.disputeState === 'open' || payment.refundPendingMinor > 0) return;
+          if (!payment || !['succeeded', 'partially_refunded'].includes(payment.status) ||
+              payment.enrollmentState !== 'granted' || !payment.enrollmentId || payment.earningsReleasedAt ||
+              payment.disputeState === 'open' || payment.disputeState === 'lost' || payment.refundPendingMinor > 0) return;
+          const totals = await this.refundTotals(payment.id);
+          if (totals.pendingMinor || totals.succeededMinor !== payment.refundedMinor) return;
           if (payment.amountMinor > 0 && !(await this.ledger.exists(`payment:${payment.id}:captured`))) return;
           const pending = await this.ledger.paymentTeacherBalance(payment.id, payment.teacherId, 'teacher_pending');
           if (pending > 0) await this.ledger.post(earningsReleasedEntry(this.facts(payment), pending, new Date()));
@@ -815,6 +852,21 @@ export class PaymentsService {
     const graceful = new Date(Date.now() - 15 * 60_000);
     const stale = await this.payments.find({ status: 'pending', expiresAt: { $lt: graceful } }).select('_id').limit(50).exec();
     for (const { id } of stale) await this.closePending(id, 'expired', 'The checkout expired before payment.');
+
+    // Separate queue so a backlog of missing gateway fees cannot starve access refunds.
+    const accessRefunds = await this.payments.find({
+      enrollmentState: 'refund_required',
+      status: { $in: ['succeeded', 'partially_refunded'] },
+      disputeState: { $nin: ['open', 'lost'] },
+      $or: [{ accessRefundCheckedAt: { $exists: false } }, { accessRefundCheckedAt: { $lt: new Date(Date.now() - 30_000) } }],
+    }).sort({ accessRefundCheckedAt: 1 }).select('_id').limit(25).exec();
+    for (const { id } of accessRefunds) {
+      // Rotate unresolved requests, including provider refusals that need manual review.
+      await this.payments.updateOne({ _id: id }, { $set: { accessRefundCheckedAt: new Date() } }).exec();
+      await this.ensureSettled(id).catch((error) => {
+        if (!(error instanceof PaymentBusyError)) this.logger.warn(`Access refund retry for ${id} failed.`);
+      });
+    }
 
     const unsettled = await this.payments
       .find({

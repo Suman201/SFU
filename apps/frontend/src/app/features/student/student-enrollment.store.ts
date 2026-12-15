@@ -18,6 +18,7 @@ export interface StudentBatch {
   durationMinutes: number;
   totalWeeks: number;
   enrolledCount: number;
+  placesAvailable?: number;
   capacity: number;
   feeAmount: number;
   paymentOrderId?: string;
@@ -181,7 +182,7 @@ export class StudentEnrollmentStore {
   }
 
   seatsLeft(batch: StudentBatch): number {
-    return Math.max(0, batch.capacity - this.enrollmentCount(batch));
+    return Math.max(0, Math.min(batch.capacity - this.enrollmentCount(batch), batch.placesAvailable ?? batch.capacity));
   }
 
   private startTime(batch: StudentBatch): number {

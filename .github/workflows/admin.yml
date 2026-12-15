@@ -72,6 +72,8 @@ jobs:
           npm run test:p0:frontend
       - name: Run the complete backend regression suite
         run: npm run test:p0:backend
+      - name: Run backend end-to-end tests
+        run: npm run test:e2e -w @native-sfu/backend -- --runInBand
       - name: Start isolated Mongo replica set and Redis
         run: node scripts/admin-ci-services.cjs up
       - name: Run real backend admin and payment scenarios

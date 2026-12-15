@@ -2,6 +2,14 @@
 
 The admin portal includes saved-whiteboard review and recovery, searchable booking operations, staff access profiles, automatic session renewal, and original-currency booking cash reporting.
 
+## Class availability and history
+
+Public class results require an active public group with a future lesson, a usable price for paid classes, and a free seat after enrollments, reservations and unexpired direct checkouts. Teachers can change the price once holds clear. Capacity must cover all current commitments. Individual changes and cancellations take precedence over the weekly timetable. Back-to-back lessons are allowed.
+
+The directory accepts an IANA `timeZone` for availability searches. The portal sends the learner's browser zone. API clients that omit it use UTC. Morning covers starts from 06:00 to before noon, evening starts at 17:00, and weekend covers Saturday and Sunday. Private one-to-one availability remains separate.
+
+Class library date filters use the completion date, falling back to the scheduled date. Search covers all authorized completed sessions. Attachments, recordings, boards, assignments and student questions retain their audience restrictions. Large mixed searches may take longer than session-only requests because they inspect multiple collections.
+
 ## Deployment preparation
 
 Build contracts and the backend, then run the additive index setup against the intended database:
@@ -13,6 +21,22 @@ MONGODB_URI_FILE=/path/to/database-uri npm run setup:admin-operations
 ```
 
 A remote database additionally requires `-- --allow-remote`. The setup creates missing collections and indexes; it does not rewrite user access, delete data, or drop indexes. MongoDB must support transactions (replica set or mongos). The browser screens use the normal admin build and API configuration. Bookings retain their existing Stripe, webhook, worker and email configuration; no live payment credentials are required merely to review saved boards or manage staff profiles.
+
+### Classroom index preflight
+
+Before upgrading the application, use the built release's setup tool on the target replica set. The read-only check below reports missing or incompatible uniqueness rules. A new deployment needs the setup command above before this check can pass.
+
+```sh
+MONGODB_URI_FILE=/path/to/database-uri npm run setup:admin-operations -- --check-only
+```
+
+Add `--allow-remote` alongside `--check-only` for an approved remote target. The check covers whiteboard operation IDs and sequence numbers per session, chat read state, recording progress per learner and active assignment submissions. Production startup checks the same keys and partial filters. Run setup before starting upgraded nodes. An older deployment can continue to serve traffic while the indexes are prepared.
+
+Setup checks for existing duplicate keys first. If it reports a conflict, retain the data and review the affected records against a backup with the responsible operator. Resolve the conflict separately, repeat setup and run the read-only check again. The tool preserves existing indexes and never resolves duplicates by deleting records.
+
+### Recording retention
+
+An expired recording immediately becomes unavailable for playback. Cleanup waits at least five minutes after expiry, then checks retention, archive status and processing leases again when claiming each recording. An administrator may extend or archive the recording before that claim. After cleanup starts, those actions return a conflict because the file may already be gone. An interrupted deletion keeps its claim and can be retried by a worker after the eleven-minute lease expires. Investigate repeated cleanup failures before attempting storage recovery. An archive action preserves the stored media.
 
 ## Whiteboards
 
