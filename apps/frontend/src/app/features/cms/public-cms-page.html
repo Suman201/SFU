@@ -1,10 +1,15 @@
 <sfu-header />
-<main id="main-content" class="cms-page" [class.about-page]="isAboutPage()" [class.contact-page]="isContactPage()" [attr.data-layout]="pageKind()" [attr.aria-busy]="loading()">
+<main id="main-content" class="cms-page public-page" [class.about-page]="isAboutPage()" [class.contact-page]="isContactPage()" [attr.data-layout]="pageKind()" [attr.aria-busy]="loading()">
   @if (isAboutPage()) {
     <section class="about-hero" aria-labelledby="page-title"><div class="about-hero-copy"><ng-container [ngTemplateOutlet]="pageHeading" /></div>
       @if (!page()) { <figure><img src="/assets/images/sapiovian-classroom-v2.png" width="1200" height="800" alt="A worked algebra example on the Sapiovian whiteboard" fetchpriority="high" /><figcaption>Room for questions. Space to work through them.</figcaption></figure> }
     </section>
-  } @else { <section class="cms-hero" aria-labelledby="page-title"><ng-container [ngTemplateOutlet]="pageHeading" /></section> }
+  } @else {
+    <section class="cms-hero" aria-labelledby="page-title">
+      <ng-container [ngTemplateOutlet]="pageHeading" />
+      @if (illustration(); as scene) { <sfu-lesson-sketch class="page-sketch" [scene]="scene" /> }
+    </section>
+  }
   @if (isContactPage()) {
     <div class="contact-workspace"><ng-container [ngTemplateOutlet]="contactFormTemplate" />
       <aside class="contact-routes" aria-labelledby="contact-routes-title"><p class="eyebrow">Find the right help</p><h2 id="contact-routes-title">What brings you here?</h2>
@@ -39,8 +44,11 @@
 
 <ng-template #pageHeading>
   @if (parentLink(); as parent) { <a class="parent-link" [routerLink]="internalUrl(parent.url)">← {{ parent.label }}</a> }
-  <p class="eyebrow">{{ eyebrow() }}</p><h1 id="page-title">{{ title() }}</h1><p class="page-summary">{{ summary() }}</p>
-  @if (actions().length) { <div class="cms-links">@for (link of actions(); track link.url) { <a [routerLink]="internalUrl(link.url)" [href]="link.url.startsWith('/') ? null : link.url">{{ link.label }}</a> }</div> }
+  <p class="eyebrow public-kicker">{{ eyebrow() }}</p>
+  <h1 class="public-title" id="page-title">@if (accentPhrase(); as phrase) {
+    {{ title().slice(0, -phrase.length) }}<em>{{ phrase }}</em>
+  } @else { {{ title() }} }</h1><p class="page-summary">{{ summary() }}</p>
+  @if (actions().length) { <div class="cms-links">@for (link of actions(); track link.url) { <a [routerLink]="internalUrl(link.url)" [href]="link.url.startsWith('/') ? null : link.url">{{ link.label }} @if ($first) { <sfu-ui-icon name="arrow-right" /> }</a> }</div> }
   @if (updatedAt()) { <div class="cms-meta"><span>Updated {{ updatedAt() | date: 'mediumDate' }}</span></div> }
 </ng-template>
 

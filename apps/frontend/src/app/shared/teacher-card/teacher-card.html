@@ -1,50 +1,41 @@
 <article class="teacher-card spotlight-card" [sfuPromotionTracking]="teacher.promotionTracking" data-promotion-event="profile_click" [attr.data-teacher-id]="teacher.teacherId">
-  <div class="card-banner">
-    <span class="banner-shape one" aria-hidden="true"></span><span class="banner-shape two" aria-hidden="true"></span>
-    @if (preview?.nextLesson; as lesson) {
-      <span class="banner-pill"><span class="pill-dot" aria-hidden="true"></span>Next: {{ shortTime(lesson.startsAt) }}</span>
-    }
-  </div>
   <div class="spotlight-identity">
     <div class="spotlight-avatar" aria-hidden="true">
       @if (teacher.avatarUrl && failedImage() !== teacher.avatarUrl) {
-        <img [src]="image()" alt="" width="76" height="76" loading="lazy" (error)="failedImage.set(teacher.avatarUrl || '')" />
+        <img [src]="image()" alt="" width="104" height="104" decoding="async" loading="lazy" (error)="failedImage.set(teacher.avatarUrl || '')" />
       } @else { <span>{{ initials() }}</span> }
     </div>
+    <div class="identity-details">
+      <ng-content />
+      @if (headingLevel === 3) { <h3>{{ teacher.displayName }}</h3> }
+      @else { <h2>{{ teacher.displayName }}</h2> }
+      @let reviews = reviewSummary();
+      @if (reviews.averageRating !== null) {
+        <p class="spotlight-rating">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91Z" /></svg>
+          <strong><span class="sr-only">Rated </span>{{ reviews.averageRating.toFixed(1) }}<span class="sr-only"> out of 5</span></strong>
+          <span>{{ reviews.reviewCount }} {{ reviews.reviewCount === 1 ? 'review' : 'reviews' }}</span>
+        </p>
+      }
+      @if (teacher.languages.length) { <p class="spotlight-language">Teaches in {{ teacher.languages.slice(0, 2).join(', ') }}</p> }
+    </div>
   </div>
-  <ng-content />
-  @if (headingLevel === 3) { <h3>{{ teacher.displayName }}</h3> }
-  @else { <h2>{{ teacher.displayName }}</h2> }
-  @let reviews = reviewSummary();
-  <p class="spotlight-rating" [class.has-reviews]="reviews.reviewCount > 0">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91Z" /></svg>
-    @if (reviews.averageRating !== null) {
-      <strong><span class="sr-only">Rated </span>{{ reviews.averageRating.toFixed(1) }}<span class="sr-only"> out of 5</span></strong>
-    } @else { <span>Not rated</span> }
-    <span class="rating-divider" aria-hidden="true"></span>
-    <span>{{ reviews.reviewCount }} {{ reviews.reviewCount === 1 ? 'review' : 'reviews' }}</span>
-  </p>
   <p class="spotlight-headline">{{ teacher.headline || 'Explore my teaching background and lesson options.' }}</p>
   @if (subjects.length || teacher.skills.length) {
     <ul class="spotlight-subjects" aria-label="Teaching subjects">
       @for (subject of (subjects.length ? subjects : teacher.skills).slice(0, 2); track $index) { <li>{{ subject }}</li> }
     </ul>
   }
-  @if (teacher.languages.length) { <p class="spotlight-language">Teaches in {{ teacher.languages.slice(0, 2).join(', ') }}</p> }
   <div class="spotlight-lesson">
     @if (preview?.nextLesson; as lesson) {
       <div class="lesson-summary">
         <span class="lesson-label">Next lesson</span>
         <span><strong>{{ money.display(lesson.price) }}</strong> · {{ lesson.durationMinutes }} min</span>
-        @if (showBooking) {
-          <p class="lesson-time">{{ nextTime(lesson.startsAt) }}</p>
-          @if (!preview!.paymentsAvailable && lesson.price.amountMinor > 0) { <p class="lesson-time">Online payment is currently unavailable.</p> }
-        }
+        <time class="lesson-time" [attr.datetime]="lesson.startsAt">{{ nextTime(lesson.startsAt) }}</time>
+        @if (showBooking && !preview!.paymentsAvailable && lesson.price.amountMinor > 0) { <p class="lesson-time">Online payment is currently unavailable.</p> }
       </div>
-      <span class="lesson-arrow" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span>
     } @else {
       <span class="lesson-label">{{ teacher.activePublicBatchCount ? teacher.activePublicBatchCount + (teacher.activePublicBatchCount === 1 ? ' class to explore' : ' classes to explore') : 'Explore lesson options' }}</span>
-      <span class="lesson-arrow" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span>
     }
   </div>
   <footer>

@@ -1,0 +1,88 @@
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/newsreader/newsreader-latin-italic.woff2') format('woff2');
+}
+
+// Public surfaces share the home typography. Keep workspace and classroom layouts independent.
+main.public-page {
+  --public-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --public-title-size: clamp(38px, 4.7vw, 68px);
+  --public-radius: clamp(18px, 2vw, 26px);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  overflow-wrap: anywhere;
+
+  .public-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    line-height: 1.5;
+    &::before { content: ''; flex: none; width: 20px; height: 2px; background: currentColor; }
+  }
+
+  h1.public-title, .auth-card h1, .action-panel h1, &:where(.booking-page) h1 {
+    font: 400 var(--public-title-size)/1.05 var(--public-display);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    color: var(--text);
+  }
+  &:is(.booking-page, .marketplace-shell, .account-shell) { --public-title-size: clamp(36px, 3.7vw, 54px); }
+  &.booking-page {
+    .panel { border-radius: var(--public-radius); }
+    .empty.panel { padding: clamp(24px, 4vw, 54px); }
+    .empty .primary { background: var(--text); color: var(--bg); border-radius: 999px; padding-inline: 20px; }
+  }
+  &.auth-layout { --public-title-size: clamp(33px, 3vw, 42px); }
+  &:is(.download-page, .cms-page) h1.public-title { max-width: 26ch; }
+  &:is(.download-page, .cms-page) :is(.download-heading, .cms-hero, .about-hero) {
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: -1;
+      inset: 0;
+      opacity: .8;
+      background:
+        linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) center / 40px 40px,
+        linear-gradient(var(--line-soft) 1px, transparent 1px) center / 40px 40px,
+        radial-gradient(ellipse closest-side, var(--accent-soft), transparent);
+      mask-image: radial-gradient(ellipse 40% 78% at 76% 43%, #000 8%, transparent 92%);
+    }
+    &:has(.page-sketch) { padding-right: 36%; }
+    sfu-lesson-sketch.page-sketch { position: absolute; width: 32%; top: 50%; right: 0; transform: translateY(-50%); }
+  }
+  &:is(.download-page, .cms-page) :is(.install-guide, .downloads, .download-empty, .release-notes, .cms-block, .contact-form-section, .contact-guidance, .contact-routes, .resource-catalogue) h2 {
+    font: 400 clamp(28px, 2.65vw, 38px)/1.12 var(--public-display);
+    letter-spacing: -.026em;
+    text-wrap: balance;
+  }
+  @media (max-width: 800px) {
+    &:is(.download-page, .cms-page) :is(.download-heading, .cms-hero):has(.page-sketch) {
+      padding-right: 0;
+      sfu-lesson-sketch.page-sketch { display: none; }
+    }
+    & { --public-title-size: clamp(36px, 7vw, 50px); }
+  }
+  @media (max-width: 510px) {
+    &:is(.download-page, .cms-page) :is(.download-heading, .cms-hero):has(.page-sketch) {
+      padding-top: 32px;
+      sfu-lesson-sketch.page-sketch { display: block; top: 40px; width: 100px; }
+      .public-kicker { max-width: calc(100% - 110px); }
+    }
+  }
+  @media (forced-colors: active), print {
+    &:is(.download-page, .cms-page) :is(.download-heading, .cms-hero, .about-hero)::before { display: none; }
+    &:is(.download-page, .cms-page) :is(.download-heading, .cms-hero):has(.page-sketch) { padding-right: 0; }
+    sfu-lesson-sketch.page-sketch { display: none; }
+  }
+}

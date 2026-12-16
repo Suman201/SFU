@@ -173,7 +173,10 @@ export class CurrencySelector {
     const above = bounds.top - offsetTop - 16;
     const aboveTrigger = below < 220 && above > below;
     const available = Math.max(0, aboveTrigger ? above : below);
-    const panelHeight = Math.min(360, available >= 160 ? available : Math.max(0, height - 24));
+    // A short landscape menu can leave less than one option between search and
+    // the payment hint. Let the popover overlap its trigger in that case.
+    const minimumSpace = this.fieldMode() ? 160 : 270;
+    const panelHeight = Math.min(360, available >= minimumSpace ? available : Math.max(0, height - 24));
     const actualHeight = measure ? Math.min(panelHeight, this.panel().nativeElement.getBoundingClientRect().height) : panelHeight;
     const panelWidth = Math.min(320, width - 24);
     this.panelHeight.set(panelHeight);

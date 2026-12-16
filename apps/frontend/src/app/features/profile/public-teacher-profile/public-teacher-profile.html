@@ -1,6 +1,6 @@
 <sfu-header appearance="editorial" />
 <main
-  class="public-teacher-shell site-page discovery-page"
+  class="public-page public-teacher-shell site-page discovery-page"
   id="main-content"
   [sfuPromotionTracking]="teacher()?.promotionTracking"
 >
@@ -22,8 +22,9 @@
         [alt]="teacher.displayName + ' teaching cover'"
         (error)="failedCover.set(teacher.coverImageUrl || '')"
       />
+      } @else {
+        <sfu-lesson-sketch class="page-sketch" scene="match" />
       }
-      <span class="banner-shape one" aria-hidden="true"></span><span class="banner-shape two" aria-hidden="true"></span><span class="banner-shape three" aria-hidden="true"></span>
     </div>
     <div class="profile-identity">
       <img

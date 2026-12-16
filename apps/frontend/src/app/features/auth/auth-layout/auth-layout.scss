@@ -10,17 +10,25 @@
   min-height: 480px;
   margin: clamp(24px, 4vw, 42px) auto 48px;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   border: 1px solid var(--line);
-  border-radius: var(--surface-radius);
+  border-radius: var(--public-radius);
   overflow: hidden;
-  background: var(--panel-glass);
+  background: var(--panel);
   box-shadow: var(--shadow-sm);
 
 }
 
 .auth-hero {
-  background: color-mix(in srgb, var(--brand-green) 12%, var(--panel));
+  color-scheme: dark;
+  --text: #eff6f5;
+  --muted: #c3d8d7;
+  --accent-strong: #98ddd4;
+  --line-soft: #436164;
+  --success-ink: #98ddd4;
+  background:
+    radial-gradient(#98ddd421 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(135deg, #0f1c20 10%, #1b4a49);
   padding: 48px;
   display: flex;
   flex-direction: column;
@@ -39,18 +47,17 @@
   margin: 0 0 16px;
 }
 
+.auth-hero .page-sketch { max-width: 235px; margin: 0 auto 28px 0; }
 .auth-hero h2 {
-  font-size: 34px;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  font-weight: 700;
+  font: 400 clamp(42px, 4vw, 54px)/1.03 var(--public-display);
+  letter-spacing: -.03em;
   max-width: 15ch;
   margin: 0 0 18px;
   color: var(--text);
 }
 
 .auth-hero > p:not(.eyebrow) {
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.75;
   color: var(--muted);
   margin: 0;
@@ -96,11 +103,7 @@
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 650;
-  transition: transform 0.15s ease;
-
-  &:hover {
-    transform: translateX(4px);
-  }
+  &:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 
 .auth-card {
@@ -112,7 +115,7 @@
 
 @media (max-width: 850px) {
   .auth-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 530px;
     min-height: 0;
   }
@@ -126,6 +129,7 @@
     font-size: 28px;
     max-width: none;
   }
+  .auth-hero .page-sketch,
   .auth-points,
   .auth-hero a {
     display: none;

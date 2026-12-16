@@ -1,3 +1,4 @@
+import { LessonSketch } from '../landing/lesson-sketch';
 import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -6,7 +7,7 @@ import type { DesktopDownload, DesktopReleaseCatalogue } from '@native-sfu/contr
 import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
 import { API_BASE_URL } from '../../core/services/app-environment';
-@Component({ standalone: true, selector: 'sfu-download', imports: [Header, Footer, DatePipe], templateUrl: './download.html', styleUrl: './download.scss' })
+@Component({ standalone: true, selector: 'sfu-download', imports: [LessonSketch, Header, Footer, DatePipe], templateUrl: './download.html', styleUrl: './download.scss' })
 export class DesktopDownloadPage implements OnInit {
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef);
   protected readonly release = signal<DesktopReleaseCatalogue | null>(null); protected readonly loading = signal(true); protected readonly error = signal(''); protected readonly notice = signal('');

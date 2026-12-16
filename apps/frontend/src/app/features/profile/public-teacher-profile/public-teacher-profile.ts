@@ -1,3 +1,4 @@
+import { LessonSketch } from '../../landing/lesson-sketch';
 import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { timeZoneLabel } from '../../../shared/preferences/preference-options';
 import { PromotionTrackingDirective } from '../../../shared/promotions/promotion-tracking';
@@ -49,6 +50,7 @@ const PROFILE_TABS: TeacherProfileTabItem[] = [
   selector: 'sfu-public-teacher-profile',
   standalone: true,
   imports: [
+    LessonSketch,
     UiIcon,
     PromotionTrackingDirective,
     Footer,

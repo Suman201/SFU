@@ -36,7 +36,7 @@
           <li><span class="promise-mark amber" aria-hidden="true"><sfu-ui-icon name="clock" /></span><span><strong>Learn at your pace</strong>Revisit published recordings</span></li>
         </ul>
       </div>
-      <sfu-hero-classroom class="hero-visual" />
+      <sfu-hero-classroom sfuReveal class="hero-visual" />
     </div>
   </section>
 
@@ -58,6 +58,7 @@
     <div class="lesson-band">
       <header class="section-heading" data-reveal>
         <div><p class="home-kicker">See a lesson unfold</p><h2 id="lesson-title">From <em>“I’m stuck”</em><br />to “I get it.”</h2><p>Every lesson moves through three moments. Pick an example and step through it.</p></div>
+        <sfu-lesson-sketch scene="lesson" />
       </header>
       <sfu-learning-journey data-reveal />
     </div>
@@ -66,6 +67,7 @@
   <section sfuReveal class="continuity section" aria-labelledby="continuity-title">
     <header class="section-heading" data-reveal>
       <div><p class="home-kicker">More than a moment on a call</p><h2 id="continuity-title">The class ends.<br /><em>The connection stays.</em></h2></div>
+      <sfu-lesson-sketch scene="follow-up" />
       <a class="text-link" routerLink="/classroom">Explore the classroom <sfu-ui-icon name="arrow-right" /></a>
     </header>
     <div class="continuity-points">
@@ -132,6 +134,15 @@
     @if (cmsHome()?.bodyMarkdown) { <p>{{ cmsHome()?.bodyMarkdown }}</p> }
     @for (section of homeSections(); track section.blockId || $index) {
       <article>@if (section.title) { <h2>{{ section.title }}</h2> } @if (section.body) { <p>{{ section.body }}</p> }
+        @if (section.type === 'feature_grid' && section.items?.length) {
+          <ul class="published-highlights">
+            @for (item of section.items; track $index) {
+              @if (item.body?.trim() && item.title?.trim()) {
+                <li><p>{{ item.body }}</p><strong>{{ item.title }}</strong>@if (item.label) { <span>{{ item.label }}</span> }</li>
+              }
+            }
+          </ul>
+        }
         @for (link of section.links ?? []; track link.url) {
         @if (link.url.startsWith('/')) {
           <a class="text-link" [routerLink]="internalUrl(link.url)">{{ link.label }} <sfu-ui-icon name="arrow-right" /></a>
@@ -147,6 +158,7 @@
   <section sfuReveal class="resources-section section" aria-labelledby="resources-title">
     <header class="section-heading" data-reveal>
       <div><p class="home-kicker">Between here and your next lesson</p><h2 id="resources-title">A little guidance<br />goes a <em>long way.</em></h2></div>
+      <sfu-lesson-sketch scene="guides" />
       <a class="text-link" routerLink="/resources">All learning resources <sfu-ui-icon name="arrow-right" /></a>
     </header>
     <div class="resource-cards">@for (guide of featuredResources; track guide.slug) {
@@ -180,7 +192,7 @@
   </section>
 
   <section sfuReveal class="closing section" aria-labelledby="closing-title">
-    <h2 id="closing-title" data-reveal="zoom">Learn something <em>today.</em></h2>
+    <h2 id="closing-title" data-reveal="zoom">Learn something <em>today.<svg viewBox="0 0 250 25" aria-hidden="true" focusable="false" preserveAspectRatio="none"><path data-trace pathLength="1" d="M4 18C78 5 162 4 244 12Q167 8 99 19" /></svg></em></h2>
     <div class="closing-actions" data-reveal><a class="home-button primary" routerLink="/teachers">Find your teacher <span class="button-arrow" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span></a><a class="home-button" routerLink="/register">Create an account</a></div>
   </section>
 </main>

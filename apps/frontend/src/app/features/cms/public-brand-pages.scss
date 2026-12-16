@@ -18,10 +18,10 @@
 }
 .about-hero:has(.about-hero-copy:only-child) { grid-template-columns: minmax(0, 1fr); }
 .about-hero-copy { display: grid; gap: 18px; min-width: 0; }
-.about-hero h1 { margin: 0; font-size: clamp(34px, 3.8vw, 50px); line-height: 1.12; letter-spacing: -0.04em; }
+.about-hero h1 { margin: 0; }
 .about-hero .page-summary { color: var(--muted); font-size: 18px; line-height: 1.7; margin: 0; max-width: 56ch; }
 .about-hero figure { margin: 0; min-width: 0; }
-.about-hero img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.about-hero img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--public-radius); background: var(--panel); box-shadow: 0 18px 48px -30px #13262c65; }
 .about-hero figcaption { margin-top: 12px; color: var(--muted); font-size: 14px; }
 .about-page .cms-sections { gap: 40px; }
 .about-page .cms-block { gap: 18px; }
@@ -37,10 +37,10 @@
 .about-page [data-section=talk-to-us] { border-top: 1px solid var(--line); padding-block: 32px 0; }
 .about-contact-link { display: inline-flex; width: fit-content; align-items: center; gap: 12px; min-height: 44px; color: var(--accent-strong); font-weight: 650; text-underline-offset: 4px; }
 .contact-page .cms-hero { padding-block: 32px 28px; margin-bottom: 28px; }
-.contact-page .cms-hero h1 { font-size: clamp(32px,3.6vw,44px); }
+.contact-page .cms-hero { --public-title-size: clamp(34px, 4vw, 56px); }
 .contact-page .cms-hero > .page-summary { max-width: 66ch; font-size: 17px; }
 .contact-workspace { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(280px,.85fr); gap: 56px; align-items: start; }
-.contact-page .contact-form-section { padding: 28px; gap: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: none; scroll-margin-top: 100px; }
+.contact-page .contact-form-section { padding: 28px; gap: 20px; border: 1px solid var(--line); border-radius: var(--public-radius); background: var(--panel); box-shadow: none; scroll-margin-top: 100px; }
 .contact-form-section header { display: grid; gap: 8px; }
 .contact-page .contact-form-section h2 { font-size: 24px; }
 .contact-page .contact-form-section header p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
@@ -101,5 +101,3 @@
 }
 
 .contact-return { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 20px; color: var(--accent-strong); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
-
-.contact-page .cms-hero .cms-links a { background: transparent; color: var(--text); border: 1px solid var(--line); }

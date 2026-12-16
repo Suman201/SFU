@@ -41,7 +41,7 @@ export class RevealOnScroll {
       };
       const observer = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) reveal(!preference.matches);
-      }, { threshold: 0.06, rootMargin: '0px 0px -8% 0px' });
+      });
       const onFocus = () => { reveal(false); cancelAll(); };
       const onPreferenceChange = () => {
         if (preference.matches) { reveal(false); cancelAll(); }
@@ -73,6 +73,20 @@ export class RevealOnScroll {
         ? [{ opacity: 0 }, { opacity: 1 }]
         : [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }];
     animations.push(this.element.animate(sectionFrames, { duration: variant === 'zoom' ? 760 : 480, easing: EASING }));
+
+    // pathLength="1" keeps the drawing speed independent of the SVG coordinate system.
+    // Cancel on focus or reduced motion just like the surrounding section.
+    this.element.querySelectorAll<SVGPathElement>('path[data-trace]').forEach((path, index) => {
+      animations.push(path.animate([
+        { strokeDasharray: '1 1', strokeDashoffset: 1 },
+        { strokeDasharray: '1 1', strokeDashoffset: 0 },
+      ], {
+        duration: 1150,
+        delay: 240 + Math.min(index, 3) * 170,
+        easing: 'cubic-bezier(.32, 0, .22, 1)',
+        fill: 'backwards',
+      }));
+    });
 
     items.forEach((item, index) => {
       const frames = ITEM_FRAMES[item.dataset['reveal'] || 'rise'] ?? ITEM_FRAMES['rise']!;

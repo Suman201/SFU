@@ -95,7 +95,7 @@ async function directoryCatalog(page: Page) {
   } }) }));
 }
 
-test('teacher directory reuses the home glass card and keeps the reference filter panel accessible at every size', async ({ page }, info) => {
+test('teacher directory reuses the home teacher card and keeps the reference filter panel accessible at every size', async ({ page }, info) => {
   test.setTimeout(120000);
   await fixtures(page, { promotedTeachers: spotlightTeachers.slice(0, 5) });
   await directoryCatalog(page);
@@ -112,7 +112,7 @@ test('teacher directory reuses the home glass card and keeps the reference filte
   await expect(directoryCards).toHaveCount(8);
   expect(await directoryCards.first().locator('.teacher-card').evaluate(cardStyle)).toEqual(homeCard);
   await expect(directoryCards.first()).toContainText('124 reviews');
-  await expect(directoryCards.nth(2)).toContainText('Not rated');
+  await expect(directoryCards.nth(2).locator('.spotlight-rating')).toHaveCount(0);
   await expect(directoryCards.first().getByRole('link', { name: 'View lesson', exact: true })).toHaveAttribute('href', '/teachers/spotlight-0/book?offer=example-offer');
   await expect(directoryCards.getByText(/Sponsored|Promoted/)).toHaveCount(0);
   const folder = path.resolve('reports/product-usability/teacher-directory/regression', info.project.name);
@@ -317,8 +317,8 @@ test('home spotlight caps eligible paid profiles at five, keeps attribution and 
   await expect(cards.first().locator('.spotlight-rating')).toContainText('4.8');
   await expect(cards.first().locator('.spotlight-rating')).toContainText('124 reviews');
   await expect(cards.nth(1).locator('.spotlight-rating')).toContainText('1 review');
-  await expect(cards.nth(2).locator('.spotlight-rating')).toContainText('Not rated');
-  await expect(cards.nth(2).locator('.spotlight-rating')).toContainText('0 reviews');
+  await expect(cards.nth(2).locator('.spotlight-rating')).toHaveCount(0);
+  await expect(cards.locator('.paid-placement')).toHaveCount(5);
   await expect(section.locator('[data-teacher-id="spotlight-5"], [data-teacher-id="search-only"], [data-teacher-id="badge-only"]')).toHaveCount(0);
   await expect(page.locator('.teachers-section sfu-teacher-card')).toHaveCount(3);
   await expect(cards.first()).toContainText('₹25.00 INR');
@@ -527,6 +527,115 @@ test('home lesson examples, navigation and both themes remain usable on desktop 
   expect(errors).toEqual([]);
 });
 
+test('published highlights require both attribution and a story, and unreviewed teachers have no rating', async ({ page }) => {
+  await fixtures(page, { cms: {
+    title: 'A published title before you book.',
+    sections: [{ type: 'feature_grid', title: 'Learner stories', items: [
+      { title: 'Fixture learner', body: 'A published classroom example.', label: 'Mathematics' },
+      { title: 'No story' }, { body: 'No attribution' },
+    ] }],
+  } });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(web.origin);
+  await expect(page.locator('.published-highlights li')).toHaveCount(1);
+  await expect(page.locator('.published-highlights li')).toContainText('A published classroom example.');
+  await expect(page.locator('.published-highlights strong')).toHaveText('Fixture learner');
+  await expect(page.locator('.teachers-section .teacher-card')).toHaveCount(3);
+  await expect(page.locator('.teachers-section .spotlight-rating')).toHaveCount(0);
+  await expect(page.locator('.teachers-section .lesson-time').first()).toHaveAttribute('datetime', '2027-01-12T10:00:00Z');
+});
+
+test('public page headings reflow, and mobile search leads into the classroom', async ({ page }) => {
+  await fixtures(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(web.origin);
+  const room = page.locator('.hero-visual');
+  await expect(room).toBeInViewport();
+  const bounds = (await room.boundingBox())!;
+  const search = (await page.locator('#find-teacher').boundingBox())!;
+  expect(bounds.y).toBeGreaterThanOrEqual(search.y + search.height);
+  expect(bounds.y).toBeLessThan(720);
+  await expect(page.locator('.published-highlights')).toHaveCount(0);
+  const footer = page.locator('sfu-footer');
+  await expect(footer.getByRole('link', { name: 'Teaching resources' })).toHaveAttribute('href', '/resources#teaching-resources');
+  await footer.getByRole('link', { name: 'Pricing and billing' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Understand the price before you book.');
+  for (const route of ['pricing', 'how-it-works', 'contact-us', 'resources', 'terms', 'download', 'register']) {
+    await page.goto(web.origin + '/' + route);
+    const title = page.locator('main h1').first();
+    await expect(title).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const style = await title.evaluate(element => {
+      const css = getComputedStyle(element);
+      return { font: css.fontFamily, size: parseFloat(css.fontSize), width: document.documentElement.scrollWidth };
+    });
+    expect(style.font, route).toContain('Newsreader');
+    expect(style.size, route).toBeGreaterThanOrEqual(32);
+    expect(style.width, route).toBe(390);
+  }
+});
+
+test('homepage artwork leaves lesson details and teacher controls unobstructed', async ({ page }) => {
+  await fixtures(page, { promotedTeachers: spotlightTeachers.slice(0, 2) });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(web.origin);
+  await expect(page.locator('.spotlight-slide')).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 620, 768, 1101, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const collisions = await page.locator('sfu-hero-classroom').evaluate(room => {
+      const rect = (selector: string) => room.querySelector(selector)!.getBoundingClientRect();
+      return [
+        ['.question', '.chrome'], ['.question', '.fractions'], ['.question', '.toolbar'],
+        ['.saved', '.toolbar'], ['.learner', '.teacher'], ['.learner', '.toolbar'],
+        ['.avatar', '.learner span:last-child'],
+      ].filter(([first, second]) => {
+        const a = rect(first);
+        const b = rect(second);
+        return Math.max(a.left, b.left) < Math.min(a.right, b.right) &&
+          Math.max(a.top, b.top) < Math.min(a.bottom, b.bottom);
+      });
+    });
+    expect(collisions, `Classroom layout at ${width}px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width >= 1101) {
+      await expect.poll(() => page.locator('.spotlight-grid').evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        return [...el.querySelectorAll('.spotlight-slide')].every(slide => {
+          const card = slide.getBoundingClientRect();
+          return card.width >= 320 && card.left >= bounds.left - 1 && card.right <= bounds.right + 1;
+        });
+      })).toBe(true);
+    }
+  }
+  await expect(page.locator('sfu-lesson-sketch:not([aria-hidden="true"])')).toHaveCount(0);
+  await expect(page.locator('.reveal-pending')).toHaveCount(0);
+});
+
+test('homepage line drawings play once and stop immediately when motion is reduced', async ({ page }) => {
+  await fixtures(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(web.origin);
+  const follow = page.locator('.continuity');
+  await expect(follow).toHaveClass(/reveal-pending/);
+  await follow.scrollIntoViewIfNeeded();
+  const strokes = follow.locator('path[data-trace]');
+  const drawing = () => strokes.evaluateAll(paths => paths.some(path =>
+    path.getAnimations().some(animation => animation.playState === 'running')));
+  await expect.poll(drawing).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(drawing).toBe(false);
+  await expect(page.locator('.reveal-pending')).toHaveCount(0);
+  await expect.poll(() => page.locator('sfu-hero-backdrop .grid').evaluate(el => getComputedStyle(el).translate)).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('.closing').scrollIntoViewIfNeeded();
+  await follow.scrollIntoViewIfNeeded();
+  await expect(follow).not.toHaveClass(/reveal-pending/);
+  expect(await drawing()).toBe(false);
+});
+
 test('motion reveals each section once, preserves focus and respects reduced motion', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await fixtures(page);
@@ -592,16 +701,24 @@ test('full-screen hero keeps search usable and respects reduced motion', async (
   await expect(page.getByRole('button', { name: /play background|pause background|motion reduced/i })).toHaveCount(0);
   const folder = path.resolve('reports/product-usability/hero-height', info.project.name);
   await mkdir(folder, { recursive: true });
-  for (const [width, height] of [[1440,900], [390,844], [320,740]] as const) {
+  for (const [width, height] of [[1440,900], [1280,960], [390,844], [320,740]] as const) {
     await page.setViewportSize({ width, height });
     for (const mode of ['light', 'dark'] as const) {
       await appearance(page, mode);
-      const bounds = await page.locator('.hero').boundingBox();
+      // The previous element screenshot can centre the hero by scrolling the page.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
+      // Wait for the resized viewport units to take effect in all engines.
+      const hero = page.locator('.hero');
+      await expect.poll(() => hero.evaluate(element => element.getBoundingClientRect().bottom))
+        .toBeGreaterThanOrEqual(height - 1);
+      const bounds = await hero.boundingBox();
       expect(bounds!.x).toBe(0);
       expect(bounds!.width).toBe(width);
       const search = await page.locator('#find-teacher').boundingBox();
       expect(search!.y + search!.height).toBeLessThanOrEqual(bounds!.y + bounds!.height);
-      expect(bounds!.y + bounds!.height).toBeGreaterThanOrEqual(height - 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.locator('.hero').screenshot({ path: path.join(folder, `hero-${mode}-${width}.png`), animations: 'disabled' });
     }
@@ -716,6 +833,7 @@ test('currency search shows symbols, stays bounded and supports keyboard selecti
     await search.fill('rupee');
     await expect(panel.getByRole('option')).toHaveCount(1);
     await expect(panel.getByRole('option')).toContainText('Indian Rupee');
+    await expect(panel.getByRole('option')).toBeInViewport({ ratio: 0.99 });
     await expect(panel.getByRole('option')).toContainText('₹');
     await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(bounds!.height);
     await search.fill('USD');

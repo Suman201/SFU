@@ -1,7 +1,8 @@
 <sfu-header />
-<main class="auth-layout">
+<main class="public-page auth-layout" id="main-content">
   <aside class="auth-hero" aria-label="About your account">
-    <p class="eyebrow">Sapiovian</p>
+    <sfu-lesson-sketch class="page-sketch" [scene]="role === 'teacher' ? 'classroom' : 'guides'" />
+    <p class="eyebrow public-kicker">Sapiovian</p>
     <h2>
       {{ role === 'teacher' ? 'Your teaching workspace' : 'Your classes, in one
       place' }}

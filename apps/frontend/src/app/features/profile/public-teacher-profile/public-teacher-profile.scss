@@ -21,15 +21,21 @@ sfu-ui-icon { width: 16px; height: 16px; }
 
 /* Hero */
 .profile-hero { position: relative; padding: 0 clamp(18px, 3vw, 40px) clamp(22px, 2.6vw, 30px); overflow: hidden; border: 1px solid var(--line); border-radius: 32px; background: var(--panel); }
-.profile-banner { position: relative; height: clamp(120px, 14vw, 190px); margin-inline: calc(-1 * clamp(18px, 3vw, 40px)); overflow: hidden; background: linear-gradient(135deg, #0b7973, #17b8d5); }
+.profile-banner {
+  position: relative;
+  height: clamp(120px, 12vw, 172px);
+  margin-inline: calc(-1 * clamp(18px, 3vw, 40px));
+  overflow: hidden;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  color-scheme: dark;
+  color: #98ddd4;
+  background: radial-gradient(#a7d9d933 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(115deg, #102125, #1b4a49);
+}
+.profile-banner sfu-lesson-sketch { flex: none; width: min(56%, 390px); margin-right: 4%; color: inherit; }
 .profile-banner.has-cover { background: var(--panel-muted); }
 .banner-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.profile-banner.has-cover .banner-shape { display: none; }
-:host-context([data-theme='dark']) .profile-banner::after { content: ''; position: absolute; inset: 0; background: rgba(10, 20, 24, .2); }
-.banner-shape { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .16); }
-.banner-shape.one { width: 340px; height: 340px; right: -80px; top: -170px; }
-.banner-shape.two { width: 160px; height: 160px; left: 38%; bottom: -90px; }
-.banner-shape.three { width: 70px; height: 70px; right: 30%; top: 30px; }
 .profile-identity { position: relative; display: flex; align-items: flex-start; gap: 28px; margin-top: -78px; }
 .profile-image { flex: none; width: 156px; height: 156px; object-fit: cover; border: 6px solid var(--panel); border-radius: 40px; background: var(--panel-muted); box-shadow: 0 18px 40px -22px rgba(10, 25, 30, .6); }
 .profile-who { min-width: 0; padding-top: 96px; }

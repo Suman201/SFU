@@ -26,12 +26,13 @@ import { LearningJourney } from './learning-journey';
 import { RevealOnScroll } from './reveal-on-scroll';
 import { HeroBackdrop } from './hero-backdrop';
 import { TeacherSpotlight } from './teacher-spotlight';
+import { LessonSketch } from './lesson-sketch';
 import { HeroClassroom } from './hero-classroom';
 
 @Component({
   selector: 'sfu-landing',
   standalone: true,
-  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard, LearningJourney, RevealOnScroll, HeroBackdrop, HeroClassroom, TeacherSpotlight],
+  imports: [UiIcon, Footer, Header, RouterLink, TeacherCard, LearningJourney, RevealOnScroll, HeroBackdrop, HeroClassroom, TeacherSpotlight, LessonSketch],
   providers: [PublicPageMetadata],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',

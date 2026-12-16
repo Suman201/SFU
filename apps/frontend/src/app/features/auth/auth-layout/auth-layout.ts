@@ -1,3 +1,4 @@
+import { LessonSketch } from '../../landing/lesson-sketch';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthRole } from '../../../core/services/auth.service';
@@ -7,7 +8,7 @@ import { Header } from '../../../shared/header/header';
 @Component({
   selector: 'sfu-auth-layout',
   standalone: true,
-  imports: [Footer, Header, RouterLink],
+  imports: [LessonSketch, Footer, Header, RouterLink],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

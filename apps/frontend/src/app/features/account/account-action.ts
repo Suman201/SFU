@@ -8,8 +8,8 @@ import { paymentErrorMessage } from '../../core/services/payments.service';
 import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
 @Component({ standalone: true, imports: [RouterLink, Header, Footer], selector: 'sfu-account-action', template: `
-<sfu-header /><main class="pay-shell site-page account-shell"><section class="panel-card action-panel">
-<p class="eyebrow">Account security</p><h1>{{ linking ? 'Connect sign-in method' : 'Confirm email address' }}</h1>
+<sfu-header /><main id="main-content" class="public-page pay-shell site-page account-shell"><section class="panel-card action-panel">
+<p class="eyebrow">Account security</p><h1 class="public-title">{{ linking ? 'Connect sign-in method' : 'Confirm email address' }}</h1>
 @if (!done() && !error()) { <p>{{ linking ? 'Add the Google or Apple account you chose as a sign-in method for this account.' : 'Confirm this email address for your Sapiovian account. If your sign-in email changes, existing devices will be signed out.' }}</p> }
 @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
 @if (done()) { <p class="notice success" role="status">{{ message() }}</p> }

@@ -1,3 +1,4 @@
+import { LessonSketch, type LessonScene } from '../landing/lesson-sketch';
 import { ResourceCatalogue } from '../content/resource-catalogue';
 import { API_BASE_URL } from '../../core/services/app-environment';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
@@ -19,7 +20,7 @@ import { PublicPageMetadata } from '../content/public-page-metadata';
 @Component({
   selector: 'sfu-public-cms-page',
   standalone: true,
-  imports: [NgTemplateOutlet, UiIcon, ResourceCatalogue, DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
+  imports: [LessonSketch, NgTemplateOutlet, UiIcon, ResourceCatalogue, DatePipe, Footer, Header, ReactiveFormsModule, RouterLink],
   providers: [PublicPageMetadata],
   templateUrl: './public-cms-page.html',
   styleUrls: ['./public-cms-page.scss', './public-brand-pages.scss'],
@@ -82,6 +83,20 @@ export class PublicCmsPage implements OnInit {
     ).subscribe(page => { this.page.set(page); this.loading.set(false); this.updateMetadata(); });
   }
 
+  protected illustration(): LessonScene | null {
+    switch (this.slug()) {
+      case 'pricing': return 'pricing';
+      case 'classroom': return 'classroom';
+      case 'for-teachers': return 'lesson';
+      case 'how-it-works': return 'follow-up';
+      case 'contact-us':
+      case 'faq':
+      case 'help': return 'support';
+      case 'resources': return 'guides';
+      default: return null;
+    }
+  }
+
   protected pageKind(): string {
     if (['terms', 'privacy-policy', 'refund-policy', 'lesson-delivery'].includes(this.slug())) return 'policy';
     if (this.fallback().parent?.url === '/resources') return 'editorial';
@@ -97,6 +112,24 @@ export class PublicCmsPage implements OnInit {
 
   protected title(): string {
     return this.page()?.title ?? this.fallback().title;
+  }
+
+  // Only accent phrases in our own headings. Published CMS titles remain verbatim.
+  private readonly endings = new Map([
+    ['about', 'your questions.'],
+    ['how-it-works', 'next learning step.'],
+    ['for-teachers', 'one organized workspace.'],
+    ['classroom', 'working on them.'],
+    ['pricing', 'before you book.'],
+    ['resources', 'teaching online.'],
+    ['help', 'next step.'],
+    ['faq', 'your first lesson.'],
+    ['contact-us', 'help with.'],
+  ]);
+
+  protected accentPhrase(): string {
+    const ending = this.endings.get(this.slug());
+    return !this.page() && ending && this.title().endsWith(ending) ? ending : '';
   }
 
   protected summary(): string {

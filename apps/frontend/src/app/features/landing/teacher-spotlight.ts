@@ -4,13 +4,15 @@ import 'wts-slider/element';
 import type { WtsSliderElement } from 'wts-slider/element';
 import type { WtsSliderOptions } from 'wts-slider';
 import type { PublicTeacherListItem, TeacherBookingPreview } from '@native-sfu/contracts';
+import { LessonSketch } from './lesson-sketch';
 import { TeacherCard } from '../../shared/teacher-card/teacher-card';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 
 @Component({
   selector: 'sfu-teacher-spotlight',
   standalone: true,
-  imports: [RouterLink, TeacherCard, UiIcon],
+  imports: [RouterLink, TeacherCard, UiIcon, LessonSketch],
+  host: { '[attr.data-count]': 'teachers().length' },
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './teacher-spotlight.html',
   styleUrl: './teacher-spotlight.scss',

@@ -1,11 +1,3 @@
-@font-face {
-  font-family: 'Newsreader';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/assets/fonts/newsreader/newsreader-latin-italic.woff2') format('woff2');
-}
-
 :host {
   --home-paper: var(--bg);
   --home-surface: var(--panel);
@@ -20,8 +12,8 @@
   --home-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --home-body: 'Inter', 'Segoe UI', sans-serif;
   --home-ease: cubic-bezier(.22, 1, .36, 1);
-  --home-header-height: 88px;
-  --home-section-gap: clamp(88px, 9vw, 136px);
+  --home-header-height: 78px; // Editorial header plus its 14px top margin.
+  --home-section-gap: clamp(72px, 6.8vw, 100px);
   --home-card-radius: 26px;
   --kicker-color: var(--accent-strong);
   --site-width: 1240px;
@@ -72,7 +64,6 @@ p { color: var(--muted); line-height: 1.65; text-wrap: pretty; }
 
 /* Hero */
 .hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: calc(100svh - var(--home-header-height)); padding: clamp(32px, 4vw, 56px) var(--site-gutter) clamp(48px, 6vw, 88px); }
-.hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 65% at 50% 35%, #000 25%, transparent 78%); }
 .hero-inner { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: clamp(36px, 5vw, 72px); width: min(var(--site-width), 100%); margin-inline: auto; }
 .hero-copy { min-width: 0; }
 .hero-kicker { gap: 10px; padding: 6px 14px 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); letter-spacing: .04em; box-shadow: var(--shadow-sm); }
@@ -121,15 +112,15 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
 
 /* Shared section heading */
 .section { margin-top: var(--home-section-gap); }
-.section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 44px; }
+.section-heading { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 34px; }
 .section-heading p:not(.home-kicker) { max-width: 52ch; margin-top: 16px; font-size: 17px; }
 .section-heading > .text-link { flex-shrink: 0; max-width: 100%; }
 
 /* Featured teachers */
-.promotions-section { width: 100%; margin-top: clamp(72px, 8vw, 112px); }
+.promotions-section { width: 100%; margin-top: clamp(54px, 5vw, 80px); }
 
 /* Lesson band: a deliberately dark stage in both themes */
-.lesson-section { width: calc(100% - 2 * clamp(8px, 1.4vw, 20px)); max-width: 1680px; margin: var(--home-section-gap) auto 0; padding-block: clamp(56px, 7vw, 104px); scroll-margin-top: 24px; border: 1px solid #284146; border-radius: clamp(24px, 3vw, 40px); background: radial-gradient(ellipse 60% 70% at 90% 0%, #1b4a49 0%, transparent 70%), #0f1c20;
+.lesson-section { width: calc(100% - 2 * clamp(8px, 1.4vw, 20px)); max-width: 1680px; margin: var(--home-section-gap) auto 0; padding-block: clamp(56px, 5vw, 80px); scroll-margin-top: 24px; border: 1px solid #284146; border-radius: clamp(24px, 3vw, 40px); background: radial-gradient(ellipse 60% 70% at 90% 0%, #1b4a49 0%, transparent 70%), #0f1c20;
   color-scheme: dark; --bg: #0f1c20; --text: #eff6f5; --muted: #b5c9cc; --line: rgba(181, 201, 204, .24); --panel: #1e3035; --home-soft: rgba(239, 246, 245, .08); --accent: #78c9bf; --accent-strong: #98ddd4; --accent-soft: rgba(120, 201, 191, .14); --home-coral: #503321; --home-amber: #4a3d1d; --kicker-color: #ffd150;
   color: var(--text);
 }
@@ -178,6 +169,11 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
 .cms-home article + article, .cms-home > p + article { margin-top: 30px; }
 .cms-home article p { margin: 15px 0 8px; white-space: pre-line; }
 .cms-home .text-link { margin-right: 20px; }
+.published-highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; margin: 24px 0; }
+.published-highlights li { padding: clamp(22px, 3vw, 36px); background: var(--panel); border: 1px solid var(--line); border-radius: var(--home-card-radius); }
+.cms-home .published-highlights p { margin: 0 0 20px; font: 400 clamp(23px, 2.1vw, 30px) / 1.22 var(--home-display); color: var(--text); }
+.published-highlights strong, .published-highlights span { display: block; font-size: 14px; }
+.published-highlights span { color: var(--muted); }
 
 /* Resources */
 .resource-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
@@ -226,17 +222,64 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
 .faq-list details p { max-width: 62ch; padding: 0 56px 24px 0; font-size: 16px; }
 
 /* Closing */
-.closing { padding-bottom: clamp(72px, 8vw, 112px); text-align: center; }
+.closing { padding-bottom: clamp(54px, 6vw, 88px); text-align: center; }
 .closing h2 { font-size: clamp(52px, 8vw, 116px); line-height: .95; letter-spacing: -.04em; }
-.closing h2 em { color: var(--home-coral-ink); }
+.closing h2 em { position: relative; display: inline-block; color: var(--home-coral-ink); }
+.closing h2 svg {
+  position: absolute;
+  inset: auto 0 -.16em;
+  width: 100%;
+  height: .2em;
+  fill: none;
+  stroke: var(--brand-orange);
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.closing { position: relative; isolation: isolate; }
+.closing::before {
+  content: '';
+  position: absolute;
+  inset: -24px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 58% 42%, color-mix(in srgb, var(--brand-orange) 10%, transparent), transparent);
+}
 .closing-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
 
 [sfuReveal].reveal-pending { opacity: 0; }
 [sfuReveal].reveal-pending .growth i { animation-play-state: paused; }
 [sfuReveal].reveal-pending:focus-within { opacity: 1; }
 
+/* Leave the content and controls stationary while the light crosses the paper. */
+.lesson-section, .teacher-section { position: relative; isolation: isolate; }
+.lesson-section::before, .teacher-section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(currentColor 1px, transparent 1.2px) 0 0 / 20px 20px;
+  mask-image: radial-gradient(ellipse 48% 52% at 76% 0%, black, transparent);
+  opacity: .11;
+}
+.teacher-section::before {
+  background:
+    linear-gradient(90deg, #78c9bf33 1px, transparent 1px) center / 52px 52px,
+    linear-gradient(#78c9bf33 1px, transparent 1px) center / 52px 52px,
+    radial-gradient(ellipse at 80% 30%, #238679, transparent 65%);
+  mask-image: linear-gradient(105deg, transparent 16%, #000 72%);
+  opacity: .42;
+}
+
 /* Motion: every animation is finite and only runs without a reduced-motion preference */
 @media (prefers-reduced-motion: no-preference) {
+  .subject-strip li + li::before { transition: transform 500ms var(--home-ease); }
+  .subject-strip li:is(:hover, :focus-within)::before { transform: rotate(90deg); }
+  :is(.lesson-section, .teacher-section, .closing):not(.reveal-pending)::before {
+    animation: light-in 2.5s ease-out backwards;
+  }
   h1 { animation: title-colour 4s cubic-bezier(.2, .65, .3, 1) both; }
   .hero-squiggle path { stroke-dasharray: 160; stroke-dashoffset: 160; animation: squiggle 1.2s var(--home-ease) .5s forwards; }
   .hero-copy > * { animation: home-arrive 700ms var(--home-ease) both; }
@@ -252,10 +295,9 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
     .point-keep:hover .recordings li:nth-child(1) { transform: translateX(6px); }
     .point-keep:hover .recordings li:nth-child(2) { transform: translateX(12px); }
     .point-keep:hover .recordings li:nth-child(3) { transform: translateX(18px); }
-    .teacher-grid sfu-teacher-card { transition: transform 400ms var(--home-ease); }
-    .teacher-grid sfu-teacher-card:hover { transform: translateY(-6px); }
   }
 }
+@keyframes light-in { from { opacity: 0; } }
 @keyframes title-colour { from { background-position: 15% 50%; } to { background-position: 70% 50%; } }
 @keyframes squiggle { to { stroke-dashoffset: 0; } }
 @keyframes home-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -266,6 +308,7 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
 @media (forced-colors: active) {
   h1 { background: none; color: CanvasText; animation: none; }
   .lesson-section, .teacher-section { border: 1px solid CanvasText; }
+  .lesson-section::before, .teacher-section::before, .closing::before, .closing h2 svg { display: none; }
 }
 @media print { h1 { background: none; color: #203438; animation: none; } }
 
@@ -285,18 +328,23 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
   .faq-section { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
 @media (max-width: 620px) {
-  :host { --home-header-height: 80px; --home-section-gap: 72px; }
+  :host { --home-header-height: 74px; --home-section-gap: 72px; }
   .hero { padding-top: 20px; padding-bottom: 40px; }
-  .hero-inner { gap: 36px; }
+  /* Put the board immediately after search. It is decorative, so tab order is unchanged. */
+  .hero-inner { gap: 0; }
+  .hero-copy { display: contents; }
+  .hero-kicker { justify-self: start; }
+  .hero-visual { grid-row: 5; margin-block: 22px 12px; }
   h1 { margin: 16px 0 16px; font-size: clamp(38px, 11.5vw, 54px); letter-spacing: -.03em; }
-  .hero-lead { font-size: 16px; }
-  .discovery { margin-top: 22px; }
+  .hero-lead { font-size: 16px; line-height: 1.48; }
+  .discovery { margin-top: 16px; }
   .search-controls { flex-wrap: wrap; gap: 6px 10px; padding: 12px; border-radius: 22px; }
   .search-controls input { width: calc(100% - 35px); flex-basis: calc(100% - 35px); }
   .search-controls .home-button { width: 100%; }
-  .subject-suggestions a { min-height: 36px; padding-inline: 13px; }
-  .hero-actions { gap: 4px 20px; }
-  .hero-promises { flex-direction: column; gap: 14px; }
+  .subject-suggestions { gap: 6px; margin-top: 10px; }
+  .subject-suggestions a { min-height: 38px; padding-inline: clamp(7px, 2.8vw, 13px); }
+  .hero-actions { gap: 4px 16px; justify-content: space-between; }
+  .hero-promises { flex-direction: column; gap: 14px; margin-top: 18px; padding-top: 18px; }
   h2 { font-size: clamp(34px, 9.5vw, 44px); }
   .section-heading { display: block; margin-bottom: 28px; }
   .section-heading > .text-link { margin-top: 14px; }
@@ -315,5 +363,3 @@ h1 { margin: 22px 0 22px; color: var(--home-ink); font-size: clamp(44px, 4.9vw, 
   .faq-list details p { padding-right: 0; }
   .closing-actions .home-button { width: 100%; }
 }
-
-.teachers-section { padding-bottom: 48px; }

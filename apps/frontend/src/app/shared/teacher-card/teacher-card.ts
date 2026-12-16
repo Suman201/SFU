@@ -18,7 +18,6 @@ import { PromotionTrackingDirective } from '../promotions/promotion-tracking';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[style.--teacher-tint]': 'tints[tone % tints.length]',
-    '[style.--card-banner]': 'banners[tone % banners.length]',
   },
 })
 export class TeacherCard {
@@ -29,13 +28,6 @@ export class TeacherCard {
   @Input() headingLevel: 2 | 3 = 2;
   @Input() subjects: string[] = [];
   protected readonly tints = ['var(--teacher-tint-1)', 'var(--teacher-tint-2)', 'var(--teacher-tint-3)', 'var(--teacher-tint-4)'];
-  /** Banner colours rotate with the card position, using the product palette. */
-  protected readonly banners = [
-    'linear-gradient(135deg, #0b7973, #17b8d5)',
-    'linear-gradient(135deg, #ff9760, #ffd150)',
-    'linear-gradient(135deg, #203438, #0b7973)',
-    'linear-gradient(135deg, #09665f, #84b4b0)',
-  ];
   protected readonly money = inject(CurrencyService);
   private readonly profiles = inject(ProfileService);
   protected readonly failedImage = signal('');
@@ -54,10 +46,6 @@ export class TeacherCard {
     const summary = this.teacher.reviewSummary;
     return summary && Number.isInteger(summary.reviewCount) && summary.reviewCount > 0 && summary.averageRating !== null && Number.isFinite(summary.averageRating) && summary.averageRating >= 1 && summary.averageRating <= 5
       ? summary : { averageRating: null, reviewCount: 0 };
-  }
-  /** Compact time for the banner pill, for example "Mon, 7:30 PM". */
-  protected shortTime(value: string): string {
-    return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
   }
   protected nextTime(value: string): string {
     return new Intl.DateTimeFormat(undefined, {

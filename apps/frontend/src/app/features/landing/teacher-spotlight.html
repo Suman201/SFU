@@ -4,6 +4,7 @@
     <h2 id="spotlight-title">Meet your <em>next</em> teacher.</h2>
     <p class="spotlight-intro">Explore their subjects, teaching style and lesson options.</p>
   </div>
+  <sfu-lesson-sketch scene="match" />
   <div class="spotlight-actions">
     <a class="directory-link" routerLink="/teachers">Explore all teachers <sfu-ui-icon name="arrow-right" /></a>
     @if (teachers().length && (previous() || next())) {
@@ -24,7 +25,7 @@
   <wts-slider #slider id="featured-teacher-profiles" class="spotlight-grid" aria-label="Featured teacher profiles" [options]="sliderOptions" (slide-change)="syncSlider()" (resize)="syncSlider()">
     @for (teacher of teachers(); track teacher.teacherId) {
       <article class="spotlight-slide" [attr.data-teacher-id]="teacher.teacherId">
-        <sfu-teacher-card [teacher]="teacher" [preview]="previews()[teacher.teacherId]" [headingLevel]="3" [tone]="$index" [showBooking]="false" />
+        <sfu-teacher-card [teacher]="teacher" [preview]="previews()[teacher.teacherId]" [headingLevel]="3" [tone]="$index" [showBooking]="false"><span class="paid-placement">Paid placement</span></sfu-teacher-card>
       </article>
     }
   </wts-slider>

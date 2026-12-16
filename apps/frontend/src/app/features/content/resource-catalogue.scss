@@ -9,7 +9,7 @@
   background: var(--panel);
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--public-radius);
 }
 .resource-search label {
   display: block;
@@ -42,7 +42,7 @@
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);
-  border-radius: 8px;
+  border-radius: 999px;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -72,7 +72,7 @@ section > h2 {
 .guide-grid article {
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--public-radius);
   background: var(--panel);
   display: flex;
   flex-direction: column;
@@ -86,8 +86,8 @@ section > h2 {
   color: var(--success-ink);
 }
 .guide-grid h3 {
-  font-size: 20px;
-  line-height: 1.35;
+  font: 400 clamp(24px, 2.25vw, 29px)/1.18 var(--public-display);
+  letter-spacing: -.02em;
   margin: 18px 0 12px;
 }
 .guide-grid h3 a {
@@ -120,7 +120,7 @@ section > h2 {
   justify-content: space-between;
   gap: 24px;
   background: var(--success-soft);
-  border-radius: 14px;
+  border-radius: var(--public-radius);
   padding: 28px;
 }
 .resource-help h2 {
