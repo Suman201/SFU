@@ -363,19 +363,26 @@
           <option value="archived">Archived</option>
         </select>
       </label>
-      @if(kind()==='subject'||kind()==='category'){<label class="filter-field">
-        <span>Category</span>
-        <select
-          aria-label="Category filter"
-          name="category"
-          [(ngModel)]="category"
-        >
-          <option value="">All categories</option>
-          @for(item of categories();track item.id){
-          <option [value]="item.id">{{categoryName(item.id)}}</option>
-          }
-        </select>
-      </label>}
+      @if (kind() === 'subject' || kind() === 'category') {
+      <sfu-filter-popover [submitParent]="true" [busy]="loading()"
+        [values]="{ Category: category ? categoryName(category) : '' }" (removeFilter)="category = ''; search()">
+        <div class="advanced-filter-fields">
+          <label class="filter-field">
+            <span>Category</span>
+            <select
+              aria-label="Category filter"
+              name="category"
+              [(ngModel)]="category"
+            >
+              <option value="">All categories</option>
+              @for(item of categories();track item.id){
+              <option [value]="item.id">{{categoryName(item.id)}}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </sfu-filter-popover>
+      }
       <div class="filter-actions">
         <button type="submit" class="table-action primary" [disabled]="loading()">
           Search

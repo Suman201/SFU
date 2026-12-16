@@ -412,7 +412,15 @@ test('admin recovery, access, renewal, bookings and currency reporting use the r
     await expect(
       page.getByRole('button', { name: 'Manage', exact: true }),
     ).toHaveCount(1);
-    await page.getByRole('button', { name: 'Manage', exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bookingRecord = page.locator('.data-table tbody tr').first();
+    await expect(bookingRecord).toHaveCSS('display', 'grid');
+    await expect(bookingRecord.locator('td[data-label="Status"]')).toBeVisible();
+    const manage = page.getByRole('button', { name: 'Manage', exact: true });
+    await manage.scrollIntoViewIfNeeded();
+    await expect(manage).toBeInViewport({ ratio: 1 });
+    await manage.click();
+    await page.setViewportSize({ width: 1440, height: 1050 });
     await page
       .getByRole('textbox', { name: 'Action reason' })
       .fill('Retry after resolving synthetic provider rejection.');
@@ -470,6 +478,14 @@ test('admin recovery, access, renewal, bookings and currency reporting use the r
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     for (const width of [820, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      if (width === 390) {
+        const reports = page.locator('.data-table-wrap');
+        await expect(reports).toHaveCount(2);
+        for (const report of await reports.all()) {
+          await expect(report.locator('tbody tr').first()).toHaveCSS('display', 'grid');
+          expect(await report.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
+      }
       await page.evaluate(() => window.scrollTo(0, 0));
       expect(
         await page.evaluate(

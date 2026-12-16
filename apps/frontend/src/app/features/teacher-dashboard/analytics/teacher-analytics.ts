@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../shared/workspace/filter-popover';
 import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
 import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
@@ -28,7 +29,7 @@ interface AnalyticsMetric {
 @Component({
   selector: 'sfu-teacher-analytics',
   standalone: true,
-  imports: [ScrollReveal, DateTimePicker, TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [FilterPopover, ScrollReveal, DateTimePicker, TableScroll, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './teacher-analytics.html',
   styleUrl: './teacher-analytics.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -108,6 +109,24 @@ export class TeacherAnalytics implements OnInit {
       queryParamsHandling: ''
     });
     this.load();
+  }
+
+  protected extraFilters() {
+    const choices = this.filterOptions();
+    return {
+      Course: this.courseId() ? choices.courses?.find(item => item.id === this.courseId())?.label ?? 'Selected course' : '',
+      Student: this.studentId() ? choices.students?.find(item => item.id === this.studentId())?.label ?? 'Selected student' : '',
+      From: this.dateFrom(),
+      To: this.dateTo(),
+    };
+  }
+
+  protected removeExtra(label: string): void {
+    if (!label || label === 'Course') this.courseId.set('');
+    if (!label || label === 'Student') this.studentId.set('');
+    if (!label || label === 'From') this.dateFrom.set('');
+    if (!label || label === 'To') this.dateTo.set('');
+    this.submit();
   }
 
   protected clearFilters(): void {

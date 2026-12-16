@@ -53,7 +53,7 @@
 }
 
 .heading-actions a,
-.progress-empty a,
+.progress-empty a:not(.ui-button),
 .progress-panel button {
   min-height: 40px;
   border: 1px solid var(--accent-border);
@@ -101,10 +101,14 @@
 
 .metric-card span {
   color: var(--text);
-  font-size: 23px;
+  font-size: var(--work-number);
   font-weight: 700;
   line-height: 1;
 }
+
+.metric-card:not(.quiet-metric) span { color: var(--accent-strong); }
+.metric-card.tone-amber:not(.quiet-metric) span { color: var(--ui-warning); }
+.metric-card.tone-rose:not(.quiet-metric) span { color: var(--ui-danger); }
 
 .metric-card strong {
   color: var(--text);
@@ -151,7 +155,7 @@
 
 .batch-card-head span {
   flex: 0 0 auto;
-  border: 1px solid rgb(69 139 115 / .32);
+  border: 1px solid var(--line-soft);
   justify-self: start;
   border-radius: 5px;
   background: var(--accent-soft);
@@ -166,31 +170,29 @@
   gap: 10px;
 }
 
-.progress-bars > div {
+.progress-bars label {
   display: grid;
-  gap: 6px;
-}
-
-.progress-bars span {
-  color: var(--muted);
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 6px 12px;
   font-size: 13px;
-  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
-.bar {
+.progress-bars progress {
+  grid-column: 1 / -1;
+  width: 100%;
   height: 8px;
+  border: none;
+  border-radius: 8px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--panel-soft);
+  accent-color: var(--ui-action);
+  background: var(--ui-hover);
 }
-
-.bar i {
-  display: block;
-  height: 100%;
-  max-width: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-}
+.progress-bars progress::-webkit-progress-bar { background: var(--ui-hover); }
+.progress-bars progress::-webkit-progress-value { background: var(--ui-action); }
+.progress-bars progress::-moz-progress-bar { background: var(--ui-action); }
+.activity-note { margin: 0; color: var(--muted); font-size: 13px; }
 
 .batch-stats {
   display: grid;
@@ -354,9 +356,9 @@
   gap: 10px;
   min-height: 220px;
   align-content: center;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--panel-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--work-radius);
+  background: var(--panel);
   padding: 24px;
 }
 

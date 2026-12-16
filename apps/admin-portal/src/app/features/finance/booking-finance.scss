@@ -44,3 +44,12 @@
   border-radius: 2px;
   margin-left: 12px;
 }
+
+.cash-empty {
+  margin: 16px 0 0;
+  padding: 14px;
+  background: var(--ui-canvas);
+  color: var(--muted);
+  border-radius: 8px;
+  font-size: 14px;
+}

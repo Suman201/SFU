@@ -1,3 +1,5 @@
+@use '../live-workspace' as live;
+
 .student-session-shell {
   --student-base: #458B73;
   --student-action: #F26076;
@@ -2260,3 +2262,238 @@ sfu-session-chat {
 .after-class-actions { display: grid; gap: 12px; max-width: 560px; margin: 16px 0; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .after-class-actions p { margin: 0 0 4px; color: var(--muted); }
 .after-class-actions .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; text-align: center; }
+
+// Put the stage between the real heights of the two toolbars. A device warning
+// can add a row without covering the video or the board.
+.student-session-shell:not(.prejoin-open) {
+  @include live.classroom;
+  --student-base: #0b7973;
+  --student-action: #ff8f8f;
+  --student-live: var(--lesson-live);
+  --student-screen-safe-bottom: 10px;
+  --student-pip-bottom: 12px;
+  --student-stage-pad: 10px;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'tools' 'stage' 'media';
+  background: var(--lesson-stage);
+
+  .lesson-bar {
+    grid-area: tools;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: calc(8px + var(--student-safe-top)) 14px 8px;
+    background: var(--lesson-bar);
+    border-bottom: 1px solid var(--lesson-line);
+  }
+  .student-whiteboard-source {
+    min-width: 0;
+    margin: 0;
+    box-shadow: none;
+    overflow: visible;
+    --whiteboard-source-padding: 0;
+  }
+  .lesson-actions > :is(button, a) {
+    @include live.action;
+    position: static;
+    width: auto;
+    max-width: none;
+    transform: none;
+    backdrop-filter: none;
+    &.student-leave-button {
+      border-color: #965d62;
+      color: #ffcfcb;
+      &:hover { background: #6b3239; color: white; }
+    }
+    &.student-materials-button::before { display: inline-block; }
+    .board-icon, .list-icon { flex-shrink: 0; }
+  }
+
+  .teacher-pip {
+    grid-area: stage;
+    bottom: var(--student-pip-bottom);
+  }
+  .video-stage {
+    grid-area: stage;
+    position: relative;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    .video-frame { background: var(--lesson-stage); }
+    .speaker-badge {
+      top: 12px;
+      left: 12px;
+      max-width: calc(100% - 24px);
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgb(16 33 37 / 88%);
+      .speaker-avatar { width: 32px; height: 32px; font-size: 12px; }
+      strong { font-size: 14px; }
+    }
+  }
+  .live-media-controls {
+    grid-area: media;
+    position: relative;
+    inset: auto;
+    transform: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    padding: 8px 14px calc(8px + var(--student-safe-bottom));
+    border: 0;
+    border-top: 1px solid var(--lesson-line);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--lesson-bar);
+    backdrop-filter: none;
+    justify-content: center;
+    .student-device-select select {
+      background: #243f44;
+      color-scheme: dark;
+      border-color: #638186;
+      color: var(--lesson-text);
+    }
+    .student-hand-button:not(.raised) {
+      color: var(--lesson-text);
+      background: #29494c;
+      border-color: #628386;
+    }
+    .local-media-status, .speaking-permission-status:not(.allowed, .waiting) {
+      color: #d4e8e6;
+      font-weight: 500;
+    }
+    .student-hand-button { border-radius: 8px; }
+  }
+
+  .student-whiteboard-drawer {
+    background: var(--lesson-stage);
+    padding: 0;
+    gap: 0;
+    header {
+      min-height: 48px;
+      padding: 4px 12px;
+      h1 { font-size: 16px; }
+      .board-state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .board-state span {
+        margin: 0;
+        background: var(--lesson-bar);
+        color: var(--lesson-active);
+        border: 1px solid var(--lesson-line);
+        font-weight: 600;
+      }
+      .close-button span { margin: 0; padding: 0; border: 0; background: none; }
+    }
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 610px) {
+  .student-session-shell:not(.prejoin-open) {
+    // With chat open, give it a rail beside the presentation. Opening the
+    // shared board moves the video into that rail, keeping both in view.
+    &:has(:where(.lesson-chat:not(.student-chat-collapsed), .student-whiteboard-drawer)) {
+      grid-template-columns: minmax(0, 1fr) clamp(264px, 26vw, 372px);
+      grid-template-areas: 'tools tools' 'stage chat' 'media media';
+    }
+    .lesson-chat:not(.student-chat-collapsed) {
+      position: relative;
+      grid-area: chat;
+      inset: auto;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      --chat-rail-height: 100%;
+      --chat-rail-radius: 0;
+    }
+    // Give the camera the top of the chat rail during screen sharing, so
+    // neither the camera nor a blank column takes space from the lesson.
+    &.has-pip:has(.lesson-chat:not(.student-chat-collapsed)):not(:has(.student-whiteboard-drawer)) {
+      --student-stage-pip-reserve: var(--student-stage-pad);
+      grid-template-rows: auto minmax(110px, min(23dvh, 208px)) minmax(0, 1fr) auto;
+      grid-template-areas: 'tools tools' 'stage camera' 'stage chat' 'media media';
+      .teacher-pip {
+        grid-area: camera;
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        aspect-ratio: auto;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    &:has(.student-whiteboard-drawer) {
+      grid-template-rows: auto minmax(130px, 28%) minmax(0, 1fr) auto;
+      grid-template-areas: 'tools tools' 'board stage' 'board chat' 'media media';
+      .student-whiteboard-backdrop { display: none; }
+      .student-whiteboard-drawer {
+        position: relative;
+        grid-area: board;
+        inset: auto;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        min-width: 0;
+        min-height: 0;
+        box-shadow: none;
+        border: 0;
+        z-index: 1;
+      }
+      .video-stage, .teacher-pip {
+        --student-pip-width: 88px;
+        --student-stage-pip-reserve: 104px;
+      }
+      .video-stage .speaker-badge {
+        top: auto;
+        bottom: 8px;
+        left: 8px;
+        max-width: calc(100% - var(--student-stage-pip-reserve) - 12px);
+      }
+      &:has(.student-chat-collapsed) {
+        .video-stage { grid-row: 2 / 4; }
+        .lesson-chat { left: auto; right: 12px; }
+      }
+    }
+    .lesson-chat.student-chat-collapsed { bottom: calc(var(--student-control-height) + 8px); }
+  }
+}
+@media (max-width: 999px) {
+  .student-session-shell:not(.prejoin-open) {
+    .lesson-bar { padding-inline: 10px; }
+    .lesson-actions > :is(button, a) {
+      padding-inline: 8px;
+      min-width: 40px;
+      .action-text { display: none; }
+    }
+    .live-media-controls { padding-inline: 8px; }
+  }
+}
+@media (max-width: 710px) and (orientation: portrait) {
+  .student-session-shell:not(.prejoin-open) {
+    .lesson-bar {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      padding-inline: 8px;
+    }
+    .lesson-actions {
+      grid-row: 1;
+      gap: 5px;
+      .student-support-button:not(.student-leave-button) { margin-left: auto; }
+      .participants-button { gap: 4px; }
+    }
+  }
+}
+@media (max-width: 710px) and (orientation: landscape) {
+  .student-session-shell:not(.prejoin-open) .lesson-bar {
+    padding: 4px;
+    .lesson-actions { gap: 4px; }
+    .lesson-actions > :is(button, a) { padding-inline: 5px; }
+  }
+}

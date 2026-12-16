@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { FinanceTabs } from './finance-tabs';
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'sfu-admin-finance',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, FormsModule, RouterLink, FinanceTabs],
+  imports: [FilterPopover, DateTimePicker, TableScroll, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance.html',
   styleUrls: ['../../shared/admin-operations.scss', './booking-finance.scss'],
 })
@@ -43,6 +44,9 @@ export class AdminFinance {
       this.report()
         ?.days.filter((day) => day.currency === this.currency())
         .slice(-31) ?? [],
+  );
+  protected readonly hasCashActivity = computed(() =>
+    this.chart().some(day => day.collectedMinor > 0 || day.refundedMinor > 0),
   );
   protected readonly maximum = computed(() =>
     Math.max(
@@ -69,6 +73,13 @@ export class AdminFinance {
         this.load();
       });
   }
+  protected resetDates(): void {
+    const today = new Date();
+    this.dateTo = today.toISOString().slice(0, 10);
+    this.dateFrom = new Date(today.getTime() - 29 * 86_400_000).toISOString().slice(0, 10);
+    this.apply();
+  }
+
   protected apply() {
     void this.router.navigate([], {
       relativeTo: this.route,

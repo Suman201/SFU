@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../shared/workspace/filter-popover';
 import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { displayClassName } from '../../shared/workspace/class-name';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
@@ -17,7 +18,7 @@ import { Header } from '../../shared/header/header';
 @Component({
   selector: 'sfu-class-library',
   standalone: true,
-  imports: [DateTimePicker, UiIcon, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
+  imports: [FilterPopover, DateTimePicker, UiIcon, DatePipe, Footer, Header, RouterLink, SearchSelect, TitleCasePipe],
   templateUrl: './class-library.html',
   styleUrl: './class-library.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -32,8 +33,28 @@ export class ClassLibrary implements OnInit {
   protected readonly filtersLoading = signal(false);
   protected readonly filterError = signal('');
 
-  protected readonly filtersOpen = signal(false);
-  protected closeFilters(button: HTMLButtonElement): void { if(this.filtersOpen()){this.filtersOpen.set(false);button.focus();} }
+  protected filterValues() {
+    const options = this.filterOptions();
+    return {
+      Type: this.artifactType() === 'all' ? '' : this.artifactTypes.find(item => item.value === this.artifactType())?.label,
+      Course: this.courseId() ? options.courses?.find(item => item.id === this.courseId())?.label ?? 'Selected course' : '',
+      Group: this.batchId() ? options.batches?.find(item => item.id === this.batchId())?.label ?? 'Selected group' : '',
+      Status: this.statuses().find(item => item.id === this.status())?.label,
+      From: this.dateFrom(),
+      To: this.dateTo(),
+    };
+  }
+
+  protected clearChoice(label: string): void {
+    if (!label || label === 'Type') this.artifactType.set('all');
+    if (!label || label === 'Course') this.courseId.set('');
+    if (!label || label === 'Group') this.batchId.set('');
+    if (!label || label === 'Status') this.status.set('');
+    if (!label || label === 'From') this.dateFrom.set('');
+    if (!label || label === 'To') this.dateTo.set('');
+    this.submit();
+  }
+
   protected selectType(value: ClassLibraryArtifactType | 'all'): void { this.artifactType.set(value); if(!this.statuses().some(option => option.id === this.status())) this.status.set(''); this.submit(); }
   protected readonly q = signal('');
   protected readonly artifactType = signal<ClassLibraryArtifactType | 'all'>('all');

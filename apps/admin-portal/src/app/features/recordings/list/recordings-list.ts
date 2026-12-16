@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
@@ -28,7 +29,7 @@ type RecordingStatusFilter = AdminRecordingStatus | 'all';
 @Component({
   selector: 'sfu-admin-recordings-list',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './recordings-list.html',
   styleUrl: './recordings-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

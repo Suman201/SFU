@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { CmsMediaPicker } from '../media/cms-media-picker';
 import type { CmsMedia } from '@native-sfu/contracts';
@@ -30,7 +31,7 @@ type AudienceFilter = CmsAudience | 'all';
 @Component({
   selector: 'sfu-cms-pages',
   standalone: true,
-  imports: [TableScroll, CmsMediaPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
+  imports: [FilterPopover, TableScroll, CmsMediaPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './cms-pages.html',
   styleUrl: './cms-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -87,6 +88,10 @@ export class CmsPages implements OnInit {
     canonicalUrl: [''],
     tagsCsv: ['']
   });
+
+  protected advancedFilterCount(): number {
+    return this.activeChips().filter(chip => ['pageType', 'audience', 'locale'].includes(chip.key)).length;
+  }
 
   protected activeChips(): ActiveFilterChip[] {
     return buildActiveFilterChips(this.filters.getRawValue(), [

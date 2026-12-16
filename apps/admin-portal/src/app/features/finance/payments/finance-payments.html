@@ -29,14 +29,18 @@
         <input type="search" class="data-table-search" name="q" [ngModel]="q()" (ngModelChange)="q.set($event)" placeholder="Receipt, student, teacher, or class" aria-label="Search payments" />
       </div>
     </label>
-    <label class="filter-field">
-      <span>From</span>
-      <input sfuDateTime type="date" name="from" aria-label="Created from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
-    </label>
-    <label class="filter-field">
-      <span>To</span>
-      <input sfuDateTime type="date" name="to" aria-label="Created to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
-    </label>
+    <sfu-filter-popover [count]="advancedFilterCount()" [submitParent]="true">
+      <div class="advanced-filter-fields">
+        <label class="filter-field">
+          <span>From</span>
+          <input sfuDateTime type="date" name="from" aria-label="Created from" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+        </label>
+        <label class="filter-field">
+          <span>To</span>
+          <input sfuDateTime type="date" name="to" aria-label="Created to" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+        </label>
+      </div>
+    </sfu-filter-popover>
     <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
       <button type="button" class="table-action filter-reset" (click)="reset()">Reset</button>

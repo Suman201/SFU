@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
@@ -16,7 +17,7 @@ import { AdminIcon } from '../../shared/admin-icon';
 @Component({
   selector: 'sfu-admin-errors',
   standalone: true,
-  imports: [TableScroll, FormsModule, DatePipe, RouterLink, AdminIcon],
+  imports: [FilterPopover, TableScroll, FormsModule, DatePipe, RouterLink, AdminIcon],
   templateUrl: './errors.html',
   styleUrl: './errors.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

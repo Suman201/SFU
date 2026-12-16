@@ -73,7 +73,7 @@
     .detail-card,
     .batch-card,
     .learning-welcome,
-    .next-lesson,
+    .next-lesson:not(.work-feature),
     .learning-checklist,
     .enrolled-panel,
     .profile-panel,
@@ -81,14 +81,14 @@
     .payment-card,
     .summary-card,
     .stat-card,
-    .metric-card,
+    .metric-card:not(.teacher-dashboard-shell *),
     .empty-state,
     .history-empty
   ) {
     border-radius: var(--card-radius);
     border-color: var(--line-soft);
     background: var(--panel);
-    box-shadow: none;
+    box-shadow: var(--work-shadow);
   }
   :is(.panel, .panel-card, .support-card, .assignment-card, .detail-card) {
     padding: var(--work-inset);
@@ -227,3 +227,60 @@
 @keyframes panel-content-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes highlighted-content-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes live-status-attention { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live-ink) 30%, transparent); } 75%, 100% { box-shadow: 0 0 0 5px transparent; } }
+
+:is(.workspace-mode, .desktop-main) main.site-page {
+  .work-feature {
+    --text: var(--work-ink);
+    --muted: var(--work-subtle);
+    --accent: var(--work-highlight);
+    --accent-strong: var(--work-highlight);
+    --on-accent: var(--rail-current-text);
+    --panel: var(--rail-bg);
+    --line-soft: var(--rail-line);
+    padding: clamp(16px, 1.6vw, 24px);
+
+    h2 {
+      font: 500 clamp(26px, 2.25vw, 34px)/1.15 'Newsreader', Georgia, serif;
+      letter-spacing: -.02em;
+      margin-block: 7px;
+    }
+    .ui-kicker { color: var(--work-highlight); }
+    .ui-kicker.live { color: #ffb89c; }
+    .ui-button {
+      color: var(--on-accent);
+      background: var(--accent);
+      border-color: transparent;
+      &:hover:not(:disabled) { background: #d7faf1; }
+    }
+    :focus-visible { outline: 2px solid var(--work-ink); outline-offset: 3px; }
+  }
+
+  .workspace-intro {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    padding: clamp(20px, 3vw, 44px);
+    text-align: start;
+
+    .workspace-drawing { width: clamp(130px, 16vw, 205px); }
+    .intro-copy { flex: 0 1 390px; }
+    p { color: var(--muted); margin: 6px 0 16px; }
+    @media (max-width: 720px) {
+      flex-direction: column;
+      text-align: center;
+      .intro-copy { flex: auto; }
+    }
+  }
+}
+
+// Reconnect notices must leave the chat composer and call controls usable.
+body:has(.student-session-shell, .class-session-shell) sapiovian-error-center .error-notice {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}

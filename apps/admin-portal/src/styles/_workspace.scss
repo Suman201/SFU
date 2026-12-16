@@ -14,7 +14,7 @@
     overflow-wrap: break-word;
   }
   h1 {
-    font-size: clamp(22px, 1.8vw, 26px);
+    font-size: var(--work-heading-size);
     line-height: 1.25;
     font-weight: 650;
     letter-spacing: -0.65px;
@@ -31,7 +31,7 @@
   .page-heading h1,
   .profile-title h1,
   .detail-head h1 {
-    font-size: clamp(22px, 1.8vw, 26px);
+    font-size: var(--work-heading-size);
     line-height: 1.25;
     letter-spacing: -0.65px;
     font-weight: 650;
@@ -56,6 +56,7 @@
     text-transform: uppercase;
   }
   .summary-grid {
+    box-shadow: var(--work-shadow);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr));
     gap: 1px;
@@ -75,14 +76,14 @@
     box-shadow: none;
   }
   .summary-grid span {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--muted);
     text-transform: none;
     letter-spacing: 0;
   }
   .summary-grid strong {
-    font-size: 22px;
+    font-size: var(--work-number);
     line-height: 1.2;
     font-weight: 650;
     letter-spacing: -0.65px;
@@ -101,7 +102,7 @@
     border: 1px solid var(--line-soft);
     border-radius: var(--work-radius);
     background: var(--panel);
-    box-shadow: none;
+    box-shadow: var(--work-shadow);
     overflow: clip;
   }
   .data-table-toolbar {
@@ -114,14 +115,14 @@
   }
   .data-table-toolbar h2 {
     margin: 0;
-    font-size: 14.5px;
+    font-size: 16px;
     line-height: 1.4;
     font-weight: 650;
     letter-spacing: -0.15px;
   }
   .data-table-toolbar p {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
   }
   .table-heading-meta {
@@ -340,96 +341,13 @@
     color: var(--green-ink);
     box-shadow: var(--shadow-sm);
   }
-  .advanced-filters {
-    font-size: 14px;
-  }
-  .advanced-filters summary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 7px;
-    min-height: 40px;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    color: var(--text);
-    background: var(--panel);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-    transition:
-      border-color 140ms ease,
-      color 140ms ease;
-  }
-  .advanced-filters summary:hover {
-    background: var(--hover);
-    border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
-  }
-  .advanced-filters summary::-webkit-details-marker {
-    display: none;
-  }
-  .advanced-filters summary admin-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--muted);
-  }
-  .advanced-filters summary::after {
-    content: '+';
-    font-size: 14px;
-    line-height: 1;
-    color: var(--muted);
-    margin-left: 2px;
-  }
-  .filter-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--green-soft);
-    color: var(--green-ink);
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .advanced-filters[open] {
-    flex: 1 0 100%;
-    order: 99;
-    padding: 0;
-    background: transparent;
-    border: 0;
-  }
-  .advanced-filters[open] summary {
-    width: fit-content;
-    min-height: 34px;
-    height: 34px;
-    padding: 0 12px;
-    border: 1px solid color-mix(in srgb, var(--product-green) 45%, var(--line));
-    border-radius: 7px;
-    background: var(--green-soft);
-    color: var(--green-ink);
-  }
-  .advanced-filters[open] summary admin-icon,
-  .advanced-filters[open] summary::after {
-    color: var(--green-ink);
-  }
-  .advanced-filters[open] summary::after {
-    content: '−';
-  }
   .advanced-filter-fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(174px, 100%), 1fr));
     gap: 12px;
-    margin-top: 10px;
-    padding: 14px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    padding-top: 8px;
+    min-width: 0;
+    > * { min-width: 0; }
   }
   .advanced-filter-fields label {
     display: grid;
@@ -439,9 +357,13 @@
     font-weight: 600;
     color: var(--muted);
   }
-  .advanced-filter-fields input,
-  .advanced-filter-fields select {
+  .data-table-filters .advanced-filter-fields input:not([type='checkbox']):not([type='radio']),
+  .data-table-filters .advanced-filter-fields select {
     width: 100%;
+  }
+  .data-table-filters .sfu-date-input > input[sfuDateTime][type] {
+    width: 100%;
+    padding-inline-end: 40px;
   }
   .active-filters-bar {
     display: flex;
@@ -809,9 +731,10 @@
       font-size: 23px;
     }
     .summary-grid {
-      grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
-      background: var(--panel);
-      gap: 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      article:last-child:nth-child(odd) { grid-column: 1 / -1; }
+      &:has(> article:nth-child(3):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      article:nth-child(3):last-child { grid-column: auto; }
     }
     .summary-grid article {
       min-height: 58px;
@@ -830,9 +753,9 @@
     .data-table-filters input[type='search'] {
       flex: 1 1 130px;
       width: 100%;
-      height: 38px;
-      min-height: 38px;
-      font-size: 14px;
+      height: 44px;
+      min-height: 44px;
+      font-size: 16px;
     }
     .data-table-filters .filter-search-field,
     .data-table-filters .filter-field.filter-search-label {
@@ -894,4 +817,16 @@
 @media(max-width:600px) {
   .admin-workspace .detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; border-block: 1px solid var(--line); }
   .admin-workspace .detail-grid article { padding: 12px 8px; border: 0; border-radius: 0; background: transparent; }
+}
+
+@media (max-width: 640px) {
+  .admin-workspace .data-table-shell .data-table-wrap:has(> .mobile-cards) {
+    padding: 0 10px 10px;
+    min-width: 0;
+    .mobile-cards td small {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .mobile-cards td[colspan] { padding-block: 8px; }
+  }
 }

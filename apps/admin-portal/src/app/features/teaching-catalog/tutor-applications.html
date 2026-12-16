@@ -25,21 +25,27 @@
       </button>
     </div>
     <div class="data-table-filters">
-      <label class="filter-field">
-        <span>Status</span>
-        <select
-          aria-label="Status"
-          [(ngModel)]="status"
-          (ngModelChange)="filter()"
-          [disabled]="loading()||saving()"
-        >
-          <option value="submitted">Awaiting review</option>
-          <option value="approved">Approved</option>
-          <option value="changes_requested">Changes requested</option>
-          <option value="rejected">Rejected</option>
-          <option value="draft">Draft</option>
-        </select>
-      </label>
+      @if (status === 'submitted') { <span>Awaiting review</span> }
+      <sfu-filter-popover label="Review status" [busy]="loading() || saving()"
+        [values]="{ Status: status === 'submitted' ? '' : status }" (removeFilter)="status = 'submitted'; filter()">
+        <div class="advanced-filter-fields">
+          <label class="filter-field">
+            <span>Status</span>
+            <select
+              aria-label="Status"
+              [(ngModel)]="status"
+              (ngModelChange)="filter()"
+              [disabled]="loading()||saving()"
+            >
+              <option value="submitted">Awaiting review</option>
+              <option value="approved">Approved</option>
+              <option value="changes_requested">Changes requested</option>
+              <option value="rejected">Rejected</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
+        </div>
+      </sfu-filter-popover>
     </div>
     <div class="data-table-wrap" sfuTableScroll aria-label="Applications table">
       <table class="data-table">

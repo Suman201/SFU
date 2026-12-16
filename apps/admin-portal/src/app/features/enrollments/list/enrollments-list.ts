@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { AdminFormFeedback, manageInlineEditorFocus } from '../../../shared/admin-form-feedback';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
@@ -28,7 +29,7 @@ type EnrollmentStatusFilter = AdminEnrollmentStatus | 'all';
 @Component({
   selector: 'sfu-admin-enrollments-list',
   standalone: true,
-  imports: [AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, AdminFormFeedback, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './enrollments-list.html',
   styleUrl: './enrollments-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

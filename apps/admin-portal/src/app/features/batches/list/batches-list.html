@@ -148,14 +148,7 @@
       </select>
     </label>
 
-    <details class="advanced-filters">
-      <summary>
-        <admin-icon name="filter" />
-        <span>More filters</span>
-        @if (advancedFilterCount() > 0) {
-        <span class="filter-badge">{{ advancedFilterCount() }}</span>
-        }
-      </summary>
+    <sfu-filter-popover [count]="advancedFilterCount()" [submitParent]="true">
       <div class="advanced-filter-fields">
         <admin-record-picker formControlName="courseId" label="Course" kind="course" emptyLabel="All courses" />
         <admin-record-picker formControlName="teacherId" label="Teacher" kind="teacher" emptyLabel="All teachers" />
@@ -182,7 +175,7 @@
           </select></label
         >
       </div>
-    </details>
+    </sfu-filter-popover>
 
     <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>

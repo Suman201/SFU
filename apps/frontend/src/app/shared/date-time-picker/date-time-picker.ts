@@ -137,7 +137,8 @@ export class DateTimePicker {
     apply.className = 'sfu-date-dialog__apply';
     actions.append(clear, cancel, apply);
     dialog.append(mount, actions);
-    doc.body.append(dialog);
+    // A nested date picker must not light-dismiss the surrounding filters.
+    (this.input.closest('[popover]') ?? doc.body).append(dialog);
     this.draft = this.input.value;
     const update = (detail: WtsDateTimePickerEventDetail) => {
       this.draft = detail.value;

@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
@@ -15,7 +16,7 @@ type CourseStatusFilter = AdminCourseStatus | 'all';
 @Component({
   selector: 'sfu-admin-courses-list',
   standalone: true,
-  imports: [TableScroll, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, TableScroll, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './courses-list.html',
   styleUrl: './courses-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -50,6 +51,10 @@ export class CoursesList implements OnInit {
   protected resetFilters(): void {
     this.filters.reset({ status: 'all', search: '', sort: 'updated_desc' });
     this.load(1);
+  }
+
+  protected advancedFilterCount(): number {
+    return this.activeChips().filter(chip => ['sort'].includes(chip.key)).length;
   }
 
   protected activeChips(): ActiveFilterChip[] {

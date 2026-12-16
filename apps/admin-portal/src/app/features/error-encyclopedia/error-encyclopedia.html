@@ -97,15 +97,20 @@
           maxlength="160"
           [ngModel]="query()"
           (ngModelChange)="query.set($event)" /></label
-      ><label class="area-select"
-        ><span>Area</span
-        ><select [ngModel]="area()" (ngModelChange)="area.set($event)">
-          <option>All errors</option>
-          @for (item of areas; track item) {
-          <option>{{ item }}</option>
-          }
-        </select></label
       >
+      <sfu-filter-popover [values]="{ Area: area() === 'All errors' ? '' : area() }" (removeFilter)="area.set('All errors')">
+        <div class="advanced-filter-fields">
+          <label class="area-select"
+            ><span>Area</span
+            ><select [ngModel]="area()" (ngModelChange)="area.set($event)">
+              <option>All errors</option>
+              @for (item of areas; track item) {
+              <option>{{ item }}</option>
+              }
+            </select></label
+          >
+        </div>
+      </sfu-filter-popover>
     </div>
     <div class="result-heading">
       <p role="status">

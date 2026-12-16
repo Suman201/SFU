@@ -22,10 +22,13 @@
   } @else if (error()) {
     <section class="progress-empty"><h2>Progress is unavailable</h2><p>Your learning records are saved. Try loading this page again.</p><button type="button" (click)="load()">Retry progress</button></section>
   } @else if (!progress()?.batches?.length) {
-    <section class="progress-empty">
-      <h2>No progress records yet</h2>
-      <p>Your progress will appear as you attend classes and work on assignments.</p>
-      <a routerLink="/student/explore">Explore classes</a>
+    <section class="progress-empty workspace-intro">
+      <div class="workspace-drawing"><sfu-lesson-sketch class="page-sketch" scene="guides" /></div>
+      <div class="intro-copy">
+        <h2>No progress records yet</h2>
+        <p>Join a class to track attendance, see upcoming assignments and revisit completed lessons.</p>
+        <a class="ui-button primary" routerLink="/student/explore">Explore classes</a>
+      </div>
     </section>
   } @else {
     @if (signals().length) {
@@ -97,17 +100,29 @@
               <span>{{ attendanceLabel(batch) }}</span>
             </div>
 
-            <div class="progress-bars" role="group" aria-label="Class group progress">
-              <div>
-                <span>Attendance</span>
-                <div class="bar"><i [style.width.%]="batch.attendanceRate"></i></div>
+            @let recorded = batch.attendedClasses + batch.missedClasses;
+            @if (recorded || batch.assignments.total) {
+              <div class="progress-bars" role="group" aria-label="Class group progress">
+                @if (recorded) {
+                  <label>
+                    <span>Classes attended</span>
+                    <strong>{{ batch.attendedClasses }} of {{ recorded }}</strong>
+                    <progress [value]="batch.attendedClasses" [max]="recorded"></progress>
+                  </label>
+                }
+                @if (batch.assignments.total) {
+                  <label>
+                    <span>Assignments submitted</span>
+                    <strong>{{ batch.assignments.submitted }} of {{ batch.assignments.total }}</strong>
+                    <progress [value]="batch.assignments.submitted" [max]="batch.assignments.total"></progress>
+                  </label>
+                }
               </div>
-              <div>
-                <span>Assignments submitted</span>
-                <div class="bar"><i [style.width.%]="batch.assignments.total ? (batch.assignments.submitted / batch.assignments.total) * 100 : 0"></i></div>
-              </div>
-            </div>
+            } @else {
+              <p class="activity-note">Attendance and assignment progress will appear here once your teacher records activity.</p>
+            }
 
+            @if (batch.completedClasses || batch.assignments.total || batch.recordings.ready || batch.participation.questionsAsked) {
             <dl class="batch-stats">
               <div>
                 <dt>Completed</dt>
@@ -127,7 +142,7 @@
               </div>
               <div>
                 <dt>Recordings</dt>
-                <dd>{{ batch.recordings.watched ?? 0 }}/{{ batch.recordings.ready }}</dd>
+                <dd>{{ batch.recordings.ready ? (batch.recordings.watched ?? 0) + ' of ' + batch.recordings.ready : '—' }}</dd>
               </div>
               <div>
                 <dt>Review time</dt>
@@ -138,6 +153,7 @@
                 <dd>{{ batch.participation.questionsAsked }}</dd>
               </div>
             </dl>
+            }
 
             @if (batch.recentAttendance.length) {
               <div class="attendance-strip">

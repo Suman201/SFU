@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +18,7 @@ import { ALL_ERROR_GUIDES, ERROR_AREAS, findErrorGuide } from './error-guides';
 @Component({
   selector: 'sfu-error-encyclopedia',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FilterPopover, FormsModule, RouterLink],
   templateUrl: './error-encyclopedia.html',
   styleUrl: './error-encyclopedia.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -68,6 +68,13 @@ export class PaymentBusyError extends Error {
   }
 }
 
+const HISTORY_STATUSES: Record<string, PaymentStatus[]> = {
+  paid: ['succeeded'],
+  open: ['pending'],
+  refunded: ['refunded', 'partially_refunded'],
+  unsuccessful: ['failed', 'expired', 'cancelled'],
+};
+
 const PAID_STATUSES: PaymentStatus[] = ['succeeded', 'partially_refunded', 'refunded'];
 const MAX_RECEIPT_EMAIL_ATTEMPTS = 6;
 const SYSTEM_ACTOR: AuthenticatedUser = { sub: 'payments-system', email: '', roles: [], permissions: [], tokenId: 'internal-payments' };
@@ -1038,10 +1045,16 @@ export class PaymentsService {
     };
   }
 
-  async listForStudent(user: AuthenticatedUser, page = 1): Promise<PageResult<StudentPaymentRecord>> {
+  async listForStudent(user: AuthenticatedUser, page = 1, status = 'all'): Promise<PageResult<StudentPaymentRecord>> {
     const limit = 25;
     const safePage = Math.max(1, Math.min(10_000, Math.floor(page) || 1));
-    const filter = { studentId: user.sub };
+    if (typeof status !== 'string' || (status !== 'all' && !Object.prototype.hasOwnProperty.call(HISTORY_STATUSES, status))) {
+      throw new BadRequestException('Choose a payment status.');
+    }
+    const filter = {
+      studentId: user.sub,
+      ...(status === 'all' ? {} : { status: { $in: HISTORY_STATUSES[status] } }),
+    };
     const [docs, total] = await Promise.all([
       this.payments.find(filter).sort({ createdAt: -1, _id: 1 }).skip((safePage - 1) * limit).limit(limit).exec(),
       this.payments.countDocuments(filter).exec(),

@@ -58,3 +58,40 @@
 @media (max-width: 700px) {
   :root { --work-gap: 12px; --work-inset: 14px; }
 }
+
+// Signed-in pages keep a compact rhythm on web, desktop and admin.
+:is(.workspace-mode, .desktop-main, .admin-workspace) {
+  --work-radius: 13px;
+  --work-heading-size: clamp(23px, 1.9vw, 28px);
+  --work-shadow: 0 2px 4px rgb(17 49 51 / 4%);
+  --work-number: clamp(23px, 1.75vw, 27px);
+  --work-highlight: #b6efe2;
+  --work-ink: #eff6f5;
+  --work-subtle: #c3d8d7;
+
+  .work-feature {
+    position: relative;
+    isolation: isolate;
+    color: var(--work-ink);
+    background: linear-gradient(110deg, #142d31, #174644);
+    border-color: #345b5c;
+    border-radius: var(--work-radius);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(circle, rgb(182 239 226 / 20%) 1px, transparent 1.2px) right top / 15px 15px;
+      mask-image: linear-gradient(115deg, transparent 45%, #000);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ui-button, .table-action, a.metric-card, .learning-checklist a) {
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+  }
+}

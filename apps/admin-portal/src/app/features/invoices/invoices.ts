@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
@@ -36,7 +37,7 @@ type Editor = Omit<InvoiceInput, 'lines'> & { lines: EditorLine[] };
 @Component({
   selector: 'sfu-invoices',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, FormsModule, RouterLink, DatePipe, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, FormsModule, RouterLink, DatePipe, AdminIcon],
   templateUrl: './invoices.html',
   styleUrl: './invoices.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

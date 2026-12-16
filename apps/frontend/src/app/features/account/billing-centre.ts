@@ -1,6 +1,7 @@
+import { FilterPopover } from '../../shared/workspace/filter-popover';
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { countryOptions } from '../../shared/preferences/preference-options';
-import { Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -13,10 +14,8 @@ import { Header } from '../../shared/header/header';
 import { Footer } from '../../shared/footer/footer';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 const STATUS: Record<BillingPurchaseStatus, string> = { paid: 'Paid', partially_refunded: 'Partially refunded', refunded: 'Refunded', refund_pending: 'Refund in progress', awaiting_payment: 'Awaiting payment', processing: 'Processing', cancelled: 'Cancelled', expired: 'Expired', failed: 'Failed', review: 'Needs review' };
-@Component({ standalone: true, selector: 'sfu-billing-centre', imports: [TableScroll, FormsModule, RouterLink, Header, Footer], templateUrl: './billing-centre.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
+@Component({ standalone: true, selector: 'sfu-billing-centre', imports: [FilterPopover, TableScroll, FormsModule, RouterLink, Header, Footer], templateUrl: './billing-centre.html', styleUrls: ['../payments/payment-pages.scss', './account.scss'] })
 export class BillingCentre implements OnInit {
-  private readonly viewport = window.matchMedia('(max-width: 640px)');
-  protected readonly compact = signal(this.viewport.matches);
   protected readonly countryOptions = countryOptions;
   private readonly api = inject(BillingApi); protected readonly auth = inject(AuthService); private readonly confirm = inject(ConfirmDialogService);
   protected readonly profile = signal<CustomerBillingProfile | null>(null); protected readonly history = signal<BillingHistory | null>(null);
@@ -26,6 +25,20 @@ export class BillingCentre implements OnInit {
   protected readonly historyError = signal('');
   protected readonly refundError = signal('');
   protected name = ''; protected address = ''; protected countryCode = ''; protected vatNumber = '';
+  protected historyFilters() {
+    return {
+      Type: this.source === 'payment' ? 'Class payments' : this.source,
+      Status: this.filter === 'all' ? '' : this.filter === 'open' ? 'Awaiting payment' : this.filter,
+      Currency: this.selectedCurrency,
+    };
+  }
+  protected removeHistoryFilter(label: string): void {
+    if (!label || label === 'Type') this.source = '';
+    if (!label || label === 'Status') this.filter = 'all';
+    if (!label || label === 'Currency') this.selectedCurrency = '';
+    void this.loadHistory(1);
+  }
+
   protected filter = 'all'; protected selectedCurrency = ''; protected search = '';
   protected source: BillingSource | '' = '';
   protected refundStatus(status: string): string {
@@ -34,9 +47,6 @@ export class BillingCentre implements OnInit {
   }
   private requestVersion = 0; private refundVersion = 0;
   constructor() {
-    const resized = () => this.compact.set(this.viewport.matches);
-    this.viewport.addEventListener('change', resized);
-    inject(DestroyRef).onDestroy(() => this.viewport.removeEventListener('change', resized));
     effect(() => { if (!this.auth.user()) { this.requestVersion++; this.refundVersion++; this.profile.set(null); this.history.set(null); this.refunds.set(null); this.selected.set(null); this.name = ''; this.address = ''; this.countryCode = ''; this.vatNumber = ''; } }); }
   ngOnInit(): void { void this.reloadProfile(); void this.loadHistory(1); }
   protected openBillingDetails(editor: HTMLDetailsElement): void {

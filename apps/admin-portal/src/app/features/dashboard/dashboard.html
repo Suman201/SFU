@@ -31,13 +31,13 @@
     [attr.aria-disabled]="auth.can('admin:teaching:read') ? null : true"
     [attr.tabindex]="auth.can('admin:teaching:read') ? null : -1"
     [queryParams]="{ status: 'live' }"
-    class="metric-card"
+    class="metric-card work-feature"
     ><div class="metric-label">
       <span>Live sessions</span><admin-icon name="video" />
     </div>
     <strong>{{ summary()?.liveSessions ?? '—' }}</strong
     ><span class="metric-caption"
-      ><span class="live-dot"></span>In progress now<admin-icon
+      >@if (summary()?.liveSessions) {<span class="live-dot"></span>In progress now} @else {Live classroom list}<admin-icon
         name="arrow" /></span
   ></a>
   <a
@@ -97,23 +97,23 @@
       >}
     </div>
     <div class="data-table-wrap" style="--data-table-min-width: 590px" sfuTableScroll aria-label="Live now table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Class / group</th>
-            <th>Teacher</th>
-            <th>Started</th>
-            <th>Actions</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Class / group</th>
+            <th role="columnheader" scope="col">Teacher</th>
+            <th role="columnheader" scope="col">Started</th>
+            <th role="columnheader" scope="col">Actions</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @if (loading() && !summary()) {
-          <tr>
-            <td colspan="4" class="empty-state">Loading live sessions…</td>
+          <tr role="row">
+            <td role="cell" colspan="4" class="empty-state">Loading live sessions…</td>
           </tr>
           } @else if(!summary()?.liveSessionItems?.length) {
-          <tr>
-            <td colspan="4" class="empty-state">
+          <tr role="row">
+            <td role="cell" colspan="4" class="empty-state">
               <div class="dashboard-empty">
                 <admin-icon name="video" /><strong
                   >No classes live right now</strong
@@ -131,8 +131,8 @@
           </tr>
           } @else { @for (session of summary()?.liveSessionItems ?? []; track
           session.sessionId) {
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell" data-label="Class / group">
               <div class="class-name">
                 <span class="session-dot"></span>
                 <div>
@@ -141,12 +141,12 @@
                 </div>
               </div>
             </td>
-            <td>{{ session.teacherName || session.teacherId }}</td>
-            <td>
+            <td role="cell" data-label="Teacher">{{ session.teacherName || session.teacherId }}</td>
+            <td role="cell" data-label="Started">
               {{ session.startedAt ? (session.startedAt | date:'shortTime') :
               'Starting' }}
             </td>
-            <td>
+            <td role="cell" data-label="Actions">
               @if (auth.can('admin:teaching:read')) {<a
                 class="table-action"
                 [routerLink]="['/class-sessions',session.sessionId]"
@@ -196,6 +196,13 @@
     >}
   </section>
 </section>
+@if (summary(); as totals) {
+  <sfu-activity-chart heading="Accounts by role" caption="Includes disabled accounts" [points]="[
+    { label: 'Students', value: totals.students },
+    { label: 'Teachers', value: totals.teachers },
+    { label: 'Administrators', value: totals.admins }
+  ]" />
+}
 <section class="activity-strip" sfuScrollReveal aria-label="Platform totals">
   <a
     [routerLink]="auth.can('admin:users:read') ? '/users' : null"
@@ -204,9 +211,7 @@
     [attr.tabindex]="auth.can('admin:users:read') ? null : -1"
     ><span>Active users</span
     ><strong>{{ summary()?.activeUsers ?? '—' }}</strong
-    ><small
-      >{{ summary()?.teachers ?? '—' }} teachers · {{ summary()?.students ?? '—'
-      }} students</small
+    ><small>Enabled and active accounts</small
     ></a
   >
   <a

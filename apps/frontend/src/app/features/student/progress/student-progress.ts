@@ -1,3 +1,4 @@
+import { LessonSketch } from '../../../shared/workspace/lesson-sketch';
 import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
 import { displayClassName } from '../../../shared/workspace/class-name';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ interface ProgressMetric {
 @Component({
   selector: 'sfu-student-progress',
   standalone: true,
-  imports: [ScrollReveal, Footer, Header, RouterLink],
+  imports: [ScrollReveal, Footer, Header, RouterLink, LessonSketch],
   templateUrl: './student-progress.html',
   styleUrl: './student-progress.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -33,21 +34,22 @@ export class StudentProgress implements OnInit {
   protected readonly metrics = computed<ProgressMetric[]>(() => {
     const summary = this.progress()?.summary;
     if (!summary) return [];
+    const recorded = summary.attendedClasses + summary.missedClasses;
     return [
       {
         label: 'Attendance',
-        value: summary.completedClasses ? `${summary.attendanceRate}%` : 'N/A',
-        hint: `${summary.attendedClasses} present · ${summary.missedClasses} missed`,
-        tone: summary.completedClasses && summary.attendanceRate < 75 ? 'amber' : 'green'
+        value: recorded ? `${summary.attendanceRate}%` : '—',
+        hint: recorded ? `${summary.attendedClasses} present · ${summary.missedClasses} missed` : 'No attendance recorded',
+        tone: recorded && summary.attendanceRate < 75 ? 'amber' : 'green'
       },
       {
-        label: 'Classes',
+        label: 'Completed classes',
         value: `${summary.completedClasses}`,
         hint: `${summary.upcomingClasses} upcoming · ${summary.liveClasses} live`,
         tone: summary.liveClasses ? 'coral' : 'green'
       },
       {
-        label: 'Assignments',
+        label: 'Assignments due',
         quiet: !summary.assignmentsDue && !summary.assignmentsSubmitted && !summary.assignmentsOverdue,
         value: `${summary.assignmentsDue}`,
         hint: `${summary.assignmentsSubmitted} submitted · ${summary.assignmentsOverdue} overdue`,
@@ -126,6 +128,7 @@ export class StudentProgress implements OnInit {
 
   protected attendanceLabel(batch: StudentProgressBatchSummary): string {
     if (!batch.completedClasses) return 'No completed classes';
+    if (!batch.attendedClasses && !batch.missedClasses) return 'Attendance pending';
     return `${batch.attendanceRate}% attendance`;
   }
 

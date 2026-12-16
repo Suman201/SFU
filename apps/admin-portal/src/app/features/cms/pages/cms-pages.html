@@ -52,37 +52,41 @@
         }
       </select>
     </label>
-    <label class="filter-field">
-      <span>Page type</span>
-      <select formControlName="pageType" aria-label="Page type">
-        @for (type of pageTypes; track type) {
-        <option [value]="type">
-          {{ type === 'all' ? 'All types' : (type.replace('_', ' ') | titlecase)
-          }}
-        </option>
-        }
-      </select>
-    </label>
-    <label class="filter-field">
-      <span>Audience</span>
-      <select formControlName="audience" aria-label="Audience">
-        @for (audience of audiences; track audience) {
-        <option [value]="audience">
-          {{ audience === 'all' ? 'All audiences' : (audience | titlecase) }}
-        </option>
-        }
-      </select>
-    </label>
-    <label class="filter-field">
-      <span>Locale</span>
-      <input
-        type="search"
-        formControlName="locale"
-        placeholder="e.g. en"
-        aria-label="Locale"
-        style="width: 100px"
-      />
-    </label>
+    <sfu-filter-popover [count]="advancedFilterCount()" [submitParent]="true">
+      <div class="advanced-filter-fields">
+        <label class="filter-field">
+          <span>Page type</span>
+          <select formControlName="pageType" aria-label="Page type">
+            @for (type of pageTypes; track type) {
+            <option [value]="type">
+              {{ type === 'all' ? 'All types' : (type.replace('_', ' ') | titlecase)
+              }}
+            </option>
+            }
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Audience</span>
+          <select formControlName="audience" aria-label="Audience">
+            @for (audience of audiences; track audience) {
+            <option [value]="audience">
+              {{ audience === 'all' ? 'All audiences' : (audience | titlecase) }}
+            </option>
+            }
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Locale</span>
+          <input
+            type="search"
+            formControlName="locale"
+            placeholder="e.g. en"
+            aria-label="Locale"
+            style="width: 100%"
+          />
+        </label>
+      </div>
+    </sfu-filter-popover>
     <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>
       <button

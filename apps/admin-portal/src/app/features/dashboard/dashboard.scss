@@ -12,13 +12,21 @@
   display: grid;
   gap: 5px;
   padding: 12px var(--work-inset);
-  background: var(--panel);
+  &:not(.work-feature) { background: var(--panel); color: var(--text); }
   border: 1px solid var(--line-soft);
   border-radius: var(--work-radius);
-  color: var(--text);
   text-decoration: none;
+  box-shadow: var(--work-shadow);
+  grid-template-rows: auto 1fr auto;
 }
-.metric-card:hover {
+.metric-grid .metric-card.work-feature {
+  --muted: var(--work-subtle);
+  --green-ink: var(--work-highlight);
+  color: var(--work-ink);
+}
+.metric-card[aria-disabled='true'] .metric-caption > admin-icon { display: none; }
+.metric-card:not([aria-disabled='true']):hover {
+  box-shadow: inset 0 0 0 1px var(--ui-action);
   border-color: var(--product-green);
 }
 .metric-label {
@@ -27,7 +35,8 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .metric-label admin-icon {
   width: 18px;
@@ -35,7 +44,7 @@
   color: var(--green-ink);
 }
 .metric-card > strong {
-  font-size: 25px;
+  font-size: var(--work-number);
   line-height: 1.1;
   font-weight: 650;
   letter-spacing: -1px;
@@ -343,6 +352,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .class-name strong {
-    max-width: 240px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: none;
   }
+  .metric-label admin-icon { flex-shrink: 0; }
+  .metric-caption > admin-icon { display: none; }
+  .metric-card { grid-template-rows: auto auto 1fr; }
+  .metric-label { min-height: 36px; }
+  .metric-caption { align-content: start; }
+}
+@media (max-width: 365px) {
+  .metric-label admin-icon { display: none; }
 }

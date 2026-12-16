@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
 import {
@@ -18,7 +19,7 @@ import { TeachingCatalogApi } from '../../core/services/teaching-catalog-api.ser
 @Component({
   selector: 'sfu-tutor-applications',
   standalone: true,
-  imports: [TableScroll, FormsModule, DatePipe],
+  imports: [FilterPopover, TableScroll, FormsModule, DatePipe],
   templateUrl: './tutor-applications.html',
   styleUrl: './teaching-catalog.scss',
 })

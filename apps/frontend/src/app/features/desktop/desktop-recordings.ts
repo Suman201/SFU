@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../shared/workspace/filter-popover';
 import { displayClassName } from '../../shared/workspace/class-name';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
@@ -10,7 +11,7 @@ import { Whiteboard } from '../../shared/whiteboard/whiteboard';
 import { ClassSessionService } from '../class-session/class-session.service';
 import { DesktopPlayback, DesktopRecording, DesktopService } from './desktop.service';
 
-@Component({ selector: 'sfu-desktop-recordings', standalone: true, imports: [DatePipe, FormsModule, Whiteboard, MediaStreamDirective], changeDetection: ChangeDetectionStrategy.OnPush, styleUrl: './desktop.scss', template: `
+@Component({ selector: 'sfu-desktop-recordings', standalone: true, imports: [FilterPopover, DatePipe, FormsModule, Whiteboard, MediaStreamDirective], changeDetection: ChangeDetectionStrategy.OnPush, styleUrl: './desktop.scss', template: `
   <section aria-labelledby="recordings-title">
     <div class="page-heading"><div><h1 id="recordings-title">Recordings</h1><p class="muted">Revisit lessons and pick up where you left off.</p></div><button class="secondary" (click)="load()" [disabled]="loading()">Refresh</button></div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -27,7 +28,25 @@ import { DesktopPlayback, DesktopRecording, DesktopService } from './desktop.ser
         }
       </section>
     }
-    <form class="recording-filters" (ngSubmit)="load()"><label class="search-label"><span class="sr-only">Search recordings</span><input name="query" type="search" placeholder="Search classes or teachers" [(ngModel)]="query" /></label><label><span class="sr-only">Course</span><select name="course" aria-label="Filter recordings by course" [(ngModel)]="courseId" (ngModelChange)="load()"><option value="">All courses</option>@for (course of courses(); track course.id) { <option [value]="course.id">{{ course.name }}</option> }</select></label><button class="secondary" type="submit">Search</button></form>
+    <form class="recording-filters" (ngSubmit)="load()">
+      <label class="search-label">
+        <span class="sr-only">Search recordings</span>
+        <input name="query" type="search" placeholder="Search classes or teachers" [(ngModel)]="query" />
+      </label>
+      <sfu-filter-popover [submitParent]="true" [busy]="loading()" [values]="{ Course: selectedCourse() }"
+        (removeFilter)="courseId = ''; load()">
+        <label>Course
+          <select name="course" aria-label="Filter recordings by course" [(ngModel)]="courseId">
+            <option value="">All courses</option>
+            @for (course of courses(); track course.id) { <option [value]="course.id">{{ course.name }}</option> }
+          </select>
+        </label>
+      </sfu-filter-popover>
+      <button class="secondary" type="submit" [disabled]="loading()">Search</button>
+      @if (query || courseId) {
+        <button class="secondary" type="button" [disabled]="loading()" (click)="query = ''; courseId = ''; load()">Reset</button>
+      }
+    </form>
     @if (loading() && !items().length) { <p class="empty" role="status">Loading recordings…</p> }
     @else if (!items().length && !error()) { <div class="empty"><h2>{{ query || courseId ? 'No matching recordings' : 'No recordings yet' }}</h2><p>Recordings appear here after your teacher publishes them.</p></div> }
     <div class="recording-grid">@for (item of items(); track item.recordingId) {
@@ -75,6 +94,10 @@ export class DesktopRecordings implements OnDestroy {
       if (id !== this.selectedId()) { this.saveProgress('pause'); this.selectedId.set(id); this.playback.set(null); this.notes.set(null); this.resumeState = undefined; this.refreshingTicket = false; this.automaticallyRetried = false; clearTimeout(this.ticketTimer); if (id) this.openPlayer(id); }
     });
   }
+  protected selectedCourse(): string {
+    return this.courses().find(course => course.id === this.courseId)?.name ?? '';
+  }
+
   protected load(background = false): void {
     if (this.loading()) return;
     this.loading.set(true); if (!background) this.error.set('');

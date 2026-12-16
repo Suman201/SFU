@@ -7,6 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import {
+  LEDGER_ENTRY_TYPES,
   commissionBpsForTeacher,
   formatPaymentMoney,
   isPaymentCurrency,
@@ -104,12 +105,15 @@ export class PayoutsService {
     };
   }
 
-  async transactions(user: AuthenticatedUser, page = 1, currency?: string): Promise<PageResult<TeacherEarningsLine>> {
+  async transactions(user: AuthenticatedUser, page = 1, currency?: string, type?: string): Promise<PageResult<TeacherEarningsLine>> {
     this.assertTeacher(user);
     const limit = 30;
     const safePage = Math.max(1, Math.min(10_000, Math.floor(page) || 1));
     if (currency && !isPaymentCurrency(currency)) throw new BadRequestException('Choose a supported currency.');
-    const filter = { teacherId: user.sub, ...(currency ? { currency } : {}) };
+    if (type !== undefined && !LEDGER_ENTRY_TYPES.some(item => item === type)) {
+      throw new BadRequestException('Choose a transaction type.');
+    }
+    const filter = { teacherId: user.sub, ...(currency ? { currency } : {}), ...(type ? { type } : {}) };
     const [docs, total] = await Promise.all([
       this.entries.find(filter).sort({ occurredAt: -1, _id: 1 }).skip((safePage - 1) * limit).limit(limit).exec(),
       this.entries.countDocuments(filter).exec(),

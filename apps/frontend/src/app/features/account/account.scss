@@ -241,11 +241,16 @@ select {
   }
 }
 
-.billing-filter-panel > summary { display: none; }
-@media (max-width: 640px) {
-  .billing-filter-panel > summary { display: flex; align-items: center; min-height: 44px; margin-block: 12px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
-  .billing-filter-panel > summary::after { content: '+'; margin-left: auto; }
-  .billing-filter-panel[open] > summary::after { content: '−'; }
+.purchase-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.billing-filter-panel .billing-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(174px, 100%), 1fr));
+  align-items: end;
+  padding: 8px 0 0;
+  gap: 12px;
+  margin: 0;
+  label, input, select { min-width: 0; width: 100%; }
+  button { grid-column: 1 / -1; justify-self: end; }
 }
 
 .account-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); gap: 20px; }

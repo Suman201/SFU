@@ -62,9 +62,9 @@
   padding: 14px 16px 14px 18px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--panel);
+  &:not(.work-feature) { background: var(--panel); }
 
-  &::before {
+  &:not(.work-feature)::before {
     position: absolute;
     top: 14px;
     bottom: 14px;
@@ -445,5 +445,53 @@
   @media (max-width: 500px) {
     .summary-list div { gap: 8px; padding: 10px; }
     .button-row > * { width: 100%; justify-content: center; }
+  }
+}
+
+.earnings-balances {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: var(--work-gap);
+
+  .stat {
+    border-color: var(--line-soft);
+    border-radius: var(--work-radius);
+    padding: var(--work-inset);
+    gap: 6px;
+    box-shadow: var(--work-shadow);
+    &:not(.work-feature)::before { content: none; }
+    span, small { font-size: 13px; line-height: 1.45; }
+    strong {
+      white-space: normal;
+      overflow: visible;
+      overflow-wrap: anywhere;
+      font-size: var(--work-number);
+    }
+  }
+  .stat.work-feature {
+    --text: var(--work-ink);
+    --muted: var(--work-subtle);
+    strong { color: var(--work-highlight); }
+  }
+  @media (max-width: 800px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .stat:first-child, .stat:last-child:nth-child(even) { grid-column: 1 / -1; }
+    .stat:not(:first-child) strong { font-size: 21px; }
+  }
+  @media (max-width: 355px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.earnings-page {
+  gap: var(--work-gap);
+  .head-actions { align-items: end; }
+  .pay-head { margin-bottom: 0; }
+  .split { gap: var(--work-gap); }
+  @media (max-width: 580px) {
+    .head-actions {
+      display: grid;
+      width: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .head-actions .field { grid-column: 1 / -1; }
+    .field select { width: 100%; }
   }
 }

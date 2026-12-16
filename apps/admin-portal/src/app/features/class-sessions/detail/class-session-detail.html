@@ -343,18 +343,18 @@
     </div>
   </div>
   <div class="data-table-subbar" aria-label="Timeline filters">
-    <div class="view-tabs" role="group" aria-label="Event category">
-      @for (category of timelineCategories; track category.value) {
-      <button
-        type="button"
-        [class.active]="timelineCategory() === category.value"
-        [attr.aria-pressed]="timelineCategory() === category.value"
-        (click)="setTimelineCategory(category.value)"
-      >
-        {{ category.label }}
-      </button>
-      }
-    </div>
+    <sfu-filter-popover label="Filter events" [values]="{ Category: timelineCategory() === 'all' ? '' : timelineCategory() }"
+      (removeFilter)="setTimelineCategory('all')">
+      <div class="advanced-filter-fields">
+        <label class="filter-field">Event category
+          <select [value]="timelineCategory()" (change)="setTimelineCategory($any($event.target).value)">
+            @for (category of timelineCategories; track category.value) {
+              <option [value]="category.value">{{ category.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </sfu-filter-popover>
   </div>
   @if (timelineError()) {
   <div class="detail-state error" role="alert">{{ timelineError() }}</div>

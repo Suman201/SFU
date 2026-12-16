@@ -63,7 +63,7 @@
   touch-action: auto;
 }
 
-.session-chat.docked:not(.collapsed) > .chat-toggle {
+.session-chat:not(.collapsed) > .chat-toggle {
   display: none;
 }
 
@@ -1034,3 +1034,32 @@
 .message-bubble { overflow-wrap: anywhere; }
 
 .message-list:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+
+// One header for an expanded conversation. The header remains a drag handle.
+.session-chat:not(.docked, .collapsed) {
+  height: var(--chat-rail-height, auto);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  .chat-panel {
+    min-height: 0;
+    height: var(--chat-rail-height, auto);
+    max-height: var(--chat-rail-height, min(540px, calc(100dvh - 100px - var(--chat-safe-bottom) - var(--chat-reserved-bottom))));
+    border-radius: var(--chat-rail-radius, 12px);
+  }
+}
+.session-chat .chat-header {
+  align-items: center;
+  padding: 10px 14px;
+  h2 { font-size: 17px; letter-spacing: -.02em; line-height: 1.35; }
+  p { font-weight: 600; text-transform: none; line-height: 1.5; }
+}
+.session-chat .mode-button { border-radius: 8px; font-size: 13px; }
+.session-chat .chat-composer { background: var(--panel); }
+
+.session-chat .chat-state {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+}

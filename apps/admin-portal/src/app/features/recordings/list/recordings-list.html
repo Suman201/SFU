@@ -75,14 +75,7 @@
       </select>
     </label>
 
-    <details class="advanced-filters">
-      <summary>
-        <admin-icon name="filter" />
-        <span>More filters</span>
-        @if (advancedFilterCount() > 0) {
-        <span class="filter-badge">{{ advancedFilterCount() }}</span>
-        }
-      </summary>
+    <sfu-filter-popover [count]="advancedFilterCount()" [submitParent]="true">
       <div class="advanced-filter-fields">
         <admin-record-picker formControlName="sessionId" label="Lesson" kind="session" emptyLabel="All lessons" />
         <admin-record-picker formControlName="batchId" label="Class group" kind="batch" emptyLabel="All class groups" />
@@ -110,7 +103,7 @@
           </select></label
         >
       </div>
-    </details>
+    </sfu-filter-popover>
 
     <div class="filter-actions">
       <button type="submit" class="table-action primary">Apply</button>

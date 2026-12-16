@@ -100,9 +100,21 @@
         <button type="button" (click)="enrollment.loadAvailableBatches()">Try again</button>
       </div>
     } @else {
-      <div class="empty-state">
-        <h3>No classes available yet</h3>
-        <p>{{scoped()?'This selected class or teacher has no classes open for enrollment right now.':'There are no classes open for enrollment right now.'}}</p>
+      <div class="empty-state workspace-intro">
+        <div class="workspace-drawing"><sfu-lesson-sketch class="page-sketch" scene="match" /></div>
+        <div class="intro-copy">
+          <h3>No classes available yet</h3>
+          @if (scoped()) {
+            <p>There are no open places for this selection. Check other classes for a time that works for you.</p>
+            @if (!desktop) { <a class="ui-button primary" routerLink="/student/explore">Explore other classes</a> }
+          } @else if (desktop) {
+            <p>New classes will appear here when teachers open enrollment.</p>
+            <a class="ui-button primary" routerLink="/desktop/calendar">View your calendar</a>
+          } @else {
+            <p>Group enrollment is closed right now. You can still compare teachers and look for individual lessons.</p>
+            <a class="ui-button primary" routerLink="/teachers">Find a teacher</a>
+          }
+        </div>
       </div>
     }
   </section>

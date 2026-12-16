@@ -492,7 +492,14 @@
     </aside>
     <div class="editor-workspace">
       <div class="workspace-topline">
-        <h2 class="current-step">@for(step of editorSteps;track step.id){@if(step.id===editorStep()){{{step.label}}}}</h2>
+        @for (step of editorSteps; track step.id; let i = $index) {
+          @if (step.id === editorStep()) {
+            <h2 class="current-step" aria-live="polite">
+              <span>Step {{ i + 1 }} of {{ editorSteps.length }}</span>
+              <span class="step-name">{{ step.label }}</span>
+            </h2>
+          }
+        }
         <sfu-search-select class="editor-step-select" label="Profile setup step" [allowEmpty]="false" [hideLabel]="true" [options]="editorStepOptions" [value]="editorStep()" (valueChange)="selectEditorStep($event)" />
       </div>
       <div class="form-grid">

@@ -70,14 +70,7 @@
       />
     </label>
 
-    <details class="advanced-filters">
-      <summary>
-        <admin-icon name="filter" />
-        <span>More filters</span>
-        @if (advancedFilterCount() > 0) {
-        <span class="filter-badge">{{ advancedFilterCount() }}</span>
-        }
-      </summary>
+    <sfu-filter-popover [count]="advancedFilterCount()" [submitParent]="true">
       <div class="advanced-filter-fields">
         <admin-record-picker [value]="teacherId()" (valueChange)="updateText('teacherId', $event)" label="Teacher" kind="teacher" emptyLabel="All teachers" />
         <admin-record-picker [value]="courseId()" (valueChange)="updateText('courseId', $event)" label="Course" kind="course" emptyLabel="All courses" />
@@ -93,7 +86,7 @@
           />
         </label>
       </div>
-    </details>
+    </sfu-filter-popover>
 
     <div class="filter-actions">
       <button class="table-action primary" type="submit" [disabled]="loading()">

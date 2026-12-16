@@ -631,7 +631,7 @@ label {
   color: var(--accent-strong);
   border-radius: 9px;
 }
-.metric-card span { font-size: 21px; font-weight: 700; line-height: 1.2; }
+.metric-card span { font-variant-numeric: tabular-nums; font-size: var(--work-number); font-weight: 700; line-height: 1.2; }
 .metric-card p { font-size: 13px; }
 .panel { box-shadow: none; border-radius: var(--work-radius); }
 .panel h3 {
@@ -650,9 +650,9 @@ label {
   align-items: center;
   gap: 16px;
   padding: var(--work-inset);
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--panel));
+  border: 1px solid var(--line-soft);
   border-radius: var(--work-radius);
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  &:not(.work-feature) { background: var(--panel); }
 }
 .lesson-heading { flex: 1; min-width: 0; }
 .teaching-focus h2 { margin: 4px 0 6px; font-size: 21px; }

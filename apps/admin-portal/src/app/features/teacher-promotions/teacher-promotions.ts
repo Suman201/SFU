@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminLookupService } from '../../core/services/admin-lookup.service';
 import { AdminRecordPicker } from '../../shared/admin-record-picker';
@@ -26,7 +27,7 @@ type PromotionAction = 'approve' | 'pause' | 'cancel' | 'reject';
 @Component({
   selector: 'sfu-admin-teacher-promotions',
   standalone: true,
-  imports: [TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './teacher-promotions.html',
   styleUrl: './teacher-promotions.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -68,6 +69,10 @@ export class TeacherPromotions implements OnInit {
   protected readonly paymentRow = signal<TeacherPromotion | null>(null);
   protected readonly paymentError = signal('');
   protected readonly paymentForm = this.formBuilder.nonNullable.group({ reference: '', amount: '' });
+
+  protected advancedFilterCount(): number {
+    return this.activeChips().filter(chip => ['placement', 'teacherId'].includes(chip.key)).length;
+  }
 
   protected activeChips(): ActiveFilterChip[] {
     return buildActiveFilterChips(this.filters.getRawValue(), [

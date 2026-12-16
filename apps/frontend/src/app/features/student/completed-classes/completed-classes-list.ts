@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../shared/workspace/filter-popover';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { StudentCompletedClassSessionListItem, StudentCompletedClassSessionListResponse } from '@native-sfu/contracts';
@@ -10,7 +11,7 @@ import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 @Component({
   selector: 'sfu-student-completed-classes',
   standalone: true,
-  imports: [Footer, Header, RouterLink, TableScroll],
+  imports: [FilterPopover, Footer, Header, RouterLink, TableScroll],
   templateUrl: './completed-classes-list.html',
   styleUrl: './completed-classes-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -42,10 +43,26 @@ export class StudentCompletedClassesList implements OnInit {
     });
   }
 
+  protected readonly attendance = signal('');
+  protected readonly resource = signal('');
+
+  protected clearChoice(label: string): void {
+    if (!label || label === 'Attendance') this.attendance.set('');
+    if (!label || label === 'Resources') this.resource.set('');
+  }
+
+  protected hasFilters(): boolean {
+    return !!(this.search().trim() || this.attendance() || this.resource());
+  }
+
   protected rows(): StudentCompletedClassSessionListItem[] {
     const query = this.search().trim().toLocaleLowerCase();
     return (this.response()?.items ?? []).map(row => ({ ...row, batchName: displayClassName(row.batchName) })).filter(row =>
-      !query || `${row.title} ${row.batchName} ${row.teacherName} ${row.courseName ?? ''}`.toLocaleLowerCase().includes(query));
+      (!this.attendance() || this.attendanceLabel(row) === this.attendance()) &&
+      (this.resource() !== 'Recording ready' || row.recordingStatus === 'stopped') &&
+      (this.resource() !== 'Notes' || row.notesPageCount > 0) &&
+      (this.resource() !== 'Materials' || row.materialCount > 0) &&
+      (!query || `${row.title} ${row.batchName} ${row.teacherName} ${row.courseName ?? ''}`.toLocaleLowerCase().includes(query)));
   }
   protected searchClasses(event: Event): void { this.search.set((event.target as HTMLInputElement).value); }
 

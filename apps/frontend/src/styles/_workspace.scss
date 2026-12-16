@@ -2,7 +2,7 @@ sfu-root.workspace-mode {
   display: block;
   min-height: 100dvh;
   padding-left: var(--workspace-sidebar-width);
-  --page-title-size: clamp(22px, 1.8vw, 26px);
+  --page-title-size: var(--work-heading-size);
   --card-radius: var(--work-radius);
   --control-height: var(--workspace-control-height);
   --control-radius: 7px;
@@ -80,3 +80,6 @@ sfu-root.workspace-mode {
     }
   }
 }
+
+// Keep the brand legible on the fixed graphite rail in either appearance.
+.workspace-mode .workspace-brand sfu-brand-logo { --text: var(--rail-text); }

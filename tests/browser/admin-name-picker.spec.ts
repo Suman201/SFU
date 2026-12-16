@@ -62,12 +62,13 @@ test('admin name search supports keyboard selection, new courses and private per
     await expect(course).toHaveValue('Readable Science');
     await course.fill('Readable');
     await page.getByRole('option', { name: 'Readable Science · 1 class group', exact: true }).click();
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
     await expect(page.locator('.active-filters-bar')).toContainText('Readable Science');
     await expect(page.locator('.active-filters-bar')).not.toContainText(batch.courseId);
     await page.screenshot({ path: path.join(folder, info.project.name + '-named-course.png'), fullPage: true });
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'More filters', exact: true }).click();
     await course.fill('Readable');
     const result = page.getByRole('option', { name: 'Readable Science · 1 class group', exact: true });
     await result.scrollIntoViewIfNeeded(); await result.click({ trial: true });

@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { ScrollReveal } from '../../../../../../frontend/src/app/shared/workspace/scroll-reveal';
 import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -11,7 +12,7 @@ import { isoDay, money } from '../finance-shared';
 @Component({
   selector: 'sfu-finance-overview',
   standalone: true,
-  imports: [ScrollReveal, DateTimePicker, FormsModule, RouterLink, FinanceTabs],
+  imports: [FilterPopover, ScrollReveal, DateTimePicker, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance-overview.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

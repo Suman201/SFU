@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import os from 'node:os';
 import path from 'node:path';
-import { startAcceptanceStack, seedClassroom, login, enterTeacherClassroom, enterStudentClassroom, draw, assertBoardsEqual, takeOffline, waitJoined } from './helpers/whiteboard-classroom';
+import { startAcceptanceStack, seedClassroom, login, enterTeacherClassroom, enterStudentClassroom, draw, pointerStroke, assertBoardsEqual, takeOffline, waitJoined } from './helpers/whiteboard-classroom';
 import { runtimeUrl } from './helpers/local-ui-stack';
 
 test('P0 paid learner journey: real login, checkout, media, reconnect, recording, private questions and teacher replies', async ({}, info) => {
@@ -47,7 +47,11 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
   try {
     fixture = await seedClassroom({ enrollStudent: false, batchName: 'P0 learning journey ' + randomUUID() });
     const db = await mongoose.createConnection(process.env.MONGODB_URI!).asPromise();
-    try { await db.db!.collection('batches').updateOne({ _id: fixture.batchId as any }, { $set: { feeAmount: 100, feeMinor: 10000, feeCurrency: 'USD' } }); }
+    try {
+      await db.db!.collection('batches').updateOne({ _id: fixture.batchId as any }, { $set: { feeAmount: 100, feeMinor: 10000, feeCurrency: 'USD' } });
+      // Discovery only lists future sessions. Keep this class inside the early join window.
+      await db.db!.collection('class_sessions').updateOne({ _id: fixture.sessionId as any }, { $set: { scheduledAt: new Date(Date.now() + 5 * 60_000) } });
+    }
     finally { await db.close(); }
     await step('teacher and student log in through the real website', async () => {
       teacherToken = await uiLogin(teacher, 'teacher', 'teacher.one@example.com');
@@ -70,7 +74,11 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
       await teacher.getByRole('button', { name: 'Pen settings', exact: true }).click();
       await teacher.getByRole('slider', { name: 'Pen width', exact: true }).fill('6');
       await teacher.getByRole('button', { name: 'Pen settings', exact: true }).click();
-      await draw(teacher, 0); await assertBoardsEqual(teacher, student);
+      // Multiple lines keep the ink sample detectable when the video is downsampled.
+      await draw(teacher, 0);
+      await pointerStroke(teacher, 3);
+      await pointerStroke(teacher, 6);
+      await assertBoardsEqual(teacher, student);
       await student.getByRole('button', { name: 'Close whiteboard', exact: true }).click();
       await expect.poll(() => student.locator('video.stage-video').evaluateAll(elements => elements.some(element => { const video = element as HTMLVideoElement; return video.videoWidth > 0 && video.getVideoPlaybackQuality().totalVideoFrames > 0; })), { timeout: 30000 }).toBe(true);
     });

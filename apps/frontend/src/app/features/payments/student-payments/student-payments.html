@@ -13,19 +13,19 @@
 
   <section class="stat-grid workspace-summary" aria-label="Payment summary">
     <article class="stat tone-green">
-      <span>Total paid</span>
+      <span>Paid on this page</span>
       <strong class="money">{{ money(totals().paidMinor, totals().currency) }}</strong>
       <small>{{ totals().count }} {{ totals().count === 1 ? 'payment' : 'payments' }}</small>
     </article>
     <article class="stat tone-coral">
-      <span>Refunded</span>
+      <span>Refunded on this page</span>
       <strong class="money">{{ money(totals().refundedMinor, totals().currency) }}</strong>
       <small>Returned to your payment method</small>
     </article>
     <article class="stat tone-amber">
       <span>Awaiting payment</span>
       <strong>{{ totals().open }}</strong>
-      <small>Open checkouts</small>
+      <small>Open checkouts on this page</small>
     </article>
   </section>
 
@@ -37,13 +37,14 @@
     <div class="data-table-toolbar">
       <div>
         <h2 id="payment-history-title" class="payment-history-title">Payment history</h2>
-        <div class="table-view-tabs" role="group" aria-label="Filter payments">
-          @for (item of filters; track item.id) {
-            <button type="button" class="filter-chip" [class.active]="filter() === item.id" [attr.aria-pressed]="filter() === item.id" (click)="filter.set(item.id)">
-              {{ item.label }}
-            </button>
-          }
-        </div>
+        <sfu-filter-popover label="Filter payments" [values]="{ Status: statusChoice() }" [busy]="loading()"
+          (removeFilter)="changeStatus('all')">
+          <label>Payment status
+            <select [value]="filter()" (change)="changeStatus($any($event.target).value)" [disabled]="loading()">
+              @for (item of filters; track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+            </select>
+          </label>
+        </sfu-filter-popover>
       </div>
       <button type="button" class="table-action" (click)="load()" [disabled]="loading()">Refresh</button>
     </div>
@@ -64,14 +65,14 @@
         <tbody>
           @if (loading()) {
             <tr class="empty-row"><td colspan="7">Loading payments…</td></tr>
-          } @else if (!filtered().length) {
+          } @else if (!rows().length) {
             <tr class="empty-row">
               <td colspan="7">
-                @if (rows().length) { No payments match this filter. } @else { You have not paid for any classes yet. }
+                @if (filter() !== 'all') { No payments match this filter. } @else { You have not paid for any classes yet. }
               </td>
             </tr>
           } @else {
-            @for (row of filtered(); track row.id) {
+            @for (row of rows(); track row.id) {
               <tr>
                 <td>
                   <div class="cell-stack">

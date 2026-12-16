@@ -12,13 +12,25 @@
   </section>
   @if(firstLesson()) {
     <section class="learning-welcome" aria-labelledby="welcome-title">
-      <div><p class="ui-kicker">Start learning</p><h2 id="welcome-title">No classes yet</h2><p>Choose a teacher or a class that fits your goal. Once you book, your next lesson and learning materials will appear here.</p><div class="welcome-actions"><a class="ui-button primary" routerLink="/teachers">Find a teacher <sfu-ui-icon name="arrow-right" /></a><a class="ui-button" routerLink="/student/explore">Explore classes</a></div></div>
-      <ol><li><strong>Choose your teacher</strong><span>Compare subjects, teaching experience and available lessons.</span></li><li><strong>Book a lesson or join a class</strong><span>Review the schedule and total price before confirming.</span></li><li><strong>Learn, practise and follow up</strong><span>Join from this dashboard, find homework and ask your teacher questions after class.</span></li></ol>
+      <div>
+        <p class="ui-kicker">Start learning</p>
+        <h2 id="welcome-title">No classes yet</h2>
+        <p>Choose a teacher for one-to-one lessons or join a group class. Your next lesson and materials will appear here.</p>
+        <div class="welcome-actions">
+          <a class="ui-button primary" routerLink="/teachers">Find a teacher <sfu-ui-icon name="arrow-right" /></a>
+          <a class="ui-button" routerLink="/student/explore">Explore classes</a>
+        </div>
+      </div>
+      <ol>
+        <li><strong>Choose your teacher</strong><span>Compare subjects, teaching experience and available lessons.</span></li>
+        <li><strong>Book a lesson or join a class</strong><span>Review the schedule and total price before confirming.</span></li>
+        <li><strong>Learn, practise and follow up</strong><span>Join here, find homework and ask questions after class.</span></li>
+      </ol>
     </section>
     <section class="welcome-resources" sfuScrollReveal><h2>Prepare for your first lesson</h2><p>Know what to bring, check your device and think about what you want to learn.</p><a class="ui-button" routerLink="/resources/prepare-for-your-first-lesson">Read the preparation guide</a></section>
   } @else {
   <section class="learning-overview" aria-label="Learning overview">
-    <article class="next-lesson">
+    <article class="next-lesson" [class.work-feature]="!!nextLesson()">
       @if (nextLesson(); as next) {
         <div class="next-heading">
           <sfu-lesson-date [start]="next.session!.scheduledAt" />
@@ -97,12 +109,12 @@
       <h2>At a glance</h2>
       <div>
         <span>Active class groups</span
-        ><strong>{{ activeEnrolledBatches().length }}</strong>
+        ><strong>{{ enrollment.loadingEnrolledBatches() || enrollment.enrolledBatchesError() ? "—" : activeEnrolledBatches().length }}</strong>
       </div>
       <div>
         <span>Assignments due</span
         ><strong>{{
-          assignmentsLoading() ? "—" : dueAssignments().length
+          assignmentsLoading() || assignmentsError() ? "—" : dueAssignments().length
         }}</strong>
       </div>
       <a routerLink="/student/progress"
@@ -113,6 +125,10 @@
     </aside>
   </section>
 
+  @if (activeEnrolledBatches().length && !scheduleUnavailable() && !currentSessionLoadingIds().size) {
+    <sfu-activity-chart heading="Next seven days" caption="Next lesson in each active group"
+      [timeline]="true" [points]="lessonWeek()" empty="No upcoming lessons this week. Check your calendar for later dates." />
+  }
   <section class="enrolled-panel" sfuScrollReveal>
     <header>
       <div>
@@ -286,9 +302,12 @@
         }
       </div>
     } @else {
-      <div class="empty-state compact">
-        <h3>No active homework</h3>
-        <p>New assignments from your teachers will appear here.</p>
+      <div class="empty-state compact assignment-empty">
+        <div>
+          <h3>No active homework</h3>
+          <p>New assignments from your teachers will appear here.</p>
+        </div>
+        <a routerLink="/class-library">Review materials <sfu-ui-icon name="arrow-right" /></a>
       </div>
     }
   </section>

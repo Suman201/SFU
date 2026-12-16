@@ -21,6 +21,8 @@ import {
   type BookingBatchCatalogue,
   type BookingCatalogue,
   type BookingOrder,
+  type BookingHistoryQuery,
+  type BookingHistoryPage,
   type BookingInvoiceSource,
   type LessonOffer,
   type LessonSlot,
@@ -882,26 +884,68 @@ export class BookingsService {
       await this.reconcileOrder(id);
     return this.getOrder(user, id);
   }
-  async list(
-    user: AuthenticatedUser,
-    role: 'student' | 'teacher' | 'admin' = 'student',
-  ): Promise<BookingOrder[]> {
-    if (role === 'admin' && !this.admin(user))
-      throw new ForbiddenException('Administrator access required.');
-    if (role === 'teacher' && !user.roles.includes('TEACHER'))
-      throw new ForbiddenException('Teacher access required.');
-    const filter =
-      role === 'admin'
-        ? {}
-        : role === 'teacher'
-          ? { teacherId: user.sub }
-          : { studentId: user.sub };
-    const orders = await this.orders
-      .find(filter)
-      .sort({ createdAt: -1 })
-      .limit(100);
-    return Promise.all(orders.map((order) => this.view(order, user)));
+  async list(user: AuthenticatedUser, role: 'student' | 'teacher' | 'admin' = 'student'): Promise<BookingOrder[]> {
+    return (await this.history(user, role, { limit: 100 })).items;
   }
+
+  async history(
+    user: AuthenticatedUser,
+    role: 'student' | 'teacher' | 'admin',
+    query: BookingHistoryQuery,
+  ): Promise<BookingHistoryPage> {
+    if (role === 'admin' && !this.admin(user)) throw new ForbiddenException('Administrator access required.');
+    if (role === 'teacher' && !user.roles.includes('TEACHER')) throw new ForbiddenException('Teacher access required.');
+    const limit = Number(query.limit ?? 25);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('Select 1 to 100 bookings.');
+    const filter: Record<string, unknown> = role === 'admin' ? {} : role === 'teacher' ? { teacherId: user.sub } : { studentId: user.sub };
+    const groups = new Map([
+      ['open', ['awaiting_payment', 'processing', 'payment_review']],
+      ['refunds', ['refund_pending', 'refunded']],
+      ['closed', ['cancelled', 'expired']],
+    ]);
+    if (query.status && query.status !== 'all') {
+      const group = groups.get(query.status);
+      if (group) filter.status = { $in: group };
+      else if (['confirmed', ...Array.from(groups.values()).flat()].includes(query.status)) filter.status = query.status;
+      else throw new BadRequestException('Invalid booking status.');
+    }
+    if (query.q !== undefined && (typeof query.q !== 'string' || query.q.length > 120))
+      throw new BadRequestException('Use up to 120 characters to search bookings.');
+    if (query.q?.trim()) {
+      const term = new RegExp(query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [{ title: term }, { teacherName: term }, { studentName: term }];
+    }
+    if (query.after !== undefined) {
+      try {
+        if (typeof query.after !== 'string' || query.after.length > 512) throw new Error();
+        const { time, id } = JSON.parse(Buffer.from(query.after, 'base64url').toString());
+        if (typeof id !== 'string' || !id || typeof time !== 'string' || new Date(time).toISOString() !== time) throw new Error();
+        const createdAt = new Date(time);
+        filter.$and = [{ $or: [{ createdAt: { $lt: createdAt } }, { createdAt, _id: { $lt: id } }] }];
+      } catch {
+        throw new BadRequestException('Invalid booking cursor.');
+      }
+    }
+    const orders = await this.orders.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1);
+    const page = orders.slice(0, limit);
+    const byOrder = new Map<string, BookingRefundDocument[]>();
+    if (page.length) {
+      const refunds = await this.refunds.find({ orderId: { $in: page.map(row => row.id) } }).sort({ createdAt: 1, _id: 1 }).lean();
+      for (const refund of refunds) {
+        const group = byOrder.get(refund.orderId) ?? [];
+        group.push(refund);
+        byOrder.set(refund.orderId, group);
+      }
+    }
+    const last = page.at(-1);
+    return {
+      items: await Promise.all(page.map(order => this.view(order, user, byOrder.get(order.id) ?? []))),
+      ...(orders.length > limit && last ? {
+        nextCursor: Buffer.from(JSON.stringify({ time: last.createdAt.toISOString(), id: last.id })).toString('base64url'),
+      } : {}),
+    };
+  }
+
   async ownedOrder(
     user: AuthenticatedUser,
     id: string,

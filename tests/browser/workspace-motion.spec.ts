@@ -61,6 +61,11 @@ test('dashboard sections enter once and stay still for keyboard and reduced moti
           };
         }, { role, token: tokens[role] });
         await page.goto(url);
+        const feature = page.locator('.work-feature');
+        await expect(feature).toBeVisible();
+        // A plain component background can accidentally override the dark
+        // surface while leaving the light foreground in place.
+        await expect(feature).toHaveCSS('background-image', /linear-gradient/);
         const section = page.locator(selector);
         await expect(section).toBeVisible();
         await expect(section).not.toBeInViewport();
@@ -79,6 +84,24 @@ test('dashboard sections enter once and stay still for keyboard and reduced moti
         await scrollToSection(page, selector);
         await expect(page.locator('[data-entrances]')).toHaveCount(0);
         await expect(section).toHaveCSS('opacity', '1');
+
+        const chart = page.getByRole('figure', {
+          name: role === 'student' ? 'Next seven days' : role === 'teacher' ? 'Class capacity' : 'Accounts by role',
+        });
+        await expect(chart).toBeVisible();
+        const rows = chart.getByRole('listitem');
+        if (role === 'student') {
+          await expect(rows).toHaveCount(7);
+          // The one reservation above must produce one lesson, even across a week boundary.
+          expect((await rows.locator('b').allTextContents()).map(Number).sort()).toEqual([0, 0, 0, 0, 0, 0, 1]);
+        } else if (role === 'teacher') {
+          await expect(rows).toHaveCount(1);
+          await expect(rows).toContainText('Introduction to geometry');
+          await expect(rows.locator('b')).toHaveText('1 / 1');
+        } else {
+          await expect(rows.locator('span')).toHaveText(['Students', 'Teachers', 'Administrators']);
+        }
+        await expect(chart.locator('.track i[style*="100%"]').first()).toBeVisible();
         if (role === 'admin') {
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           await page.goto(url);

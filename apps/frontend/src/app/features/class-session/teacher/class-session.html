@@ -1,4 +1,3 @@
-<!-- <sfu-header /> -->
 @if (loading()) {
   <main class="class-session-state">
     <h1>Loading classroom</h1>
@@ -104,14 +103,16 @@
     (pointercancel)="endSidebarResize($event)"
   >
     <section class="participants-pane" aria-label="Participants">
-      <div class="participants-header">
+      <header class="participants-header">
         <div>
-          <p class="eyebrow">Live class</p>
-          <h2>{{ session()?.title ?? 'Participants' }}</h2>
+          <p class="lesson-state" [class.live]="sessionLive()">{{ sessionLive() ? 'Live class' : 'Preparing class' }}</p>
+          <h2 [title]="session()?.title ?? 'Participants'">{{ session()?.title ?? 'Participants' }}</h2>
         </div>
         <div class="participants-header-actions">
           <sfu-device-setup-dialog [previewStream]="webrtc.localStream()" [error]="preflightOpen() ? preflightError() : mediaError()" (microphoneSelected)="preflightOpen() ? switchPreflightMicrophone($event) : switchMicrophone($event)" (cameraSelected)="preflightOpen() ? switchPreflightCamera($event) : switchCamera($event)" />
-          <span class="count">{{ participants().length }}</span>
+          <button type="button" class="people-jump" (click)="roster.focus()" [attr.aria-label]="'View participants (' + participants().length + ')'">
+            People <strong>{{ participants().length }}</strong>
+          </button>
           <button
             class="media-drawer-trigger"
             type="button"
@@ -126,7 +127,7 @@
             <span class="class-actions-label">Class actions</span><span class="class-actions-dots" aria-hidden="true"></span>
           </button>
         </div>
-      </div>
+      </header>
 
       <button
         class="media-summary-strip"
@@ -483,7 +484,7 @@
         </section>
       }
 
-      <div class="participant-list">
+      <div class="participant-list" #roster tabindex="-1" role="group" aria-label="Class participants">
         @for (participant of participants(); track participant.id) {
           @let mediaState = participantMediaState(participant.id);
           @let videoStream = studentVideoStream(participant.id);

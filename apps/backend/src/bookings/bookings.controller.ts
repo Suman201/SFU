@@ -1,3 +1,4 @@
+import type { BookingHistoryQuery } from '@native-sfu/contracts';
 import {
   AdminBookingOperationsService,
   AdminBookingQueryDto,
@@ -100,8 +101,9 @@ export class BookingsController {
   ) {
     return this.bookings.reserveBatch(user, id, body);
   }
-  @Get('orders') list(@CurrentUser() user: AuthenticatedUser) {
-    return this.bookings.list(user);
+  @Get('orders') list(@CurrentUser() user: AuthenticatedUser, @Query() query: BookingHistoryQuery) {
+    // Existing clients expect an array when no paging or filters are requested.
+    return Object.keys(query).length ? this.bookings.history(user, 'student', query) : this.bookings.list(user);
   }
   @Get('orders/:id') get(
     @CurrentUser() user: AuthenticatedUser,
@@ -225,8 +227,9 @@ export class TeacherBookingsController {
   ) {
     return this.bookings.withdrawSlot(user, id);
   }
-  @Get('orders') list(@CurrentUser() user: AuthenticatedUser) {
-    return this.bookings.list(user, 'teacher');
+  @Get('orders') list(@CurrentUser() user: AuthenticatedUser, @Query() query: BookingHistoryQuery) {
+    // Existing clients expect an array when no paging or filters are requested.
+    return Object.keys(query).length ? this.bookings.history(user, 'teacher', query) : this.bookings.list(user, 'teacher');
   }
 }
 

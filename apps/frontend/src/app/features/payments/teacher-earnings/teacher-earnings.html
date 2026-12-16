@@ -1,8 +1,7 @@
 <sfu-header />
-<main class="pay-shell site-page">
+<main class="pay-shell site-page earnings-page">
   <section class="pay-head">
     <div>
-      <p class="eyebrow">Payouts</p>
       <h1>Earnings</h1>
       <p>{{ intro() }}</p>
     </div>
@@ -23,16 +22,16 @@
   @if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
 
   @if (balance(); as b) {
-    <section class="stat-grid" aria-label="Balances">
-      <article class="stat tone-rose">
+    <section class="stat-grid earnings-balances" aria-label="Balances">
+      <article class="stat work-feature">
         <span>Available to withdraw</span>
         <strong class="money">{{ money(b.availableMinor, b.currency) }}</strong>
-        <small>{{ b.payoutBlockedReason ? 'Payout temporarily unavailable' : 'Ready for a payout request' }}</small>
+        <small>{{ payoutStatus() }}</small>
       </article>
       <article class="stat tone-amber">
         <span>Pending</span>
         <strong class="money">{{ money(b.pendingMinor, b.currency) }}</strong>
-        <small>Bookings are released after completion and their agreed holding period.</small>
+        <small>{{ b.pendingMinor ? 'Released after the lesson and its holding period.' : 'No payments awaiting release' }}</small>
       </article>
       <article class="stat tone-coral">
         <span>In payout</span>
@@ -42,7 +41,7 @@
       <article class="stat tone-green">
         <span>Paid out</span>
         <strong class="money">{{ money(b.paidOutMinor, b.currency) }}</strong>
-        <small>Sent to your payout account</small>
+        <small>{{ b.paidOutMinor ? 'Sent to your payout account' : 'No completed payouts' }}</small>
       </article>
       @if (b.frozenMinor) {
         <article class="stat tone-rose">
@@ -58,8 +57,8 @@
         <h2 id="breakdown-title">How your earnings add up</h2>
         <dl class="summary-list">
           <div><dt>Lesson fees before tax</dt><dd class="money">{{ money(b.grossMinor, b.currency) }}</dd></div>
-          <div><dt>Platform fees at agreed rates</dt><dd class="money">−{{ money(b.commissionMinor, b.currency) }}</dd></div>
-          <div><dt>Refunds and chargebacks (your share)</dt><dd class="money">−{{ money(refundShare(b), b.currency) }}</dd></div>
+          <div><dt>Platform fees at agreed rates</dt><dd class="money">{{ b.commissionMinor ? '−' : '' }}{{ money(b.commissionMinor, b.currency) }}</dd></div>
+          <div><dt>Refunds and chargebacks (your share)</dt><dd class="money">{{ refundShare(b) ? '−' : '' }}{{ money(refundShare(b), b.currency) }}</dd></div>
           <div class="total">
             <dt>Your total earnings</dt>
             <dd class="money">{{ money(totalEarnings(b), b.currency) }}</dd>
@@ -117,6 +116,17 @@
           Payouts · {{ payoutTotal() }}
         </button>
       </div>
+      @if (tab() === 'transactions') {
+        <sfu-filter-popover label="Filter transactions" [values]="{ Activity: activityLabel() }"
+          (removeFilter)="changeActivity('')">
+          <label>Activity
+            <select [value]="activity()" (change)="changeActivity($any($event.target).value)">
+              <option value="">All activities</option>
+              @for (item of activities; track item) { <option [value]="item">{{ entryLabel(item) }}</option> }
+            </select>
+          </label>
+        </sfu-filter-popover>
+      }
     </div>
 
     @if (tab() === 'transactions') {
@@ -156,7 +166,7 @@
                 </td>
               </tr>
             } @empty {
-              <tr class="empty-row" role="row"><td colspan="6" role="cell" data-label="Date">No earnings yet. Payments for your paid classes will appear here.</td></tr>
+              <tr class="empty-row" role="row"><td colspan="6" role="cell" data-label="Date">{{ activity() ? 'No transactions match this activity.' : 'No earnings yet. Payments for your paid classes will appear here.' }}</td></tr>
             }
           </tbody>
         </table>

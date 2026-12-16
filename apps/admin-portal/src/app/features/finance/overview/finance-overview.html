@@ -32,14 +32,19 @@
     </div>
   </div>
   <form class="data-table-filters" (ngSubmit)="load()">
-    <label class="filter-field">
-      <span>From</span>
-      <input sfuDateTime type="date" name="from" aria-label="From" [ngModel]="from()" (ngModelChange)="from.set($event)" />
-    </label>
-    <label class="filter-field">
-      <span>To</span>
-      <input sfuDateTime type="date" name="to" aria-label="To" [ngModel]="to()" (ngModelChange)="to.set($event)" />
-    </label>
+    <sfu-filter-popover label="Date range" [submitParent]="true" [busy]="loading()"
+      [values]="{ Period: from() + ' – ' + to() }" (removeFilter)="preset(30)">
+      <div class="advanced-filter-fields">
+        <label class="filter-field">
+          <span>From</span>
+          <input sfuDateTime type="date" name="from" aria-label="From" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+        </label>
+        <label class="filter-field">
+          <span>To</span>
+          <input sfuDateTime type="date" name="to" aria-label="To" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+        </label>
+      </div>
+    </sfu-filter-popover>
     <label class="filter-field">
       <span>Currency</span>
       <select name="currency" aria-label="Report currency" [ngModel]="currency()" (ngModelChange)="currency.set($event)">@for (code of currencies; track code) { <option [value]="code">{{ code }}</option> }</select>

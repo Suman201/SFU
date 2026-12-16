@@ -123,6 +123,8 @@ BookingOrderSchema.index(
 BookingOrderSchema.index({ status: 1, nextReconcileAt: 1 });
 BookingOrderSchema.index({ 'earningsPolicy.version': 1, earningsReleasedAt: 1, earningsNextCheckAt: 1 });
 BookingOrderSchema.index({ createdAt: -1, _id: -1 });
+BookingOrderSchema.index({ studentId: 1, createdAt: -1, _id: -1 });
+BookingOrderSchema.index({ teacherId: 1, createdAt: -1, _id: -1 });
 BookingOrderSchema.index({ paidAt: 1, 'invoiceSource.currency': 1 });
 BookingOrderSchema.index({ cancelledAt: 1, 'invoiceSource.currency': 1 });
 

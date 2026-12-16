@@ -27,7 +27,7 @@
     <div class="data-table-toolbar">
       <div class="table-heading-meta">
         <h2>Bookings</h2>
-        <span class="table-count-badge">{{data().total}} bookings</span>
+        <span class="table-count-badge">{{ data().total }} {{ data().total === 1 ? 'booking' : 'bookings' }}</span>
       </div>
       <button
         class="table-action"
@@ -47,7 +47,7 @@
             class="data-table-search"
             name="search"
             [(ngModel)]="query.search"
-            placeholder="Reference, student, teacher, or lesson"
+            placeholder="Name, lesson or reference"
             aria-label="Search bookings"
             maxlength="150"
             type="search"
@@ -80,14 +80,7 @@
         </select>
       </label>
 
-      <details class="advanced-filters">
-        <summary>
-          <admin-icon name="filter" />
-          <span>More filters</span>
-          @if (advancedFilterCount() > 0) {
-          <span class="filter-badge">{{ advancedFilterCount() }}</span>
-          }
-        </summary>
+      <sfu-filter-popover [count]="advancedFilterCount()" [submitParent]="true">
         <div class="advanced-filter-fields">
           <label
             ><span>Currency</span
@@ -125,7 +118,7 @@
               [(ngModel)]="query.dateTo"
           /></label>
         </div>
-      </details>
+      </sfu-filter-popover>
 
       <div class="filter-actions">
         <button class="table-action primary" [disabled]="loading()" type="submit">
@@ -161,46 +154,46 @@
     </div>
     }
     <div class="data-table-wrap" sfuTableScroll aria-label="Bookings table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Booking</th>
-            <th>Student</th>
-            <th>Teacher</th>
-            <th>Starts</th>
-            <th>Total</th>
-            <th>Refunded / pending</th>
-            <th>Status</th>
-            <th>Action</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Booking</th>
+            <th role="columnheader" scope="col">Student</th>
+            <th role="columnheader" scope="col">Teacher</th>
+            <th role="columnheader" scope="col">Starts</th>
+            <th role="columnheader" scope="col">Total</th>
+            <th role="columnheader" scope="col">Refunded / pending</th>
+            <th role="columnheader" scope="col">Status</th>
+            <th role="columnheader" scope="col">Action</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for(order of data().items;track order.id){
-          <tr>
-            <td><strong>{{order.title}}</strong><small>{{order.id}}</small></td>
-            <td>{{order.studentName}}</td>
-            <td>{{order.teacherName}}</td>
-            <td>{{date(order.startsAt)}}</td>
-            <td>{{exact(order.price)}}</td>
-            <td>
+          <tr role="row">
+            <td role="cell" data-label="Booking"><strong>{{order.title}}</strong><small>{{order.id}}</small></td>
+            <td role="cell" data-label="Student">{{order.studentName}}</td>
+            <td role="cell" data-label="Teacher">{{order.teacherName}}</td>
+            <td role="cell" data-label="Starts">{{date(order.startsAt)}}</td>
+            <td role="cell" data-label="Total">{{exact(order.price)}}</td>
+            <td role="cell" data-label="Refunded / pending">
               {{exact({amountMinor:order.refundedMinor,currency:order.price.currency})}}
               /
               {{exact({amountMinor:order.refundPendingMinor,currency:order.price.currency})}}
             </td>
-            <td>
+            <td role="cell" data-label="Status">
               <span class="data-pill"
                 >{{order.status.replaceAll('_',' ')}}</span
               >
             </td>
-            <td>
+            <td role="cell" data-label="Action">
               <button class="table-action" type="button" (click)="open(order)">
                 Manage
               </button>
             </td>
           </tr>
           }@empty{
-          <tr>
-            <td colspan="8">
+          <tr role="row">
+            <td role="cell" colspan="8">
               {{loading()?'Loading bookings…':'No bookings match these
               filters.'}}
             </td>
@@ -210,7 +203,7 @@
       </table>
     </div>
     <footer class="data-table-footer">
-      <span>Page {{data().page}} · {{data().total}} matching bookings</span>
+      <span>Page {{data().page}} · {{ data().total }} matching {{ data().total === 1 ? 'booking' : 'bookings' }}</span>
       <div class="actions">
         <button
           class="table-action"

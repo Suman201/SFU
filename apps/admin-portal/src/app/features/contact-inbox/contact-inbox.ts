@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminLookupService } from '../../core/services/admin-lookup.service';
@@ -29,7 +30,7 @@ type ContactPriorityFilter = ContactSubmissionPriority | 'all';
 @Component({
   selector: 'sfu-contact-inbox',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, TitleCasePipe, AdminIcon],
   templateUrl: './contact-inbox.html',
   styleUrl: './contact-inbox.scss',
   changeDetection: ChangeDetectionStrategy.Eager

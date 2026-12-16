@@ -159,13 +159,17 @@
     </div>
   </div>
   <div class="data-table-filters">
-    <label class="filter-field">
-      <span>Entry type</span>
-      <select name="type" aria-label="Entry type" [ngModel]="type()" (ngModelChange)="setType($event)">
-        <option value="all">All entry types</option>
-        @for (item of types; track item) { <option [value]="item">{{ entryLabels[item] }}</option> }
-      </select>
-    </label>
+    <sfu-filter-popover label="Filter entries" [values]="{ Type: type() === 'all' ? '' : type() }" (removeFilter)="setType('all')">
+      <div class="advanced-filter-fields">
+        <label class="filter-field">
+          <span>Entry type</span>
+          <select name="type" aria-label="Entry type" [ngModel]="type()" (ngModelChange)="setType($event)">
+            <option value="all">All entry types</option>
+            @for (item of types; track item) { <option [value]="item">{{ entryLabels[item] }}</option> }
+          </select>
+        </label>
+      </div>
+    </sfu-filter-popover>
   </div>
   <div class="data-table-wrap" style="--data-table-min-width: 980px" sfuTableScroll aria-label="Journal table">
     <table class="data-table">

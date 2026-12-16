@@ -260,3 +260,72 @@ test('real reservations, hosted checkout handoff, invoices and verified refunds'
     await stack.stop();
   }
 });
+
+test('student and teacher booking history reaches older reservations', async ({ browser, request }, info) => {
+  const { seedBookingHistory } = require('./helpers/booking-history.cjs');
+  const stack = await startBookingStack();
+  const ui = await startBuiltUiTestServer(stack.origin, path.resolve('apps/frontend/dist/frontend/browser'));
+  const folder = process.env.BOOKING_UI_OUTPUT || info.outputPath('history');
+  try {
+    await mkdir(folder, { recursive: true });
+    await seedBookingHistory(stack);
+    for (const role of ['student', 'teacher']) {
+      const response = await request.post(stack.origin + '/api/v1/auth/login', {
+        data: { email: stack.users[role].email, password: stack.password },
+      });
+      expect(response.ok()).toBeTruthy();
+      const session = await response.json();
+      const context = await browser.newContext({ viewport: { width: 1440, height: 980 } });
+      try {
+        await context.addInitScript((token: string) => {
+          sessionStorage.setItem('native-sfu.auth.accessToken', token);
+        }, (session.data ?? session).accessToken);
+        const page = await context.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(ui.origin + (role === 'student' ? '/bookings' : '/teacher/bookings'));
+        const table = page.locator('.booking-list tbody');
+        const controls = page.locator('.booking-list .data-table-footer');
+        await expect(table).toContainText('Lesson 104');
+        await expect(table).toContainText(role === 'student' ? 'Avery Morgan' : 'Sam Lee');
+        await expect(controls.getByText('Previous')).toBeDisabled();
+        await controls.getByText('Next').click();
+        await expect(table).toContainText('Lesson 79');
+        await expect(controls).toContainText('Page 2');
+        await expect(page.getByRole('searchbox', { name: 'Find a booking', exact: true })).toBeVisible();
+        await expect(table.locator(role === 'student' ? '[data-label="Teacher"]' : '[data-label="Student"]')).toHaveCount(25);
+        await controls.getByText('Previous').click();
+        await expect(table).toContainText('Lesson 104');
+        await page.getByRole('button', { name: 'More filters', exact: true }).click();
+        await page.getByRole('combobox', { name: 'Booking status' }).selectOption('closed');
+        await page.getByRole('button', { name: 'Done', exact: true }).click();
+        await expect(table).toContainText('Algebra [review]');
+        await page.locator('.booking-list input[name="query"]').fill('Algebra');
+        await expect(controls).toContainText('Page 1 · 1 booking');
+        await expect(controls.getByText('Next')).toBeDisabled();
+        await page.locator('.booking-list input[name="query"]').blur();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: path.join(folder, info.project.name + '-' + role + '-history.png'),
+          animations: 'disabled',
+        });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(table).toContainText('Algebra [review]');
+        await page.screenshot({
+          path: path.join(folder, info.project.name + '-' + role + '-mobile.png'),
+          fullPage: true, animations: 'disabled',
+        });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.getByRole('button', { name: 'Clear filters' }).click();
+        await expect(table).toContainText('Lesson 104');
+        expect(errors).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await ui.stop();
+    await stack.stop();
+  }
+});

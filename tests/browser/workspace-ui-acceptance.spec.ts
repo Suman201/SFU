@@ -358,9 +358,11 @@ test('P1 workspaces prioritize real lessons and support keyboard navigation, res
       .getByRole('button', { name: 'Clear filters', exact: true })
       .click();
     await expect(teacher.locator('.data-table tbody tr')).toHaveCount(3);
+    await teacher.getByRole('button', { name: 'More filters', exact: true }).click();
     await teacher
       .getByRole('combobox', { name: 'Class group status', exact: true })
       .selectOption('CANCELLED');
+    await teacher.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(
       teacher.getByText('No class groups match your search.', { exact: false }),
     ).toBeVisible();

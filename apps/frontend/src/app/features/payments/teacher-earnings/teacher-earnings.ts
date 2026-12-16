@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../shared/workspace/filter-popover';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -13,6 +14,7 @@ import {
   formatPaymentMoney,
   fromMinorUnits,
   payoutStatusLabel,
+  LEDGER_ENTRY_TYPES,
   type LedgerEntryType,
   type PayoutRecord,
   type PayoutStatus,
@@ -45,7 +47,7 @@ const ENTRY_LABELS: Record<LedgerEntryType, string> = {
 @Component({
   selector: 'sfu-teacher-earnings',
   standalone: true,
-  imports: [TableScroll, DatePipe, FormsModule, Footer, Header, RouterLink],
+  imports: [FilterPopover, TableScroll, DatePipe, FormsModule, Footer, Header, RouterLink],
   templateUrl: './teacher-earnings.html',
   styleUrl: '../payment-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -88,6 +90,18 @@ export class TeacherEarnings implements OnInit {
     return Boolean(summary?.payoutsEnabled && summary.payoutAccount.payoutsEnabled && balance && !balance.payoutBlockedReason && balance.minimumPayoutMinor !== undefined && balance.availableMinor >= balance.minimumPayoutMinor);
   });
 
+  protected readonly payoutStatus = computed(() => {
+    const balance = this.balance();
+    const summary = this.summary();
+    if (!balance || !summary) return '';
+    if (balance.payoutBlockedReason || !summary.payoutsEnabled) return 'Payouts temporarily unavailable';
+    if (!balance.availableMinor) return 'No funds available yet';
+    if (!summary.payoutAccount.connected || !summary.payoutAccount.payoutsEnabled) return 'Complete payout setup to withdraw';
+    if (balance.minimumPayoutMinor === undefined) return 'Payouts unavailable in this currency';
+    if (!this.canRequest()) return `Minimum payout ${this.money(balance.minimumPayoutMinor, balance.currency)}`;
+    return 'Ready for a payout request';
+  });
+
   ngOnInit(): void {
     const setup = this.route.snapshot.queryParamMap.get('payout_setup');
     if (setup === 'done') {
@@ -124,16 +138,33 @@ export class TeacherEarnings implements OnInit {
     });
   }
 
+  protected readonly activities = LEDGER_ENTRY_TYPES;
+  protected readonly activity = signal<LedgerEntryType | ''>('');
+  protected readonly activityLabel = computed(() => {
+    const type = this.activity();
+    return type ? this.entryLabel(type) : '';
+  });
+
+  protected changeActivity(type: LedgerEntryType | ''): void {
+    this.activity.set(type);
+    this.loadTransactions(1);
+  }
+
   protected loadTransactions(page: number): void {
     const version = ++this.transactionVersion;
-    this.api.earningsTransactions(page, this.currency()).subscribe({
+    this.api.earningsTransactions(page, this.currency(), this.activity()).subscribe({
       next: (result) => {
         if (version !== this.transactionVersion) return;
         this.transactions.set(result.items);
         this.transactionTotal.set(result.total);
         this.transactionPage.set(result.page);
       },
-      error: () => undefined,
+      error: (error) => {
+        if (version !== this.transactionVersion) return;
+        this.transactions.set([]);
+        this.transactionTotal.set(0);
+        this.error.set(paymentErrorMessage(error, 'Transactions could not be loaded.'));
+      },
     });
   }
 
@@ -214,7 +245,7 @@ export class TeacherEarnings implements OnInit {
   protected intro(): string {
     const summary = this.summary();
     const fee = summary ? ` (${bpsToPercentLabel(summary.commissionBps)})` : '';
-    return `Your share of lesson fees before tax, after the platform fee${fee}. Each booking keeps its agreed commission rate. Payment processing fees are paid by Sapiovian, not deducted from your share.`;
+    return `Your earnings exclude tax and the agreed platform fee${fee}. Sapiovian covers payment processing. Earlier bookings keep their original rate.`;
   }
 
   protected accountLine(currency: string): string {

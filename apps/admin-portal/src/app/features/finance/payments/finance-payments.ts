@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
@@ -14,7 +15,7 @@ import { buildActiveFilterChips, type ActiveFilterChip } from '../../../shared/f
 @Component({
   selector: 'sfu-finance-payments',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs, AdminIcon],
   templateUrl: './finance-payments.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +89,10 @@ export class FinancePaymentsPage implements OnInit {
     this.from.set('');
     this.to.set('');
     this.load(1);
+  }
+
+  protected advancedFilterCount(): number {
+    return this.activeChips().filter(chip => ['from', 'to'].includes(chip.key)).length;
   }
 
   protected activeChips(): ActiveFilterChip[] {

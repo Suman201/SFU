@@ -1,3 +1,4 @@
+import type { BookingHistoryPage, BookingHistoryQuery } from '@native-sfu/contracts';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
@@ -69,12 +70,11 @@ export class BookingsApi {
       >(`${this.root}/${batch ? 'batches' : 'slots'}/${encodeURIComponent(id)}/reserve`, body)
       .pipe(map((result) => this.unwrap(result)));
   }
-  orders(teacher = false) {
-    return this.http
-      .get<
-        BookingOrder[] | Envelope<BookingOrder[]>
-      >(`${this.root}/${teacher ? 'teacher/' : ''}orders`)
-      .pipe(map((body) => this.unwrap(body)));
+  orders(teacher: boolean, query: BookingHistoryQuery) {
+    return this.http.get<BookingHistoryPage | Envelope<BookingHistoryPage>>(
+      `${this.root}/${teacher ? 'teacher/' : ''}orders`,
+      { params: { limit: 25, ...query } },
+    ).pipe(map(body => this.unwrap(body)));
   }
   order(id: string, quiet = false) {
     return this.http

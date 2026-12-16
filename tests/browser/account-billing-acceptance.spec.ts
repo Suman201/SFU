@@ -189,7 +189,7 @@ test('billing centre saves defaults, combines purchases and downloads owned invo
     expect((await new AxeBuilder({ page }).include('.account-shell').withRules(['button-name', 'label', 'color-contrast']).analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.screenshot({ path: path.join(folder, 'billing-centre-dark.png'), fullPage: true });
     const purchaseCurrency = page.getByRole('combobox', { name: 'Purchase currency', exact: true });
-    if (!(await purchaseCurrency.isVisible())) await page.locator('.billing-filter-panel > summary').click();
+    if (!(await purchaseCurrency.isVisible())) await page.locator('.billing-filter-panel .filter-trigger').click();
     await expect(purchaseCurrency).toBeVisible();
     await purchaseCurrency.selectOption('JPY');
     await expect(page.getByRole('row').filter({ hasText: 'Billing algebra lesson' })).toHaveCount(0); await expect(page.getByRole('row').filter({ hasText: 'Billing yen lesson' })).toBeVisible();
@@ -243,11 +243,13 @@ test('promotion billing shares owned history, totals, invoices and refunds with 
     await expect(yenRow).toContainText('Promotion'); await expect(yenRow.getByRole('button', { name: 'View invoice', exact: true })).toBeVisible();
     await expect(yenRow.getByRole('link', { name: 'Purchase details' })).toHaveAttribute('href', '/teacher/promotions?order=' + yen.id);
     await expect(page.getByRole('row').filter({ hasText: 'Open promotion quote' })).toContainText('Quote before checkout tax');
+    await page.getByRole('button', { name: 'Filter purchases', exact: true }).click();
     await page.getByRole('combobox', { name: 'Purchase type', exact: true }).selectOption('promotion');
     await expect(page.getByRole('row').filter({ hasText: 'Personal booking purchase' })).toHaveCount(0); await expect(yenRow).toBeVisible(); await expect(totals).toContainText('US$27.00');
     await page.getByRole('combobox', { name: 'Purchase type', exact: true }).selectOption('booking'); await expect(page.getByRole('row').filter({ hasText: 'Personal booking purchase' })).toBeVisible(); await expect(yenRow).toHaveCount(0);
     await page.getByRole('combobox', { name: 'Purchase type', exact: true }).selectOption('payment'); await expect(page.getByRole('row').filter({ hasText: 'Personal class purchase' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Purchase type', exact: true }).selectOption('');
+    await page.keyboard.press('Escape');
     await yenRow.getByRole('button', { name: 'View invoice', exact: true }).click(); await expect(page).toHaveURL('https://invoice.stripe.com/i/' + yen.id);
     await page.goto(web.origin + '/account/billing');
     await api('admin', 'POST', 'admin/promotion-commerce/orders/' + yen.id + '/refund', { requestId: randomUUID(), reason: 'Unified billing browser refund.' });

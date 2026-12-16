@@ -1,10 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { FilterPopover } from '../../shared/workspace/filter-popover';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
-import type { BookingOrder } from '@native-sfu/contracts';
+import { Subscription, finalize, switchMap, timer } from 'rxjs';
+import type { BookingOrder, BookingHistoryQuery } from '@native-sfu/contracts';
 import { BookingsApi } from '../../core/services/bookings-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrencyService } from '../../core/services/currency.service';
@@ -13,7 +14,7 @@ import { Footer } from '../../shared/footer/footer';
 @Component({
   selector: 'sfu-my-bookings',
   standalone: true,
-  imports: [RouterLink, Header, Footer, FormsModule, TableScroll],
+  imports: [FilterPopover, RouterLink, Header, Footer, FormsModule, TableScroll],
   template: ` <sfu-header />
     <main class="booking-page site-page booking-list" id="main-content">
       <div class="list-heading">
@@ -33,12 +34,12 @@ import { Footer } from '../../shared/footer/footer';
       @if (error()) {
         <p class="notice error" role="alert">
           {{ error() }}
-          <button type="button" (click)="load()">Retry bookings</button>
+          <button type="button" (click)="load(cursors())">Retry bookings</button>
         </p>
       }
       <section class="data-table-shell">
         <div class="data-table-toolbar">
-          <h2>Recent bookings <span class="booking-count">{{ visibleOrders().length }}</span></h2>
+          <h2>Booking history</h2>
           <button
             class="secondary"
             type="button"
@@ -50,26 +51,29 @@ import { Footer } from '../../shared/footer/footer';
         </div>
         <form class="data-table-filters" (ngSubmit)="applySearch()">
           <label
-            >Find a recent booking<input
+            >Find a booking<input
               type="search"
               name="query"
-              placeholder="Lesson, student or teacher"
+              [placeholder]="teacher ? 'Lesson or student' : 'Lesson or teacher'"
               [ngModel]="query()"
-              (ngModelChange)="query.set($event)"
+              maxlength="120" (ngModelChange)="query.set($event); load([], 250)"
           /></label>
-          <label
-            >Booking status<select
-              name="status"
-              [ngModel]="filter()"
-              (ngModelChange)="filter.set($event)"
+          <sfu-filter-popover [values]="{ Status: bookingStatusLabel() }"
+            (removeFilter)="filter.set('all'); load()">
+            <label
+              >Booking status<select
+                name="status"
+                [ngModel]="filter()"
+                (ngModelChange)="filter.set($event); load()"
+              >
+                <option value="all">All bookings</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="open">Awaiting payment or review</option>
+                <option value="refunds">Refunds</option>
+                <option value="closed">Cancelled or expired</option>
+              </select></label
             >
-              <option value="all">All bookings</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="open">Awaiting payment or review</option>
-              <option value="refunds">Refunds</option>
-              <option value="closed">Cancelled or expired</option>
-            </select></label
-          >
+          </sfu-filter-popover>
           @if (query().trim() || filter() !== 'all') {
             <button type="button" (click)="resetFilters()">
               Clear filters
@@ -79,7 +83,7 @@ import { Footer } from '../../shared/footer/footer';
         <div
           class="data-table-wrap"
           sfuTableScroll
-          aria-label="Recent bookings table"
+          aria-label="Booking history"
           [attr.aria-busy]="loading()"
         >
           <table class="data-table mobile-cards" role="table">
@@ -96,7 +100,7 @@ import { Footer } from '../../shared/footer/footer';
               </tr>
             </thead>
             <tbody role="rowgroup">
-              @for (item of visibleOrders(); track item.id) {
+              @for (item of orders(); track item.id) {
                 <tr role="row">
                   <td role="cell" data-label="Lesson">
                     <strong>{{ item.title }}</strong
@@ -106,7 +110,7 @@ import { Footer } from '../../shared/footer/footer';
                         : 'One-to-one lesson'
                     }}</small>
                   </td>
-                  <td role="cell" data-label="Person">
+                  <td role="cell" [attr.data-label]="teacher ? 'Student' : 'Teacher'">
                     {{ teacher ? item.studentName : item.teacherName }}
                   </td>
                   <td role="cell" data-label="Date and time">
@@ -149,7 +153,11 @@ import { Footer } from '../../shared/footer/footer';
           </table>
         </div>
         <div class="data-table-footer">
-          {{ visibleOrders().length }} of {{ orders().length }} recent bookings
+          <span aria-live="polite">Page {{ cursors().length + 1 }} · {{ orders().length }} {{ orders().length === 1 ? 'booking' : 'bookings' }}</span>
+          <div class="actions">
+            <button type="button" class="secondary" [disabled]="loading() || !cursors().length" (click)="previous()">Previous</button>
+            <button type="button" class="secondary" [disabled]="loading() || !nextCursor()" (click)="next()">Next</button>
+          </div>
         </div>
       </section>
     </main>
@@ -165,51 +173,50 @@ export class MyBookings {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly query = signal('');
-  protected readonly filter = signal('all');
-  protected readonly visibleOrders = computed(() => {
-    const query = this.query().trim().toLocaleLowerCase(),
-      filter = this.filter();
-    return this.orders().filter(
-      (item) =>
-        (!query ||
-          `${item.title} ${item.teacherName} ${item.studentName}`
-            .toLocaleLowerCase()
-            .includes(query)) &&
-        (filter === 'all' ||
-          (filter === 'confirmed' && item.status === 'confirmed') ||
-          (filter === 'open' &&
-            ['awaiting_payment', 'processing', 'payment_review'].includes(
-              item.status,
-            )) ||
-          (filter === 'refunds' &&
-            ['refund_pending', 'refunded'].includes(item.status)) ||
-          (filter === 'closed' &&
-            ['cancelled', 'expired'].includes(item.status))),
-    );
-  });
-  protected applySearch(): void {
-    /* Filters apply as the user types. */
+  protected readonly filter = signal<NonNullable<BookingHistoryQuery['status']>>('all');
+  protected readonly cursors = signal<string[]>([]);
+  protected readonly nextCursor = signal<string | undefined>(undefined);
+  private request?: Subscription;
+
+  protected bookingStatusLabel(): string {
+    const names: Record<string, string> = {
+      all: '', confirmed: 'Confirmed', open: 'Awaiting payment or review', refunds: 'Refunds', closed: 'Cancelled or expired',
+    };
+    return names[this.filter()] ?? this.filter().replaceAll('_', ' ');
   }
+  protected applySearch(): void { this.load(); }
   protected resetFilters(): void {
     this.query.set('');
     this.filter.set('all');
-  }
-  constructor() {
     this.load();
   }
-  protected load(): void {
+  protected previous(): void { this.load(this.cursors().slice(0, -1)); }
+  protected next(): void {
+    const cursor = this.nextCursor();
+    if (cursor) this.load([...this.cursors(), cursor]);
+  }
+  constructor() { this.load(); }
+  protected load(cursors: string[] = [], delay = 0): void {
+    this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.api
-      .orders(this.teacher)
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe({
-        next: (rows) => this.orders.set(rows),
-        error: () => this.error.set('Bookings could not be loaded. Try again.'),
-      });
+    this.orders.set([]);
+    this.nextCursor.set(undefined);
+    this.cursors.set(cursors);
+    const after = cursors.at(-1);
+    this.request = timer(delay).pipe(
+      switchMap(() => this.api.orders(this.teacher, {
+        q: this.query().trim(), status: this.filter(), ...(after ? { after } : {}),
+      })),
+      finalize(() => this.loading.set(false)),
+      takeUntilDestroyed(this.destroy),
+    ).subscribe({
+      next: page => {
+        this.orders.set(page.items);
+        this.nextCursor.set(page.nextCursor);
+      },
+      error: () => this.error.set('Bookings could not be loaded. Try again.'),
+    });
   }
   protected date(value: string): string {
     return new Intl.DateTimeFormat(undefined, {

@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
@@ -28,7 +29,7 @@ type UserStatusFilter = AdminUserStatus | 'all';
 @Component({
   selector: 'sfu-admin-users-list',
   standalone: true,
-  imports: [TableScroll, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, TableScroll, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './users-list.html',
   styleUrl: './users-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

@@ -185,8 +185,8 @@ export class SessionChat {
     return participant ? `Message ${participant.name}` : 'Select a student';
   });
   protected readonly headerEyebrow = computed(() => {
-    if (!this.isTeacherChat()) return 'Private teacher thread';
-    return this.chatMode() === 'broadcast' ? 'Teacher announcement' : 'Private student thread';
+    if (!this.isTeacherChat()) return 'Only you and your teacher';
+    return this.chatMode() === 'broadcast' ? 'Visible to the whole class' : 'Private chat';
   });
   protected readonly headerTitle = computed(() => {
     if (!this.isTeacherChat()) return this.i18n.text('teacherChat');

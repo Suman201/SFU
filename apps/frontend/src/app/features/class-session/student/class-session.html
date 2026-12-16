@@ -75,12 +75,74 @@
   </main>
 } @else {
 <main [attr.lang]="i18n.locale()" class="student-session-shell" [class.has-pip]="pipProducer()" [class.prejoin-open]="!roomJoined()">
-  <section class="video-stage" aria-label="Class video">
   @if (roomJoined()) {
-    <div class="student-whiteboard-source">
-      <sfu-whiteboard-source [source]="whiteboardSourceChoice()" [student]="true" [disabled]="!deviceSharingConnected()" [busy]="deviceShareBusy()" [sharing]="deviceSharing()" [canShare]="canShareDevice()" [requestPending]="deviceShareRequested()" [presenter]="devicePresenterName()" [notice]="deviceShareNotice()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareDeviceWhiteboard()" (stop)="stopDeviceShare()" (request)="requestDeviceSharing()" (cancelRequest)="requestDeviceSharing(false)" />
-    </div>
+    <header class="lesson-bar">
+      <div class="student-whiteboard-source">
+        <sfu-whiteboard-source [source]="whiteboardSourceChoice()" [student]="true" [disabled]="!deviceSharingConnected()" [busy]="deviceShareBusy()" [sharing]="deviceSharing()" [canShare]="canShareDevice()" [requestPending]="deviceShareRequested()" [presenter]="devicePresenterName()" [notice]="deviceShareNotice()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareDeviceWhiteboard()" (stop)="stopDeviceShare()" (request)="requestDeviceSharing()" (cancelRequest)="requestDeviceSharing(false)" />
+      </div>
+      <nav class="lesson-actions" aria-label="Classroom actions">
+        @if (whiteboardAvailable()) {
+          <button
+            class="student-whiteboard-button"
+            aria-label="Board"
+            type="button"
+            aria-controls="student-whiteboard-control"
+            [attr.aria-expanded]="whiteboardDrawerOpen()"
+            [title]="whiteboardControlGranted() ? 'Whiteboard control' : 'Open saved whiteboard'"
+            (click)="toggleWhiteboardDrawer()"
+          >
+            <span class="board-icon" aria-hidden="true"></span>
+            <span class="action-text">Board</span>
+          </button>
+        }
+
+        <button
+          class="student-materials-button"
+          type="button"
+          aria-controls="student-session-materials"
+          [attr.aria-expanded]="materialsOpen()"
+          title="Class materials"
+          aria-label="Open class materials"
+          (click)="toggleMaterials()"
+        >
+          <span class="action-text">Materials</span>
+        </button>
+
+        <button
+          class="participants-button"
+          type="button"
+          aria-controls="student-session-participants"
+          [attr.aria-expanded]="participantsOpen()"
+          title="Participants"
+          aria-label="Open participants"
+          (click)="toggleParticipants()"
+        >
+          <span class="list-icon" aria-hidden="true"></span>
+          <strong>{{ participants().length }}</strong>
+        </button>
+
+        @if (session(); as activeSession) {
+          <a
+            class="student-support-button"
+            [routerLink]="desktopSession ? '/desktop/settings' : '/student/support'"
+            [queryParams]="{
+              issueType: 'audio_video',
+              batchId: activeSession.batchId,
+              sessionId: activeSession.sessionId,
+              roomId: activeSession.roomId,
+              subject: 'Live class issue'
+            }"
+            title="Get help"
+            aria-label="Get help with this class"
+          >
+            Help
+          </a>
+        }
+        <button class="student-support-button student-leave-button" type="button" (click)="leaveClassroom()">{{ i18n.text('leaveClass') }}</button>
+      </nav>
+    </header>
   }
+  <section class="video-stage" aria-label="Class video">
     <div class="video-frame" [class.screen-mode]="hasScreenShare()" [class.empty]="!stageStream()">
       @if (teacherReconnecting()) {
         <div class="teacher-reconnect-banner" role="status">
@@ -110,24 +172,24 @@
           <span>{{ stageStatusText() }}</span>
         </div>
       </div>
-
-      @if (pipProducer()) {
-        <aside class="teacher-pip" aria-label="Teacher camera">
-          @if (pipStream(); as stream) {
-            <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" (playbackBlocked)="handleTeacherVideoPlaybackBlocked($event)"></video>
-          } @else {
-            <div class="pip-placeholder">
-              <span class="speaker-avatar">{{ stageInitials() }}</span>
-            </div>
-          }
-          <footer>
-            <strong>{{ teacherName() }}</strong>
-            <span>Camera</span>
-          </footer>
-        </aside>
-      }
     </div>
   </section>
+
+  @if (pipProducer()) {
+    <aside class="teacher-pip" aria-label="Teacher camera">
+      @if (pipStream(); as stream) {
+        <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" (playbackBlocked)="handleTeacherVideoPlaybackBlocked($event)"></video>
+      } @else {
+        <div class="pip-placeholder">
+          <span class="speaker-avatar">{{ stageInitials() }}</span>
+        </div>
+      }
+      <footer>
+        <strong>{{ teacherName() }}</strong>
+        <span>Camera</span>
+      </footer>
+    </aside>
+  }
 
   @if (teacherAudioStream(); as audioStream) {
     <audio class="teacher-audio" autoplay [sfuMediaStream]="audioStream" (playbackBlocked)="handleTeacherAudioPlaybackBlocked($event)"></audio>
@@ -401,64 +463,6 @@
   }
 
   @if (roomJoined()) {
-  <button class="student-support-button student-leave-button" type="button" (click)="leaveClassroom()">{{ i18n.text('leaveClass') }}</button>
-  @if (whiteboardAvailable()) {
-    <button
-      class="student-whiteboard-button"
-      type="button"
-      aria-controls="student-whiteboard-control"
-      [attr.aria-expanded]="whiteboardDrawerOpen()"
-      [title]="whiteboardControlGranted() ? 'Whiteboard control' : 'Open saved whiteboard'"
-      (click)="toggleWhiteboardDrawer()"
-    >
-      <span class="board-icon" aria-hidden="true"></span>
-      Board
-    </button>
-  }
-
-  <button
-    class="student-materials-button"
-    type="button"
-    aria-controls="student-session-materials"
-    [attr.aria-expanded]="materialsOpen()"
-    title="Class materials"
-    aria-label="Open class materials"
-    (click)="toggleMaterials()"
-  >
-    Materials
-  </button>
-
-  @if (session(); as activeSession) {
-    <a
-      class="student-support-button"
-      [routerLink]="desktopSession ? '/desktop/settings' : '/student/support'"
-      [queryParams]="{
-        issueType: 'audio_video',
-        batchId: activeSession.batchId,
-        sessionId: activeSession.sessionId,
-        roomId: activeSession.roomId,
-        subject: 'Live class issue'
-      }"
-      title="Get help"
-      aria-label="Get help with this class"
-    >
-      Help
-    </a>
-  }
-
-  <button
-    class="participants-button"
-    type="button"
-    aria-controls="student-session-participants"
-    [attr.aria-expanded]="participantsOpen()"
-    title="Participants"
-    aria-label="Open participants"
-    (click)="toggleParticipants()"
-  >
-    <span class="list-icon" aria-hidden="true"></span>
-    <strong>{{ participants().length }}</strong>
-  </button>
-
   @if (participantsOpen()) {
     <button class="participants-backdrop" type="button" aria-label="Close participants" (click)="closeParticipants()"></button>
   }
@@ -501,8 +505,7 @@
       aria-label="Interactive whiteboard control"
     >
       <header>
-        <div>
-          <p>Whiteboard</p>
+        <div class="board-state">
           <h1>{{ whiteboardControlGranted() ? 'Your turn' : 'Shared board' }}</h1>
           <span>{{ whiteboardControlGranted() ? (whiteboardLocked() ? 'Board locked' : studentWhiteboardPermissionLabel()) : 'Read only' }}</span>
         </div>
@@ -570,9 +573,8 @@
     </div>
   </aside>
   }
-</main>
 @if (roomJoined()) {
-  <sfu-session-chat
+  <sfu-session-chat class="lesson-chat"
     [class.student-chat-collapsed]="chatCollapsed()"
     [currentUser]="chatDisplayName()"
     currentRole="Student"
@@ -589,4 +591,5 @@
     [maxMessageLength]="liveSettings()?.chat?.messageLengthLimit ?? 2000"
   />
 }
+</main>
 }

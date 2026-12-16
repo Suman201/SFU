@@ -130,7 +130,11 @@ test('teacher pricing is account-owned for classes and offers, including admin-c
     const paused = await api('teacher', 'PATCH', offers + '/' + offer.id, { ...data, version: 0 });
     expect(paused).toMatchObject({ active: false, price: offer.price });
     expect(await api('teacher', 'GET', classes + '/' + group.id)).toMatchObject({ feeCurrency: 'KWD', feeMinor: 1234 });
-    await api('teacher', 'POST', classes, { ...batch, name: 'Fractional yen', feeAmount: 1.23 }, 400);
+    // Avoid a schedule conflict with the KWD class before price validation.
+    await api('teacher', 'POST', classes, {
+      ...batch, name: 'Fractional yen', feeAmount: 1.23,
+      schedule: [{ dayOfWeek: 'WEDNESDAY', startTime: '11:00' }],
+    }, 400);
     expect(await api('teacher', 'POST', offers, data)).toMatchObject({ price: { currency: 'JPY' } });
     await page.goto(web.origin + '/teacher/bookings/availability');
     await expect(lesson.locator('input[name=amount]')).toHaveAttribute('step', '1');

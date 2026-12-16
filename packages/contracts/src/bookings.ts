@@ -10,6 +10,16 @@ export type BookingOrderStatus =
   | 'refund_pending'
   | 'refunded'
   | 'payment_review';
+export interface BookingHistoryQuery {
+  limit?: number;
+  after?: string;
+  q?: string;
+  status?: 'all' | 'open' | 'closed' | 'refunds' | BookingOrderStatus;
+}
+export interface BookingHistoryPage {
+  items: BookingOrder[];
+  nextCursor?: string;
+}
 export interface LessonOffer {
   id: string;
   teacherId: string;

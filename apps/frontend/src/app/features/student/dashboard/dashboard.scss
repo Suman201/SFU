@@ -16,7 +16,7 @@ h1, h2, p { margin: 0; }
   grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
   gap: var(--work-gap);
 }
-.next-lesson, .learning-checklist, .enrolled-panel {
+.next-lesson:not(.work-feature), .learning-checklist, .enrolled-panel {
   padding: var(--work-inset);
   border: 1px solid var(--line-soft);
   border-radius: var(--work-radius);
@@ -27,8 +27,6 @@ h1, h2, p { margin: 0; }
   align-content: center;
   justify-items: start;
   gap: 14px;
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--panel));
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
 }
 .next-heading {
   display: flex;
@@ -40,7 +38,8 @@ h1, h2, p { margin: 0; }
 .next-heading time { display: block; margin-top: 4px; color: var(--accent-strong); font-weight: 650; }
 .next-actions { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
 .next-actions > span { flex: 1 1 210px; color: var(--muted); font-size: 13px; }
-.learning-checklist { display: grid; align-content: center; }
+.learning-checklist { display: grid; align-content: center; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.learning-checklist h2, .learning-checklist > a { grid-column: 1 / -1; }
 .learning-checklist h2 { margin-bottom: 6px; }
 .learning-checklist > :is(div, a) {
   display: flex;
@@ -50,18 +49,22 @@ h1, h2, p { margin: 0; }
   font-size: 13px;
 }
 .learning-checklist > div {
-  padding: 5px 0;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 4px 0 12px;
+  margin-bottom: 4px;
   border-bottom: 1px solid var(--line-soft);
 }
 .learning-checklist > div > span { color: var(--muted); }
-.learning-checklist strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.learning-checklist strong { grid-row: 1; font-size: var(--work-number); font-variant-numeric: tabular-nums; line-height: 1.2; color: var(--accent-strong); }
 .learning-checklist > a {
   color: var(--accent-strong);
   font-weight: 600;
   min-height: var(--workspace-control-height);
   text-decoration: none;
 }
-.learning-checklist > a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.learning-checklist > a:hover { text-decoration: underline; text-underline-offset: 4px; background: var(--ui-action-soft); }
 .enrolled-panel { display: grid; gap: 12px; }
 .enrolled-panel > header { border-bottom: 1px solid var(--line-soft); padding-bottom: 12px; }
 .panel-count { font-size: 13px; color: var(--muted); }
@@ -242,10 +245,6 @@ h1, h2, p { margin: 0; }
   .next-actions { width: 100%; }
   .next-actions > a, .next-actions > button { width: 100%; }
   .dashboard-heading a { padding-inline: 10px; }
-  .learning-checklist { grid-template-columns: 1fr 1fr; gap: 0 12px; }
-  .learning-checklist h2, .learning-checklist > a { grid-column: 1 / -1; }
-  .learning-checklist > div { display: grid; gap: 2px; align-content: start; }
-  .learning-checklist > div strong { grid-row: 1; font-size: 18px; }
   .enrolled-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -275,9 +274,6 @@ h1, h2, p { margin: 0; }
 .learning-welcome h2 { margin: 0 0 16px; }
 .learning-welcome p, .learning-welcome li span, .welcome-resources p { color: var(--muted); }
 .welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
-.learning-welcome ol { display: grid; gap: 16px; margin: 0; padding-left: 24px; }
-.learning-welcome li { padding-left: 8px; }
-.learning-welcome li::marker { color: var(--success-ink); font-weight: 700; }
 .learning-welcome li strong, .learning-welcome li span { display: block; }
 .learning-welcome li span { margin-top: 6px; font-size: 14px; }
 .welcome-resources { display: grid; justify-items: start; gap: 10px; }
@@ -285,3 +281,36 @@ h1, h2, p { margin: 0; }
 
 .welcome-resources { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0; }
 .welcome-resources h2 { font-size: 20px; }
+
+.learning-welcome { align-items: center; }
+.learning-welcome ol {
+  display: grid;
+  margin: 0;
+  list-style: none;
+  counter-reset: lesson-step;
+  padding: 0;
+  gap: 12px;
+}
+.learning-welcome li { position: relative; padding-left: 42px; counter-increment: lesson-step; }
+.learning-welcome li::before {
+  content: counter(lesson-step);
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--accent-strong);
+  background: var(--ui-action-soft);
+  font-weight: 700;
+}
+.enrolled-panel .assignment-empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  a { margin: 0; gap: 8px; }
+  a:hover { background: var(--ui-hover); }
+}

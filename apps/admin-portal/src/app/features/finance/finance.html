@@ -36,18 +36,20 @@
       <p>Monetary values are never added across currencies.</p>
     </div>
     <form class="data-table-filters" (ngSubmit)="apply()">
-      <label class="filter-field">
-        <span>From (UTC)</span>
-        <input sfuDateTime type="date" name="dateFrom" [(ngModel)]="dateFrom" required />
-      </label>
-      <label class="filter-field">
-        <span>To (UTC)</span>
-        <input sfuDateTime type="date" name="dateTo" [(ngModel)]="dateTo" required />
-      </label>
+      <sfu-filter-popover label="Date range" [submitParent]="true" [busy]="loading()"
+        [values]="{ Period: dateFrom + ' – ' + dateTo }" (removeFilter)="resetDates()">
+        <div class="advanced-filter-fields">
+          <label class="filter-field">
+            <span>From (UTC)</span>
+            <input sfuDateTime type="date" name="dateFrom" [(ngModel)]="dateFrom" required />
+          </label>
+          <label class="filter-field">
+            <span>To (UTC)</span>
+            <input sfuDateTime type="date" name="dateTo" [(ngModel)]="dateTo" required />
+          </label>
+        </div>
+      </sfu-filter-popover>
       <div class="filter-actions">
-        <button class="table-action primary" type="submit" [disabled]="loading()">
-          Update report
-        </button>
         <button
           class="table-action"
           type="button"
@@ -81,44 +83,44 @@
   <section class="data-table-shell">
     <div class="data-table-toolbar"><h2>Cash activity by currency</h2></div>
     <div class="data-table-wrap" sfuTableScroll aria-label="Cash activity by currency table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Currency</th>
-            <th>Collected incl. tax</th>
-            <th>Confirmed refunds</th>
-            <th>Net collected</th>
-            <th>Paid bookings</th>
-            <th>Pending refunds · current</th>
-            <th>Failed refunds · current</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Currency</th>
+            <th role="columnheader" scope="col">Collected incl. tax</th>
+            <th role="columnheader" scope="col">Confirmed refunds</th>
+            <th role="columnheader" scope="col">Net collected</th>
+            <th role="columnheader" scope="col">Paid bookings</th>
+            <th role="columnheader" scope="col">Pending refunds · current</th>
+            <th role="columnheader" scope="col">Failed refunds · current</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for(item of data.currencies;track item.currency){
-          <tr>
-            <td><strong>{{item.currency}}</strong></td>
-            <td>
+          <tr role="row">
+            <td role="cell" data-label="Currency"><strong>{{item.currency}}</strong></td>
+            <td role="cell" data-label="Collected incl. tax">
               {{exact({amountMinor:item.collectedMinor,currency:item.currency})}}
             </td>
-            <td>
+            <td role="cell" data-label="Confirmed refunds">
               {{exact({amountMinor:item.refundedMinor,currency:item.currency})}}<small
                 >{{item.confirmedRefunds}} credit notes</small
               >
             </td>
-            <td>
+            <td role="cell" data-label="Net collected">
               <strong
                 >{{exact({amountMinor:item.netCollectedMinor,currency:item.currency})}}</strong
               >
             </td>
-            <td>{{item.paidBookings}}</td>
-            <td>
+            <td role="cell" data-label="Paid bookings">{{item.paidBookings}}</td>
+            <td role="cell" data-label="Pending refunds · current">
               {{exact({amountMinor:item.pendingRefundMinor,currency:item.currency})}}
             </td>
-            <td>{{item.failedRefunds}}</td>
+            <td role="cell" data-label="Failed refunds · current">{{item.failedRefunds}}</td>
           </tr>
           }@empty{
-          <tr>
-            <td colspan="7">No booking activity or outstanding refunds.</td>
+          <tr role="row">
+            <td role="cell" colspan="7">No booking activity or outstanding refunds.</td>
           </tr>
           }
         </tbody>
@@ -144,80 +146,80 @@
         </select></label
       >
     </div>
-    <p class="note">
-      <span class="legend collected"></span> Collected
-      <span class="legend refunded"></span> Refunded
-    </p>
-    <div class="chart-scroll">
-      <div
-        class="cash-chart"
-        role="img"
-        [attr.aria-label]="'Daily collected and refunded amounts in '+currency()"
-      >
-        @for(day of chart();track day.date){
+    @if (hasCashActivity()) {
+      <p class="note">
+        <span class="legend collected"></span> Collected
+        <span class="legend refunded"></span> Refunded
+      </p>
+      <div class="chart-scroll">
         <div
-          class="chart-day"
-          [title]="day.date+': collected '+exact({amountMinor:day.collectedMinor,currency:day.currency})+', refunded '+exact({amountMinor:day.refundedMinor,currency:day.currency})"
+          class="cash-chart"
+          role="img"
+          [attr.aria-label]="'Daily collected and refunded amounts in '+currency()"
         >
-          <div class="bars">
-            <span
-              class="cash-bar collected"
-              [style.height.%]="day.collectedMinor/maximum()*100"
-            ></span
-            ><span
-              class="cash-bar refunded"
-              [style.height.%]="day.refundedMinor/maximum()*100"
-            ></span>
+          @for(day of chart();track day.date){
+          <div
+            class="chart-day"
+            [title]="day.date+': collected '+exact({amountMinor:day.collectedMinor,currency:day.currency})+', refunded '+exact({amountMinor:day.refundedMinor,currency:day.currency})"
+          >
+            <div class="bars">
+              <span
+                class="cash-bar collected"
+                [style.height.%]="day.collectedMinor/maximum()*100"
+              ></span
+              ><span
+                class="cash-bar refunded"
+                [style.height.%]="day.refundedMinor/maximum()*100"
+              ></span>
+            </div>
+            <small>{{day.date.slice(5)}}</small>
           </div>
-          <small>{{day.date.slice(5)}}</small>
+          }
         </div>
-        }@empty{
-        <p class="note">
-          No daily cash activity for this currency in the selected range.
-        </p>
-        }
       </div>
-    </div>
+    } @else {
+      <p class="cash-empty">No payments or refunds to chart in {{ currency() || 'this currency' }} for the selected dates.</p>
+    }
   </section>
   <section class="data-table-shell">
     <div class="data-table-toolbar">
       <h2>Daily booking and payment records</h2>
     </div>
     <div class="data-table-wrap" sfuTableScroll aria-label="Daily booking and payment records table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Date (UTC)</th>
-            <th>Currency</th>
-            <th>Created</th>
-            <th>Paid</th>
-            <th>Cancelled</th>
-            <th>Collected</th>
-            <th>Refunded</th>
-            <th>Net collected</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Date (UTC)</th>
+            <th role="columnheader" scope="col">Currency</th>
+            <th role="columnheader" scope="col">Created</th>
+            <th role="columnheader" scope="col">Paid</th>
+            <th role="columnheader" scope="col">Cancelled</th>
+            <th role="columnheader" scope="col">Collected</th>
+            <th role="columnheader" scope="col">Refunded</th>
+            <th role="columnheader" scope="col">Net collected</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for(day of data.days;track day.currency+day.date){
-          <tr>
-            <td>{{day.date}}</td>
-            <td>{{day.currency}}</td>
-            <td>{{day.createdBookings}}</td>
-            <td>{{day.paidBookings}}</td>
-            <td>{{day.cancellations}}</td>
-            <td>
+          <tr role="row">
+            <td role="cell" data-label="Date (UTC)">{{day.date}}</td>
+            <td role="cell" data-label="Currency">{{day.currency}}</td>
+            <td role="cell" data-label="Created">{{day.createdBookings}}</td>
+            <td role="cell" data-label="Paid">{{day.paidBookings}}</td>
+            <td role="cell" data-label="Cancelled">{{day.cancellations}}</td>
+            <td role="cell" data-label="Collected">
               {{exact({amountMinor:day.collectedMinor,currency:day.currency})}}
             </td>
-            <td>
+            <td role="cell" data-label="Refunded">
               {{exact({amountMinor:day.refundedMinor,currency:day.currency})}}
             </td>
-            <td>
+            <td role="cell" data-label="Net collected">
               {{exact({amountMinor:day.netCollectedMinor,currency:day.currency})}}
             </td>
           </tr>
           }@empty{
-          <tr>
-            <td colspan="8">No activity in this range.</td>
+          <tr role="row">
+            <td role="cell" colspan="8">No activity in this range.</td>
           </tr>
           }
         </tbody>

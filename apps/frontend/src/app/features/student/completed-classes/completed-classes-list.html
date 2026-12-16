@@ -17,7 +17,23 @@
     </div>
 
     <div class="data-table-filters"><label>Find a completed class<input type="search" placeholder="Class, teacher or subject" [value]="search()" (input)="searchClasses($event)" /></label>
-      @if (search()) { <button type="button" class="table-action" (click)="search.set('')">Clear search</button> }
+      <sfu-filter-popover [values]="{ Attendance: attendance(), Resources: resource() }" (removeFilter)="clearChoice($event)">
+        <div class="history-options">
+          <label>Attendance
+            <select [value]="attendance()" (change)="attendance.set($any($event.target).value)">
+              <option value="">All attendance</option><option>Present</option><option>Absent</option><option>Unknown</option>
+            </select>
+          </label>
+          <label>Resources
+            <select [value]="resource()" (change)="resource.set($any($event.target).value)">
+              <option value="">All resources</option><option>Recording ready</option><option>Notes</option><option>Materials</option>
+            </select>
+          </label>
+        </div>
+      </sfu-filter-popover>
+      @if (search() || attendance() || resource()) {
+        <button type="button" class="table-action" (click)="search.set(''); clearChoice('')">Clear filters</button>
+      }
     </div>
 
     @if (loading()) {
@@ -29,9 +45,9 @@
       <div class="history-empty" role="alert"><h3>Class history is unavailable</h3><p>{{ error() }}</p><button type="button" class="table-action" (click)="load()">Retry class history</button></div>
     } @else if (!rows().length) {
       <div class="history-empty">
-        <h3>{{ search().trim() ? 'No classes match your search' : 'No completed classes yet' }}</h3>
-        <p>{{ search().trim() ? 'Try the class name, teacher or subject.' : 'Completed sessions will appear here after your teacher ends class. You can then review materials and ask follow-up questions.' }}</p>
-        @if(!search().trim()){<a class="button" routerLink="/student/dashboard">View upcoming classes</a>}
+        <h3>{{ hasFilters() ? 'No classes match these filters' : 'No completed classes yet' }}</h3>
+        <p>{{ hasFilters() ? 'Try another name or clear the filters.' : 'Completed sessions will appear here after your teacher ends class. You can then review materials and ask follow-up questions.' }}</p>
+        @if(!hasFilters()){<a class="button" routerLink="/student/dashboard">View upcoming classes</a>}
       </div>
     } @else {
       <div class="data-table-wrap" sfuTableScroll aria-label="Completed classes table">

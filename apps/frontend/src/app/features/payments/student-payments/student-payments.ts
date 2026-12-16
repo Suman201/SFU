@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../shared/workspace/filter-popover';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -12,13 +13,14 @@ type StatusFilter = 'all' | 'paid' | 'open' | 'refunded' | 'unsuccessful';
 @Component({
   selector: 'sfu-student-payments',
   standalone: true,
-  imports: [TableScroll, DatePipe, Footer, Header, RouterLink],
+  imports: [FilterPopover, TableScroll, DatePipe, Footer, Header, RouterLink],
   templateUrl: './student-payments.html',
   styleUrl: '../payment-pages.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class StudentPayments implements OnInit {
   private readonly api = inject(PaymentsApi);
+  private requestVersion = 0;
   protected readonly rows = signal<StudentPaymentRecord[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(1);
@@ -30,16 +32,14 @@ export class StudentPayments implements OnInit {
   protected readonly money = formatPaymentMoney;
   protected readonly statusLabel = paymentStatusLabel;
 
-  protected readonly filtered = computed(() => {
-    const filter = this.filter();
-    return this.rows().filter((row) => {
-      if (filter === 'paid') return row.status === 'succeeded';
-      if (filter === 'open') return row.status === 'pending';
-      if (filter === 'refunded') return row.status === 'refunded' || row.status === 'partially_refunded';
-      if (filter === 'unsuccessful') return ['failed', 'expired', 'cancelled'].includes(row.status);
-      return true;
-    });
-  });
+  protected statusChoice(): string {
+    return this.filter() === 'all' ? '' : this.filters.find(item => item.id === this.filter())?.label ?? '';
+  }
+
+  protected changeStatus(value: StatusFilter): void {
+    this.filter.set(value);
+    this.load(1);
+  }
 
   protected readonly totals = computed(() => {
     const paid = this.rows().filter((row) => ['succeeded', 'partially_refunded', 'refunded'].includes(row.status));
@@ -49,7 +49,7 @@ export class StudentPayments implements OnInit {
       currency,
       paidMinor: same.reduce((sum, row) => sum + row.amountMinor, 0),
       refundedMinor: same.reduce((sum, row) => sum + row.refundedMinor, 0),
-      count: paid.length,
+      count: same.length,
       open: this.rows().filter((row) => row.status === 'pending').length,
     };
   });
@@ -67,10 +67,12 @@ export class StudentPayments implements OnInit {
   }
 
   protected load(page = this.page()): void {
+    const version = ++this.requestVersion;
     this.loading.set(true);
     this.error.set('');
-    this.api.mine(page).subscribe({
+    this.api.mine(page, this.filter()).subscribe({
       next: (result) => {
+        if (version !== this.requestVersion) return;
         this.rows.set(result.items);
         this.total.set(result.total);
         this.page.set(result.page);
@@ -78,6 +80,9 @@ export class StudentPayments implements OnInit {
         this.loading.set(false);
       },
       error: (error) => {
+        if (version !== this.requestVersion) return;
+        this.rows.set([]);
+        this.total.set(0);
         this.error.set(paymentErrorMessage(error, 'Your payments could not be loaded.'));
         this.loading.set(false);
       },

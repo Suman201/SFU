@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
@@ -15,7 +16,6 @@ import type {
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AdminLookupService } from '../../../core/services/admin-lookup.service';
-import { AdminIcon } from '../../../shared/admin-icon';
 import {
   buildActiveFilterChips,
   countNonDefaultFilters,
@@ -27,7 +27,7 @@ type SessionStatusFilter = AdminClassSessionStatus | 'all';
 @Component({
   selector: 'sfu-admin-class-sessions-list',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, PercentPipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, PercentPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './class-sessions-list.html',
   styleUrl: './class-sessions-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

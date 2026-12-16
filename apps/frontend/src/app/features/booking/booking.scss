@@ -532,7 +532,6 @@ button:disabled {
 
 .booking-list {
   .booking-help { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
-  .booking-count { margin-left: 5px; color: var(--muted); font-size: 14px; font-weight: 500; }
   .booking-state { text-transform: capitalize; }
   .booking-state[data-state="confirmed"] { color: var(--success-ink); background: var(--success-soft); }
   .data-table-filters input, .data-table-filters select { width: 100%; }
@@ -547,5 +546,46 @@ button:disabled {
   @media (max-width: 540px) {
     .facts > div { flex-direction: column; align-items: start; gap: 4px; }
     .facts dd { text-align: start; }
+  }
+}
+
+.lesson-setup {
+  .page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    h1 { margin-bottom: 4px; }
+    p { margin: 0; color: var(--muted); }
+  }
+  .task-links {
+    gap: 6px;
+    margin-bottom: var(--work-gap);
+    a {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 6px 10px;
+      &:hover, &:focus-visible { background: var(--ui-hover); }
+    }
+    span {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      background: var(--ui-action-soft);
+      color: var(--accent-strong);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .booking-main, .booking-layout { gap: var(--work-gap); }
+  .panel:target, .data-table-shell:target { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+  .panel h2 { margin-bottom: 12px; }
+  .data-table-shell { margin-top: var(--work-gap); }
+  @media (max-width: 640px) {
+    .task-links {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      a { flex-direction: column; justify-content: start; text-align: center; padding: 4px; font-size: 13px; }
+    }
   }
 }

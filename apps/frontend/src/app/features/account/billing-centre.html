@@ -186,64 +186,60 @@
           {{ history()?.total ?? 0 }} matching records
         </p>
       </div>
-      <button
-        class="table-action"
-        type="button"
-        [disabled]="loading()"
-        (click)="loadHistory(history()?.page)"
-      >
-        Refresh history
-      </button>
-    </div>
-    <details class="billing-filter-panel" [open]="!compact()">
-    <summary>Filter purchases</summary>
-    <form class="billing-filters" (ngSubmit)="loadHistory(1)">
-      <label
-        >Purchase type<select
-          aria-label="Purchase type"
-          name="source"
-          [(ngModel)]="source"
-          (ngModelChange)="loadHistory(1)"
-        >
-          <option value="">All purchases</option>
-          <option value="booking">Bookings</option>
-          <option value="payment">Class payments</option>
-          <option value="promotion">Promotions</option>
-        </select></label
-      ><label
-        >Purchase status<select
-          name="status"
-          [(ngModel)]="filter"
-          (ngModelChange)="loadHistory(1)"
-        >
-          <option value="all">All statuses</option>
-          <option value="paid">Paid</option>
-          <option value="open">Awaiting payment</option>
-          <option value="refunds">Refunds</option>
-          <option value="unsuccessful">Unsuccessful</option>
-          <option value="review">Needs review</option>
-        </select></label
-      ><label
-        >Purchase currency<select
-          name="currency"
-          [(ngModel)]="selectedCurrency"
-          (ngModelChange)="loadHistory(1)"
-        >
-          <option value="">All currencies</option>
-          @for (row of history()?.summary ?? []; track row.currency) {
-            <option [value]="row.currency">{{ row.currency }}</option>
+      <div class="purchase-actions">
+        <button class="table-action" type="button" [disabled]="loading()" (click)="loadHistory(history()?.page)">Refresh history</button>
+        <form class="purchase-actions" (ngSubmit)="loadHistory(1)">
+          <input name="search" type="search" maxlength="80" placeholder="Class, teacher or promotion"
+            aria-label="Find a purchase" [(ngModel)]="search" />
+          <button class="table-action" type="submit">Search history</button>
+          <sfu-filter-popover class="billing-filter-panel" label="Filter purchases" [values]="historyFilters()"
+            (removeFilter)="removeHistoryFilter($event)">
+            <div class="billing-filters">
+            <label
+              >Purchase type<select
+                aria-label="Purchase type"
+                name="source"
+                [(ngModel)]="source"
+                (ngModelChange)="loadHistory(1)"
+              >
+                <option value="">All purchases</option>
+                <option value="booking">Bookings</option>
+                <option value="payment">Class payments</option>
+                <option value="promotion">Promotions</option>
+              </select></label
+            ><label
+              >Purchase status<select
+                name="status"
+                [(ngModel)]="filter"
+                (ngModelChange)="loadHistory(1)"
+              >
+                <option value="all">All statuses</option>
+                <option value="paid">Paid</option>
+                <option value="open">Awaiting payment</option>
+                <option value="refunds">Refunds</option>
+                <option value="unsuccessful">Unsuccessful</option>
+                <option value="review">Needs review</option>
+              </select></label
+            ><label
+              >Purchase currency<select
+                name="currency"
+                [(ngModel)]="selectedCurrency"
+                (ngModelChange)="loadHistory(1)"
+              >
+                <option value="">All currencies</option>
+                @for (row of history()?.summary ?? []; track row.currency) {
+                  <option [value]="row.currency">{{ row.currency }}</option>
+                }
+              </select></label
+            >
+            </div>
+          </sfu-filter-popover>
+          @if (search || selectedCurrency || source || filter !== 'all') {
+            <button class="table-action" type="button" (click)="search = ''; removeHistoryFilter('')">Reset</button>
           }
-        </select></label
-      ><label
-        >Find a purchase<input
-          name="search"
-          type="search"
-          maxlength="80"
-          placeholder="Class, teacher or promotion"
-          [(ngModel)]="search" /></label
-      ><button class="table-action" type="submit">Search history</button>
-    </form>
-    </details>
+        </form>
+      </div>
+    </div>
     <div
       class="data-table-wrap"
       sfuTableScroll

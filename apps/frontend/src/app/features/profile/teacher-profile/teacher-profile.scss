@@ -1032,11 +1032,40 @@ h3 {
 
 .profile-shell {
   .profile-identity-panel { padding-block: 8px; }
-  .current-step { margin: 0 0 10px; font-size: 18px; line-height: 1.4; color: var(--text); }
+  .identity-copy h1 { font-size: var(--work-heading-size); white-space: normal; }
+  .workspace-topline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .current-step {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    span:first-child { color: var(--accent-strong); font-size: 13px; letter-spacing: 0; white-space: nowrap; }
+  }
+  .editor-step-select { display: none; }
+  .editor-steps button:not(.active):hover { background: var(--ui-hover); color: var(--text); }
+  .editor-steps button.active > span {
+    background: var(--ui-action);
+    border-color: var(--ui-action);
+    color: var(--ui-on-action);
+  }
   .editor-steps button { text-align: start; min-height: 40px; font-size: 14px; }
   .draft-label { text-transform: capitalize; }
   .promotion-panel a { color: var(--accent-strong); text-underline-offset: 3px; }
-  @media (max-width: 900px) {
-    .current-step { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  @media (max-width: 650px) {
+    .workspace-topline { flex-wrap: wrap; gap: 6px 12px; }
+    .current-step { width: auto; }
+    .step-name { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .editor-step-select { display: block; flex: 1 1 170px; min-width: 0; }
+    .identity-copy h1 { font-size: 21px; }
   }
 }

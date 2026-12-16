@@ -1,3 +1,4 @@
+import { ActivityChart } from '../../../../../frontend/src/app/shared/workspace/activity-chart';
 import { ScrollReveal } from '../../../../../frontend/src/app/shared/workspace/scroll-reveal';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AuthService } from '../../core/services/auth.service';
@@ -22,7 +23,7 @@ import { AdminApiService } from '../../core/services/admin-api.service';
 @Component({
   selector: 'sfu-admin-dashboard',
   standalone: true,
-  imports: [ScrollReveal, TableScroll, DatePipe, PercentPipe, RouterLink, AdminIcon],
+  imports: [ActivityChart, ScrollReveal, TableScroll, DatePipe, PercentPipe, RouterLink, AdminIcon],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager,

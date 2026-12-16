@@ -1,17 +1,22 @@
 <sfu-header />
-<main id="main-content" class="booking-page site-page discovery-page">
-  <a class="back-link" routerLink="/teacher/bookings">← Lesson bookings</a>
+<main id="main-content" class="booking-page site-page discovery-page lesson-setup">
   <header class="page-heading">
-    <p class="eyebrow">TEACH ON YOUR TERMS</p>
-    <h1>Lessons &amp; pricing</h1>
-    <p>Set your lesson price, then add times students can book.</p>
+    <div>
+      <h1>Lessons &amp; pricing</h1>
+      <p>Set your lesson price, then add times students can book.</p>
+    </div>
+    <a class="ui-button" routerLink="/teacher/bookings">Lesson bookings</a>
   </header>
   @if(error()){
   <p class="notice error" role="alert">{{error()}}</p>
   }@if(notice()){
   <p class="notice" role="status">{{notice()}}</p>
   }
-  <nav class="task-links" aria-label="Set up bookable lessons"><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-offer">1. Create a lesson</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-time">2. Add available times</a><a [routerLink]="[]" queryParamsHandling="preserve" fragment="published-times">3. Review availability</a></nav>
+  <nav class="task-links" aria-label="Set up bookable lessons">
+    <a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-offer"><span>1.</span> Create a lesson</a>
+    <a [routerLink]="[]" queryParamsHandling="preserve" fragment="lesson-time"><span>2.</span> Add available times</a>
+    <a [routerLink]="[]" queryParamsHandling="preserve" fragment="published-times"><span>3.</span> Review availability</a>
+  </nav>
   <div class="booking-layout">
     <section class="booking-main">
       <section class="panel" id="lesson-offer">
@@ -142,24 +147,24 @@
       <a class="secondary" routerLink="/teacher/bookings">View reservations</a>
     </div>
     <div class="data-table-wrap" sfuTableScroll aria-label="Upcoming lesson availability table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Lesson</th>
-            <th>Starts</th>
-            <th>Ends</th>
-            <th>Status</th>
-            <th>Action</th>
+      <table class="data-table mobile-cards" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Lesson</th>
+            <th role="columnheader" scope="col">Starts</th>
+            <th role="columnheader" scope="col">Ends</th>
+            <th role="columnheader" scope="col">Status</th>
+            <th role="columnheader" scope="col">Action</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for(slot of data()?.slots;track slot.id){
-          <tr>
-            <td>{{offerTitle(slot.offerId)}}</td>
-            <td>{{date(slot.startsAt)}}</td>
-            <td>{{date(slot.endsAt)}}</td>
-            <td><span class="data-pill">{{slot.status}}</span></td>
-            <td>
+          <tr role="row">
+            <td role="cell" data-label="Lesson">{{offerTitle(slot.offerId)}}</td>
+            <td role="cell" data-label="Starts">{{date(slot.startsAt)}}</td>
+            <td role="cell" data-label="Ends">{{date(slot.endsAt)}}</td>
+            <td role="cell" data-label="Status"><span class="data-pill">{{slot.status}}</span></td>
+            <td role="cell" data-label="Action">
               @if(slot.status==='open'){<button
                 class="table-action"
                 type="button"
@@ -173,8 +178,8 @@
             </td>
           </tr>
           }@empty{
-          <tr>
-            <td colspan="5">No upcoming times published.</td>
+          <tr role="row">
+            <td role="cell" colspan="5">No upcoming times published.</td>
           </tr>
           }
         </tbody>

@@ -9,7 +9,7 @@
   </section>
 
   <div class="resource-types" role="group" aria-label="Resource types">@for(type of artifactTypes;track type.value){<button type="button" [attr.aria-pressed]="artifactType() === type.value" (click)="selectType(type.value)">{{type.label}}</button>}</div>
-  <section class="data-table-shell library-search" (keydown.escape)="closeFilters(libraryFilters)">
+  <section class="data-table-shell library-search">
     <form class="data-table-toolbar library-toolbar" (submit)="submit($event)">
       <div>
         <h2>Search</h2>
@@ -19,43 +19,43 @@
         <input type="search" aria-label="Find class resources" placeholder="Search by lesson title, topic or resource name…" [value]="q()" (input)="updateText('q', $event)" />
         <button class="table-action primary" type="submit" [disabled]="loading()">{{ loading() ? 'Searching...' : 'Search' }}</button>
         <button class="table-action" type="button" (click)="clearFilters()">Clear</button>
+        <sfu-filter-popover label="Filters" [submitParent]="true" [busy]="loading()" [values]="filterValues()" (removeFilter)="clearChoice($event)">
+          <div class="library-filters" aria-label="Library filters">
+            <label>
+              <span>Type</span>
+              <select aria-label="Type" [value]="artifactType()" (change)="updateArtifactType($event)">
+                @for (type of artifactTypes; track type.value) {
+                  <option [value]="type.value">{{ type.label }}</option>
+                }
+              </select>
+            </label>
+            <sfu-search-select label="Course" emptyLabel="All courses" [options]="filterOptions().courses ?? []"
+              [value]="courseId()" (valueChange)="courseId.set($event)" [disabled]="filtersLoading()" />
+            <sfu-search-select label="Class group" emptyLabel="All class groups" [options]="filterOptions().batches ?? []"
+              [value]="batchId()" (valueChange)="batchId.set($event)" [disabled]="filtersLoading()" />
+            <label>
+              <span>Status</span>
+              <select aria-label="Status" [value]="status()" (change)="updateText('status', $event)">
+                <option value="">All statuses</option>
+                @for (option of statuses(); track option.id) { <option [value]="option.id">{{ option.label }}</option> }
+              </select>
+            </label>
+            <label>
+              <span>From</span>
+              <input sfuDateTime type="date" [value]="dateFrom()" (input)="updateText('dateFrom', $event)" />
+            </label>
+            <label>
+              <span>To</span>
+              <input sfuDateTime type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
+            </label>
+          </div>
+        </sfu-filter-popover>
       </div>
     </form>
 
     @if (filterError()) {
       <p class="filter-error" role="alert">{{ filterError() }} <button type="button" class="table-action" (click)="loadFilterOptions()">Retry names</button></p>
     }
-    <button #libraryFilters class="library-filter-toggle ui-button" type="button" aria-controls="library-filter-options" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())"><sfu-ui-icon name="filter" /> Filters</button>
-    <div class="data-table-filters library-filters" id="library-filter-options" [class.filters-open]="filtersOpen()" aria-label="Library filters">
-      <label>
-        <span>Type</span>
-        <select aria-label="Type" [value]="artifactType()" (change)="updateArtifactType($event)">
-          @for (type of artifactTypes; track type.value) {
-            <option [value]="type.value">{{ type.label }}</option>
-          }
-        </select>
-      </label>
-      <sfu-search-select label="Course" emptyLabel="All courses" [options]="filterOptions().courses ?? []"
-        [value]="courseId()" (valueChange)="courseId.set($event)" [disabled]="filtersLoading()" />
-      <sfu-search-select label="Class group" emptyLabel="All class groups" [options]="filterOptions().batches ?? []"
-        [value]="batchId()" (valueChange)="batchId.set($event)" [disabled]="filtersLoading()" />
-      <label>
-        <span>Status</span>
-        <select aria-label="Status" [value]="status()" (change)="updateText('status', $event)">
-          <option value="">All statuses</option>
-          @for (option of statuses(); track option.id) { <option [value]="option.id">{{ option.label }}</option> }
-        </select>
-      </label>
-      <label>
-        <span>From</span>
-        <input sfuDateTime type="date" [value]="dateFrom()" (input)="updateText('dateFrom', $event)" />
-      </label>
-      <label>
-        <span>To</span>
-        <input sfuDateTime type="date" [value]="dateTo()" (input)="updateText('dateTo', $event)" />
-      </label>
-      <button class="library-apply ui-button primary" type="button" (click)="submit(); filtersOpen.set(false)">Apply filters</button>
-    </div>
   </section>
 
   @if (error()) {

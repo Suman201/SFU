@@ -1,3 +1,4 @@
+import { LessonSketch } from '../../../shared/workspace/lesson-sketch';
 import { isDesktopSession } from '../../../core/services/desktop-bridge';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { PaymentsApi, openHostedPage, paymentErrorMessage } from '../../../core/services/payments.service';
@@ -11,7 +12,7 @@ import { StudentEnrollmentStore, type StudentBatch } from '../student-enrollment
 @Component({
   selector: 'sfu-student-explore',
   standalone: true,
-  imports: [Footer, Header, RouterLink],
+  imports: [Footer, Header, RouterLink, LessonSketch],
   templateUrl: './explore.html',
   styleUrl: './explore.scss',
   changeDetection: ChangeDetectionStrategy.Eager

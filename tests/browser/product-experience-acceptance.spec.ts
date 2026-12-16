@@ -285,7 +285,7 @@ test('users can recover forms, manage mobile purchases and ask a private lesson 
         await region.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       ).toBe(true);
     }
-    await student.locator('.billing-filter-panel > summary').click();
+    await student.locator('.billing-filter-panel .filter-trigger').click();
     await student
       .getByRole('combobox', { name: 'Purchase currency', exact: true })
       .selectOption('EUR');
@@ -294,7 +294,7 @@ test('users can recover forms, manage mobile purchases and ask a private lesson 
         .getByRole('cell', { name: 'Algebra practice lesson', exact: false })
         .first(),
     ).toBeVisible();
-    await student.locator('.billing-filter-panel > summary').click();
+    await student.locator('.billing-filter-panel .filter-trigger').click();
     await review(student, folder, 'mobile-billing');
     await student
       .getByRole('link', { name: 'Edit billing details', exact: true })
@@ -310,7 +310,7 @@ test('users can recover forms, manage mobile purchases and ask a private lesson 
 
     await student.goto(web.origin + '/bookings');
     await student
-      .getByRole('searchbox', { name: 'Find a recent booking', exact: true })
+      .getByRole('searchbox', { name: 'Find a booking', exact: true })
       .fill('missing-example');
     await expect(
       student.getByRole('cell', {
@@ -420,6 +420,12 @@ test('users can recover forms, manage mobile purchases and ask a private lesson 
       name: 'Upcoming lesson availability table',
       exact: true,
     });
+    // Phone records expose every field without scrolling sideways. The
+    // full table retains arrow-key navigation at intermediate widths.
+    await expect(availability.locator('tbody tr').first()).toHaveCSS('display', 'grid');
+    expect(await availability.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await teacher.setViewportSize({ width: 720, height: 1000 });
+    await expect(availability.locator('tbody tr').first()).toHaveCSS('display', 'table-row');
     await availability.focus();
     await availability.press('ArrowRight');
     await expect
@@ -430,6 +436,7 @@ test('users can recover forms, manage mobile purchases and ask a private lesson 
       .poll(() => availability.evaluate((el) => el.scrollLeft))
       .toBe(0);
 
+    await teacher.setViewportSize({ width: 390, height: 1000 });
     await teacher.goto(
       web.origin + '/teacher/dashboard/batches/' + order.batchId,
     );

@@ -62,21 +62,26 @@
           <option value="resolved">Resolved</option>
         </select>
       </label>
-      <label class="filter-field">
-        <span>Source</span>
-        <select
-          name="source"
-          aria-label="Source"
-          [(ngModel)]="source"
-          (ngModelChange)="load()"
-        >
-          <option value="all">All sources</option>
-          <option value="server">Server</option>
-          <option value="web">Website</option>
-          <option value="desktop">Desktop app</option>
-          <option value="admin">Admin portal</option>
-        </select>
-      </label>
+      <sfu-filter-popover [values]="{ Source: source === 'all' ? '' : source }"
+        [busy]="loading()" (removeFilter)="source = 'all'; load()">
+        <div class="advanced-filter-fields">
+          <label class="filter-field">
+            <span>Source</span>
+            <select
+              name="source"
+              aria-label="Source"
+              [(ngModel)]="source"
+              (ngModelChange)="load()"
+            >
+              <option value="all">All sources</option>
+              <option value="server">Server</option>
+              <option value="web">Website</option>
+              <option value="desktop">Desktop app</option>
+              <option value="admin">Admin portal</option>
+            </select>
+          </label>
+        </div>
+      </sfu-filter-popover>
       <div class="filter-actions">
         <button class="table-action primary" type="submit" [disabled]="loading()">
           Search

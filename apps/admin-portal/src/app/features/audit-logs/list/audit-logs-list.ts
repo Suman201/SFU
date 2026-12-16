@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { AdminRecordPicker } from '../../../shared/admin-record-picker';
@@ -22,7 +23,7 @@ type AuditStatusFilter = AdminAuditLogStatus | 'all';
 @Component({
   selector: 'sfu-admin-audit-logs-list',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, AdminRecordPicker, DatePipe, ReactiveFormsModule, RouterLink, AdminIcon],
   templateUrl: './audit-logs-list.html',
   styleUrl: './audit-logs-list.scss',
   changeDetection: ChangeDetectionStrategy.Eager

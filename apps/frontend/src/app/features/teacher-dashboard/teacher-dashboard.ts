@@ -1,3 +1,5 @@
+import { FilterPopover } from '../../shared/workspace/filter-popover';
+import { ActivityChart } from '../../shared/workspace/activity-chart';
 import { ScrollReveal } from '../../shared/workspace/scroll-reveal';
 import { PriceUnit } from '../../shared/workspace/price-unit';
 import { LessonDate } from '../../shared/workspace/lesson-date';
@@ -61,7 +63,7 @@ interface NextBatchAction {
 @Component({
   selector: 'sfu-teacher-dashboard',
   standalone: true,
-  imports: [ScrollReveal, PriceUnit, LessonDate, DateTimePicker, UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
+  imports: [FilterPopover, ActivityChart, ScrollReveal, PriceUnit, LessonDate, DateTimePicker, UiIcon, TableScroll, Footer, FormsModule, Header, RouterLink, SearchSelect],
   templateUrl: './teacher-dashboard.html',
   styleUrl: './teacher-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -117,6 +119,12 @@ export class TeacherDashboard {
     { label: 'Class enrollments', value: `${this.dashboard.totalStudents()}`, icon: 'user' },
 
   ]);
+  protected readonly groupCapacity = computed(() => this.batches()
+    .filter(group => group.status === 'ACTIVE' && group.maxCapacity > 0)
+    .sort((a, b) => b.enrolledCount / b.maxCapacity - a.enrolledCount / a.maxCapacity)
+    .slice(0, 3)
+    .map(group => ({ label: this.className(group.name), value: group.enrolledCount, capacity: group.maxCapacity }))
+  );
   protected readonly batchHealth = computed(() =>
     this.batches()
       .map((batch) => ({

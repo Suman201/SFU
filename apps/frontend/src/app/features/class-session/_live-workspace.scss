@@ -1,0 +1,58 @@
+// Scoped to the two live classroom components, including the desktop renderer.
+@mixin classroom {
+  --lesson-bar: #183337;
+  --lesson-line: #3b575b;
+  --lesson-text: #eff6f5;
+  --lesson-active: #b6efe2;
+  --lesson-live: #ffae85;
+  --lesson-stage: #102125;
+
+  sfu-whiteboard-source {
+    color-scheme: dark;
+    --panel: var(--lesson-bar);
+    --text: var(--lesson-text);
+    --muted: #c3d8d7;
+    --control-bg: #233f43;
+    --line: #65888c;
+    --line-soft: transparent;
+    --accent: var(--lesson-active);
+    --on-accent: #103f3c;
+  }
+
+  .lesson-bar, .participants-header, .board-state {
+    min-width: 0;
+    color: var(--lesson-text);
+  }
+
+  .lesson-actions, .participants-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    :is(button, a):focus-visible {
+      outline: 2px solid var(--lesson-active);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@mixin action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--lesson-line);
+  background: transparent;
+  box-shadow: none;
+  color: var(--lesson-text);
+  text-decoration: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover, &[aria-expanded='true'] { background: #29494c; border-color: var(--lesson-active); }
+  @media (pointer: coarse) { min-height: 44px; }
+}

@@ -22,7 +22,7 @@
       <button type="button" (click)="refreshDashboard()">Try again</button>
     </div>
   }
-  <section class="teaching-focus" aria-label="Next teaching action">
+  <section class="teaching-focus" [class.work-feature]="!!focusSession()" aria-label="Next teaching action">
     @if (focusSession(); as session) {
       <sfu-lesson-date [start]="session.scheduledAt" />
     }
@@ -107,6 +107,10 @@
     }
   </section>
 
+  @if (!loading() && groupCapacity().length) {
+    <sfu-activity-chart heading="Class capacity" caption="Seats filled in your busiest groups"
+      [points]="groupCapacity()" />
+  }
   @if (todaySessions().length || nextBatchActions().length > 1) {
   <section class="ops-grid">
     @if(todaySessions().length){
@@ -294,8 +298,10 @@
               [value]="groupQuery()"
               (input)="groupQuery.set($any($event.target).value)"
               placeholder="Search class groups" /></label
-          ><label class="group-status"
-            ><span class="sr-only">Class group status</span><select
+          >
+          <sfu-filter-popover [values]="{ Status: groupStatus().toLowerCase() }" (removeFilter)="groupStatus.set('')">
+            <label>Class group status
+              <select
               [value]="groupStatus()"
               (change)="groupStatus.set($any($event.target).value)"
             >
@@ -304,8 +310,11 @@
               <option value="INACTIVE">Inactive</option>
               <option value="COMPLETED">Completed</option>
               <option value="CANCELLED">Cancelled</option>
-            </select></label
-          >
+            </select></label>
+          </sfu-filter-popover>
+          @if (groupQuery() || groupStatus()) {
+            <button class="table-action" type="button" (click)="groupQuery.set(''); groupStatus.set('')">Reset</button>
+          }
         </div>
         <div
           class="data-table-wrap"

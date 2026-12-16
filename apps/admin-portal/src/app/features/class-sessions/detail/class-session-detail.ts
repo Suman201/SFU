@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { displayClassName } from '../../../../../../frontend/src/app/shared/workspace/class-name';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatePipe, PercentPipe } from '@angular/common';
@@ -16,7 +17,7 @@ import { AdminApiService } from '../../../core/services/admin-api.service';
 @Component({
   selector: 'sfu-admin-class-session-detail',
   standalone: true,
-  imports: [DatePipe, PercentPipe, RouterLink],
+  imports: [FilterPopover, DatePipe, PercentPipe, RouterLink],
   templateUrl: './class-session-detail.html',
   styleUrl: './class-session-detail.scss',
   changeDetection: ChangeDetectionStrategy.Eager

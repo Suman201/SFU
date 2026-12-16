@@ -1,3 +1,4 @@
+import { ActivityChart } from '../../../shared/workspace/activity-chart';
 import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
 import { LessonDate } from '../../../shared/workspace/lesson-date';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
@@ -32,7 +33,7 @@ import {
 @Component({
   selector: 'sfu-student-dashboard',
   standalone: true,
-  imports: [ScrollReveal, LessonDate, UiIcon, Footer, Header, RouterLink],
+  imports: [ActivityChart, ScrollReveal, LessonDate, UiIcon, Footer, Header, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -75,6 +76,20 @@ export class StudentDashboard implements OnInit {
   protected readonly currentSessions = signal<
     Record<string, ClassroomPayload | null>
   >({});
+  protected readonly lessonWeek = computed(() => {
+    const upcoming = this.activeEnrolledBatches().map(group => this.currentSessions()[group.id])
+      .filter(session => session && (session.status === 'scheduled' || session.status === 'live'))
+      .map(session => new Date(session!.scheduledAt).toDateString());
+    const today = new Date();
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      return {
+        label: date.toLocaleDateString('en', { weekday: 'short' }),
+        detail: date.toDateString(),
+        value: upcoming.filter(day => day === date.toDateString()).length,
+      };
+    });
+  });
   protected readonly currentSessionErrors = signal<Record<string, string>>({});
   protected readonly currentSessionLoadingIds = signal<Set<string>>(new Set());
   protected readonly assignments = signal<

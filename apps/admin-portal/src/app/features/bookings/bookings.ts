@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../../../frontend/src/app/shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'sfu-admin-bookings',
   standalone: true,
-  imports: [DateTimePicker, TableScroll, FormsModule, RouterLink, AdminIcon],
+  imports: [FilterPopover, DateTimePicker, TableScroll, FormsModule, RouterLink, AdminIcon],
   templateUrl: './bookings.html',
   styleUrl: '../../shared/admin-operations.scss',
 })

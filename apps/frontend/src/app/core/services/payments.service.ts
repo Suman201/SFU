@@ -50,8 +50,8 @@ export class PaymentsApi {
     return this.http.post<Envelope<CheckoutResponse>>(`${this.base}/checkout`, { batchId }).pipe(map(unwrap));
   }
 
-  mine(page = 1): Observable<PageResult<StudentPaymentRecord>> {
-    return this.http.get<Envelope<PageResult<StudentPaymentRecord>>>(`${this.base}/me`, { params: { page } }).pipe(map(unwrap));
+  mine(page = 1, status = 'all'): Observable<PageResult<StudentPaymentRecord>> {
+    return this.http.get<Envelope<PageResult<StudentPaymentRecord>>>(`${this.base}/me`, { params: { page, ...(status === 'all' ? {} : { status }) } }).pipe(map(unwrap));
   }
 
   one(id: string): Observable<StudentPaymentRecord> {
@@ -74,8 +74,8 @@ export class PaymentsApi {
     return this.http.get<Envelope<TeacherEarningsSummary>>(this.earnings).pipe(map(unwrap));
   }
 
-  earningsTransactions(page = 1, currency?: string): Observable<PageResult<TeacherEarningsLine>> {
-    return this.http.get<Envelope<PageResult<TeacherEarningsLine>>>(`${this.earnings}/transactions`, { params: { page, ...(currency ? { currency } : {}) } }).pipe(map(unwrap));
+  earningsTransactions(page = 1, currency?: string, type?: string): Observable<PageResult<TeacherEarningsLine>> {
+    return this.http.get<Envelope<PageResult<TeacherEarningsLine>>>(`${this.earnings}/transactions`, { params: { page, ...(currency ? { currency } : {}), ...(type ? { type } : {}) } }).pipe(map(unwrap));
   }
 
   payouts(page = 1): Observable<PageResult<PayoutRecord>> {

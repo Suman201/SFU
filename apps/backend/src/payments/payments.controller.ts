@@ -63,8 +63,8 @@ export class StudentPaymentsController {
 
   @Get('me')
   @Roles('STUDENT')
-  mine(@Query('page') page: string | undefined, @CurrentUser() user: AuthenticatedUser) {
-    return this.payments.listForStudent(user, Number(page) || 1);
+  mine(@Query('page') page: string | undefined, @CurrentUser() user: AuthenticatedUser, @Query('status') status?: string) {
+    return this.payments.listForStudent(user, Number(page) || 1, status);
   }
 
   @Get('me/:id')
@@ -120,8 +120,13 @@ export class TeacherEarningsController {
     return this.payouts.summary(user);
   }
 
-  @Get('transactions') transactions(@Query('page') page: string | undefined, @Query('currency') currency: string | undefined, @CurrentUser() user: AuthenticatedUser) {
-    return this.payouts.transactions(user, Number(page) || 1, currency);
+  @Get('transactions') transactions(
+    @Query('page') page: string | undefined,
+    @Query('currency') currency: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('type') type?: string,
+  ) {
+    return this.payouts.transactions(user, Number(page) || 1, currency, type);
   }
 
   @Get('payouts') list(@Query('page') page: string | undefined, @CurrentUser() user: AuthenticatedUser) {

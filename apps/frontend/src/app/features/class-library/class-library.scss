@@ -262,9 +262,6 @@
   border-color: var(--success-ink);
   background: var(--success-soft);
 }
-.library-filter-toggle {
-  display: none;
-}
 .library-search {
   border-radius: 14px;
 }
@@ -311,18 +308,6 @@
   font-size: 14px;
 }
 @media (max-width: 700px) {
-  .library-filter-toggle {
-    display: inline-flex;
-    margin: 0 20px 20px;
-  }
-  .library-filters {
-    display: none;
-  }
-  .library-filters.filters-open {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border-top: 1px solid var(--line);
-  }
   .library-toolbar {
     align-items: stretch;
   }
@@ -348,7 +333,24 @@
   border-color: var(--line);
 }
 
-.library-apply { display: none; }@media(max-width:700px){.library-apply { display: inline-flex; }}
+.library-search .library-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(174px, 100%), 1fr));
+  gap: 12px;
+  padding: 8px 0 0;
+  > * { min-width: 0; }
+  span { text-transform: none; font-size: 13px; font-weight: 600; }
+}
+@media (max-width: 700px) {
+  .library-toolbar .library-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    > input { flex: 1 1 100%; }
+    > button { flex: 1 0 auto; min-height: 44px; }
+    > sfu-filter-popover { flex: 0 1 auto; }
+  }
+}
 
 .class-library-shell {
   .library-results { gap: 10px; }

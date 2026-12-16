@@ -104,11 +104,19 @@ h3 {
 
 .analytics-filter-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(120px, 1fr)) repeat(2, minmax(148px, .85fr)) auto;
+  grid-template-columns: minmax(155px, 1fr) minmax(0, 1.5fr) auto;
   align-items: end;
   gap: 10px;
   margin: 0;
   padding: 12px 14px;
+}
+
+.analytics-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 12px;
+  padding-top: 8px;
+  > * { min-width: 0; }
 }
 
 .analytics-filter-grid label {
@@ -359,7 +367,7 @@ h3 {
 
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .analytics-filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .filter-toolbar,

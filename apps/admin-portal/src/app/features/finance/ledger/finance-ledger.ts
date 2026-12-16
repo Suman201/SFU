@@ -1,3 +1,4 @@
+import { FilterPopover } from '../../../../../../frontend/src/app/shared/workspace/filter-popover';
 import { TableScroll } from '../../../../../../frontend/src/app/shared/table-scroll/table-scroll';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { DatePipe } from '@angular/common';
@@ -13,7 +14,7 @@ import { ACCOUNT_LABELS, ENTRY_LABELS, money } from '../finance-shared';
 @Component({
   selector: 'sfu-finance-ledger',
   standalone: true,
-  imports: [TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs],
+  imports: [FilterPopover, TableScroll, DatePipe, FormsModule, RouterLink, FinanceTabs],
   templateUrl: './finance-ledger.html',
   styleUrl: '../finance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

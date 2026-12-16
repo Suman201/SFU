@@ -963,7 +963,14 @@
 
       @if (students().length) {
         <div class="data-table-shell">
-          <div class="data-table-filters" aria-label="Student filters"><label>Find a student<input type="search" placeholder="Name or email" [value]="studentQuery()" (input)="updateStudentFilter('query', $event)" /></label><label>Enrollment status<select [value]="studentFilter()" (change)="updateStudentFilter('status', $event)"><option value="all">All students</option><option value="active">Active</option><option value="invited">Invited</option><option value="paused">Paused</option><option value="suspended">Suspended</option><option value="blocked">Blocked</option></select></label></div>
+          <div class="data-table-filters" aria-label="Student filters"><label>Find a student<input type="search" placeholder="Name or email" [value]="studentQuery()" (input)="updateStudentFilter('query', $event)" /></label>
+            <sfu-filter-popover [values]="{ Status: studentFilter() === 'all' ? '' : studentFilter() }" (removeFilter)="studentFilter.set('all')">
+              <label>Enrollment status<select [value]="studentFilter()" (change)="updateStudentFilter('status', $event)"><option value="all">All students</option><option value="active">Active</option><option value="invited">Invited</option><option value="paused">Paused</option><option value="suspended">Suspended</option><option value="blocked">Blocked</option></select></label>
+            </sfu-filter-popover>
+            @if (studentQuery() || studentFilter() !== 'all') {
+              <button type="button" class="table-action" (click)="studentQuery.set(''); studentFilter.set('all')">Reset</button>
+            }
+          </div>
 
           <div class="data-table-wrap" sfuTableScroll aria-label="Student list table">
             <table class="data-table mobile-cards" role="table" style="--data-table-min-width: 820px">
@@ -1478,16 +1485,18 @@
         </header>
 
         <div class="timeline-filter-row" aria-label="Timeline filters">
-          @for (category of timelineCategories; track category.value) {
-            <button
-              type="button"
-              class="status-pill"
-              [class.active]="timelineCategory() === category.value"
-              (click)="setTimelineCategory(category.value)"
-            >
-              {{ category.label }}
-            </button>
-          }
+          <sfu-filter-popover label="Filter events" [values]="{ Category: timelineCategory() === 'all' ? '' : timelineCategory() }"
+            (removeFilter)="setTimelineCategory('all')">
+            <div class="advanced-filter-fields">
+              <label class="filter-field">Event category
+                <select [value]="timelineCategory()" (change)="setTimelineCategory($any($event.target).value)">
+                  @for (category of timelineCategories; track category.value) {
+                    <option [value]="category.value">{{ category.label }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+          </sfu-filter-popover>
         </div>
 
         @if (timelineError()) {
