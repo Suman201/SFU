@@ -34,10 +34,6 @@
   color: var(--video-text);
 }
 
-.student-session-shell.has-pip {
-  --student-stage-pip-reserve: calc(var(--student-pip-width) + var(--student-edge) + 20px);
-}
-
 .student-session-state {
   --student-base: #458B73;
   --student-action: #F26076;
@@ -162,56 +158,16 @@
   font-weight: 700;
 }
 
-.student-recording-badge {
-  position: absolute;
-  right: 28px;
-  top: calc(84px + var(--student-safe-top));
-  z-index: 5;
+.student-recording-badge.compact {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 34px;
-  max-width: min(260px, calc(100vw - 56px));
-  padding: 0 11px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(7, 13, 11, 0.72);
-  box-shadow: var(--shadow-sm);
-  color: rgba(247, 250, 245, 0.82);
-  font-size: 12px;
-  font-weight: 900;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  backdrop-filter: blur(14px);
-}
-
-.student-recording-badge span {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--student-base);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--student-base) 18%, transparent);
-}
-
-.student-recording-badge.live {
-  border-color: color-mix(in srgb, var(--student-action) 58%, transparent);
-  color: #ffd8de;
-}
-
-.student-recording-badge.live span {
-  background: var(--student-action);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--student-action) 24%, transparent);
-}
-
-.student-recording-badge.compact {
-  position: static;
-  min-height: 30px;
-  max-width: 190px;
-  padding: 0 9px;
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: none;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel);
+  &.live span { width: 8px; height: 8px; border-radius: 50%; background: var(--student-action); }
 }
 
 .stage-video {
@@ -852,44 +808,9 @@
   background: color-mix(in srgb, var(--student-base) 42%, rgba(255, 255, 255, 0.08));
 }
 
-.student-hand-button.pending .hand-icon {
-  animation: student-device-spin 780ms linear infinite;
-}
-
 .student-hand-button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.hand-icon {
-  position: relative;
-  width: 15px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-
-.hand-icon::before {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 8px;
-  height: 12px;
-  border: 2px solid currentColor;
-  border-radius: 6px 6px 7px 7px;
-  content: '';
-}
-
-.hand-icon::after {
-  position: absolute;
-  right: 1px;
-  bottom: 0;
-  width: 5px;
-  height: 10px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  border-radius: 0 0 5px;
-  content: '';
-  transform: rotate(-24deg);
 }
 
 .local-media-status {
@@ -986,424 +907,25 @@
   }
 }
 
-.student-whiteboard-button {
-  position: fixed;
-  top: var(--student-action-top);
-  right: 224px;
-  z-index: 24;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 13px;
-  border-color: color-mix(in srgb, #458B73 58%, rgba(255, 255, 255, 0.18));
-  background: color-mix(in srgb, #458B73 28%, rgba(10, 16, 14, 0.76));
-  color: var(--video-text);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(14px);
-}
-
-.student-materials-button {
-  position: fixed;
-  top: var(--student-action-top);
-  right: 112px;
-  z-index: 24;
-  display: inline-flex;
-  align-items: center;
-  min-height: 46px;
-  padding: 0 13px;
-  border-color: color-mix(in srgb, #FFD150 54%, rgba(255, 255, 255, 0.18));
-  background: color-mix(in srgb, #FFD150 20%, rgba(10, 16, 14, 0.76));
-  color: var(--video-text);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(14px);
-}
-
-.student-materials-button::before {
-  display: none;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-  box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.22);
-  content: '';
-}
-
-.student-whiteboard-button .board-icon {
-  position: relative;
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-}
-
-.student-whiteboard-button .board-icon::before {
-  position: absolute;
-  inset: 3px;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-  content: '';
-}
-
-.student-whiteboard-button .board-icon::after {
-  position: absolute;
-  right: 1px;
-  bottom: 2px;
-  width: 7px;
-  height: 2px;
-  border-radius: 999px;
-  background: currentColor;
-  transform: rotate(-35deg);
-  content: '';
-}
-
-.participants-button {
-  position: fixed;
-  top: var(--student-action-top);
-  right: 24px;
-  z-index: 24;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 0 13px;
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(10, 16, 14, 0.72);
-  color: var(--video-text);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(14px);
-}
-
-.participants-button strong {
-  display: inline-grid;
-  min-width: 25px;
-  height: 25px;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 12px;
-}
-
-.student-support-button {
-  position: fixed;
-  top: calc(var(--student-action-top) + 54px);
-  right: 24px;
-  z-index: 24;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0 13px;
-  border: 1px solid color-mix(in srgb, #F26076 48%, rgba(255, 255, 255, 0.18));
-  border-radius: 999px;
-  background: color-mix(in srgb, #F26076 22%, rgba(10, 16, 14, 0.76));
-  color: var(--video-text);
-  box-shadow: var(--shadow-md);
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 900;
-  backdrop-filter: blur(14px);
-}
-
-.list-icon {
-  position: relative;
-  display: inline-block;
-  width: 20px;
-  height: 16px;
-}
-
-.list-icon::before {
-  position: absolute;
-  inset: 1px 0;
-  border-top: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  box-shadow: 0 6px 0 currentColor;
-  content: '';
-}
-
-.participants-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.32);
-  box-shadow: none;
-}
-
-.participants-backdrop:hover {
-  box-shadow: none;
-  transform: none;
-}
-
-.student-whiteboard-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.28);
-  box-shadow: none;
-}
-
-.student-materials-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.28);
-  box-shadow: none;
-}
-
-.student-whiteboard-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 27;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  width: min(680px, calc(100vw - 32px));
-  height: 100vh;
-  height: 100svh;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  overscroll-behavior: contain;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 24, 21, 0.96);
-  box-shadow: -24px 0 70px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(18px);
-}
-
-.student-whiteboard-drawer header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-
-.student-whiteboard-drawer header p,
-.student-whiteboard-drawer header h1,
-.student-whiteboard-notice {
-  margin: 0;
-}
-
-.student-whiteboard-drawer header p {
-  color: color-mix(in srgb, #458B73 76%, #ffffff);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.student-whiteboard-drawer header h1 {
-  color: var(--video-text);
-  font-size: 20px;
-  line-height: 1.1;
-}
-
-.student-whiteboard-drawer header span {
-  display: inline-flex;
-  width: fit-content;
-  margin-top: 5px;
-  padding: 4px 8px;
-  border: 1px solid color-mix(in srgb, #FFD150 42%, rgba(255, 255, 255, 0.12));
-  border-radius: 999px;
-  background: color-mix(in srgb, #FFD150 16%, rgba(255, 255, 255, 0.06));
-  color: color-mix(in srgb, #ffffff 86%, #FFD150);
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.student-whiteboard-notice {
-  padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, #458B73 42%, rgba(255, 255, 255, 0.14));
-  border-radius: 8px;
-  background: color-mix(in srgb, #458B73 18%, rgba(255, 255, 255, 0.06));
-  color: color-mix(in srgb, #ffffff 82%, #458B73);
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.student-whiteboard-drawer sfu-whiteboard {
-  // The notice is optional; keep the board in the flexible final row.
-  grid-row: 3;
-  min-height: 0;
-}
-
-.student-materials-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 27;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 14px;
-  width: min(430px, calc(100vw - 28px));
-  height: 100vh;
-  height: 100svh;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  overscroll-behavior: contain;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 24, 21, 0.94);
-  box-shadow: -24px 0 70px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(18px);
-}
-
-.student-materials-drawer header {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.student-materials-drawer p,
-.student-materials-drawer h1 {
-  margin: 0;
-}
-
-.student-materials-drawer p {
-  color: color-mix(in srgb, #FFD150 70%, #ffffff);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.student-materials-drawer h1 {
-  color: var(--video-text);
-  font-size: 20px;
-  line-height: 1.1;
-}
-
-.student-materials-drawer sfu-session-materials {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.participants-sidebar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 26;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  width: min(380px, calc(100vw - 28px));
-  height: 100vh;
-  height: 100svh;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  overscroll-behavior: contain;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 24, 21, 0.94);
-  box-shadow: -24px 0 70px rgba(0, 0, 0, 0.36);
-  transform: translateX(104%);
-  transition: transform 180ms ease;
-  backdrop-filter: blur(18px);
-}
-
-.participants-sidebar.open {
-  transform: translateX(0);
-}
-
-.participants-sidebar header {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 14px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.participants-sidebar p,
-.participants-sidebar h1 {
-  margin: 0;
-}
-
-.participants-sidebar p {
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 850;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.participants-sidebar h1 {
-  font-size: 25px;
-  line-height: 1.1;
-}
-
-.close-button {
-  position: relative;
-  width: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--video-text);
-}
-
-.close-button span::before,
-.close-button span::after {
-  position: absolute;
-  top: 19px;
-  left: 11px;
-  width: 17px;
-  height: 2px;
-  border-radius: 999px;
-  background: currentColor;
-  content: '';
-}
-
-.close-button span::before {
-  transform: rotate(45deg);
-}
-
-.close-button span::after {
-  transform: rotate(-45deg);
-}
-
 .participant-list {
   display: grid;
   align-content: start;
   gap: 10px;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 0 2px;
+  padding: 0;
   scrollbar-width: thin;
 }
 
 .participant-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  min-height: 66px;
-  padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.055);
+  gap: 9px;
+  padding: 7px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--panel);
 }
 
 .participant-row.speaking {
@@ -1421,20 +943,9 @@
   background: color-mix(in srgb, var(--student-attention) 14%, transparent);
 }
 
-.participant-avatar {
-  width: 44px;
-  height: 44px;
-  font-size: 13px;
-}
-
-.participant-row strong {
-  font-size: 15px;
-}
-
-.participant-row span {
-  color: rgba(247, 250, 245, 0.68);
-  font-size: 13px;
-}
+.participant-avatar { width: 34px; height: 34px; font-size: 12px; }
+.participant-row strong { font-size: 14px; }
+.participant-row span { font-size: 12px; }
 
 .speaking-dot {
   width: 10px;
@@ -1452,35 +963,6 @@
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--student-attention) 18%, transparent);
 }
 
-sfu-session-chat {
-  --chat-reserved-bottom: calc(64px + 18px);
-  left: 24px;
-  right: auto;
-  bottom: calc(24px + 64px + 18px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-  width: min(380px, calc(100vw - 48px));
-}
-
-@media (max-width: 900px) {
-  .student-materials-drawer,
-  .student-whiteboard-drawer {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    max-width: 100vw;
-    height: min(78dvh, 760px);
-    padding: 16px 16px calc(16px + var(--student-safe-bottom));
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    border-left: 0;
-    border-radius: 18px 18px 0 0;
-  }
-
-  .student-whiteboard-drawer sfu-whiteboard,
-  .student-materials-drawer sfu-session-materials {
-    min-height: 0;
-  }
-}
-
 @media (max-width: 720px) {
   .student-session-shell {
     --student-edge: 16px;
@@ -1492,15 +974,6 @@ sfu-session-chat {
     --student-stage-pip-reserve: var(--student-stage-pad);
     --student-screen-safe-bottom: calc(var(--student-bottom-rail) + 18px);
     --student-action-top: calc(16px + var(--student-safe-top));
-  }
-
-  .student-session-shell:has(.student-media-controls.problem),
-  .student-session-shell:has(.student-network-warning) {
-    --student-control-height: 214px;
-  }
-
-  .student-session-shell.has-pip {
-    --student-stage-pip-reserve: var(--student-stage-pad);
   }
 
   .speaker-badge {
@@ -1516,78 +989,6 @@ sfu-session-chat {
   .speaker-avatar {
     width: 40px;
     height: 40px;
-  }
-
-  .participants-button {
-    top: var(--student-action-top);
-    right: 16px;
-  }
-
-  .student-materials-button {
-    top: calc(68px + var(--student-safe-top));
-    right: 16px;
-    min-height: 40px;
-    padding: 0 11px;
-  }
-
-  .student-whiteboard-button {
-    top: calc(120px + var(--student-safe-top));
-    right: 16px;
-    min-height: 40px;
-    padding: 0 11px;
-  }
-
-  .student-materials-button,
-  .student-whiteboard-button,
-  .participants-button {
-    max-width: min(176px, calc(100vw - 32px));
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .student-materials-button span:not(.materials-icon),
-  .student-whiteboard-button span:not(.board-icon),
-  .participants-button span:not(.list-icon),
-  .participants-button strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .student-materials-drawer {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    height: min(72dvh, 640px);
-    padding: 14px 14px calc(14px + var(--student-safe-bottom));
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    border-left: 0;
-    border-radius: 18px 18px 0 0;
-  }
-
-  .student-whiteboard-drawer {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    height: min(76dvh, 720px);
-    padding: 14px 14px calc(14px + var(--student-safe-bottom));
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    border-left: 0;
-    border-radius: 18px 18px 0 0;
-  }
-
-  .student-recording-badge {
-    top: calc(66px + var(--student-safe-top));
-    right: auto;
-    left: 16px;
-    max-width: min(230px, calc(100vw - 108px));
-  }
-
-  .student-recording-badge.compact {
-    max-width: 100%;
   }
 
   .teacher-reconnect-banner {
@@ -1612,14 +1013,6 @@ sfu-session-chat {
     bottom: var(--student-pip-bottom);
     width: var(--student-pip-width);
     max-height: min(26dvh, 138px);
-  }
-
-  sfu-session-chat {
-    --chat-reserved-bottom: calc(164px + 16px);
-    left: 16px;
-    right: 16px;
-    bottom: calc(16px + 164px + 16px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-    width: auto;
   }
 
   .student-media-controls {
@@ -1732,11 +1125,6 @@ sfu-session-chat {
     --student-pip-bottom: calc(var(--student-bottom-rail) + 12px);
   }
 
-  .student-session-shell:has(.student-media-controls.problem),
-  .student-session-shell:has(.student-network-warning) {
-    --student-control-height: 232px;
-  }
-
   .speaker-badge {
     right: 82px;
     grid-template-columns: 34px minmax(0, 1fr);
@@ -1757,16 +1145,6 @@ sfu-session-chat {
     height: 34px;
   }
 
-  .participants-button {
-    min-height: 40px;
-    padding: 0 10px;
-  }
-
-  .student-materials-button {
-    min-height: 40px;
-    padding: 0 10px;
-  }
-
   .teacher-pip footer {
     min-height: 24px;
     padding: 4px 6px;
@@ -1775,23 +1153,6 @@ sfu-session-chat {
 
   .teacher-pip footer span {
     display: none;
-  }
-
-  .student-materials-button,
-  .student-whiteboard-button {
-    gap: 0;
-  }
-
-  .student-materials-button span:not(.materials-icon),
-  .student-whiteboard-button span:not(.board-icon),
-  .participants-button span:not(.list-icon) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   .student-media-controls {
@@ -1804,22 +1165,6 @@ sfu-session-chat {
     grid-template-columns: 42px 42px 36px minmax(0, 1fr);
   }
 
-  sfu-session-chat {
-    --chat-reserved-bottom: calc(190px + 12px);
-    bottom: calc(16px + 190px + 12px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-  }
-
-  .participants-sidebar {
-    width: 100vw;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    border-left: 0;
-  }
-
-  .student-materials-drawer {
-    width: 100vw;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    border-left: 0;
-  }
 }
 
 @media (max-width: 430px) {
@@ -1831,15 +1176,6 @@ sfu-session-chat {
     --student-stage-pad: 8px;
   }
 
-  .student-session-shell:has(.student-media-controls.problem),
-  .student-session-shell:has(.student-network-warning) {
-    --student-control-height: 218px;
-  }
-
-  .student-session-shell.has-pip {
-    --student-stage-pip-reserve: var(--student-stage-pad);
-  }
-
   .speaker-badge {
     left: 12px;
     right: 72px;
@@ -1847,29 +1183,8 @@ sfu-session-chat {
     min-height: 42px;
   }
 
-  .participants-button,
-  .student-materials-button,
-  .student-whiteboard-button {
-    right: 12px;
-    min-height: 38px;
-    padding: 0 9px;
-  }
-
-  .student-materials-button {
-    top: calc(58px + var(--student-safe-top));
-  }
-
-  .student-whiteboard-button {
-    top: calc(100px + var(--student-safe-top));
-  }
-
   .teacher-pip {
     right: 12px;
-  }
-
-  .student-recording-badge {
-    left: 12px;
-    max-width: min(210px, calc(100vw - 92px));
   }
 
   .teacher-reconnect-banner {
@@ -1886,11 +1201,6 @@ sfu-session-chat {
     padding-inline: 7px;
   }
 
-  sfu-session-chat {
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + 176px + 10px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-  }
 }
 
 @media (max-height: 620px) and (orientation: landscape) {
@@ -1904,48 +1214,6 @@ sfu-session-chat {
     --student-action-top: calc(10px + var(--student-safe-top));
   }
 
-  .student-session-shell:has(.student-media-controls.problem),
-  .student-session-shell:has(.student-network-warning) {
-    --student-control-height: 124px;
-  }
-
-  .student-session-shell.has-pip {
-    --student-stage-pip-reserve: var(--student-stage-pad);
-  }
-
-  .speaker-badge,
-  .participants-button,
-  .student-materials-button,
-  .student-whiteboard-button {
-    top: calc(10px + var(--student-safe-top));
-  }
-
-  .student-materials-button {
-    right: 112px;
-  }
-
-  .student-whiteboard-button {
-    right: 224px;
-  }
-
-  .student-materials-button,
-  .student-whiteboard-button,
-  .participants-button {
-    max-width: 104px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .student-materials-button span:not(.materials-icon),
-  .student-whiteboard-button span:not(.board-icon),
-  .participants-button span:not(.list-icon),
-  .participants-button strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .student-media-controls {
     grid-template-areas:
       'mic camera refresh hand status speak'
@@ -1954,11 +1222,6 @@ sfu-session-chat {
     grid-template-columns: 40px 40px 34px minmax(92px, auto) minmax(96px, 1fr) minmax(96px, 1fr);
     max-height: min(38dvh, calc(100dvh - 52px - var(--student-safe-top) - var(--student-safe-bottom)));
     padding: 4px 7px;
-  }
-
-  sfu-session-chat {
-    --chat-reserved-bottom: calc(86px + 8px);
-    bottom: calc(10px + 86px + 8px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
   }
 
   .teacher-pip {
@@ -1994,101 +1257,10 @@ sfu-session-chat {
   }
 }
 
-@media (max-height: 430px) and (orientation: landscape) {
-  .student-session-shell:has(.student-media-controls.problem),
-  .student-session-shell:has(.student-network-warning) {
-    --student-control-height: 132px;
-  }
-
-  .speaker-badge {
-    max-width: min(260px, calc(100vw - 320px));
-    padding-block: 7px;
-  }
-
-  .student-materials-button,
-  .student-whiteboard-button,
-  .participants-button {
-    min-height: 38px;
-    max-width: 44px;
-    padding-inline: 10px;
-  }
-
-  .student-materials-button,
-  .student-whiteboard-button {
-    font-size: 0;
-  }
-
-  .student-materials-button::before {
-    display: inline-block;
-  }
-
-  .student-materials-button span:not(.materials-icon),
-  .student-whiteboard-button span:not(.board-icon),
-  .participants-button span:not(.list-icon),
-  .participants-button strong {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .video-frame.screen-mode .stage-video {
-    inset: 8px 8px calc(var(--student-screen-safe-bottom) + 2px) 8px;
-    width: calc(100% - 16px);
-    height: calc(100% - var(--student-screen-safe-bottom) - 10px);
-  }
-
-  .student-whiteboard-drawer,
-  .student-materials-drawer,
-  .participants-sidebar {
-    height: 100dvh;
-    max-height: 100dvh;
-    padding-top: calc(10px + var(--student-safe-top));
-    padding-bottom: calc(10px + var(--student-safe-bottom));
-    border-radius: 0;
-  }
-
-  .student-whiteboard-drawer header,
-  .student-materials-drawer header,
-  .participants-sidebar header {
-    padding-bottom: 8px;
-  }
-
-  .student-whiteboard-drawer header h1,
-  .student-materials-drawer h1,
-  .participants-sidebar h1 {
-    font-size: 18px;
-  }
-
-  .teacher-reconnect-banner,
-  .student-recording-badge {
-    display: none;
-  }
-}
-
-@media (max-height: 620px) and (orientation: landscape) and (max-width: 699px) {
-  .student-prejoin-modal {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto;
-  }
-
-  .student-prejoin-header,
-  .student-prejoin-actions {
-    grid-column: auto;
-  }
-}
-
 @media (pointer: coarse) {
   .student-media-toggle,
   .student-device-refresh,
   .student-hand-button,
-  .participants-button,
-  .student-materials-button,
-  .student-whiteboard-button,
-  .close-button,
   .prejoin-join-button,
   .student-media-recovery-button {
     min-height: 44px;
@@ -2112,150 +1284,10 @@ sfu-session-chat {
 .student-recovery-notice { display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#fff8e6;color:#17362b;font-size:13px; }
 .student-recovery-notice button { border:1px solid #458b73;border-radius:6px;background:transparent;padding:5px 8px;cursor:pointer; }
 
-.video-stage:has(.student-whiteboard-source) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.student-whiteboard-source {
-  position: relative;
-  z-index: 12;
-  margin: 14px 300px 0 16px;
-  max-width: 900px;
-  border-radius: 9px;
-  overflow: hidden;
-  box-shadow: 0 4px 20px #0002;
-}
-.student-whiteboard-source sfu-whiteboard-source {
-  --panel: #f8fbf9;
-  --text: #18392e;
-  --muted: #5a7067;
-  --control-bg: #fff;
-  --line: #cadbd1;
-  --line-soft: #dce5df;
-}
-.video-stage:has(.student-whiteboard-source) .video-frame { min-height: 0; }
-@media (max-width: 900px) {
-  .student-whiteboard-source { margin: 70px 16px 0; }
-}
-@media (max-width: 600px) {
-  .student-whiteboard-source { margin: 65px 8px 0; }
-}
-
-// Keep new utility controls in named cells; auto placement can overlap raise hand.
-.student-session-shell { --student-control-height: 132px; }
-.live-media-controls {
-  grid-template-areas:
-    'audio mic camera video refresh hand status'
-    'setup setup connection connection connection recovery speak'
-    'problem problem problem warning warning warning warning';
-}
-.live-media-controls > sfu-device-setup-dialog { grid-area: setup; min-width: 0; }
-.live-media-controls > sfu-classroom-connection-tools { grid-area: connection; min-width: 0; }
-@media (max-width: 900px) {
-  .student-session-shell { --student-control-height: 154px; }
-  .student-session-shell:has(.student-network-warning),
-  .student-session-shell:has(.student-media-controls.problem) { --student-control-height: 184px; }
-  .student-whiteboard-source { margin: 12px 82px 0 12px; }
-  .live-media-controls {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-width: none;
-    transform: none;
-    grid-template-columns: 38px 38px minmax(0, 1fr) auto;
-    grid-template-areas:
-      'mic camera hand setup'
-      'connection connection connection connection'
-      'status status speak speak'
-      'warning warning warning warning'
-      'problem problem problem problem'
-      'recovery recovery recovery recovery';
-    gap: 5px 6px;
-    border-radius: 14px;
-  }
-  // The same selectors remain available in Device setup and the pre-join form.
-  .live-media-controls > .audio-device,
-  .live-media-controls > .video-device,
-  .live-media-controls > .student-device-refresh { display: none; }
-  .live-media-controls .student-hand-button { min-width: 0; padding-inline: 8px; font-size: 12px; }
-  .live-media-controls > sfu-classroom-connection-tools { justify-content: flex-start; }
-  sfu-session-chat { --chat-reserved-bottom: calc(var(--student-control-height, 184px) + 24px); bottom: calc(var(--student-control-height, 184px) + 24px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px)); }
-}
-
-// A compact utility row leaves teaching content clear on phones and short screens.
-@media (max-width: 900px) {
-  .student-whiteboard-source {
-    margin: 62px 12px 0;
-    --whiteboard-source-padding: 6px 10px;
-  }
-  .student-whiteboard-button, .student-materials-button, .participants-button {
-    top: calc(12px + var(--student-safe-top));
-    right: auto;
-    width: 44px;
-    min-width: 44px;
-    max-width: 44px;
-    min-height: 40px;
-    padding: 0;
-    justify-content: center;
-    font-size: 0;
-  }
-  .student-whiteboard-button { left: 12px; }
-  .student-materials-button { left: 64px; }
-  .participants-button { left: 116px; }
-  .student-materials-button::before { display: inline-block; }
-  .student-support-button {
-    top: calc(12px + var(--student-safe-top));
-    right: 12px;
-    min-height: 40px;
-    padding-inline: 10px;
-  }
-  .student-leave-button { right: 80px; }
-  sfu-session-chat.student-chat-collapsed {
-    left: 12px;
-    right: auto;
-    width: 180px;
-    bottom: calc(176px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-  }
-}
-@media (max-height: 620px) and (orientation: landscape) and (max-width: 900px) {
-  .student-session-shell { --student-control-height: 86px; }
-  .student-session-shell:has(.student-network-warning),
-  .student-session-shell:has(.student-media-controls.problem) { --student-control-height: 124px; }
-  .student-whiteboard-source { margin: 12px 352px 0 12px; }
-  .student-whiteboard-button { left: auto; right: 116px; }
-  .student-materials-button { left: auto; right: 64px; }
-  .participants-button { left: auto; right: 12px; }
-  .student-leave-button { right: 172px; }
-  .student-support-button:not(.student-leave-button) { right: 280px; }
-  .live-media-controls {
-    grid-template-columns: 38px 38px minmax(100px, 1fr) auto auto;
-    grid-template-areas:
-      'mic camera hand connection setup'
-      'status status speak speak speak'
-      'warning warning warning warning warning'
-      'problem problem problem recovery recovery';
-  }
-  .speaker-badge { padding: 4px 8px; grid-template-columns: 28px minmax(0, 1fr); }
-  .speaker-badge .speaker-avatar { width: 28px; height: 28px; }
-  sfu-session-chat.student-chat-collapsed {
-    left: 12px;
-    right: auto;
-    bottom: calc(108px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-  }
-}
-
 .classroom-announcement { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 .student-prejoin-header .eyebrow { color: var(--muted); }
 
-@media (max-width: 900px) {
-  sfu-session-chat,
-  sfu-session-chat.student-chat-collapsed {
-    --chat-reserved-bottom: calc(var(--student-live-controls-height, 184px) + 24px);
-    bottom: calc(var(--student-live-controls-height, 184px) + 24px + env(safe-area-inset-bottom, 0px) + var(--chat-keyboard-offset, 0px));
-  }
-}
-
-/* Secondary classroom text remains legible on a phone and in both themes. */
 .class-session-shell .eyebrow { color: var(--success-ink); font-size: 12px; line-height: 1.4; }
 .student-media-status, .network-warning, .media-message { font-size: 13px; line-height: 1.45; }
 
@@ -2263,60 +1295,16 @@ sfu-session-chat {
 .after-class-actions p { margin: 0 0 4px; color: var(--muted); }
 .after-class-actions .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; text-align: center; }
 
-// Put the stage between the real heights of the two toolbars. A device warning
-// can add a row without covering the video or the board.
+
 .student-session-shell:not(.prejoin-open) {
   @include live.classroom;
   --student-base: #0b7973;
   --student-action: #ff8f8f;
   --student-live: var(--lesson-live);
-  --student-screen-safe-bottom: 10px;
   --student-pip-bottom: 12px;
-  --student-stage-pad: 10px;
-  height: 100dvh;
-  min-height: 0;
-  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: 'tools' 'stage' 'media';
-  background: var(--lesson-stage);
 
-  .lesson-bar {
-    grid-area: tools;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    padding: calc(8px + var(--student-safe-top)) 14px 8px;
-    background: var(--lesson-bar);
-    border-bottom: 1px solid var(--lesson-line);
-  }
-  .student-whiteboard-source {
-    min-width: 0;
-    margin: 0;
-    box-shadow: none;
-    overflow: visible;
-    --whiteboard-source-padding: 0;
-  }
-  .lesson-actions > :is(button, a) {
-    @include live.action;
-    position: static;
-    width: auto;
-    max-width: none;
-    transform: none;
-    backdrop-filter: none;
-    &.student-leave-button {
-      border-color: #965d62;
-      color: #ffcfcb;
-      &:hover { background: #6b3239; color: white; }
-    }
-    &.student-materials-button::before { display: inline-block; }
-    .board-icon, .list-icon { flex-shrink: 0; }
-  }
-
-  .teacher-pip {
-    grid-area: stage;
-    bottom: var(--student-pip-bottom);
-  }
   .video-stage {
     grid-area: stage;
     position: relative;
@@ -2324,6 +1312,7 @@ sfu-session-chat {
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
     .video-frame { background: var(--lesson-stage); }
+    .stage-video { inset: 0; width: 100%; height: 100%; border: none; border-radius: 0; }
     .speaker-badge {
       top: 12px;
       left: 12px;
@@ -2337,163 +1326,112 @@ sfu-session-chat {
       strong { font-size: 14px; }
     }
   }
+  .teacher-reconnect-banner { grid-area: stage; z-index: 20; }
+  .teacher-pip {
+    grid-area: stage;
+    z-index: 15;
+    width: min(38vw, 250px, 44dvh);
+    right: 12px;
+    &.on-board { bottom: 76px; }
+    @media (max-width: 520px), (max-height: 500px) { footer { display: none; } }
+  }
+  .student-whiteboard-drawer {
+    grid-area: stage;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--panel);
+    sfu-whiteboard { flex: 1; min-height: 0; width: 100%; }
+  }
+  .student-whiteboard-notice {
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--lesson-text);
+    background: var(--lesson-stage);
+  }
+  .stage-switch { display: flex; gap: 2px; }
+  .student-whiteboard-button, .camera-preview, .student-leave-button { @include live.action; }
+  .student-leave-button { color: #ffbab6; &:hover { background: #6b3239; } }
+  .student-whiteboard-button {
+    @media (min-width: 711px) {
+      width: auto;
+      padding: 0 12px;
+      font: inherit;
+      font-size: 13px;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    @media (max-width: 710px) { span { display: none; } }
+  }
   .live-media-controls {
     grid-area: media;
-    position: relative;
-    inset: auto;
-    transform: none;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: none;
-    padding: 8px 14px calc(8px + var(--student-safe-bottom));
-    border: 0;
-    border-top: 1px solid var(--lesson-line);
-    border-radius: 0;
-    box-shadow: none;
-    background: var(--lesson-bar);
-    backdrop-filter: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
     justify-content: center;
+    padding: 3px 10px calc(3px + var(--student-safe-bottom));
+    background: var(--lesson-bar);
+    color: var(--lesson-text);
+    border-top: 1px solid var(--lesson-line);
+    .student-media-toggle, .student-hand-button {
+      width: 44px;
+      height: 44px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      cursor: pointer;
+      &:disabled { cursor: not-allowed; }
+    }
+    .student-hand-button:not(.raised, .allowed) { background: transparent; border-color: var(--lesson-line); }
+    .student-hand-button sfu-ui-icon { width: 21px; height: 21px; }
+    .permission-update { font-size: 13px; }
+    .device-problem-message { white-space: normal; }
+  }
+  .device-options {
+    display: grid;
+    padding: 10px;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'heading refresh' 'microphone microphone' 'webcam webcam';
+    background: var(--lesson-bar);
+    border-radius: 10px;
+    align-items: center;
+    h3 { grid-area: heading; color: var(--lesson-text); margin: 0; }
+    .audio-device { grid-area: microphone; }
+    .video-device { grid-area: webcam; }
+    .student-device-select { font-weight: 600; gap: 6px; color: #d4e8e6; }
     .student-device-select select {
-      background: #243f44;
-      color-scheme: dark;
-      border-color: #638186;
-      color: var(--lesson-text);
-    }
-    .student-hand-button:not(.raised) {
-      color: var(--lesson-text);
-      background: #29494c;
-      border-color: #628386;
-    }
-    .local-media-status, .speaking-permission-status:not(.allowed, .waiting) {
-      color: #d4e8e6;
-      font-weight: 500;
-    }
-    .student-hand-button { border-radius: 8px; }
-  }
-
-  .student-whiteboard-drawer {
-    background: var(--lesson-stage);
-    padding: 0;
-    gap: 0;
-    header {
-      min-height: 48px;
-      padding: 4px 12px;
-      h1 { font-size: 16px; }
-      .board-state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-      .board-state span {
-        margin: 0;
-        background: var(--lesson-bar);
-        color: var(--lesson-active);
-        border: 1px solid var(--lesson-line);
-        font-weight: 600;
-      }
-      .close-button span { margin: 0; padding: 0; border: 0; background: none; }
-    }
-  }
-}
-
-@media (min-width: 1000px) and (min-height: 610px) {
-  .student-session-shell:not(.prejoin-open) {
-    // With chat open, give it a rail beside the presentation. Opening the
-    // shared board moves the video into that rail, keeping both in view.
-    &:has(:where(.lesson-chat:not(.student-chat-collapsed), .student-whiteboard-drawer)) {
-      grid-template-columns: minmax(0, 1fr) clamp(264px, 26vw, 372px);
-      grid-template-areas: 'tools tools' 'stage chat' 'media media';
-    }
-    .lesson-chat:not(.student-chat-collapsed) {
-      position: relative;
-      grid-area: chat;
-      inset: auto;
+      min-height: 42px;
       width: 100%;
-      height: 100%;
-      min-height: 0;
-      --chat-rail-height: 100%;
-      --chat-rail-radius: 0;
-    }
-    // Give the camera the top of the chat rail during screen sharing, so
-    // neither the camera nor a blank column takes space from the lesson.
-    &.has-pip:has(.lesson-chat:not(.student-chat-collapsed)):not(:has(.student-whiteboard-drawer)) {
-      --student-stage-pip-reserve: var(--student-stage-pad);
-      grid-template-rows: auto minmax(110px, min(23dvh, 208px)) minmax(0, 1fr) auto;
-      grid-template-areas: 'tools tools' 'stage camera' 'stage chat' 'media media';
-      .teacher-pip {
-        grid-area: camera;
-        position: relative;
-        inset: auto;
-        width: 100%;
-        height: 100%;
-        max-height: none;
-        aspect-ratio: auto;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-      }
-    }
-    &:has(.student-whiteboard-drawer) {
-      grid-template-rows: auto minmax(130px, 28%) minmax(0, 1fr) auto;
-      grid-template-areas: 'tools tools' 'board stage' 'board chat' 'media media';
-      .student-whiteboard-backdrop { display: none; }
-      .student-whiteboard-drawer {
-        position: relative;
-        grid-area: board;
-        inset: auto;
-        width: 100%;
-        height: 100%;
-        max-height: none;
-        min-width: 0;
-        min-height: 0;
-        box-shadow: none;
-        border: 0;
-        z-index: 1;
-      }
-      .video-stage, .teacher-pip {
-        --student-pip-width: 88px;
-        --student-stage-pip-reserve: 104px;
-      }
-      .video-stage .speaker-badge {
-        top: auto;
-        bottom: 8px;
-        left: 8px;
-        max-width: calc(100% - var(--student-stage-pip-reserve) - 12px);
-      }
-      &:has(.student-chat-collapsed) {
-        .video-stage { grid-row: 2 / 4; }
-        .lesson-chat { left: auto; right: 12px; }
-      }
-    }
-    .lesson-chat.student-chat-collapsed { bottom: calc(var(--student-control-height) + 8px); }
-  }
-}
-@media (max-width: 999px) {
-  .student-session-shell:not(.prejoin-open) {
-    .lesson-bar { padding-inline: 10px; }
-    .lesson-actions > :is(button, a) {
-      padding-inline: 8px;
-      min-width: 40px;
-      .action-text { display: none; }
-    }
-    .live-media-controls { padding-inline: 8px; }
-  }
-}
-@media (max-width: 710px) and (orientation: portrait) {
-  .student-session-shell:not(.prejoin-open) {
-    .lesson-bar {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 6px;
-      padding-inline: 8px;
-    }
-    .lesson-actions {
-      grid-row: 1;
-      gap: 5px;
-      .student-support-button:not(.student-leave-button) { margin-left: auto; }
-      .participants-button { gap: 4px; }
+      color-scheme: dark;
+      color: var(--lesson-text);
+      background: #233f43;
+      border-color: #65888c;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 14px;
+      &:disabled { opacity: .8; }
     }
   }
-}
-@media (max-width: 710px) and (orientation: landscape) {
-  .student-session-shell:not(.prejoin-open) .lesson-bar {
-    padding: 4px;
-    .lesson-actions { gap: 4px; }
-    .lesson-actions > :is(button, a) { padding-inline: 5px; }
+  .room-settings {
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    :is(.local-media-status, .speaking-permission-status) {
+      max-width: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: normal;
+    }
+  }
+  .participant-row {
+    border-color: var(--line-soft);
+    strong, span { display: block; overflow-wrap: anywhere; }
+    span:not(.participant-avatar) { color: var(--muted); }
+    .participant-avatar { display: grid; color: var(--accent-strong); background: var(--ui-action-soft); }
   }
 }

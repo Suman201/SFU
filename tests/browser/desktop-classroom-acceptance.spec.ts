@@ -117,6 +117,7 @@ test.describe('Desktop classroom with the real backend', () => {
           });
           await expect.poll(async () => (await media()).tracks.length).toBeGreaterThan(0);
           const before = await media();
+          if (role === 'teacher') await page.getByRole('button', { name: 'Class settings', exact: true }).click();
           await page.getByRole('button', { name: 'Device setup', exact: true }).click();
           const dialog = page.getByRole('dialog', { name: 'Device setup', exact: true });
           await expect(dialog).toBeVisible();
@@ -144,6 +145,7 @@ test.describe('Desktop classroom with the real backend', () => {
         await assertBoardsEqual(teacher, student);
       });
       await step('student control and reconnect use the real socket and persistence services', async () => {
+        await teacher.getByRole('button', { name: /^Participants \(/ }).click();
         await teacher.getByRole('button', { name: /^Allow .+ to control the whiteboard$/ }).click();
         await expect(student.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ })).toBeEnabled();
         await draw(student, 2); await expect.poll(() => elementCount(teacher)).toBe(4);
@@ -158,7 +160,8 @@ test.describe('Desktop classroom with the real backend', () => {
       });
       await step('private classroom chat recovers after the student reconnects', async () => {
         await student.getByRole('button', { name: 'Close whiteboard', exact: true }).click();
-        const openChat = student.getByTitle('Open class chat', { exact: true }); if (await openChat.isVisible()) await openChat.click();
+        await student.getByRole('button', { name: 'Class chat', exact: true }).click();
+        await teacher.getByRole('button', { name: 'Class chat', exact: true }).click();
         const message = `Student reconnected ${Date.now()}`; const reply = `Teacher received ${Date.now()}`;
         await student.locator('sfu-session-chat .chat-composer input[type="text"]').fill(message);
         await student.getByRole('button', { name: 'Send message', exact: true }).click();

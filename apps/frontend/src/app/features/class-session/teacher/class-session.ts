@@ -42,6 +42,8 @@ import { WebRtcService, type DeviceOption } from '../../../core/services/webrtc.
 import { MediaStreamDirective } from '../../../shared/media-stream/media-stream.directive';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardCursor, type WhiteboardElementRef } from '../../../shared/whiteboard/whiteboard';
+import { ClassroomTools } from '../classroom-tools';
+import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { SessionChat } from '../session-chat/session-chat';
 import { SessionMaterials } from '../session-materials/session-materials';
 
@@ -127,7 +129,7 @@ interface StudentWhiteboardAttempt {
 @Component({
   selector: 'sfu-teacher-class-session',
   standalone: true,
-  imports: [ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, Whiteboard, MediaStreamDirective],
+  imports: [ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, Whiteboard, MediaStreamDirective],
   templateUrl: './class-session.html',
   styleUrl: './class-session.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -153,11 +155,6 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly webrtc = inject(WebRtcService);
   private readonly deviceWebRtc = this.webrtc as WebRtcService & DeviceSwitchingWebRtc;
   private readonly realtimeSocket = this.socket.connect();
-  private readonly minimumParticipantHeight = 220;
-  private readonly minimumChatHeight = 240;
-  private readonly dividerHeight = 10;
-  private resizePointerId: number | null = null;
-  private resizeHandle: HTMLElement | null = null;
   private joinedRoomId = '';
   private screenProducerId = '';
   private destroyed = false;
@@ -249,15 +246,14 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly selectedWhiteboardPermissionLevel = signal<WhiteboardPermissionLevel>('annotate');
   protected readonly whiteboardControllerPermissionLevel = signal<WhiteboardPermissionLevel>('view_only');
   protected readonly whiteboardControllerPageId = signal('');
-  protected readonly mobilePanel = signal<'chat' | 'materials' | 'class'>('chat');
-  protected readonly chatCollapsed = signal(false);
   protected readonly mediaDrawerOpen = signal(false);
   protected readonly mediaDrawerMode = signal<MediaDrawerMode>('devices');
   protected readonly mediaMenuOpen = signal(false);
   protected readonly confirmationDialog = signal<ConfirmationDialog | null>(null);
   protected readonly chatDisplayName = computed(() => this.auth.user()?.name ?? 'Teacher');
-  protected readonly sidebarSplitPercent = signal(50);
-  protected readonly resizingSidebar = signal(false);
+  protected readonly participationRequests = computed(() =>
+    this.raisedHandCount() + (this.store.room()?.participants.filter(person => person.screenShareRequested).length ?? 0)
+  );
   protected readonly locallyHiddenParticipantIds = signal<string[]>([]);
   protected readonly pendingParticipantActions = signal<Record<string, ParticipantActionState>>({});
   private readonly localSelectedAudioDeviceId = signal('');
@@ -477,18 +473,6 @@ export class TeacherClassSession implements OnInit, OnDestroy {
       raisedHands: this.raisedHandCount()
     };
   });
-  protected readonly sidebarRows = computed(() =>
-    this.chatCollapsed()
-      ? 'minmax(0, 1fr) auto'
-      : `minmax(${this.minimumParticipantHeight}px, ${this.sidebarSplitPercent()}fr) ${this.dividerHeight}px minmax(${this.minimumChatHeight}px, ${100 - this.sidebarSplitPercent()}fr)`
-  );
-
-  protected toggleMediaDrawer(): void {
-    this.mediaMenuOpen.set(false);
-    this.mediaDrawerMode.set('controls');
-    this.mediaDrawerOpen.update((open) => !open);
-  }
-
   protected openMediaDrawer(mode: MediaDrawerMode = 'devices'): void {
     this.mediaMenuOpen.set(false);
     this.mediaDrawerMode.set(mode);
@@ -2280,52 +2264,6 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     }
   }
 
-  protected startSidebarResize(event: PointerEvent, sidebar: HTMLElement, handle: HTMLElement): void {
-    if (this.chatCollapsed() || event.button !== 0) {
-      return;
-    }
-
-    this.resizePointerId = event.pointerId;
-    this.resizeHandle = handle;
-    this.resizingSidebar.set(true);
-    handle.setPointerCapture(event.pointerId);
-    this.applySidebarResize(event, sidebar);
-    event.preventDefault();
-  }
-
-  protected resizeSidebar(event: PointerEvent, sidebar: HTMLElement): void {
-    if (this.resizePointerId !== event.pointerId) {
-      return;
-    }
-
-    this.applySidebarResize(event, sidebar);
-    event.preventDefault();
-  }
-
-  protected endSidebarResize(event: PointerEvent): void {
-    if (this.resizePointerId !== event.pointerId) {
-      return;
-    }
-
-    if (this.resizeHandle?.hasPointerCapture(event.pointerId)) {
-      this.resizeHandle.releasePointerCapture(event.pointerId);
-    }
-
-    this.resizePointerId = null;
-    this.resizeHandle = null;
-    this.resizingSidebar.set(false);
-  }
-
-  protected resizeSidebarWithKeyboard(event: KeyboardEvent): void {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
-      return;
-    }
-
-    const direction = event.key === 'ArrowUp' ? -5 : 5;
-    this.sidebarSplitPercent.update((value) => this.clampSplitPercent(value + direction));
-    event.preventDefault();
-  }
-
   protected studentVideoStream(participantId: string): MediaStream | null {
     if (!this.isStudentParticipantId(participantId) || this.isParticipantMediaHidden(participantId)) {
       return null;
@@ -3789,26 +3727,6 @@ export class TeacherClassSession implements OnInit, OnDestroy {
       return fallback;
     }
     return devices.find((device) => device.id === selectedDeviceId)?.label ?? fallback;
-  }
-
-  private applySidebarResize(event: PointerEvent, sidebar: HTMLElement): void {
-    const rect = sidebar.getBoundingClientRect();
-    const usableHeight = rect.height - this.dividerHeight;
-    const minimumTotal = this.minimumParticipantHeight + this.minimumChatHeight;
-
-    if (usableHeight <= minimumTotal) {
-      this.sidebarSplitPercent.set(50);
-      return;
-    }
-
-    const pointerY = event.clientY - rect.top;
-    const maximumParticipantHeight = usableHeight - this.minimumChatHeight;
-    const clampedParticipantHeight = Math.min(Math.max(pointerY, this.minimumParticipantHeight), maximumParticipantHeight);
-    this.sidebarSplitPercent.set(Math.round((clampedParticipantHeight / usableHeight) * 100));
-  }
-
-  private clampSplitPercent(value: number): number {
-    return Math.min(72, Math.max(28, value));
   }
 
   protected initials(value: string): string {

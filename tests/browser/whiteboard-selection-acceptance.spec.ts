@@ -134,6 +134,7 @@ test('contextual formatting stays editable, synchronized and accessible across l
     await root.locator('.zoom-pill').click();
     await assertBoardsEqual(teacher, student);
     await expect(student.getByRole('toolbar', { name: 'Selection formatting', exact: true })).toHaveCount(0);
+    await teacher.getByRole('button', { name: 'Board history', exact: true }).click();
     await teacher.getByRole('button', { name: 'Save checkpoint', exact: true }).click();
     await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate(element => (window as unknown as { ng: { getComponent(element: Element): { whiteboardMemorySaveState(): string } } }).ng.getComponent(element).whiteboardMemorySaveState())).toBe('saved');
     await teacher.goto(urlFor('teacher'));

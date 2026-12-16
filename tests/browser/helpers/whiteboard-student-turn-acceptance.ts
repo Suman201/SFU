@@ -12,12 +12,19 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
   const attempt = () => teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).studentWhiteboardAttempt());
   const allElements = async (page: Page) => (await board(page)).pages.flatMap((item: any) => item.elements);
   const ensureStudentBoard = async () => { if (!await studentBoard.isVisible()) await student.locator('.student-whiteboard-button').click(); await expect(studentBoard).toBeVisible(); };
+  const showPeople = async () => {
+    if (!await teacher.locator('.participants-pane').isVisible()) {
+      await teacher.getByRole('button', { name: /^Participants \(/ }).click();
+    }
+  };
   const revoke = async () => {
+    await showPeople();
     if (await banner.getByRole('button', { name: 'Revoke', exact: true }).isVisible()) await banner.getByRole('button', { name: 'Revoke', exact: true }).click();
     await expect(banner.getByRole('button', { name: 'Revoke', exact: true })).toHaveCount(0);
     await ensureStudentBoard();
   };
   const grant = async (mode: string) => {
+    await showPeople();
     await teacher.locator('[aria-label="Whiteboard permission level"]').getByRole('combobox').selectOption(mode);
     await teacher.getByRole('button', { name: /^Allow .+ to control the whiteboard$/ }).click();
     await ensureStudentBoard();
@@ -140,6 +147,7 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       await banner.getByRole('button', { name: 'Save attempt', exact: true }).click();
       await expect.poll(async () => (await attempt()).status, { timeout: 45_000 }).toBe('saved');
       await revoke();
+      await teacher.getByRole('button', { name: 'Open class materials', exact: true }).click();
       const teacherMaterials = teacher.locator('sfu-session-materials');
       await teacherMaterials.getByRole('button', { name: 'Refresh', exact: true }).click();
       const teacherMaterial = teacherMaterials.locator('.material-row').filter({ hasText: /whiteboard[\s_-]+attempt/i }).first();
@@ -148,7 +156,7 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       const materialTitle = await teacherMaterial.locator('.material-copy strong').innerText();
       await student.getByRole('button', { name: 'Close whiteboard', exact: true }).click();
       await student.getByRole('button', { name: 'Open class materials', exact: true }).click();
-      const studentMaterials = student.locator('#student-session-materials sfu-session-materials');
+      const studentMaterials = student.locator('#lesson-panel sfu-session-materials');
       await studentMaterials.getByRole('button', { name: 'Refresh', exact: true }).click();
       const studentMaterial = studentMaterials.locator('.material-row').filter({ hasText: materialTitle });
       await expect(studentMaterial).toBeVisible({ timeout: 20_000 });
@@ -161,7 +169,7 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       await download.saveAs(file);
       const bytes = await readFile(file);
       expect(bytes.subarray(0, 5).toString()).toBe('%PDF-'); expect(bytes.length).toBeGreaterThan(1000);
-      await student.locator('#student-session-materials').getByRole('button', { name: 'Close materials', exact: true }).click();
+      await student.locator('#lesson-panel').getByRole('button', { name: 'Close Class materials', exact: true }).click();
       await ensureStudentBoard(); await preserve(teacherBaseline);
       evidence.push({ feature: 'Save attempt shared material', materialTitle, bytes: bytes.length, file });
     });

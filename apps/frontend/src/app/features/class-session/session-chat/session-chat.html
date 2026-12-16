@@ -31,86 +31,88 @@
     <div class="chat-panel">
       <header class="chat-header drag-handle" (pointerdown)="startDrag($event, chatElement)">
         <span class="drag-grip" aria-hidden="true"></span>
-        <div>
-          <p>{{ headerEyebrow() }}</p>
-          <h2>{{ headerTitle() }}</h2>
-        </div>
-        <button
-          type="button"
-          class="icon-button collapse-button"
-          title="Collapse chat"
-          [attr.aria-label]="i18n.text('collapseChat')"
-          (pointerdown)="$event.stopPropagation()"
-          (click)="toggleCollapsed($event)"
-        >
-          <span aria-hidden="true"></span>
+        @if (isTeacherChat()) {
+          <div class="chat-mode-strip" role="group" aria-label="Chat mode" (pointerdown)="$event.stopPropagation()">
+            <button type="button" class="mode-button" [attr.aria-pressed]="chatMode() === 'private'"
+              [disabled]="!privateChatEnabled()" [title]="privateChatEnabled() ? 'Private student chat' : 'Private chat is disabled for this class'"
+              (click)="chatMode.set('private')">
+              <sfu-ui-icon name="lock" /> Private
+              @if (chatMode() === 'broadcast' && otherUnread()) {
+                <strong>{{ otherUnread() }}</strong>
+              }
+            </button>
+            <button type="button" class="mode-button broadcast" [attr.aria-pressed]="chatMode() === 'broadcast'"
+              [disabled]="!broadcastChatEnabled()" [title]="broadcastChatEnabled() ? 'Broadcast to all students' : 'Broadcast chat is disabled for this class'"
+              (click)="selectBroadcast()">
+              <sfu-ui-icon name="broadcast" /> Broadcast
+              @if (broadcastUnread()) { <strong>{{ broadcastUnread() }}</strong> }
+            </button>
+          </div>
+        } @else {
+          <div class="student-chat-title">
+            <sfu-ui-icon name="lock" />
+            <div><h2>{{ headerTitle() }}</h2><p>{{ headerEyebrow() }}</p></div>
+          </div>
+        }
+        <button type="button" class="collapse-button" [title]="i18n.text('collapseChat')" [attr.aria-label]="i18n.text('collapseChat')"
+          (pointerdown)="$event.stopPropagation()" (click)="toggleCollapsed($event)">
+          <sfu-ui-icon name="close" />
         </button>
       </header>
 
       @if (isTeacherChat()) {
-        <div class="chat-mode-strip" aria-label="Chat mode">
-          <button
-            type="button"
-            class="mode-button"
-            [class.active]="chatMode() === 'private'"
-            [attr.aria-pressed]="chatMode() === 'private'"
-            [disabled]="!privateChatEnabled()"
-            [title]="privateChatEnabled() ? 'Private student chat' : 'Private chat is disabled for this class'"
-            (click)="chatMode.set('private')"
-          >
-            Private
-          </button>
-          <button
-            type="button"
-            class="mode-button broadcast"
-            [class.active]="chatMode() === 'broadcast'"
-            [attr.aria-pressed]="chatMode() === 'broadcast'"
-            [disabled]="!broadcastChatEnabled()"
-            [title]="broadcastChatEnabled() ? 'Broadcast to all students' : 'Broadcast chat is disabled for this class'"
-            (click)="selectBroadcast()"
-          >
-            Broadcast
-            @if (broadcastUnread()) {
-              <strong>{{ broadcastUnread() }}</strong>
-            }
-          </button>
-        </div>
-
-        @if (chatMode() === 'private') {
-          <div class="thread-list" aria-label="Student private threads">
-            @if (!threadParticipants().length) {
-              <span class="thread-empty">No students joined</span>
-            } @else {
-              @for (participant of threadParticipants(); track participant.id) {
-                <button
-                  type="button"
-                  class="thread-button"
-                  [class.active]="selectedThreadParticipantId() === participant.id"
-                  [attr.aria-pressed]="selectedThreadParticipantId() === participant.id"
-                  [disabled]="!privateChatEnabled()"
-                  (click)="selectPrivateThread(participant.id)"
-                >
-                  <span>{{ participant.initials || participant.name.slice(0, 2) }}</span>
-                  <span class="thread-copy">
-                    <strong>{{ participant.name }}</strong>
-                    <small>{{ threadPreview(participant) }}</small>
-                  </span>
-                  <i [class.online]="threadOnline(participant)" aria-hidden="true"></i>
-                  @if (threadUnread(participant)) {
-                    <em>{{ threadUnread(participant) }}</em>
-                  }
-                </button>
-              }
-            }
-          </div>
+        @if (chatMode() === 'broadcast') {
+          <p class="audience broadcast-note"><sfu-ui-icon name="people" /> Visible to the whole class</p>
+        } @else if (selectedThreadParticipant(); as recipient) {
+          @if (threadParticipants().length > 1) {
+            <details #picker class="recipient-picker" (focusout)="onPickerBlur($event, picker)"
+              (keydown.escape)="onPickerEscape($event, picker)"
+              (toggle)="!picker.open && studentSearch.set('')">
+              <summary class="audience" title="Choose a student">
+                <span class="avatar">{{ recipient.initials || recipient.name.slice(0, 2) }}</span>
+                <strong>{{ recipient.name }}</strong>
+                @if (otherUnread()) { <span class="unread">{{ otherUnread() }} unread</span> }
+                <sfu-ui-icon name="down" />
+              </summary>
+              <div class="thread-list" aria-label="Private conversations">
+                @if (threadParticipants().length > 5) {
+                  <input class="thread-search" type="search" aria-label="Find a student" placeholder="Find a student"
+                    [value]="studentSearch()" (input)="studentSearch.set($any($event.target).value)" />
+                }
+                @for (participant of matchingStudents(); track participant.id) {
+                  <button type="button" class="thread-button" [attr.aria-pressed]="selectedThreadParticipantId() === participant.id"
+                    [disabled]="!privateChatEnabled()" (click)="selectPrivateThread(participant.id); closeRecipients(picker)">
+                    <span class="avatar">{{ participant.initials || participant.name.slice(0, 2) }}</span>
+                    <span class="thread-copy">
+                      <strong>{{ participant.name }}</strong>
+                      <small>{{ threadPreview(participant) }}</small>
+                    </span>
+                    <i [class.online]="threadOnline(participant)" [title]="threadOnline(participant) ? 'Online' : 'Offline'"></i>
+                    @if (threadUnread(participant)) { <span class="unread">{{ threadUnread(participant) }}</span> }
+                  </button>
+                } @empty {
+                  <p class="thread-empty">No matching students</p>
+                }
+              </div>
+            </details>
+          } @else {
+            <div class="audience">
+              <span class="avatar">{{ recipient.initials || recipient.name.slice(0, 2) }}</span>
+              <strong [title]="recipient.name">{{ recipient.name }}</strong>
+            </div>
+          }
+        } @else {
+          <p class="audience">No students have joined yet</p>
         }
       }
-
-      <div class="message-list" role="log" aria-label="Class messages" tabindex="0" aria-live="polite" aria-relevant="additions text">
+      <div #history class="message-list" (scroll)="trackScroll(history)" role="log" aria-label="Class messages" tabindex="0" aria-live="polite" aria-relevant="additions text">
         @if (loadingHistory() && !visibleMessages().length) {
           <div class="chat-state">Loading messages</div>
         } @else if (!visibleMessages().length) {
-          <div class="chat-state">No messages yet</div>
+          <div class="chat-state">
+            <sfu-ui-icon [name]="activeChatScope() === 'broadcast' ? 'broadcast' : 'chat'" />
+            {{ activeChatScope() === 'broadcast' ? 'No announcements yet' : 'No messages yet' }}
+          </div>
         } @else {
           @for (message of visibleMessages(); track message.id) {
             <article
@@ -120,8 +122,12 @@
               [class.shadow-muted]="message.shadowMuted"
             >
               <div class="message-meta">
-                <strong>{{ senderName(message) }}</strong>
-                <span>{{ senderRole(message) }} · {{ messageTime(message) }}</span>
+                <strong [title]="senderName(message) + ' · ' + senderRole(message)">{{ isMine(message) ? 'You' : senderName(message) }}</strong>
+                @if (isAnnouncement(message)) { <span class="announcement-label">Announcement</span> }
+                <time [attr.datetime]="message.createdAt">{{ messageTime(message) }}</time>
+                @if (isMine(message) && message.deliveryState !== 'failed') {
+                  <span class="message-status"><span>{{ deliveryLabel(message) }}</span></span>
+                }
               </div>
               @if (message.message) {
                 <p>{{ message.message }}</p>
@@ -153,12 +159,10 @@
                   }
                 </div>
               }
-              @if (isMine(message)) {
-                <div class="message-status" [class.failed]="message.deliveryState === 'failed'">
+              @if (isMine(message) && message.deliveryState === 'failed') {
+                <div class="message-status failed">
                   <span>{{ deliveryLabel(message) }}</span>
-                  @if (message.deliveryState === 'failed') {
-                    <button type="button" [disabled]="!canSend()" (click)="retryMessage(message)">Retry</button>
-                  }
+                  <button type="button" [disabled]="!canSend()" (click)="retryMessage(message)">Retry</button>
                 </div>
               }
             </article>
@@ -209,7 +213,7 @@
             [disabled]="!canAttachToComposer()"
             (click)="attachmentInput.click()"
           >
-            <span class="attach-icon" aria-hidden="true"></span>
+            <sfu-ui-icon name="attach" />
           </button>
           <button
             type="button"
@@ -219,7 +223,7 @@
             [disabled]="!canAttachToComposer()"
             (click)="addLinkAttachment()"
           >
-            <span class="link-icon" aria-hidden="true"></span>
+            <sfu-ui-icon name="link" />
           </button>
           <input
             type="text"
@@ -236,7 +240,7 @@
             [title]="sending() ? 'Sending message' : 'Send message'"
             [attr.aria-label]="sending() ? 'Sending message' : 'Send message'"
           >
-            <span aria-hidden="true"></span>
+            <sfu-ui-icon name="send" />
           </button>
         </fieldset>
       </form>

@@ -74,53 +74,98 @@
     <a class="button primary" [routerLink]="desktopSession ? '/desktop/upcoming' : '/student/dashboard'">{{ desktopSession ? 'Back to classes' : 'Back to dashboard' }}</a>
   </main>
 } @else {
-<main [attr.lang]="i18n.locale()" class="student-session-shell" [class.has-pip]="pipProducer()" [class.prejoin-open]="!roomJoined()">
+<main [attr.lang]="i18n.locale()" class="student-session-shell" [class.prejoin-open]="!roomJoined()">
   @if (roomJoined()) {
-    <header class="lesson-bar">
-      <div class="student-whiteboard-source">
-        <sfu-whiteboard-source [source]="whiteboardSourceChoice()" [student]="true" [disabled]="!deviceSharingConnected()" [busy]="deviceShareBusy()" [sharing]="deviceSharing()" [canShare]="canShareDevice()" [requestPending]="deviceShareRequested()" [presenter]="devicePresenterName()" [notice]="deviceShareNotice()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareDeviceWhiteboard()" (stop)="stopDeviceShare()" (request)="requestDeviceSharing()" (cancelRequest)="requestDeviceSharing(false)" />
-      </div>
-      <nav class="lesson-actions" aria-label="Classroom actions">
+    <sfu-classroom-tools #tools [lesson]="session()?.title ?? 'Classroom'" [live]="sessionLive()"
+      [recording]="recordingActive() ? recordingStatusLabel() : ''" [participants]="participants().length"
+      [settingsAlert]="!!networkWarning() || deviceSharing() || deviceShareRequested()">
+      <div lessonView class="stage-switch">
         @if (whiteboardAvailable()) {
-          <button
-            class="student-whiteboard-button"
-            aria-label="Board"
-            type="button"
-            aria-controls="student-whiteboard-control"
-            [attr.aria-expanded]="whiteboardDrawerOpen()"
-            [title]="whiteboardControlGranted() ? 'Whiteboard control' : 'Open saved whiteboard'"
-            (click)="toggleWhiteboardDrawer()"
-          >
-            <span class="board-icon" aria-hidden="true"></span>
-            <span class="action-text">Board</span>
+          <button class="student-whiteboard-button" type="button" aria-controls="student-whiteboard-control"
+            [attr.aria-pressed]="whiteboardDrawerOpen()" [attr.aria-label]="whiteboardDrawerOpen() ? 'Close whiteboard' : 'Board'"
+            [title]="whiteboardDrawerOpen() ? 'Return to live presentation' : 'Open whiteboard'" (click)="toggleWhiteboardDrawer()">
+            <sfu-ui-icon name="board" />
+            <span>{{ whiteboardDrawerOpen() ? (whiteboardControlGranted() ? 'Your turn' : 'Shared board') : 'Board' }}</span>
           </button>
         }
-
-        <button
-          class="student-materials-button"
-          type="button"
-          aria-controls="student-session-materials"
-          [attr.aria-expanded]="materialsOpen()"
-          title="Class materials"
-          aria-label="Open class materials"
-          (click)="toggleMaterials()"
-        >
-          <span class="action-text">Materials</span>
-        </button>
-
-        <button
-          class="participants-button"
-          type="button"
-          aria-controls="student-session-participants"
-          [attr.aria-expanded]="participantsOpen()"
-          title="Participants"
-          aria-label="Open participants"
-          (click)="toggleParticipants()"
-        >
-          <span class="list-icon" aria-hidden="true"></span>
-          <strong>{{ participants().length }}</strong>
-        </button>
-
+        @if (pipProducer()) {
+          <button class="camera-preview" type="button" title="Teacher camera" aria-label="Teacher camera"
+            [attr.aria-pressed]="showTeacherCamera()" (click)="tools.close(false); showTeacherCamera.set(!showTeacherCamera())">
+            <sfu-ui-icon name="video" />
+          </button>
+        }
+      </div>
+      <button lessonAction class="student-leave-button" type="button" [attr.aria-label]="i18n.text('leaveClass')"
+        [title]="i18n.text('leaveClass')" (click)="tools.close(false); leaveClassroom()">
+        <sfu-ui-icon name="logout" />
+      </button>
+      <div lessonSettings class="room-settings">
+        <div>
+          <h3>Whiteboard and language</h3>
+          <sfu-whiteboard-source [source]="whiteboardSourceChoice()" [student]="true" [disabled]="!deviceSharingConnected()" [busy]="deviceShareBusy()" [sharing]="deviceSharing()" [canShare]="canShareDevice()" [requestPending]="deviceShareRequested()" [presenter]="devicePresenterName()" [notice]="deviceShareNotice()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareDeviceWhiteboard()" (stop)="stopDeviceShare()" (request)="requestDeviceSharing()" (cancelRequest)="requestDeviceSharing(false)" />
+        </div>
+        <div class="device-options">
+          <h3>Microphone and camera</h3>
+          <label class="student-device-select audio-device" [class.teacher-disabled]="teacherDisabledAudio()">
+            <span>Mic</span>
+            <select
+              [value]="selectedAudioDeviceId()"
+              [disabled]="!canSwitchAudioDevice()"
+              [title]="teacherDisabledAudio() ? 'Teacher muted your microphone' : 'Choose microphone'"
+              [attr.aria-busy]="switchingAudioDevice()"
+              aria-label="Choose microphone"
+              (change)="switchMicrophone($any($event.target).value)"
+            >
+              <option value="">System default</option>
+              @if (audioInputs().length) {
+                @for (device of audioInputs(); track $index) {
+                  <option [value]="device.id">{{ device.label }}</option>
+                }
+              } @else {
+                <option value="" disabled>No microphones</option>
+              }
+            </select>
+          </label>
+          <label class="student-device-select video-device" [class.teacher-disabled]="teacherDisabledVideo()">
+            <span>Camera</span>
+            <select
+              [value]="selectedVideoDeviceId()"
+              [disabled]="!canSwitchVideoDevice()"
+              [title]="teacherDisabledVideo() ? 'Teacher stopped your camera' : 'Choose camera'"
+              [attr.aria-busy]="switchingVideoDevice()"
+              aria-label="Choose camera"
+              (change)="switchCamera($any($event.target).value)"
+            >
+              <option value="">System default</option>
+              @if (videoInputs().length) {
+                @for (device of videoInputs(); track $index) {
+                  <option [value]="device.id">{{ device.label }}</option>
+                }
+              } @else {
+                <option value="" disabled>No cameras</option>
+              }
+            </select>
+          </label>
+          <button
+            class="student-device-refresh"
+            type="button"
+            [class.refreshing]="refreshingDevices()"
+            [disabled]="refreshingDevices() || publishingStudentMedia()"
+            title="Refresh devices"
+            aria-label="Refresh camera and microphone devices"
+            (click)="refreshMediaDevices()"
+          >
+            <span aria-hidden="true"></span>
+          </button>
+        </div>
+        <sfu-classroom-connection-tools />
+        <span class="local-media-status" aria-live="polite">{{ localMediaStatus() }}</span>
+        <span class="speaking-permission-status" [class.waiting]="handRaised()" [class.allowed]="allowedToSpeak()" aria-live="polite">
+          {{ speakingPermissionLabel() }}
+        </span>
+        @if (networkWarning()) {
+          <span role="status">{{ networkWarning() }}</span>
+        }
         @if (session(); as activeSession) {
           <a
             class="student-support-button"
@@ -135,27 +180,69 @@
             title="Get help"
             aria-label="Get help with this class"
           >
-            Help
+            Get help with this class
           </a>
         }
-        <button class="student-support-button student-leave-button" type="button" (click)="leaveClassroom()">{{ i18n.text('leaveClass') }}</button>
-      </nav>
-    </header>
+      </div>
+      <div lessonMaterials>
+        @if (session(); as activeSession) {
+          <sfu-session-materials
+            [sessionId]="activeSession.sessionId"
+            [batchId]="activeSession.batchId"
+            [role]="activeSession.role"
+            [live]="sessionLive()"
+            [joined]="roomJoined()"
+            [materialSettings]="liveSettings()?.materials ?? null"
+          />
+        }
+      </div>
+      <div lessonPeople class="participant-list">
+        @for (participant of participants(); track participant.id) {
+          <article
+            class="participant-row"
+            [class.speaking]="participant.speaking || participant.allowedToSpeak"
+            [class.hand-raised]="participant.handRaised"
+            [class.reconnecting]="participant.reconnecting"
+          >
+            <span class="participant-avatar">{{ participant.initials }}</span>
+            <div>
+              <strong>{{ participant.name }}</strong>
+              <span>{{ participant.reconnecting ? 'Reconnecting' : participant.allowedToSpeak ? 'Allowed to speak' : participant.handRaised ? 'Hand raised' : participant.role }}</span>
+            </div>
+            @if (participant.speaking || participant.allowedToSpeak) {
+              <span class="speaking-dot" aria-label="Speaking"></span>
+            } @else if (participant.handRaised) {
+              <span class="hand-dot" aria-label="Hand raised"></span>
+            }
+          </article>
+        }
+      </div>
+      <sfu-session-chat
+        [docked]="true"
+        [currentUser]="chatDisplayName()"
+        currentRole="Student"
+        [collapsed]="tools.active() !== 'chat'"
+        (collapsedChange)="tools.close()"
+        [sessionId]="session()?.sessionId ?? ''"
+        [batchId]="session()?.batchId ?? ''"
+        [roomId]="session()?.roomId ?? ''"
+        [live]="sessionLive()"
+        [joined]="roomJoined()"
+        [privateChatEnabled]="liveSettings()?.chat?.privateTeacherStudentChatEnabled !== false"
+        [broadcastChatEnabled]="false"
+        [chatAttachmentsEnabled]="liveSettings()?.chat?.chatAttachmentsEnabled !== false"
+        [maxMessageLength]="liveSettings()?.chat?.messageLengthLimit ?? 2000"
+      />
+    </sfu-classroom-tools>
   }
-  <section class="video-stage" aria-label="Class video">
+  @if (teacherReconnecting()) {
+    <div class="teacher-reconnect-banner" role="status">
+      <strong>{{ i18n.text('teacherReconnecting') }}</strong>
+      <span>{{ i18n.text('stayHere') }}</span>
+    </div>
+  }
+  <section class="video-stage" aria-label="Class video" [attr.inert]="whiteboardDrawerOpen() && whiteboardAvailable() ? '' : null">
     <div class="video-frame" [class.screen-mode]="hasScreenShare()" [class.empty]="!stageStream()">
-      @if (teacherReconnecting()) {
-        <div class="teacher-reconnect-banner" role="status">
-          <strong>{{ i18n.text('teacherReconnecting') }}</strong>
-          <span>{{ i18n.text('stayHere') }}</span>
-        </div>
-      }
-      @if (recordingStatusLabel()) {
-        <div class="student-recording-badge" [class.live]="recordingActive()" role="status">
-          <span aria-hidden="true"></span>
-          {{ recordingStatusLabel() }}
-        </div>
-      }
       @if (stageStream(); as stream) {
         <video aria-label="Classroom presentation" class="stage-video" autoplay [muted]="true" playsinline [sfuMediaStream]="stream" (playbackBlocked)="handleTeacherVideoPlaybackBlocked($event)"></video>
       } @else {
@@ -175,8 +262,8 @@
     </div>
   </section>
 
-  @if (pipProducer()) {
-    <aside class="teacher-pip" aria-label="Teacher camera">
+  @if (pipProducer() && showTeacherCamera()) {
+    <aside class="teacher-pip" [class.on-board]="whiteboardDrawerOpen()" aria-label="Teacher camera">
       @if (pipStream(); as stream) {
         <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" (playbackBlocked)="handleTeacherVideoPlaybackBlocked($event)"></video>
       } @else {
@@ -337,259 +424,92 @@
   }
 
   @if (roomJoined()) {
-  <div
-    #liveMediaControls
-    class="student-media-controls live-media-controls"
-    [class.problem]="mediaDeviceProblem()"
-    [class.teacher-moderated]="teacherModerationMessage()"
-    aria-label="Your microphone and camera controls"
-  >
-    <label class="student-device-select audio-device" [class.teacher-disabled]="teacherDisabledAudio()">
-      <span>Mic</span>
-      <select
-        [value]="selectedAudioDeviceId()"
-        [disabled]="!canSwitchAudioDevice()"
-        [title]="teacherDisabledAudio() ? 'Teacher muted your microphone' : 'Choose microphone'"
-        [attr.aria-busy]="switchingAudioDevice()"
-        aria-label="Choose microphone"
-        (change)="switchMicrophone($any($event.target).value)"
+    <div class="live-media-controls" [class.problem]="mediaDeviceProblem()" role="group" aria-label="Your microphone and camera controls">
+      <button
+        class="student-media-toggle mic-toggle"
+        type="button"
+        [class.off]="!localAudioEnabled()"
+        [class.switching]="switchingAudioDevice()"
+        [class.teacher-disabled]="teacherDisabledAudio()"
+        [disabled]="publishingStudentMedia() || switchingAudioDevice() || (!localAudioEnabled() && !studentCanSelfUnmute())"
+        [title]="teacherDisabledAudio() ? 'Teacher muted your microphone' : !studentCanSelfUnmute() ? 'Microphone self-unmute is disabled for this class' : localAudioEnabled() ? 'Turn microphone off' : 'Turn microphone on'"
+        [attr.aria-label]="teacherDisabledAudio() ? 'Teacher muted your microphone' : !studentCanSelfUnmute() ? 'Microphone self-unmute is disabled for this class' : localAudioEnabled() ? 'Turn microphone off' : 'Turn microphone on'"
+        [attr.aria-pressed]="localAudioEnabled()"
+        (click)="toggleMicrophone()"
       >
-        <option value="">System default</option>
-        @if (audioInputs().length) {
-          @for (device of audioInputs(); track $index) {
-            <option [value]="device.id">{{ device.label }}</option>
-          }
-        } @else {
-          <option value="" disabled>No microphones</option>
-        }
-      </select>
-    </label>
-    <button
-      class="student-media-toggle mic-toggle"
-      type="button"
-      [class.off]="!localAudioEnabled()"
-      [class.switching]="switchingAudioDevice()"
-      [class.teacher-disabled]="teacherDisabledAudio()"
-      [disabled]="publishingStudentMedia() || switchingAudioDevice() || (!localAudioEnabled() && !studentCanSelfUnmute())"
-      [title]="teacherDisabledAudio() ? 'Teacher muted your microphone' : !studentCanSelfUnmute() ? 'Microphone self-unmute is disabled for this class' : localAudioEnabled() ? 'Turn microphone off' : 'Turn microphone on'"
-      [attr.aria-label]="teacherDisabledAudio() ? 'Teacher muted your microphone' : !studentCanSelfUnmute() ? 'Microphone self-unmute is disabled for this class' : localAudioEnabled() ? 'Turn microphone off' : 'Turn microphone on'"
-      [attr.aria-pressed]="localAudioEnabled()"
-      (click)="toggleMicrophone()"
-    >
-      <span class="student-media-icon mic-icon" aria-hidden="true"></span>
-    </button>
-    <button
-      class="student-media-toggle camera-toggle"
-      type="button"
-      [class.off]="!localVideoEnabled()"
-      [class.switching]="switchingVideoDevice()"
-      [class.teacher-disabled]="teacherDisabledVideo()"
-      [disabled]="publishingStudentMedia() || switchingVideoDevice() || (!localVideoEnabled() && !studentCanSelfStartCamera())"
-      [title]="teacherDisabledVideo() ? 'Teacher stopped your camera' : !studentCanSelfStartCamera() ? 'Camera self-start is disabled for this class' : localVideoEnabled() ? 'Turn camera off' : 'Turn camera on'"
-      [attr.aria-label]="teacherDisabledVideo() ? 'Teacher stopped your camera' : !studentCanSelfStartCamera() ? 'Camera self-start is disabled for this class' : localVideoEnabled() ? 'Turn camera off' : 'Turn camera on'"
-      [attr.aria-pressed]="localVideoEnabled()"
-      (click)="toggleCamera()"
-    >
-      <span class="student-media-icon camera-icon" aria-hidden="true"></span>
-    </button>
-    <label class="student-device-select video-device" [class.teacher-disabled]="teacherDisabledVideo()">
-      <span>Camera</span>
-      <select
-        [value]="selectedVideoDeviceId()"
-        [disabled]="!canSwitchVideoDevice()"
-        [title]="teacherDisabledVideo() ? 'Teacher stopped your camera' : 'Choose camera'"
-        [attr.aria-busy]="switchingVideoDevice()"
-        aria-label="Choose camera"
-        (change)="switchCamera($any($event.target).value)"
-      >
-        <option value="">System default</option>
-        @if (videoInputs().length) {
-          @for (device of videoInputs(); track $index) {
-            <option [value]="device.id">{{ device.label }}</option>
-          }
-        } @else {
-          <option value="" disabled>No cameras</option>
-        }
-      </select>
-    </label>
-    <button
-      class="student-device-refresh"
-      type="button"
-      [class.refreshing]="refreshingDevices()"
-      [disabled]="refreshingDevices() || publishingStudentMedia()"
-      title="Refresh devices"
-      aria-label="Refresh camera and microphone devices"
-      (click)="refreshMediaDevices()"
-    >
-      <span aria-hidden="true"></span>
-    </button>
-    <button
-      class="student-hand-button"
-      type="button"
-      [class.raised]="handRaised()"
-      [class.allowed]="allowedToSpeak()"
-      [class.pending]="updatingHandRaise()"
-      [disabled]="updatingHandRaise() || !roomJoined() || !sessionLive() || !handRaiseAvailable()"
-      [attr.aria-pressed]="handRaised()"
-      [title]="speakingPermissionLabel()"
-      (click)="toggleHandRaise()"
-    >
-      <span class="hand-icon" aria-hidden="true"></span>
-      {{ handRaiseLabel() }}
-    </button>
-    <sfu-device-setup-dialog [previewStream]="localStream()" [error]="deviceError()" (microphoneSelected)="switchMicrophone($event)" (cameraSelected)="switchCamera($event)" />
-    <sfu-classroom-connection-tools />
-    <span class="local-media-status" aria-live="polite">{{ localMediaStatus() }}</span>
-    <span class="speaking-permission-status" [class.waiting]="handRaised()" [class.allowed]="allowedToSpeak()" aria-live="polite">
-      {{ speakingPermissionLabel() }}
-    </span>
-    @if (networkWarning()) {
-      <span class="student-network-warning" role="status">{{ networkWarning() }}</span>
-    }
-    @if (mediaDeviceProblem(); as message) {
-      <span class="device-problem-message" role="alert">{{ message }}</span>
-      @if (teacherAudioPlaybackBlocked() || mediaRecoveryError()?.actionLabel) {
-        <button
-          class="student-media-recovery-button"
-          type="button"
-          [disabled]="joiningMedia() || publishingStudentMedia() || refreshingDevices()"
-          (click)="runStudentMediaRecovery()"
-        >
-          {{ teacherAudioPlaybackBlocked() ? 'Enable audio' : mediaRecoveryError()?.actionLabel }}
-        </button>
-      }
-    }
-  </div>
-  }
-
-  @if (roomJoined()) {
-  @if (participantsOpen()) {
-    <button class="participants-backdrop" type="button" aria-label="Close participants" (click)="closeParticipants()"></button>
-  }
-
-  @if (materialsOpen()) {
-    <button class="student-materials-backdrop" type="button" aria-label="Close materials" (click)="closeMaterials()"></button>
-    <aside
-      id="student-session-materials"
-      class="student-materials-drawer"
-      aria-label="Class materials"
-    >
-      <header>
-        <div>
-          <p>Materials</p>
-          <h1>Lesson assets</h1>
-        </div>
-        <button type="button" class="close-button" title="Close materials" aria-label="Close materials" (click)="closeMaterials()">
-          <span aria-hidden="true"></span>
-        </button>
-      </header>
-      @if (session(); as activeSession) {
-        <sfu-session-materials
-          [sessionId]="activeSession.sessionId"
-          [batchId]="activeSession.batchId"
-          [role]="activeSession.role"
-          [live]="sessionLive()"
-          [joined]="roomJoined()"
-          [compact]="false"
-          [materialSettings]="liveSettings()?.materials ?? null"
-        />
-      }
-    </aside>
-  }
-
-  @if (whiteboardDrawerOpen() && whiteboardAvailable()) {
-    <button class="student-whiteboard-backdrop" type="button" aria-label="Close whiteboard control" (click)="closeWhiteboardDrawer()"></button>
-    <aside
-      id="student-whiteboard-control"
-      class="student-whiteboard-drawer"
-      aria-label="Interactive whiteboard control"
-    >
-      <header>
-        <div class="board-state">
-          <h1>{{ whiteboardControlGranted() ? 'Your turn' : 'Shared board' }}</h1>
-          <span>{{ whiteboardControlGranted() ? (whiteboardLocked() ? 'Board locked' : studentWhiteboardPermissionLabel()) : 'Read only' }}</span>
-        </div>
-        <button type="button" class="close-button" title="Close whiteboard" aria-label="Close whiteboard" (click)="closeWhiteboardDrawer()">
-          <span aria-hidden="true"></span>
-        </button>
-      </header>
-      @if (whiteboardControlNotice()) {
-        <p class="student-whiteboard-notice">{{ whiteboardControlNotice() }}</p>
-      }
-      <sfu-whiteboard
-        title="Whiteboard control"
-        [eyebrow]="studentWhiteboardPermissionLabel()"
-        [readOnly]="studentWhiteboardReadOnly()"
-        [initialState]="liveWhiteboardState()?.snapshot ?? null"
-        [allowedTools]="studentWhiteboardTools()"
-        [allowPageManagement]="false"
-        [allowAssetImport]="false"
-        [allowExport]="false"
-        [allowClear]="false"
-        [cursors]="whiteboardCursors()"
-        (commandCommitted)="handleStudentWhiteboardCommand($event)"
-        (stateChanged)="handleStudentWhiteboardStateChanged()"
-        (cursorMoved)="handleStudentWhiteboardCursor($event)"
-      />
-    </aside>
-  }
-
-  <aside
-    id="student-session-participants"
-    class="participants-sidebar"
-    [class.open]="participantsOpen()"
-    aria-label="Participants"
-  >
-    <header>
-      <div>
-        <p>Live class</p>
-        <h1>Participants</h1>
-      </div>
-      <button type="button" class="close-button" title="Close participants" aria-label="Close participants" (click)="closeParticipants()">
-        <span aria-hidden="true"></span>
+        <span class="student-media-icon mic-icon" aria-hidden="true"></span>
       </button>
-    </header>
-
-    <div class="participant-list">
-      @for (participant of participants(); track participant.id) {
-        <article
-          class="participant-row"
-          [class.speaking]="participant.speaking || participant.allowedToSpeak"
-          [class.hand-raised]="participant.handRaised"
-          [class.reconnecting]="participant.reconnecting"
-        >
-          <span class="participant-avatar">{{ participant.initials }}</span>
-          <div>
-            <strong>{{ participant.name }}</strong>
-            <span>{{ participant.reconnecting ? 'Reconnecting' : participant.allowedToSpeak ? 'Allowed to speak' : participant.handRaised ? 'Hand raised' : participant.role }}</span>
-          </div>
-          @if (participant.speaking || participant.allowedToSpeak) {
-            <span class="speaking-dot" aria-label="Speaking"></span>
-          } @else if (participant.handRaised) {
-            <span class="hand-dot" aria-label="Hand raised"></span>
-          }
-        </article>
+      <button
+        class="student-media-toggle camera-toggle"
+        type="button"
+        [class.off]="!localVideoEnabled()"
+        [class.switching]="switchingVideoDevice()"
+        [class.teacher-disabled]="teacherDisabledVideo()"
+        [disabled]="publishingStudentMedia() || switchingVideoDevice() || (!localVideoEnabled() && !studentCanSelfStartCamera())"
+        [title]="teacherDisabledVideo() ? 'Teacher stopped your camera' : !studentCanSelfStartCamera() ? 'Camera self-start is disabled for this class' : localVideoEnabled() ? 'Turn camera off' : 'Turn camera on'"
+        [attr.aria-label]="teacherDisabledVideo() ? 'Teacher stopped your camera' : !studentCanSelfStartCamera() ? 'Camera self-start is disabled for this class' : localVideoEnabled() ? 'Turn camera off' : 'Turn camera on'"
+        [attr.aria-pressed]="localVideoEnabled()"
+        (click)="toggleCamera()"
+      >
+        <span class="student-media-icon camera-icon" aria-hidden="true"></span>
+      </button>
+      <button
+        class="student-hand-button"
+        type="button"
+        [class.raised]="handRaised()"
+        [class.allowed]="allowedToSpeak()"
+        [class.pending]="updatingHandRaise()"
+        [disabled]="updatingHandRaise() || !roomJoined() || !sessionLive() || !handRaiseAvailable()"
+        [attr.aria-pressed]="handRaised()"
+        [title]="handRaiseLabel() + ' · ' + speakingPermissionLabel()" [attr.aria-label]="handRaiseLabel()"
+        (click)="toggleHandRaise()"
+      >
+        <sfu-ui-icon name="hand" />
+      </button>
+      <sfu-device-setup-dialog class="room-icon" [previewStream]="localStream()" [error]="deviceError()" (microphoneSelected)="switchMicrophone($event)" (cameraSelected)="switchCamera($event)" />
+      @if (allowedToSpeak() || handRaised()) {
+        <span class="permission-update" role="status">{{ speakingPermissionLabel() }}</span>
+      }
+      @if (mediaDeviceProblem(); as message) {
+        <span class="device-problem-message" role="alert">{{ message }}</span>
+        @if (teacherAudioPlaybackBlocked() || mediaRecoveryError()?.actionLabel) {
+          <button
+            class="student-media-recovery-button"
+            type="button"
+            [disabled]="joiningMedia() || publishingStudentMedia() || refreshingDevices()"
+            (click)="runStudentMediaRecovery()"
+          >
+            {{ teacherAudioPlaybackBlocked() ? 'Enable audio' : mediaRecoveryError()?.actionLabel }}
+          </button>
+        }
       }
     </div>
-  </aside>
+    @if (whiteboardDrawerOpen() && whiteboardAvailable()) {
+      <aside
+        id="student-whiteboard-control"
+        class="student-whiteboard-drawer"
+        aria-label="Interactive whiteboard control"
+      >
+        @if (whiteboardControlNotice()) {
+          <p class="student-whiteboard-notice" role="status">{{ whiteboardControlNotice() }}</p>
+        }
+        <sfu-whiteboard
+          title="Whiteboard control"
+          [eyebrow]="studentWhiteboardPermissionLabel()"
+          [readOnly]="studentWhiteboardReadOnly()"
+          [initialState]="liveWhiteboardState()?.snapshot ?? null"
+          [allowedTools]="studentWhiteboardTools()"
+          [allowPageManagement]="false"
+          [allowAssetImport]="false"
+          [allowExport]="false"
+          [allowClear]="false"
+          [cursors]="whiteboardCursors()"
+          (commandCommitted)="handleStudentWhiteboardCommand($event)"
+          (stateChanged)="handleStudentWhiteboardStateChanged()"
+          (cursorMoved)="handleStudentWhiteboardCursor($event)"
+        />
+      </aside>
+    }
   }
-@if (roomJoined()) {
-  <sfu-session-chat class="lesson-chat"
-    [class.student-chat-collapsed]="chatCollapsed()"
-    [currentUser]="chatDisplayName()"
-    currentRole="Student"
-    [collapsed]="chatCollapsed()"
-    (collapsedChange)="chatCollapsed.set($event)"
-    [sessionId]="session()?.sessionId ?? ''"
-    [batchId]="session()?.batchId ?? ''"
-    [roomId]="session()?.roomId ?? ''"
-    [live]="sessionLive()"
-    [joined]="roomJoined()"
-    [privateChatEnabled]="liveSettings()?.chat?.privateTeacherStudentChatEnabled !== false"
-    [broadcastChatEnabled]="false"
-    [chatAttachmentsEnabled]="liveSettings()?.chat?.chatAttachmentsEnabled !== false"
-    [maxMessageLength]="liveSettings()?.chat?.messageLengthLimit ?? 2000"
-  />
-}
 </main>
 }

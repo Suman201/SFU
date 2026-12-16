@@ -1,0 +1,59 @@
+<header class="lesson-bar">
+  <div class="lesson-title">
+    <span class="live" [class.online]="live()">{{ live() ? 'Live' : 'Preparing' }}</span>
+    <strong [title]="lesson()">{{ lesson() }}</strong>
+  </div>
+  @if (recording()) {
+    <span class="recording" role="status" [attr.aria-label]="recording()" [title]="recording()"><span>{{ recording() }}</span></span>
+  }
+  <nav class="lesson-actions" aria-label="Classroom panels">
+    <ng-content select="[lessonView]" />
+    <button type="button" class="chat-button" title="Class chat" aria-label="Class chat"
+      aria-controls="lesson-panel" [attr.aria-expanded]="active() === 'chat'" (click)="toggle('chat', $event)">
+      <sfu-ui-icon name="chat" />
+      @if (chat()?.unreadCount(); as unread) {
+        <span class="badge attention" role="status" [attr.aria-label]="unread + ' unread messages'">{{ unread > 99 ? '99+' : unread }}</span>
+      }
+    </button>
+    <button type="button" class="participants-button" [title]="requests() ? 'Participants · ' + requests() + ' requests' : 'Participants'"
+      [attr.aria-label]="'Participants (' + participants() + ')' + (requests() ? ', ' + requests() + ' requests' : '')"
+      aria-controls="lesson-panel" [attr.aria-expanded]="active() === 'participants'" (click)="toggle('participants', $event)">
+      <sfu-ui-icon name="people" />
+      <span class="badge" [class.attention]="requests()" aria-live="polite">{{ requests() || participants() }}</span>
+    </button>
+    <button type="button" class="materials-button" title="Class materials" aria-label="Open class materials"
+      aria-controls="lesson-panel" [attr.aria-expanded]="active() === 'materials'" (click)="toggle('materials', $event)">
+      <sfu-ui-icon name="folder" />
+    </button>
+    @if (teacher()) {
+      <button type="button" [class.alert]="saveFailed()" [title]="saveFailed() ? 'Board save failed' : 'Board history'"
+        aria-label="Board history" aria-controls="lesson-panel" [attr.aria-expanded]="active() === 'history'" (click)="toggle('history', $event)">
+        <sfu-ui-icon name="clock" />
+      </button>
+    }
+    <button type="button" class="settings-button" [class.alert]="settingsAlert()" title="Class settings and whiteboard source"
+      aria-label="Class settings" aria-controls="lesson-panel" [attr.aria-expanded]="active() === 'settings'" (click)="toggle('settings', $event)">
+      <sfu-ui-icon name="settings" />
+    </button>
+    <ng-content select="[lessonAction]" />
+  </nav>
+</header>
+
+<aside #drawer class="session-sidebar" id="lesson-panel" tabindex="-1" [hidden]="!active()"
+  [attr.aria-label]="active() ? titles[active()!] : null">
+  @if (active(); as panel) {
+    @if (panel !== 'chat') {
+      <header class="panel-heading">
+        <h2>{{ titles[panel] }}</h2>
+        <button type="button" [attr.aria-label]="'Close ' + titles[panel]" title="Close panel" (click)="close()">
+          <sfu-ui-icon name="close" />
+        </button>
+      </header>
+    }
+  }
+  <div class="chat-pane" [hidden]="active() !== 'chat'"><ng-content select="sfu-session-chat" /></div>
+  <div class="panel-body" [hidden]="active() !== 'participants'"><ng-content select="[lessonPeople]" /></div>
+  <div class="panel-body" [hidden]="active() !== 'materials'"><ng-content select="[lessonMaterials]" /></div>
+  <div class="panel-body" [hidden]="active() !== 'history'"><ng-content select="[lessonHistory]" /></div>
+  <div class="panel-body" [hidden]="active() !== 'settings'"><ng-content select="[lessonSettings]" /></div>
+</aside>

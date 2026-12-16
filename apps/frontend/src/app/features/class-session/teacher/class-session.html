@@ -61,256 +61,30 @@
   <div class="lesson-recovery-notice" role="status"><span>A local draft from this class was recovered. Restoring it replaces the currently displayed board.</span><button type="button" (click)="restoreLocalDraft()">Restore local draft</button><button type="button" (click)="discardLocalDraft()">Keep saved board</button></div>
 }
 @if (lessonRecorder.notice()) { <p class="lesson-recovery-notice" role="status">{{ lessonRecorder.notice() }}</p> }
-<main class="class-session-shell" [attr.data-mobile-panel]="mobilePanel()">
-  <section class="teacher-board-workspace" aria-label="Whiteboard workspace">
-    <sfu-whiteboard-source [source]="whiteboardSource()" [disabled]="!roomJoined()" [busy]="mediaBusy()" [sharing]="screenSharing()" [presenter]="devicePresenterName()" [notice]="mediaError()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareScreen()" (stop)="useClassroomWhiteboard()" />
-    <div class="teacher-board-content">
-    <sfu-whiteboard [style.visibility]="presentedDeviceProducer() ? 'hidden' : 'visible'" [attr.inert]="presentedDeviceProducer() ? '' : null"
-    [cursors]="studentCursors()"
-    [readOnly]="presentedDeviceProducer() !== null || (!sessionLive() && !privatePreparation()) || ending() || whiteboardMemoryBusy() || whiteboardMemorySaveState() === 'loading'"
-    [allowPresentationMode]="true"
-    [allowSubjectTemplates]="true"
-    [showEndSession]="false"
-    (commandCommitted)="handleTeacherWhiteboardCommand($event)"
-    (cursorMoved)="handleTeacherWhiteboardCursor($event)"
-    (stateChanged)="handleTeacherWhiteboardStateChanged()"
-  />
-      @if (presentedDeviceProducer()) {
-        <section class="device-whiteboard-presentation" aria-label="Shared device whiteboard">
-          @if (presentedDeviceStream(); as stream) { <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" aria-label="Device whiteboard presentation"></video> }
-          @else { <p role="status">Connecting to {{ devicePresenterName() }}’s device whiteboard…</p> }
-          <span class="device-presentation-label">{{ devicePresenterName() }} · Viewing only</span>
-          <button type="button" class="button secondary" [disabled]="mediaBusy()" (click)="useClassroomWhiteboard()">Return to classroom whiteboard</button>
-        </section>
-      }
-    </div>
-  </section>
-
-  <nav class="mobile-class-panels" aria-label="Classroom panels">
-    <button type="button" [attr.aria-pressed]="mobilePanel() === 'chat'" (click)="mobilePanel.set('chat')">Chat</button>
-    <button type="button" [attr.aria-pressed]="mobilePanel() === 'materials'" (click)="mobilePanel.set('materials')">Materials</button>
-    <button type="button" [attr.aria-pressed]="mobilePanel() === 'class'" (click)="mobilePanel.set('class')" aria-label="Class & participants">Class</button>
-  </nav>
-  <aside
-    #rightSidebar
-    class="session-sidebar"
-    [class.chat-collapsed]="chatCollapsed()"
-    [class.resizing]="resizingSidebar()"
-    [style.grid-template-rows]="sidebarRows()"
-    aria-label="Class session sidebar"
-    (pointermove)="resizeSidebar($event, rightSidebar)"
-    (pointerup)="endSidebarResize($event)"
-    (pointercancel)="endSidebarResize($event)"
-  >
-    <section class="participants-pane" aria-label="Participants">
-      <header class="participants-header">
-        <div>
-          <p class="lesson-state" [class.live]="sessionLive()">{{ sessionLive() ? 'Live class' : 'Preparing class' }}</p>
-          <h2 [title]="session()?.title ?? 'Participants'">{{ session()?.title ?? 'Participants' }}</h2>
-        </div>
-        <div class="participants-header-actions">
-          <sfu-device-setup-dialog [previewStream]="webrtc.localStream()" [error]="preflightOpen() ? preflightError() : mediaError()" (microphoneSelected)="preflightOpen() ? switchPreflightMicrophone($event) : switchMicrophone($event)" (cameraSelected)="preflightOpen() ? switchPreflightCamera($event) : switchCamera($event)" />
-          <button type="button" class="people-jump" (click)="roster.focus()" [attr.aria-label]="'View participants (' + participants().length + ')'">
-            People <strong>{{ participants().length }}</strong>
-          </button>
-          <button
-            class="media-drawer-trigger"
-            type="button"
-            [class.attention]="mediaError() || networkWarning()"
-            [attr.aria-expanded]="mediaMenuOpen()"
-            aria-controls="teacher-media-actions"
-            title="Class actions"
-            aria-label="Open class actions"
-            aria-haspopup="menu"
-            (click)="$event.stopPropagation(); toggleMediaMenu()"
-          >
-            <span class="class-actions-label">Class actions</span><span class="class-actions-dots" aria-hidden="true"></span>
-          </button>
-        </div>
-      </header>
-
-      <button
-        class="media-summary-strip"
-        type="button"
-        [class.ready]="cameraPublished()"
-        [class.problem]="mediaError()"
-        [class.busy]="mediaBusy()"
-        title="Open class status"
-        aria-label="Open class status"
-        (click)="openMediaDrawer('controls')"
-      >
-        <span class="media-dot" aria-hidden="true"></span>
-        <strong>{{ mediaStatusLabel() }}</strong>
-        <span [title]="'Connection quality: ' + webrtc.networkScore() + '/5'">{{ webrtc.networkScore() >= 4 ? 'Connection good' : webrtc.networkScore() >= 2 ? 'Connection fair' : 'Checking connection' }}</span>
-        <span>{{ recordingStatusLabel() }}</span>
-      </button>
-
-      @if (mediaDrawerOpen()) {
-        <button class="media-drawer-backdrop" type="button" aria-label="Close media controls" (click)="closeMediaDrawer()"></button>
-      }
-
-      <div
-        id="teacher-media-attention"
-        class="media-console"
-        [class.open]="mediaDrawerOpen()"
-        [class.ready]="cameraPublished()"
-        [class.problem]="mediaError()"
-        [class.busy]="mediaBusy()"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="teacher-media-attention-title"
-        aria-live="polite"
-      >
-        <div class="media-status-row">
-          <span class="media-dot" aria-hidden="true"></span>
-          <strong id="teacher-media-attention-title">{{ mediaDrawerTitle() }}</strong>
-          <span class="network-chip">{{ mediaStatusLabel() }}</span>
-          <span class="network-chip">Network {{ webrtc.networkScore() }}/5</span>
-          <span class="recording-chip" [class.live]="recordingActive()" [class.failed]="latestRecording()?.status === 'failed'">
-            {{ recordingStatusLabel() }}
-          </span>
-          <button class="media-drawer-close" type="button" title="Close media controls" aria-label="Close media controls" (click)="closeMediaDrawer()">
-            <span aria-hidden="true"></span>
-          </button>
-        </div>
-        @if (networkWarning()) {
-          <p class="network-warning" role="status">{{ networkWarning() }}</p>
-        }
-
-        @if (mediaDrawerMode() === 'devices') {
-          <div class="device-switcher" aria-label="Teacher camera and microphone devices">
-            <label class="device-field" [class.switching]="switchingAudioDevice()">
-              <span>Microphone</span>
-              <select
-                [value]="selectedAudioDeviceId()"
-                [disabled]="!roomJoined() || !cameraPublished() || mediaBusy()"
-                [title]="cameraPublished() ? 'Choose microphone' : 'Microphone is not live yet'"
-                (change)="switchMicrophone($any($event.target).value)"
-              >
-                <option value="">System default</option>
-                @if (audioInputDevices().length) {
-                  @for (device of audioInputDevices(); track device.id) {
-                    <option [value]="device.id">{{ device.label }}</option>
-                  }
-                } @else {
-                  <option value="" disabled>No microphones found</option>
-                }
-              </select>
-              <small class="device-current-label">Current: {{ selectedAudioDeviceLabel() }}</small>
-            </label>
-
-            <label class="device-field" [class.switching]="switchingVideoDevice()">
-              <span>Camera</span>
-              <select
-                [value]="selectedVideoDeviceId()"
-                [disabled]="!roomJoined() || !cameraPublished() || mediaBusy()"
-                [title]="cameraPublished() ? 'Choose camera' : 'Camera is not live yet'"
-                (change)="switchCamera($any($event.target).value)"
-              >
-                <option value="">System default</option>
-                @if (videoInputDevices().length) {
-                  @for (device of videoInputDevices(); track device.id) {
-                    <option [value]="device.id">{{ device.label }}</option>
-                  }
-                } @else {
-                  <option value="" disabled>No cameras found</option>
-                }
-              </select>
-              <small class="device-current-label">Current: {{ selectedVideoDeviceLabel() }}</small>
-            </label>
-
-            <button
-              class="refresh-devices-button"
-              type="button"
-              [disabled]="!roomJoined() || refreshingDevices()"
-              [title]="refreshingDevices() ? 'Refreshing devices' : 'Refresh devices'"
-              aria-label="Refresh camera and microphone devices"
-              (click)="refreshDevices()"
-            >
-              <span class="refresh-icon" aria-hidden="true"></span>
-            </button>
-          </div>
-        } @else {
-          <div class="class-control-summary" aria-label="Class control summary">
-            <span>
-              <strong>{{ classControlSummary().students }}</strong>
-              Students
-            </span>
-            <span>
-              <strong>{{ classControlSummary().liveCameras }}</strong>
-              Live cameras
-            </span>
-            <span>
-              <strong>{{ classControlSummary().raisedHands }}</strong>
-              Raised hands
-            </span>
-            <span>
-              <strong>{{ roomLocked() ? 'On' : 'Off' }}</strong>
-              Class lock
-            </span>
-            <span>
-              <strong>{{ activeShareLabel() }}</strong>
-              Shared content
-            </span>
-            <span>
-              <strong>{{ classControlSummary().hiddenMedia }}</strong>
-              Hidden locally
-            </span>
-          </div>
-
-          <div class="class-status-grid" aria-label="Class status details">
-            <article>
-              <span>Media</span>
-              <strong>{{ mediaStatusLabel() }}</strong>
-            </article>
-            <article>
-              <span>Network</span>
-              <strong>{{ webrtc.networkScore() }}/5</strong>
-            </article>
-            <article>
-              <span>Recording</span>
-              <strong>{{ recordingStatusLabel() }}</strong>
-            </article>
-            <article>
-              <span>Share source</span>
-              <strong>{{ activeShareLabel() }}</strong>
-            </article>
-            <article>
-              <span>Class access</span>
-              <strong>{{ roomLocked() ? 'Locked' : 'Open' }}</strong>
-            </article>
-            <article>
-              <span>Students</span>
-              <strong>{{ classControlSummary().students }} total · {{ classControlSummary().liveCameras }} cameras</strong>
-            </article>
-            <article>
-              <span>Moderation</span>
-              <strong>{{ classControlSummary().raisedHands }} hands · {{ classControlSummary().hiddenMedia }} hidden</strong>
-            </article>
-          </div>
-        }
-
-        @if (mediaError()) {
-          <div class="media-message error" role="alert">
-            <span>{{ mediaError() }}</span>
-            @if (audioPlaybackBlocked() || mediaRecoveryError()?.actionLabel) {
-              <button class="media-recovery-button" type="button" [disabled]="mediaBusy()" (click)="runTeacherMediaRecovery()">
-                {{ audioPlaybackBlocked() ? 'Enable audio' : mediaRecoveryError()?.actionLabel }}
-              </button>
-            }
-          </div>
-        } @else if (mediaNotice()) {
-          <div class="media-message" role="status">
-            <span>{{ mediaNotice() }}</span>
-            @if (mediaRecoveryError()?.kind === 'screen' && mediaRecoveryError()?.actionLabel) {
-              <button class="media-recovery-button" type="button" [disabled]="mediaBusy()" (click)="runTeacherMediaRecovery()">
-                {{ mediaRecoveryError()?.actionLabel }}
-              </button>
-            }
-          </div>
-        }
+<main class="class-session-shell">
+  <sfu-classroom-tools #tools [teacher]="true" [lesson]="session()?.title ?? 'Classroom'"
+    [live]="sessionLive()" [participants]="participants().length" [requests]="participationRequests()"
+    [recording]="recordingActive() ? recordingStatusLabel() : ''" [saveFailed]="whiteboardMemorySaveState() === 'failed'">
+    <button lessonView type="button" class="class-status" [class.alert]="mediaError() || networkWarning()"
+      [title]="mediaError() || networkWarning() || mediaStatusLabel()" aria-label="Open class status"
+      [attr.aria-expanded]="mediaDrawerOpen()" aria-controls="teacher-media-attention"
+      (click)="tools.close(false); openMediaDrawer('controls')">
+      <sfu-ui-icon [name]="screenSharing() || whiteboardSharing() ? 'board' : 'activity'" />
+      <span>{{ mediaStatusLabel() }}</span>
+    </button>
+    <button lessonAction type="button" class="class-menu" aria-label="Open class actions" title="Class actions"
+      [attr.aria-expanded]="mediaMenuOpen()" aria-controls="teacher-media-actions" aria-haspopup="menu"
+      (click)="tools.close(false); toggleMediaMenu()">
+      <sfu-ui-icon name="more" />
+    </button>
+    <div lessonSettings class="room-settings">
+      <div>
+        <h3>Whiteboard and language</h3>
+        <sfu-whiteboard-source [source]="whiteboardSource()" [disabled]="!roomJoined()" [busy]="mediaBusy()" [sharing]="screenSharing()" [presenter]="devicePresenterName()" [notice]="mediaError()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareScreen()" (stop)="useClassroomWhiteboard()" />
       </div>
-
+      <sfu-device-setup-dialog [previewStream]="webrtc.localStream()" [error]="preflightOpen() ? preflightError() : mediaError()" (microphoneSelected)="preflightOpen() ? switchPreflightMicrophone($event) : switchMicrophone($event)" (cameraSelected)="preflightOpen() ? switchPreflightCamera($event) : switchCamera($event)" />
+    </div>
+    <div lessonMaterials>
       @if (session(); as activeSession) {
         <sfu-session-materials
           [sessionId]="activeSession.sessionId"
@@ -318,72 +92,69 @@
           [role]="activeSession.role"
           [live]="sessionLive()"
           [joined]="roomJoined()"
-          [compact]="true"
           [materialSettings]="liveSettings()?.materials ?? null"
         />
       }
-
-      <section class="whiteboard-memory-panel" aria-label="Saved whiteboard">
-        <div class="whiteboard-memory-head">
-          <div>
-            <p class="eyebrow">Saved whiteboard</p>
-            <strong>{{ whiteboardMemoryStatusLabel() }}</strong>
-            <span>{{ whiteboardMemorySummaryLabel() }}</span>
-          </div>
-          <span class="memory-status-dot" [class.saved]="whiteboardMemorySaveState() === 'saved'" [class.failed]="whiteboardMemorySaveState() === 'failed'"></span>
+    </div>
+    <section lessonHistory class="whiteboard-memory-panel" aria-label="Saved whiteboard">
+      <div class="whiteboard-memory-head">
+        <div>
+          <strong>{{ whiteboardMemoryStatusLabel() }}</strong>
+          <span>{{ whiteboardMemorySummaryLabel() }}</span>
         </div>
-        <div class="whiteboard-memory-actions">
-          <button type="button" [disabled]="whiteboardMemoryBusy() || !sessionLive()" (click)="saveWhiteboardCheckpoint()">
-            {{ whiteboardMemoryBusy() ? 'Working' : 'Save checkpoint' }}
-          </button>
-          <details class="board-history-tools">
-            <summary>Saved boards</summary>
-            <div class="board-history-actions">
-              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadWhiteboardVersions()">Checkpoints</button>
-              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadPreviousWhiteboards()">Previous boards</button>
-            </div>
-          </details>
+        <span class="memory-status-dot" [class.saved]="whiteboardMemorySaveState() === 'saved'" [class.failed]="whiteboardMemorySaveState() === 'failed'"></span>
+      </div>
+      <div class="whiteboard-memory-actions">
+        <button type="button" [disabled]="whiteboardMemoryBusy() || !sessionLive()" (click)="saveWhiteboardCheckpoint()">
+          {{ whiteboardMemoryBusy() ? 'Working' : 'Save checkpoint' }}
+        </button>
+        <details class="board-history-tools">
+          <summary>Saved boards</summary>
+          <div class="board-history-actions">
+            <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadWhiteboardVersions()">Checkpoints</button>
+            <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="loadPreviousWhiteboards()">Previous boards</button>
+          </div>
+        </details>
+      </div>
+      @if (whiteboardMemoryNotice()) {
+        <p class="whiteboard-memory-note">{{ whiteboardMemoryNotice() }}</p>
+      }
+      @if (whiteboardSaveConflict()) {
+        <div class="whiteboard-memory-note" role="alert">
+          <p>Your local board is preserved. Reloading downloads a backup, then opens the latest saved board.</p>
+          <div class="whiteboard-memory-actions">
+            <button type="button" (click)="downloadLocalWhiteboardBackup()">Download local backup</button>
+            <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="reloadSavedWhiteboard()">Back up and reload</button>
+          </div>
         </div>
-        @if (whiteboardMemoryNotice()) {
-          <p class="whiteboard-memory-note">{{ whiteboardMemoryNotice() }}</p>
-        }
-        @if (whiteboardSaveConflict()) {
-          <div class="whiteboard-memory-note" role="alert">
-            <p>Your local board is preserved. Reloading downloads a backup, then opens the latest saved board.</p>
-            <div class="whiteboard-memory-actions">
-              <button type="button" (click)="downloadLocalWhiteboardBackup()">Download local backup</button>
-              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="reloadSavedWhiteboard()">Back up and reload</button>
-            </div>
-          </div>
-        }
-        @if (whiteboardVersions().length) {
-          <div class="whiteboard-memory-list" aria-label="Saved whiteboard checkpoints">
-            @for (version of whiteboardVersions(); track version.versionId) {
-              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="restoreWhiteboardVersion(version.versionId)">
-                <strong>Version {{ version.snapshotVersion }}</strong>
-                <span>{{ version.summary.pageCount }} {{ version.summary.pageCount === 1 ? 'page' : 'pages' }} · {{ saveReasonLabels[version.reason] }}</span>
-              </button>
-            }
-          </div>
-        }
-        @if (previousWhiteboards().length) {
-          <div class="whiteboard-memory-list previous" aria-label="Previous session boards">
-            @for (board of previousWhiteboards(); track board.sessionId) {
-              <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="restorePreviousWhiteboard(board.sessionId)">
-                <strong>{{ board.title || ('Session ' + (board.sessionNumber || 'board')) }}</strong>
-                <span>{{ board.summary.pageCount }} {{ board.summary.pageCount === 1 ? 'page' : 'pages' }} · Version {{ board.snapshotVersion }}</span>
-              </button>
-            }
-          </div>
-        }
-      </section>
-
+      }
+      @if (whiteboardVersions().length) {
+        <div class="whiteboard-memory-list" aria-label="Saved whiteboard checkpoints">
+          @for (version of whiteboardVersions(); track version.versionId) {
+            <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="restoreWhiteboardVersion(version.versionId)">
+              <strong>Version {{ version.snapshotVersion }}</strong>
+              <span>{{ version.summary.pageCount }} {{ version.summary.pageCount === 1 ? 'page' : 'pages' }} · {{ saveReasonLabels[version.reason] }}</span>
+            </button>
+          }
+        </div>
+      }
+      @if (previousWhiteboards().length) {
+        <div class="whiteboard-memory-list previous" aria-label="Previous session boards">
+          @for (board of previousWhiteboards(); track board.sessionId) {
+            <button type="button" [disabled]="whiteboardMemoryBusy()" (click)="restorePreviousWhiteboard(board.sessionId)">
+              <strong>{{ board.title || ('Session ' + (board.sessionNumber || 'board')) }}</strong>
+              <span>{{ board.summary.pageCount }} {{ board.summary.pageCount === 1 ? 'page' : 'pages' }} · Version {{ board.snapshotVersion }}</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+    <section lessonPeople class="participants-pane">
       @if (raisedHandParticipants().length) {
         <section class="hand-raise-queue" aria-label="Raised hands">
           <header>
             <div>
-              <p class="eyebrow">Hand raise</p>
-              <strong>{{ raisedHandCount() }} waiting</strong>
+              <strong>Raised hands</strong>
             </div>
             <span class="queue-count">{{ raisedHandCount() }}</span>
           </header>
@@ -420,13 +191,11 @@
       @if (studentWhiteboardControlEnabled()) {
         <section class="whiteboard-permission-panel" aria-label="Whiteboard permission level">
           <div>
-            <p class="eyebrow">Student whiteboard</p>
-            <strong>{{ selectedWhiteboardPermissionLabel() }}</strong>
+            <strong>Student whiteboard</strong>
             <span>{{ whiteboardLocked() ? 'Board locked' : 'Current page only' }}</span>
           </div>
           <label>
-            <span>Mode</span>
-            <select [value]="selectedWhiteboardPermissionLevel()" (change)="setWhiteboardPermissionLevel($event)">
+            <select aria-label="Whiteboard mode" [value]="selectedWhiteboardPermissionLevel()" (change)="setWhiteboardPermissionLevel($event)">
               @for (option of whiteboardPermissionOptions; track option.value) {
                 <option [value]="option.value" [selected]="option.value === selectedWhiteboardPermissionLevel()">{{ option.label }} - {{ option.description }}</option>
               }
@@ -484,7 +253,7 @@
         </section>
       }
 
-      <div class="participant-list" #roster tabindex="-1" role="group" aria-label="Class participants">
+      <div class="participant-list" role="group" aria-label="Class participants">
         @for (participant of participants(); track participant.id) {
           @let mediaState = participantMediaState(participant.id);
           @let videoStream = studentVideoStream(participant.id);
@@ -531,8 +300,6 @@
               <strong>{{ participant.name }}</strong>
                 @if (participant.canModerate) {
                   <span>{{ participant.role }} · {{ participant.allowedToSpeak ? 'Allowed to speak' : micMuted ? 'Muted' : 'Listening' }}</span>
-                } @else {
-                  <span>{{ participantRoleLabel(participant) }} · {{ participant.connected ? 'In room' : 'Roster' }}</span>
                 }
               <div class="participant-state-row">
                 @if (participant.canModerate) {
@@ -560,7 +327,6 @@
                     }
                   }
                 } @else {
-                  <span class="participant-role-state">{{ participantRoleLabel(participant) }}</span>
                   <span class="participant-live-state staff-status">{{ participant.connected ? 'Present' : 'Not in room' }}</span>
                 }
                 @if (participant.screenSharing) {
@@ -586,7 +352,12 @@
 
             @if (participant.canModerate) {
               <div class="participant-controls">
-                <button type="button" class="participant-control" [disabled]="chatPermissionPending() !== null" (click)="toggleStudentChat(participant.id)" [attr.aria-pressed]="participantChatAllowed(participant.id)">{{ participantChatAllowed(participant.id) ? 'Pause student chat' : 'Allow student chat' }}</button>
+                <button type="button" class="participant-control" [disabled]="chatPermissionPending() !== null"
+                  [attr.aria-label]="participantChatAllowed(participant.id) ? 'Pause student chat' : 'Allow student chat'"
+                  [title]="participantChatAllowed(participant.id) ? 'Pause student chat' : 'Allow student chat'"
+                  (click)="toggleStudentChat(participant.id)" [attr.aria-pressed]="participantChatAllowed(participant.id)">
+                  <sfu-ui-icon name="chat" />
+                </button>
 
                 @if (participant.handRaised || participant.allowedToSpeak) {
                   <button
@@ -669,48 +440,219 @@
           </article>
         }
       </div>
-
-      <div class="student-audio-streams" aria-hidden="true">
-        @for (studentAudio of studentAudioStreams(); track studentAudio.producerId) {
-          <audio [sfuMediaStream]="studentAudio.stream" autoplay (playbackBlocked)="handleStudentAudioPlaybackBlocked($event)"></audio>
-        }
-      </div>
     </section>
+    <sfu-session-chat
+      [docked]="true"
+      [sessionId]="session()?.sessionId ?? ''"
+      [batchId]="session()?.batchId ?? ''"
+      [roomId]="session()?.roomId ?? ''"
+      [live]="sessionLive()"
+      [joined]="roomJoined()"
+      [threadParticipants]="chatThreadParticipants()"
+      [privateChatEnabled]="liveSettings()?.chat?.privateTeacherStudentChatEnabled !== false"
+      [broadcastChatEnabled]="liveSettings()?.chat?.teacherBroadcastEnabled !== false"
+      [chatAttachmentsEnabled]="liveSettings()?.chat?.chatAttachmentsEnabled !== false"
+      [maxMessageLength]="liveSettings()?.chat?.messageLengthLimit ?? 2000"
+      [currentUser]="chatDisplayName()"
+      currentRole="Teacher"
+      [collapsed]="tools.active() !== 'chat'"
+      (collapsedChange)="tools.close()"
+    />
+  </sfu-classroom-tools>
+  <section class="teacher-board-workspace" aria-label="Whiteboard workspace">
+    <div class="teacher-board-content">
+    <sfu-whiteboard [style.visibility]="presentedDeviceProducer() ? 'hidden' : 'visible'" [attr.inert]="presentedDeviceProducer() ? '' : null"
+    [cursors]="studentCursors()"
+    [readOnly]="presentedDeviceProducer() !== null || (!sessionLive() && !privatePreparation()) || ending() || whiteboardMemoryBusy() || whiteboardMemorySaveState() === 'loading'"
+    [allowPresentationMode]="true"
+    [allowSubjectTemplates]="true"
+    [showEndSession]="false"
+    (commandCommitted)="handleTeacherWhiteboardCommand($event)"
+    (cursorMoved)="handleTeacherWhiteboardCursor($event)"
+    (stateChanged)="handleTeacherWhiteboardStateChanged()"
+  />
+      @if (presentedDeviceProducer()) {
+        <section class="device-whiteboard-presentation" aria-label="Shared device whiteboard">
+          @if (presentedDeviceStream(); as stream) { <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" aria-label="Device whiteboard presentation"></video> }
+          @else { <p role="status">Connecting to {{ devicePresenterName() }}’s device whiteboard…</p> }
+          <span class="device-presentation-label">{{ devicePresenterName() }} · Viewing only</span>
+          <button type="button" class="button secondary" [disabled]="mediaBusy()" (click)="useClassroomWhiteboard()">Return to classroom whiteboard</button>
+        </section>
+      }
+    </div>
+  </section>
 
-    @if (!chatCollapsed()) {
-      <button
-        #splitDivider
-        class="sidebar-resizer"
-        type="button"
-        aria-label="Resize participants and chat panels"
-        aria-orientation="horizontal"
-        (pointerdown)="startSidebarResize($event, rightSidebar, splitDivider)"
-        (keydown)="resizeSidebarWithKeyboard($event)"
-      >
+  <div class="student-audio-streams" aria-hidden="true">
+    @for (studentAudio of studentAudioStreams(); track studentAudio.producerId) {
+      <audio [sfuMediaStream]="studentAudio.stream" autoplay (playbackBlocked)="handleStudentAudioPlaybackBlocked($event)"></audio>
+    }
+  </div>
+  @if (mediaDrawerOpen()) {
+    <button class="media-drawer-backdrop" type="button" aria-label="Close media controls" (click)="closeMediaDrawer()"></button>
+  }
+
+  <div
+    id="teacher-media-attention"
+    class="media-console"
+    [class.open]="mediaDrawerOpen()"
+    [attr.inert]="mediaDrawerOpen() ? null : ''"
+    [class.ready]="cameraPublished()"
+    [class.problem]="mediaError()"
+    [class.busy]="mediaBusy()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="teacher-media-attention-title"
+    aria-live="polite"
+  >
+    <div class="media-status-row">
+      <span class="media-dot" aria-hidden="true"></span>
+      <strong id="teacher-media-attention-title">{{ mediaDrawerTitle() }}</strong>
+      <span class="network-chip">{{ mediaStatusLabel() }}</span>
+      <span class="network-chip">Network {{ webrtc.networkScore() }}/5</span>
+      <span class="recording-chip" [class.live]="recordingActive()" [class.failed]="latestRecording()?.status === 'failed'">
+        {{ recordingStatusLabel() }}
+      </span>
+      <button class="media-drawer-close" type="button" title="Close media controls" aria-label="Close media controls" (click)="closeMediaDrawer()">
         <span aria-hidden="true"></span>
       </button>
+    </div>
+    @if (networkWarning()) {
+      <p class="network-warning" role="status">{{ networkWarning() }}</p>
     }
 
-    <section class="chat-pane" [class.collapsed]="chatCollapsed()" aria-label="Class chat">
-      <sfu-session-chat
-        [docked]="true"
-        [sessionId]="session()?.sessionId ?? ''"
-        [batchId]="session()?.batchId ?? ''"
-        [roomId]="session()?.roomId ?? ''"
-        [live]="sessionLive()"
-        [joined]="roomJoined()"
-        [threadParticipants]="chatThreadParticipants()"
-        [privateChatEnabled]="liveSettings()?.chat?.privateTeacherStudentChatEnabled !== false"
-        [broadcastChatEnabled]="liveSettings()?.chat?.teacherBroadcastEnabled !== false"
-        [chatAttachmentsEnabled]="liveSettings()?.chat?.chatAttachmentsEnabled !== false"
-        [maxMessageLength]="liveSettings()?.chat?.messageLengthLimit ?? 2000"
-        [currentUser]="chatDisplayName()"
-        currentRole="Teacher"
-        [collapsed]="chatCollapsed()"
-        (collapsedChange)="chatCollapsed.set($event)"
-      />
-    </section>
-  </aside>
+    @if (mediaDrawerMode() === 'devices') {
+      <div class="device-switcher" aria-label="Teacher camera and microphone devices">
+        <label class="device-field" [class.switching]="switchingAudioDevice()">
+          <span>Microphone</span>
+          <select
+            [value]="selectedAudioDeviceId()"
+            [disabled]="!roomJoined() || !cameraPublished() || mediaBusy()"
+            [title]="cameraPublished() ? 'Choose microphone' : 'Microphone is not live yet'"
+            (change)="switchMicrophone($any($event.target).value)"
+          >
+            <option value="">System default</option>
+            @if (audioInputDevices().length) {
+              @for (device of audioInputDevices(); track device.id) {
+                <option [value]="device.id">{{ device.label }}</option>
+              }
+            } @else {
+              <option value="" disabled>No microphones found</option>
+            }
+          </select>
+          <small class="device-current-label">Current: {{ selectedAudioDeviceLabel() }}</small>
+        </label>
+
+        <label class="device-field" [class.switching]="switchingVideoDevice()">
+          <span>Camera</span>
+          <select
+            [value]="selectedVideoDeviceId()"
+            [disabled]="!roomJoined() || !cameraPublished() || mediaBusy()"
+            [title]="cameraPublished() ? 'Choose camera' : 'Camera is not live yet'"
+            (change)="switchCamera($any($event.target).value)"
+          >
+            <option value="">System default</option>
+            @if (videoInputDevices().length) {
+              @for (device of videoInputDevices(); track device.id) {
+                <option [value]="device.id">{{ device.label }}</option>
+              }
+            } @else {
+              <option value="" disabled>No cameras found</option>
+            }
+          </select>
+          <small class="device-current-label">Current: {{ selectedVideoDeviceLabel() }}</small>
+        </label>
+
+        <button
+          class="refresh-devices-button"
+          type="button"
+          [disabled]="!roomJoined() || refreshingDevices()"
+          [title]="refreshingDevices() ? 'Refreshing devices' : 'Refresh devices'"
+          aria-label="Refresh camera and microphone devices"
+          (click)="refreshDevices()"
+        >
+          <span class="refresh-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    } @else {
+      <div class="class-control-summary" aria-label="Class control summary">
+        <span>
+          <strong>{{ classControlSummary().students }}</strong>
+          Students
+        </span>
+        <span>
+          <strong>{{ classControlSummary().liveCameras }}</strong>
+          Live cameras
+        </span>
+        <span>
+          <strong>{{ classControlSummary().raisedHands }}</strong>
+          Raised hands
+        </span>
+        <span>
+          <strong>{{ roomLocked() ? 'On' : 'Off' }}</strong>
+          Class lock
+        </span>
+        <span>
+          <strong>{{ activeShareLabel() }}</strong>
+          Shared content
+        </span>
+        <span>
+          <strong>{{ classControlSummary().hiddenMedia }}</strong>
+          Hidden locally
+        </span>
+      </div>
+
+      <div class="class-status-grid" aria-label="Class status details">
+        <article>
+          <span>Media</span>
+          <strong>{{ mediaStatusLabel() }}</strong>
+        </article>
+        <article>
+          <span>Network</span>
+          <strong>{{ webrtc.networkScore() }}/5</strong>
+        </article>
+        <article>
+          <span>Recording</span>
+          <strong>{{ recordingStatusLabel() }}</strong>
+        </article>
+        <article>
+          <span>Share source</span>
+          <strong>{{ activeShareLabel() }}</strong>
+        </article>
+        <article>
+          <span>Class access</span>
+          <strong>{{ roomLocked() ? 'Locked' : 'Open' }}</strong>
+        </article>
+        <article>
+          <span>Students</span>
+          <strong>{{ classControlSummary().students }} total · {{ classControlSummary().liveCameras }} cameras</strong>
+        </article>
+        <article>
+          <span>Moderation</span>
+          <strong>{{ classControlSummary().raisedHands }} hands · {{ classControlSummary().hiddenMedia }} hidden</strong>
+        </article>
+      </div>
+    }
+
+    @if (mediaError()) {
+      <div class="media-message error" role="alert">
+        <span>{{ mediaError() }}</span>
+        @if (audioPlaybackBlocked() || mediaRecoveryError()?.actionLabel) {
+          <button class="media-recovery-button" type="button" [disabled]="mediaBusy()" (click)="runTeacherMediaRecovery()">
+            {{ audioPlaybackBlocked() ? 'Enable audio' : mediaRecoveryError()?.actionLabel }}
+          </button>
+        }
+      </div>
+    } @else if (mediaNotice()) {
+      <div class="media-message" role="status">
+        <span>{{ mediaNotice() }}</span>
+        @if (mediaRecoveryError()?.kind === 'screen' && mediaRecoveryError()?.actionLabel) {
+          <button class="media-recovery-button" type="button" [disabled]="mediaBusy()" (click)="runTeacherMediaRecovery()">
+            {{ mediaRecoveryError()?.actionLabel }}
+          </button>
+        }
+      </div>
+    }
+  </div>
 </main>
 @if (mediaMenuOpen()) {
   <section class="media-menu-layer" aria-label="Teacher tool menu">

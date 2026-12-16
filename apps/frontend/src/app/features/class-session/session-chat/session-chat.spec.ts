@@ -64,6 +64,69 @@ describe('SessionChat delivery state', () => {
     fixture.detectChanges();
   });
 
+  it('keeps private drafts and attachments with their recipient across student and broadcast switches', async () => {
+    fixture.componentRef.setInput('live', true);
+    fixture.componentRef.setInput('joined', true);
+    fixture.componentRef.setInput('threadParticipants', [
+      { id: 'student-participant', name: 'Student One' }, { id: 'student-2', name: 'Student Two' }
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const click = (selector: string) => {
+      root.querySelector<HTMLElement>(selector)!.click();
+      fixture.detectChanges();
+    };
+    const composer = root.querySelector<HTMLInputElement>('.composer-fields input[type=text]')!;
+    const fill = (input: HTMLInputElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+    };
+    fill(composer, 'Private lesson feedback');
+    click('.link-button');
+    fill(root.querySelector<HTMLInputElement>('.link-dialog input')!, 'https://example.test/student-one');
+    click('.link-dialog [type=submit]');
+    expect(root.querySelector('.pending-attachment')).not.toBeNull();
+    click('.mode-button.broadcast');
+    expect(composer.value).toBe('');
+    expect(root.querySelector('.pending-attachment')).toBeNull();
+    fill(composer, 'For the class');
+    click('.mode-button:not(.broadcast)');
+    expect(composer.value).toBe('Private lesson feedback');
+    click('summary');
+    click('.thread-button:last-child');
+    expect(composer.value).toBe('');
+    expect(root.querySelector('.pending-attachment')).toBeNull();
+    click('summary');
+    click('.thread-button:first-child');
+    expect(composer.value).toBe('Private lesson feedback');
+    expect(root.querySelector('.pending-attachment')?.textContent).toContain('example.test');
+    click('.mode-button.broadcast');
+    expect(composer.value).toBe('For the class');
+    expect(root.querySelector('.pending-attachment')).toBeNull();
+  });
+
+  it('filters the class roster without changing the recipient until a student is selected', () => {
+    fixture.componentRef.setInput('threadParticipants', Array.from({ length: 12 }, (_, i) => ({
+      id: 'learner-' + i, name: 'Learner ' + i
+    })));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const picker = root.querySelector('details')!;
+    picker.open = true;
+    const filter = picker.querySelector('input')!;
+    filter.value = 'learner 11';
+    filter.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(picker.querySelectorAll('.thread-button').length).toBe(1);
+    expect(picker.querySelector('summary')?.textContent).toContain('Learner 0');
+    picker.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(picker.open).toBeFalse();
+    expect(picker.querySelector('summary')?.textContent).toContain('Learner 11');
+  });
+
   it('disables a paused student composer without hiding the readable conversation', async () => {
     fixture.componentRef.setInput('currentRole', 'Student');
     fixture.componentRef.setInput('sessionId', 'session-1'); fixture.componentRef.setInput('roomId', 'room-1');

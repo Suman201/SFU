@@ -1,17 +1,11 @@
 @use '../live-workspace' as live;
 
 .class-session-shell {
+  @include live.classroom;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, clamp(360px, 30vw, 390px));
   gap: 0;
   width: 100%;
-  max-width: 100%;
-  height: 100vh;
-  height: 100svh;
-  height: 100dvh;
-  overflow-x: clip;
-  padding: 0px;
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
@@ -512,108 +506,10 @@
 }
 
 sfu-whiteboard,
-.session-sidebar,
-.chat-pane,
 .participants-pane {
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-}
-
-.session-sidebar {
-  display: grid;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-  border-left: 1px solid var(--line-soft);
-  background:
-    linear-gradient(180deg, var(--panel-elevated), var(--panel-elevated)),
-    var(--panel);
-  box-shadow: var(--shadow-md);
-}
-
-.session-sidebar.resizing,
-.session-sidebar.resizing * {
-  cursor: row-resize;
-  user-select: none;
-}
-
-.participants-pane {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-  padding: 18px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-// Sidebar cards keep their natural height inside the scrollable pane. Shrinking
-// their hosts lets following cards cover visible material and moderation controls.
-.participants-pane > :not(.participant-list) {
-  flex-shrink: 0;
-}
-
-.participants-pane:has(.hand-raise-queue) {
-  gap: 14px;
-}
-
-.chat-pane {
-  min-height: 0;
-  overflow: hidden;
-  border-top: 1px solid var(--line-soft);
-}
-
-.chat-pane.collapsed {
-  min-height: 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.sidebar-resizer {
-  position: relative;
-  display: grid;
-  min-height: 10px;
-  height: 10px;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-top: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
-  border-radius: 0;
-  background:
-    linear-gradient(180deg, var(--panel-muted), var(--panel-soft));
-  cursor: row-resize;
-  touch-action: none;
-}
-
-.sidebar-resizer:hover,
-.sidebar-resizer:focus-visible {
-  box-shadow: none;
-  transform: none;
-}
-
-.sidebar-resizer span {
-  width: 42px;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--line-strong);
-}
-
-.participants-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.participants-header-actions {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
 }
 
 .eyebrow,
@@ -639,7 +535,6 @@ h2 {
   font-weight: 850;
 }
 
-.media-drawer-trigger,
 .media-drawer-close {
   position: relative;
   display: inline-grid;
@@ -651,40 +546,6 @@ h2 {
   border-color: color-mix(in srgb, #458B73 36%, var(--line-soft));
   background: color-mix(in srgb, #458B73 10%, var(--panel-elevated));
   color: var(--text);
-}
-
-.media-drawer-trigger span,
-.media-drawer-trigger span::before,
-.media-drawer-trigger span::after {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.media-drawer-trigger span {
-  position: relative;
-}
-
-.media-drawer-trigger span::before,
-.media-drawer-trigger span::after {
-  position: absolute;
-  left: 0;
-  content: '';
-}
-
-.media-drawer-trigger span::before {
-  top: -7px;
-}
-
-.media-drawer-trigger span::after {
-  top: 7px;
-}
-
-.media-drawer-trigger.attention {
-  border-color: color-mix(in srgb, #FFD150 64%, var(--line-soft));
-  background: color-mix(in srgb, #FFD150 16%, var(--panel-elevated));
-  color: color-mix(in srgb, #FFD150 82%, var(--text));
 }
 
 .media-menu-layer {
@@ -995,69 +856,6 @@ h2 {
   height: 1px;
   margin: 3px 2px;
   background: var(--line-soft);
-}
-
-.media-summary-strip {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 8px;
-  width: 100%;
-  min-height: 54px;
-  padding: 10px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel-elevated) 92%, #458B73 8%);
-  color: var(--text);
-  text-align: left;
-}
-
-.media-summary-strip:hover,
-.media-summary-strip:focus-visible {
-  border-color: color-mix(in srgb, #F26076 42%, var(--line));
-  box-shadow: 0 10px 24px color-mix(in srgb, #F26076 8%, transparent);
-  transform: none;
-}
-
-.media-summary-strip strong,
-.media-summary-strip span:not(.media-dot) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.media-summary-strip strong {
-  font-size: 13px;
-}
-
-.media-summary-strip span:not(.media-dot) {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.media-summary-strip .media-dot {
-  margin-top: 4px;
-}
-
-.media-summary-strip.ready .media-dot {
-  background: #458B73;
-  box-shadow: 0 0 0 4px color-mix(in srgb, #458B73 18%, transparent);
-}
-
-.media-summary-strip.busy .media-dot {
-  background: #FF9760;
-  box-shadow: 0 0 0 4px color-mix(in srgb, #FF9760 18%, transparent);
-}
-
-.media-summary-strip.problem {
-  border-color: color-mix(in srgb, var(--danger) 54%, var(--line-soft));
-  background: color-mix(in srgb, var(--danger-soft) 28%, var(--panel-elevated));
-}
-
-.media-summary-strip.problem .media-dot {
-  background: var(--danger);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 16%, transparent);
 }
 
 .media-drawer-backdrop {
@@ -1840,7 +1638,7 @@ h2 {
 .whiteboard-memory-panel {
   display: grid;
   gap: 10px;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel-elevated);
@@ -2061,12 +1859,9 @@ h2 {
 
 .participant-list {
   display: grid;
-  flex: 1 0 180px;
   align-content: start;
-  gap: 12px;
-  // Keep moderation reachable when board controls fill the sidebar split.
-  min-height: 180px;
-  overflow-y: auto;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
   padding: 1px 2px 4px 1px;
   scrollbar-width: thin;
 }
@@ -2074,11 +1869,10 @@ h2 {
 .participant-card {
   position: relative;
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  min-height: 98px;
-  padding: 10px 10px 10px 12px;
+  gap: 6px 10px;
+  padding: 8px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-elevated);
@@ -2123,27 +1917,15 @@ h2 {
 
 .participant-card.staff-card,
 .participant-card.roster-card {
-  grid-template-columns: 76px minmax(0, 1fr) auto;
-  min-height: 86px;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, #458B73 8%, var(--panel-elevated)), var(--panel-elevated)),
-    var(--panel-elevated);
+  grid-template-columns: 36px minmax(0, 1fr) auto;
 }
-
-.participant-card.staff-card .camera-feed,
-.participant-card.roster-card .camera-feed {
-  width: 76px;
-  height: 56px;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, #458B73 20%, var(--camera-disabled-start)), var(--camera-disabled-end));
-}
-
-.participant-card.staff-card .avatar,
-.participant-card.roster-card .avatar {
-  width: 38px;
-  height: 38px;
-  background: color-mix(in srgb, #458B73 18%, var(--avatar-bg));
-  color: var(--text);
+.participant-card.camera-disabled {
+  grid-template-columns: 36px minmax(0, 1fr);
+  &.staff-card, &.roster-card { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .camera-feed, .avatar { width: 36px; height: 36px; border-radius: 50%; }
+  .camera-feed { background: transparent; box-shadow: none; }
+  .feed-shine { display: none; }
+  .avatar { font-size: 12px; color: var(--accent-strong); background: var(--ui-action-soft); }
 }
 
 .participant-card.pending-action {
@@ -2153,8 +1935,8 @@ h2 {
 .camera-feed {
   position: relative;
   display: grid;
-  width: 116px;
-  height: 76px;
+  width: 64px;
+  height: 48px;
   place-items: center;
   overflow: hidden;
   border-radius: 6px;
@@ -2355,9 +2137,24 @@ h2 {
 }
 
 .participant-controls {
+  grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
+  .control-button, .participant-control {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .participant-control {
+    color: var(--accent-strong);
+    background: var(--ui-action-soft);
+    border: 1px solid var(--line);
+    &[aria-pressed=false] { color: var(--danger); background: var(--danger-soft); }
+  }
 }
 
 .participant-staff-badge {
@@ -2616,49 +2413,8 @@ h2 {
   height: 0;
 }
 
-@media (max-width: 980px) {
-  .class-session-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 34vw);
-  }
-
-  .participant-card {
-    grid-template-columns: 96px minmax(0, 1fr);
-  }
-
-  .camera-feed {
-    width: 96px;
-    height: 66px;
-  }
-
-  .participant-controls {
-    grid-column: 1 / -1;
-    justify-content: end;
-  }
-
-  .participant-card.staff-card,
-  .participant-card.roster-card {
-    grid-template-columns: 76px minmax(0, 1fr) auto;
-  }
-}
 
 @media (max-width: 1100px) {
-  .class-session-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 36vw);
-  }
-
-  .participants-pane {
-    gap: 12px;
-    padding: 14px;
-  }
-
-  .participants-header {
-    gap: 10px;
-  }
-
-  h2 {
-    font-size: 21px;
-  }
-
   .media-console {
     gap: 8px;
     padding: 10px;
@@ -2675,25 +2431,6 @@ h2 {
 
   .class-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .participant-card {
-    grid-template-columns: 96px minmax(0, 1fr);
-  }
-
-  .camera-feed {
-    width: 96px;
-    height: 66px;
-  }
-
-  .participant-controls {
-    grid-column: 1 / -1;
-    justify-content: end;
-  }
-
-  .participant-card.staff-card,
-  .participant-card.roster-card {
-    grid-template-columns: 76px minmax(0, 1fr) auto;
   }
 
   .class-control-button {
@@ -2730,63 +2467,9 @@ h2 {
     .preflight-header > div { flex-basis: 100%; }
     .preflight-header { justify-content: start; gap: 8px; }
   }
-
-  .class-session-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(340px, 50dvh) minmax(0, 1fr);
-    height: 100vh;
-    height: 100svh;
-    height: 100dvh;
-    min-height: 100vh;
-    min-height: 100svh;
-    min-height: 100dvh;
-    overflow: hidden;
-  }
-
-  sfu-whiteboard {
-    min-height: 0;
-  }
-
-  .session-sidebar {
-    grid-template-rows: minmax(0, 1fr) 0 minmax(300px, 0.86fr) !important;
-    height: auto;
-    min-height: 0;
-    border-top: 1px solid var(--line-soft);
-    border-left: 0;
-  }
-
-  .session-sidebar.chat-collapsed {
-    grid-template-rows: minmax(0, 1fr) auto !important;
-  }
-
-  .sidebar-resizer {
-    display: none;
-  }
-
-  .participants-pane {
-    padding: 14px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .chat-pane {
-    min-height: 300px;
-  }
 }
 
 @media (min-width: 700px) and (max-width: 900px) and (orientation: portrait) {
-  .class-session-shell {
-    grid-template-rows: minmax(440px, 56dvh) minmax(0, 1fr);
-  }
-
-  .session-sidebar {
-    grid-template-rows: minmax(0, 1fr) 0 minmax(320px, 0.9fr) !important;
-  }
-
-  .participant-list {
-    max-height: min(42dvh, 460px);
-  }
-
   .media-console.open {
     top: max(16px, env(safe-area-inset-top, 0px));
     right: 16px;
@@ -2795,46 +2478,6 @@ h2 {
 }
 
 @media (max-width: 640px) and (orientation: portrait) {
-  .class-session-shell {
-    // Let the board's toolbar and usable canvas determine the first row height.
-    // A shorter fixed row lets the following sidebar overlap the canvas.
-    grid-template-rows: auto auto;
-    height: auto;
-    min-height: 100vh;
-    min-height: 100svh;
-    min-height: 100dvh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior-y: contain;
-  }
-
-  .teacher-board-workspace .teacher-board-content > sfu-whiteboard {
-    height: auto;
-    min-height: 300px;
-    max-height: none;
-    --whiteboard-min-canvas-height: 300px;
-  }
-
-  .session-sidebar {
-    grid-template-rows: auto 0 minmax(320px, 52dvh) !important;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-  }
-
-  .participants-pane {
-    overflow: visible;
-  }
-
-  .participant-list {
-    max-height: min(44dvh, 420px);
-  }
-
-  .chat-pane {
-    min-height: 320px;
-    max-height: min(58dvh, 520px);
-  }
-
   .media-console,
   .hand-raise-queue,
   .whiteboard-control-banner {
@@ -2947,40 +2590,6 @@ h2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .participant-card {
-    grid-template-columns: 86px minmax(0, 1fr);
-    gap: 10px;
-    padding: 9px;
-  }
-
-  .camera-feed {
-    width: 86px;
-    height: 62px;
-  }
-
-  .participant-controls {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(38px, 1fr));
-    justify-content: stretch;
-  }
-
-  .participant-card.staff-card,
-  .participant-card.roster-card {
-    grid-template-columns: 70px minmax(0, 1fr);
-  }
-
-  .participant-card.staff-card .camera-feed,
-  .participant-card.roster-card .camera-feed {
-    width: 70px;
-    height: 54px;
-  }
-
-  .participant-staff-badge {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-
   .queue-actions {
     grid-column: 1 / -1;
     justify-content: stretch;
@@ -2992,18 +2601,6 @@ h2 {
 }
 
 @media (max-width: 420px) {
-  .participants-pane {
-    padding: 12px;
-  }
-
-  .participants-header {
-    align-items: start;
-  }
-
-  h2 {
-    font-size: 19px;
-  }
-
   .class-controls {
     grid-template-columns: 1fr;
   }
@@ -3018,34 +2615,12 @@ h2 {
     white-space: normal;
   }
 
-  .participant-controls {
-    grid-template-columns: repeat(3, minmax(40px, 1fr));
-  }
-
   .participant-state-row {
     gap: 5px;
   }
 }
 
 @media (max-width: 900px) and (max-height: 620px) and (orientation: landscape) {
-  .class-session-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 38vw);
-    grid-template-rows: 1fr;
-  }
-
-  .session-sidebar {
-    grid-template-rows: minmax(0, 1fr) 0 minmax(0, 0.9fr) !important;
-    height: 100vh;
-    height: 100svh;
-    height: 100dvh;
-    border-top: 0;
-    border-left: 1px solid var(--line-soft);
-  }
-
-  .participants-pane {
-    padding: 10px;
-  }
-
   .media-console {
     gap: 8px;
     padding: 9px;
@@ -3061,35 +2636,6 @@ h2 {
 
   .participant-list {
     gap: 8px;
-  }
-
-  .participant-card {
-    min-height: 76px;
-    grid-template-columns: 76px minmax(0, 1fr);
-    gap: 8px;
-    padding: 8px;
-  }
-
-  .camera-feed {
-    width: 76px;
-    height: 54px;
-  }
-
-  .participant-controls {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(34px, 1fr));
-  }
-
-  .control-button,
-  .participant-controls .control-button {
-    width: 34px;
-    min-width: 34px;
-    min-height: 34px;
-  }
-
-  .chat-pane {
-    min-height: 180px;
   }
 
   .media-quick-menu {
@@ -3154,18 +2700,12 @@ h2 {
 }
 
 @media (pointer: coarse) {
-  .sidebar-resizer {
-    min-height: 18px;
-    height: 18px;
-  }
-
   .class-control-button,
   .share-button,
   .recording-button,
   .whiteboard-control-banner button,
   .media-recovery-button,
   .media-menu-item,
-  .media-summary-strip,
   .media-drawer-trigger,
   .media-drawer-close,
   .participant-controls .control-button,
@@ -3183,7 +2723,6 @@ h2 {
     min-width: 44px;
   }
 
-  .media-drawer-trigger,
   .media-drawer-close {
     width: 44px;
     min-width: 44px;
@@ -3195,7 +2734,6 @@ h2 {
   }
 
   .media-menu-item:hover:not(:disabled),
-  .media-summary-strip:hover,
   .participant-card:hover,
   .control-button:hover:not(:disabled) {
     transform: none;
@@ -3207,21 +2745,21 @@ h2 {
 .lesson-recovery-notice button { padding: 6px 10px; border: 1px solid #458b73; border-radius: 7px; color: inherit; background: transparent; cursor: pointer; }
 
 /* The board stays mounted while a device source is presented, preserving pages and undo. */
-.teacher-board-workspace{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.teacher-board-content{position:relative;display:flex;flex:1;min-width:0;min-height:0}.teacher-board-content>sfu-whiteboard{flex:1;min-width:0;min-height:0;height:100%;width:100%}.device-whiteboard-presentation{position:absolute;inset:0;display:grid;place-items:center;background:#10231c;color:#ecf5ef;overflow:hidden}.device-whiteboard-presentation video{width:100%;height:100%;object-fit:contain}.device-presentation-label{position:absolute;left:16px;top:14px;padding:6px 9px;border-radius:6px;background:#10231cdd;font-size:12px}.device-whiteboard-presentation>button{position:absolute;right:16px;bottom:14px}.participant-device-sharing{display:flex;flex-wrap:wrap;gap:6px;padding:8px 2px 0;font-size: 12px}.participant-device-sharing span{width:100%;color:#458b73;font-weight:700}.participant-device-sharing button{font:inherit;padding:5px 7px;cursor:pointer;border:1px solid var(--line-soft);border-radius:6px;background:var(--panel);color:var(--text)}
+.teacher-board-workspace{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.teacher-board-content{position:relative;display:flex;flex:1;min-width:0;min-height:0}.teacher-board-content>sfu-whiteboard{flex:1;min-width:0;min-height:0;height:100%;width:100%}.device-whiteboard-presentation{position:absolute;inset:0;display:grid;place-items:center;background:#10231c;color:#ecf5ef;overflow:hidden}.device-whiteboard-presentation video{width:100%;height:100%;object-fit:contain}.device-presentation-label{position:absolute;left:16px;top:14px;padding:6px 9px;border-radius:6px;background:#10231cdd;font-size:12px}.device-whiteboard-presentation>button{position:absolute;right:16px;bottom:14px}
+.participant-device-sharing {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.participant-device-sharing span{width:100%;color:#458b73;font-weight:700}.participant-device-sharing button{font:inherit;padding:6px 10px;min-height:44px;cursor:pointer;border:1px solid var(--line-soft);border-radius:6px;background:var(--panel);color:var(--text)}
 
 .preflight-header .eyebrow { color: var(--muted); }
 
 /* Keep essential actions visible; place board history behind one disclosure. */
 .class-session-shell .eyebrow { color: var(--success-ink); font-size: 12px; line-height: 1.4; }
-.participants-header { flex-wrap: wrap; align-items: flex-start; gap: 10px; }
-.participants-header > div { min-width: 0; }
-.participants-header :is(h1, h2, h3) { font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
-.participants-header-actions { flex-wrap: wrap; gap: 8px; }
-.media-drawer-trigger { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 44px; min-height: 44px; padding: 0 10px; gap: 10px; }
-.media-drawer-trigger .class-actions-label { width: auto; height: auto; background: transparent; font-size: 12px; font-weight: 700; }
-.media-drawer-trigger .class-actions-label::before, .media-drawer-trigger .class-actions-label::after { display: none; }
-.media-drawer-trigger .class-actions-dots { flex: 0 0 3px; }
-.media-summary-strip span:not(.media-dot),
 .whiteboard-memory-head span, .whiteboard-memory-note,
 .whiteboard-permission-panel span, .whiteboard-permission-panel label,
 .participant-meta, .participant-media-state { color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -3231,123 +2769,50 @@ h2 {
 .board-history-tools summary { cursor: pointer; min-height: 44px; padding: 11px 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 12px; font-weight: 700; }
 .board-history-tools summary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .board-history-actions { display: grid; gap: 6px; margin-top: 6px; }
-.whiteboard-permission-panel select { min-height: 44px; font-size: 13px; }
-@media(max-width: 640px) { .participants-header-actions { width: 100%; justify-content: flex-start; } }
-
-.mobile-class-panels { display: none; }
-@media(max-width:640px) and (orientation:portrait) {
-  .class-session-shell { grid-template-rows: auto auto auto; align-content: start; }
-  .teacher-board-workspace .teacher-board-content > sfu-whiteboard { --whiteboard-min-canvas-height: clamp(360px,50dvh,560px); }
-  .mobile-class-panels { display: flex; gap: 0; padding-inline: 12px; border-block: 1px solid var(--line); background: var(--panel); }
-  .mobile-class-panels button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 4px; min-height: 44px; font: inherit; font-size: 14px; color: var(--muted); background: transparent; }
-  .mobile-class-panels button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-  .mobile-class-panels button[aria-pressed=true] { border-color: var(--accent); color: var(--text); font-weight: 650; }
-  .class-session-shell .session-sidebar { display: block; min-height: 320px; }
-  .class-session-shell .sidebar-resizer { display: none; }
-  [data-mobile-panel=chat] .participants-pane, [data-mobile-panel=materials] .chat-pane, [data-mobile-panel=class] .chat-pane { display: none; }
-  [data-mobile-panel=materials] .participants-pane > :not(sfu-session-materials) { display: none; }
-  [data-mobile-panel=class] sfu-session-materials { display: none; }
-}
-
-.class-session-shell {
-  @include live.classroom;
-  .teacher-board-workspace > sfu-whiteboard-source { --whiteboard-source-padding: 9px 14px; }
-  .session-sidebar { background: var(--panel); box-shadow: none; }
-  .participants-pane {
-    gap: 12px;
-    padding: 0 14px 14px;
+.participants-pane {
+  .whiteboard-permission-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px;
+    gap: 6px;
+    align-items: center;
     background: var(--ui-canvas);
-    scroll-padding-top: 124px;
-  }
-  .participants-header {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    padding: 14px;
-    margin-inline: -14px;
-    background: var(--lesson-bar);
-    h2 {
-      color: var(--lesson-text);
-      font-weight: 600;
-      font-size: 17px;
-      letter-spacing: -.02em;
-      line-height: 1.35;
-      margin: 0;
-    }
-  }
-  .lesson-state {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    font-weight: 600;
-    margin: 0 0 3px;
-    color: var(--lesson-active);
-    &.live::before {
-      content: '';
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--lesson-live);
-    }
-  }
-  .participants-header-actions {
-    justify-content: space-between;
-    .media-drawer-trigger, .people-jump {
-      @include live.action;
-      padding-inline: 9px;
-      font-size: 12px;
-    }
-    .media-drawer-trigger {
-      color: #103f3c;
-      background: var(--lesson-active);
-      &:hover, &[aria-expanded='true'] { background: #d7faf1; }
-      .class-actions-label { color: inherit; font-weight: 650; }
-      .class-actions-dots { color: inherit; }
-    }
-    .people-jump { flex: 1 1 auto; max-width: 140px; }
-    .people-jump strong { color: var(--lesson-active); }
-  }
-  .participant-list:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .media-summary-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    min-height: 44px;
-    padding: 8px 10px;
-    background: var(--panel);
-    .media-dot { flex-shrink: 0; margin-top: 0; }
-    span:not(.media-dot) { font-weight: 500; }
-    &:hover, &:focus-visible { border-color: var(--accent); box-shadow: none; }
-  }
-  .whiteboard-memory-panel {
-    background: var(--panel);
     border-color: var(--line-soft);
-    border-radius: 10px;
+    > div { gap: 1px; }
+    label { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
+    select { width: 100%; max-width: 100%; min-height: 40px; font-size: 13px; font-weight: 500; }
+    .whiteboard-lock-toggle { width: auto; min-height: 40px; padding-inline: 10px; color: var(--text); }
   }
-  .whiteboard-memory-head strong { font-size: 14px; }
-  .sidebar-resizer { background: var(--ui-canvas); }
-  .sidebar-resizer:hover span, .sidebar-resizer:focus-visible span { background: var(--accent); }
-  @media (max-width: 900px), (max-height: 650px) {
-    .participants-header { position: static; }
-    .participants-header-actions { justify-content: start; }
-    .participants-pane { scroll-padding-top: 8px; }
-  }
-  @media (min-width: 660px) and (max-width: 900px) and (orientation: portrait) {
-    .participants-header { grid-template-columns: minmax(0, 1fr) auto; }
-  }
-  @media (max-width: 640px) and (orientation: portrait) {
-    .teacher-board-workspace > sfu-whiteboard-source { --whiteboard-source-padding: 6px 10px; }
-    .mobile-class-panels {
-      padding-inline: 4px;
-      button { font-size: 13px; color: var(--muted); }
-      button[aria-pressed=true] { color: var(--accent-strong); background: var(--ui-action-soft); }
+  .participant-meta { gap: 2px; strong { font-size: 14px; } }
+  .participant-card { box-shadow: none; }
+  .participant-controls { gap: 4px; }
+  .hand-raise-queue { padding: 8px; gap: 6px; }
+  @media (min-width: 711px) and (pointer: fine) {
+    .participant-controls button, .participant-device-sharing button, .whiteboard-permission-panel select {
+      min-height: 36px;
     }
-    &[data-mobile-panel=materials] .participants-pane { padding-top: 12px; }
+    .participant-controls button { width: 38px; }
+  }
+  @media (pointer: coarse), (max-width: 710px) {
+    .whiteboard-permission-panel .whiteboard-lock-toggle, .whiteboard-permission-panel select { min-height: 44px; }
   }
 }
+
+.teacher-board-workspace { grid-area: stage; }
+.participants-pane { display: grid; gap: 9px; grid-template-columns: minmax(0, 1fr); }
+.class-menu, .class-status { @include live.action; }
+.class-menu { background: #29494c; }
+.class-status {
+  color: var(--lesson-active);
+  @media (min-width: 711px) {
+    width: auto;
+    gap: 8px;
+    font: inherit;
+    font-size: 13px;
+    padding: 0 10px;
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+  @media (max-width: 710px) { span { display: none; } }
+}
+.whiteboard-memory-panel { background: var(--panel); border-color: var(--line-soft); border-radius: 10px; }
+.whiteboard-memory-head strong { font-size: 14px; }

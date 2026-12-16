@@ -74,6 +74,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
         await assertBoardsEqual(teacher!, student!);
       });
       await step('grant control, student draw, lock and revoke enforce permission', async () => {
+        await teacher.getByRole('button', { name: /^Participants \(/ }).click();
         const pane = await teacher.locator('.participants-pane').boundingBox();
         if (pane) { await teacher.mouse.move(pane.x + pane.width / 2, pane.y + pane.height / 2); await teacher.mouse.wheel(0, 550); }
         evidence.push({ step: 'grant-control-layout', boxes: await teacher.locator('.session-sidebar, .participants-pane, .participant-list').evaluateAll((elements) => elements.map((element) => ({ class: element.className, rect: element.getBoundingClientRect().toJSON(), scrollHeight: element.scrollHeight, clientHeight: element.clientHeight, scrollTop: element.scrollTop, overflowY: getComputedStyle(element).overflowY }))) });
@@ -111,6 +112,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
         await waitJoined(student!, 'student');
         await assertBoardsEqual(teacher!, student!);
         await assertReconnectedStudent();
+        await teacher.getByRole('button', { name: /^Participants \(/ }).click();
         await expect(studentControls).toHaveAccessibleName(/^Allow .+ to control the whiteboard$/);
         expect(studentRoomJoins).toBe(2);
         evidence.push({ step: 'student-reconnect', count: await elementCount(student!) });
@@ -159,6 +161,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
         evidence.push({ step: 'teacher-reconnect', count: await elementCount(teacher!) });
       });
       await step('checkpoint restore invalidates student state and survives HTTP reload', async () => {
+        await teacher.getByRole('button', { name: 'Board history', exact: true }).click();
         await teacher!.getByRole('button', { name: 'Save checkpoint', exact: true }).click();
         await expect(teacher!.locator('[aria-label="Saved whiteboard checkpoints"] button').first()).toBeVisible({ timeout: 20_000 });
         const saved = await board(teacher!);
@@ -168,6 +171,7 @@ test.describe('Real classroom whiteboard acceptance', () => {
         await expect(checkpoint).toBeVisible();
         await draw(teacher!, 5);
         await expect.poll(() => elementCount(student!)).toBe(saved.pages.reduce((n: number, p: any) => n + p.elements.length, 0) + 1);
+        await teacher.getByRole('button', { name: 'Board history', exact: true }).click();
         await checkpoint.click();
         await expect.poll(() => board(teacher!), { timeout: 20_000 }).toEqual(saved);
         await assertBoardsEqual(teacher!, student!);

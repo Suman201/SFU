@@ -1,15 +1,23 @@
-<section class="materials-panel" [class.compact]="compact()">
+<section class="materials-panel">
   <header class="materials-header">
-    <div>
-      <h3>Lesson assets</h3>
-    </div>
-    <button type="button" class="icon-button" title="Refresh materials" (click)="loadMaterials()" [disabled]="loading() || uploading()">Refresh</button>
+    @if (canManage() && materialsEnabled()) {
+      <div class="material-tools">
+        <label class="upload-button" [title]="'Files up to ' + maxFileSizeMb() + ' MB'" [class.disabled]="uploading() || !canUpload()">
+          <input type="file" multiple [attr.accept]="acceptTypes()" (change)="uploadFiles($event)" [disabled]="uploading() || !canUpload()" />
+          <span>{{ uploading() ? 'Uploading...' : 'Upload files' }}</span>
+        </label>
+        <button type="button" class="secondary-button" [disabled]="!canUpload()" [attr.aria-expanded]="linkOpen()" (click)="linkOpen.set(!linkOpen())">Add link</button>
+      </div>
+    } @else {
+      <h3>Files and links</h3>
+    }
+    <button type="button" class="icon-button" title="Refresh materials" aria-label="Refresh" (click)="loadMaterials()" [disabled]="loading() || uploading()"><sfu-ui-icon name="refresh" /></button>
   </header>
 
   @if (!materialsEnabled()) {
     <div class="empty-share">
       <strong>Materials disabled</strong>
-      <span>Lesson assets are not available for this class.</span>
+      <span>Materials are unavailable for this class.</span>
     </div>
   } @else if (sharedMaterial(); as shared) {
     <button type="button" class="shared-card" (click)="openMaterial(shared)">
@@ -22,15 +30,6 @@
   }
 
   @if (canManage() && materialsEnabled()) {
-    <div class="material-tools">
-      <label class="upload-button" [class.disabled]="uploading() || !canUpload()">
-        <input type="file" multiple [attr.accept]="acceptTypes()" (change)="uploadFiles($event)" [disabled]="uploading() || !canUpload()" />
-        <span>{{ uploading() ? 'Uploading...' : 'Upload files' }}</span>
-      </label>
-      <button type="button" class="secondary-button" [disabled]="!canUpload()" [attr.aria-expanded]="linkOpen()" (click)="linkOpen.set(!linkOpen())">Add link</button>
-      <small>Max {{ maxFileSizeMb() }} MB</small>
-    </div>
-
     @if (linkOpen() && canUpload()) {
       <div class="link-form">
         <label>Link title<input type="text" placeholder="Title" [value]="linkTitle()" (input)="linkTitle.set(inputValue($event))" /></label>
@@ -48,7 +47,7 @@
     @if (loading()) {
       <p class="material-state" role="status">Loading materials...</p>
     } @else if (materialsEnabled() && !sortedMaterials().length && !error()) {
-      <p class="material-state">{{ canManage() ? 'Upload a file or add a link to share with the class.' : 'Files and links from your teacher will appear here.' }}</p>
+      <p class="material-state">{{ canManage() ? 'Share files up to ' + maxFileSizeMb() + ' MB or add a link.' : 'Files and links from your teacher will appear here.' }}</p>
     } @else if (materialsEnabled()) {
       @for (material of sortedMaterials(); track material.materialId) {
         <article class="material-row" [class.is-shared]="material.shared">
@@ -70,10 +69,10 @@
               } @else {
                 <button type="button" class="primary" (click)="share(material)" [disabled]="pendingMaterialId() === material.materialId || !live()">Share</button>
               }
-              <button type="button" class="danger" title="Archive material" [attr.aria-label]="'Archive ' + material.title" (click)="archiveMaterial(material)" [disabled]="pendingMaterialId() === material.materialId">x</button>
+              <button type="button" class="danger" title="Archive material" [attr.aria-label]="'Archive ' + material.title" (click)="archiveMaterial(material)" [disabled]="pendingMaterialId() === material.materialId"><sfu-ui-icon name="archive" /></button>
             }
-            <button type="button" (click)="download(material)" [disabled]="pendingMaterialId() === material.materialId || (!canDownload() && material.source !== 'link')">
-              {{ material.source === 'link' ? 'Open' : 'Save' }}
+            <button type="button" class="open-material" [attr.aria-label]="material.source === 'link' ? 'Open' : 'Save'" [title]="material.source === 'link' ? 'Open link' : 'Save file'" (click)="download(material)" [disabled]="pendingMaterialId() === material.materialId || (!canDownload() && material.source !== 'link')">
+              <sfu-ui-icon [name]="material.source === 'link' ? 'external' : 'download'" />
             </button>
           </div>
         </article>

@@ -82,7 +82,7 @@ test('classroom presets enforce server permissions and accessible English/Hindi 
     await prejoin.getByLabel('कक्षा की भाषा', { exact: true }).selectOption('en');
     await prejoin.getByRole('button', { name: 'Join Class', exact: true }).focus(); await student.keyboard.press('Enter');
     await waitJoined(student, 'student');
-    const chatButton = student.getByTitle('Open class chat', { exact: true });
+    const chatButton = student.getByRole('button', { name: 'Class chat', exact: true });
     await expect.poll(async () => { const chat = await chatButton.boundingBox(), controls = await student.locator('.live-media-controls').boundingBox(); return Boolean(chat && controls && chat.y + chat.height <= controls.y); }).toBe(true);
     await chatButton.click();
     await expect(student.getByText('Your teacher has paused your chat. You can still read replies.', { exact: true })).toBeVisible();
@@ -94,6 +94,7 @@ test('classroom presets enforce server permissions and accessible English/Hindi 
       catch (error: any) { return error.message; }
     });
     expect(await directSend()).toMatch(/chat.*permission|permission.*chat|not.*allowed|paused/i);
+    await teacher.getByRole('button', { name: /^Participants \(/ }).click();
     await teacher.getByRole('button', { name: 'Allow student chat', exact: true }).click();
     await expect(composer).toBeEnabled();
     await composer.fill('Permission granted message');

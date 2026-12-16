@@ -1,6 +1,6 @@
 import { ClassroomLocaleService } from '../../../core/services/classroom-locale.service';
 import { isDialogBackdropClick } from '../../../shared/confirm-dialog/dialog-backdrop';
-import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, ViewChild, viewChild, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormField, FormRoot, form as signalForm } from '@angular/forms/signals';
 import type {
   ChatAttachment,
@@ -16,6 +16,7 @@ import type {
 import { AuthService } from '../../../core/services/auth.service';
 import { RoomStore } from '../../../core/services/room.store';
 import { SocketService } from '../../../core/services/socket.service';
+import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { ClassSessionService } from '../class-session.service';
 import { firstValueFrom } from 'rxjs';
 
@@ -63,7 +64,7 @@ export interface ChatThreadParticipant {
 @Component({
   selector: 'sfu-session-chat',
   standalone: true,
-  imports: [FormField, FormRoot],
+  imports: [FormField, FormRoot, UiIcon],
   templateUrl: './session-chat.html',
   styleUrl: './session-chat.scss',
   host: {
@@ -136,6 +137,35 @@ export class SessionChat {
 
   protected readonly isCollapsed = computed(() => this.collapsed() ?? this.internalCollapsed());
   protected readonly isTeacherChat = computed(() => this.currentRole() === 'Teacher');
+  protected readonly studentSearch = signal('');
+  protected readonly matchingStudents = computed(() => {
+    const term = this.studentSearch().toLocaleLowerCase().trim();
+    return this.threadParticipants().filter(p => p.name.toLocaleLowerCase().includes(term));
+  });
+  private readonly history = viewChild<ElementRef<HTMLElement>>('history');
+  private lastVisibleId = '';
+  private followLatest = true;
+
+  protected trackScroll(log: HTMLElement): void {
+    this.followLatest = log.scrollHeight - log.clientHeight - log.scrollTop < 40;
+  }
+
+  protected closeRecipients(picker: HTMLDetailsElement): void {
+    picker.open = false;
+    this.studentSearch.set('');
+    picker.querySelector('summary')?.focus();
+  }
+
+  protected onPickerEscape(event: Event, picker: HTMLDetailsElement): void {
+    if (!picker.open) return;
+    event.stopPropagation();
+    this.closeRecipients(picker);
+  }
+
+  protected onPickerBlur(event: FocusEvent, picker: HTMLDetailsElement): void {
+    if (!picker.contains(event.relatedTarget as Node | null)) picker.open = false;
+  }
+
   protected readonly selectedThreadParticipant = computed(() => {
     const selectedId = this.selectedThreadParticipantId();
     return this.threadParticipants().find((participant) => participant.id === selectedId) ?? null;
@@ -153,7 +183,10 @@ export class SessionChat {
   );
   protected readonly broadcastSummary = computed(() => this.chatSummary()?.broadcast ?? null);
   protected readonly totalUnreadCount = computed(() => (this.chatSummary()?.threads ?? []).reduce((total, thread) => total + thread.unreadCount, 0));
-  protected readonly unreadCount = computed(() => (this.isCollapsed() ? this.totalUnreadCount() : 0));
+  readonly unreadCount = computed(() => (this.isCollapsed() ? this.totalUnreadCount() : 0));
+  protected readonly otherUnread = computed(() => this.threadParticipants().reduce(
+    (count, p) => count + (p.id === this.activeRecipientId() ? 0 : this.threadUnread(p)), 0
+  ));
   protected readonly composerHasContent = computed(() => Boolean(this.chatModel().message.trim() || this.pendingAttachments().length));
   protected readonly activeChatScope = computed<ChatMessageScope>(() => (this.isTeacherChat() ? this.chatMode() : 'private'));
   protected readonly chatPermissionPaused = computed(() => !this.isTeacherChat() && this.store.room()?.participants.find(item => item.id === this.store.localParticipantId())?.permissions.canChat === false);
@@ -181,8 +214,7 @@ export class SessionChat {
   protected readonly composerPlaceholder = computed(() => {
     if (!this.isTeacherChat()) return 'Message teacher';
     if (this.chatMode() === 'broadcast') return 'Broadcast announcement';
-    const participant = this.selectedThreadParticipant();
-    return participant ? `Message ${participant.name}` : 'Select a student';
+    return this.selectedThreadParticipant() ? 'Write a message' : 'Select a student';
   });
   protected readonly headerEyebrow = computed(() => {
     if (!this.isTeacherChat()) return 'Only you and your teacher';
@@ -212,9 +244,48 @@ export class SessionChat {
   private suppressNextToggle = false;
   private readonly attachmentBlobUrls: string[] = [];
 
+  // Keep a private draft (including any attachments) out of another conversation or a class broadcast.
+  private readonly drafts = new Map<string, { message: string; files: PendingChatAttachment[] }>();
+  private readonly audience = computed(() =>
+    JSON.stringify([this.roomId(), this.sessionId(), this.currentRole(), this.activeChatScope(), this.activeRecipientId()])
+  );
+  private currentAudience = '';
+
+  private switchDraft(next: string): void {
+    if (this.currentAudience && this.currentAudience !== next) {
+      const message = this.chatModel().message;
+      const files = this.pendingAttachments();
+      if (message || files.length) this.drafts.set(this.currentAudience, { message, files });
+      const draft = this.drafts.get(next);
+      this.drafts.delete(next);
+      this.chatModel.set({ message: draft?.message ?? '' });
+      this.pendingAttachments.set(draft?.files ?? []);
+      if (this.linkDialog?.nativeElement.open) this.cancelLinkAttachment();
+    }
+    this.currentAudience = next;
+    this.followLatest = true;
+    this.lastVisibleId = '';
+  }
+
   constructor() {
     effect(() => {
       this.syncTeacherThreadSelection();
+    });
+    effect(() => {
+      const audience = this.audience();
+      untracked(() => this.switchDraft(audience));
+    });
+    afterRenderEffect(() => {
+      const log = this.history()?.nativeElement;
+      if (!log) {
+        this.lastVisibleId = '';
+        this.followLatest = true;
+        return;
+      }
+      const last = this.visibleMessages().at(-1);
+      if (!last || last.id === this.lastVisibleId) return;
+      if (this.followLatest || this.isMine(last)) log.scrollTop = log.scrollHeight;
+      this.lastVisibleId = last.id;
     });
     effect(() => {
       this.sessionId();
@@ -573,6 +644,7 @@ export class SessionChat {
   }
 
   private handleTerminalChatState(): void {
+    this.drafts.clear();
     const hadPendingWork = this.sending() || this.uploadingAttachments() > 0 || this.pendingAttachments().length > 0;
     this.sending.set(false);
     this.uploadingAttachments.set(0);
@@ -610,6 +682,7 @@ export class SessionChat {
       this.chatError.set('Join the classroom before attaching files.');
       return;
     }
+    const audience = this.audience();
     this.uploadingAttachments.update((count) => count + 1);
     try {
       const uploaded = await firstValueFrom(this.classSessions.uploadChatAttachments(sessionId, [file], { batchId: this.batchId() }));
@@ -621,13 +694,13 @@ export class SessionChat {
         this.chatError.set(CHAT_ENDED_MESSAGE);
         return;
       }
-      this.pendingAttachments.update((attachments) => [
-        ...attachments,
-        {
-          ...attachment,
-          id: attachment.id || attachment.attachmentId || this.localMessageId()
-        }
-      ]);
+      const fileAttachment = { ...attachment, id: attachment.id || attachment.attachmentId || this.localMessageId() };
+      if (audience !== this.audience()) {
+        const draft = this.drafts.get(audience) ?? { message: '', files: [] };
+        this.drafts.set(audience, { ...draft, files: [...draft.files, fileAttachment] });
+        return;
+      }
+      this.pendingAttachments.update(files => [...files, fileAttachment]);
       this.chatError.set('');
     } catch (error: unknown) {
       this.chatError.set(this.classSessions.errorMessage(error));

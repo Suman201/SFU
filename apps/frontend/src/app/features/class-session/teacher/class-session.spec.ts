@@ -8,6 +8,7 @@ import { RoomStore } from '../../../core/services/room.store';
 import { SocketService } from '../../../core/services/socket.service';
 import { WebRtcService } from '../../../core/services/webrtc.service';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
+import { ClassroomTools } from '../classroom-tools';
 import { TeacherClassSession } from './class-session';
 
 describe('TeacherClassSession participant cards', () => {
@@ -138,7 +139,7 @@ describe('TeacherClassSession participant cards', () => {
     })
       .overrideComponent(TeacherClassSession, {
         set: {
-          imports: [],
+          imports: [ClassroomTools],
           schemas: [NO_ERRORS_SCHEMA]
         }
       })
@@ -395,7 +396,7 @@ describe('TeacherClassSession participant cards', () => {
     const menu = root.querySelector('#teacher-media-actions');
     expect(menuLayer).not.toBeNull();
     expect(menu).not.toBeNull();
-    expect(menu?.closest('.participants-header-actions')).toBeNull();
+    expect(menu?.closest('.lesson-actions')).toBeNull();
 
     const labels = Array.from(root.querySelectorAll('.media-menu-item')).map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
     expect(labels).toContain('Device settings');

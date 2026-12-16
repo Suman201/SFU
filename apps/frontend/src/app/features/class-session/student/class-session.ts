@@ -7,7 +7,7 @@ import { ClassroomRecoveryStore } from '../../../core/services/classroom-recover
 import { ClassroomConnectionTools } from '../../../shared/classroom-connection-tools/classroom-connection-tools';
 import { isDesktopSession } from '../../../core/services/desktop-bridge';
 import { applyWhiteboardMemoryCommand } from '../../../shared/whiteboard/whiteboard-memory-reducer';
-import { afterRenderEffect, ElementRef, viewChild, ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal, type Signal, type WritableSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild, computed, inject, signal, type Signal, type WritableSignal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
   ClassSessionRecordingEvent,
@@ -35,6 +35,8 @@ import { WebRtcService } from '../../../core/services/webrtc.service';
 import { MediaStreamDirective } from '../../../shared/media-stream/media-stream.directive';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardCursor, type WhiteboardTool } from '../../../shared/whiteboard/whiteboard';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
+import { ClassroomTools } from '../classroom-tools';
+import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { SessionChat } from '../session-chat/session-chat';
 import { SessionMaterials } from '../session-materials/session-materials';
 
@@ -141,26 +143,16 @@ const TEACHER_MEDIA_STREAM_MAX_RETRIES = 2;
 
 @Component({
   selector: 'sfu-student-class-session',
-  host: { '[style.--student-live-controls-height.px]': 'liveControlsHeight()' },
   standalone: true,
-  imports: [ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, MediaStreamDirective, Whiteboard],
+  imports: [ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, MediaStreamDirective, Whiteboard],
   templateUrl: './class-session.html',
   styleUrl: './class-session.scss',
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class StudentClassSession implements OnInit, OnDestroy {
   protected readonly i18n = inject(ClassroomLocaleService);
-  protected readonly liveControlsHeight = signal(132);
-  private readonly liveMediaControls = viewChild<ElementRef<HTMLElement>>('liveMediaControls');
-  constructor() {
-    afterRenderEffect(onCleanup => {
-      const controls = this.liveMediaControls()?.nativeElement;
-      if (!controls) return;
-      const observer = new ResizeObserver(() => this.liveControlsHeight.set(Math.ceil(controls.getBoundingClientRect().height)));
-      observer.observe(controls);
-      onCleanup(() => observer.disconnect());
-    });
-  }
+  @ViewChild(ClassroomTools) private tools?: ClassroomTools;
+  protected readonly showTeacherCamera = signal(false);
   private readonly lifecycleEventNames = ['session:started', 'session:ended'];
   private readonly moderationCommandEventNames = [
     'moderation:command',
@@ -257,10 +249,6 @@ export class StudentClassSession implements OnInit, OnDestroy {
   private readonly selectedAudioDeviceFallback = signal('');
   private readonly selectedVideoDeviceFallback = signal('');
   protected readonly localProducerIds = signal<readonly string[]>([]);
-  protected readonly chatCollapsed = signal(typeof window !== 'undefined' && window.innerWidth <= 900);
-  private compactViewport = typeof window !== 'undefined' && window.innerWidth <= 900;
-  protected readonly participantsOpen = signal(false);
-  protected readonly materialsOpen = signal(false);
   protected readonly whiteboardControlGranted = signal(false);
   protected readonly whiteboardPermissionLevel = signal<WhiteboardPermissionLevel>('view_only');
   protected readonly whiteboardPermittedPageId = signal('');
@@ -449,7 +437,9 @@ export class StudentClassSession implements OnInit, OnDestroy {
   protected readonly teacherAudioProducer = computed(() => this.findTeacherProducer('audio'));
   protected readonly hasScreenShare = computed(() => Boolean(this.presentationProducer()));
   protected readonly stageProducer = computed(() => this.presentationProducer() ?? this.teacherCameraProducer());
-  protected readonly pipProducer = computed(() => (this.presentationProducer() ? this.teacherCameraProducer() : null));
+  protected readonly pipProducer = computed(() =>
+    this.presentationProducer() || (this.whiteboardDrawerOpen() && this.whiteboardAvailable()) ? this.teacherCameraProducer() : null
+  );
   protected readonly stageStream = computed(() => this.stageProducer()?.participantId === this.store.localParticipantId() && this.stageProducer()?.kind === 'screen' ? this.webrtc.screenStream() : this.streamForProducer(this.stageProducer()?.id));
   protected readonly pipStream = computed(() => this.streamForProducer(this.pipProducer()?.id));
   protected readonly teacherAudioStream = computed(() => this.streamForProducer(this.teacherAudioProducer()?.id));
@@ -541,13 +531,6 @@ export class StudentClassSession implements OnInit, OnDestroy {
     if (notifyServer) await this.socket.emitAck('screen:stop', { producerId }).catch(() => this.deviceShareNotice.set('Sharing stopped on this device. Reconnect to update the classroom.'));
   }
 
-  @HostListener('window:resize')
-  protected onClassroomResize(): void {
-    const compact = window.innerWidth <= 900;
-    if (compact && !this.compactViewport) this.chatCollapsed.set(true);
-    this.compactViewport = compact;
-  }
-
   ngOnInit(): void {
     this.bindSocketEvents();
     this.bindBrowserRecoveryEvents();
@@ -568,48 +551,12 @@ export class StudentClassSession implements OnInit, OnDestroy {
     void this.leaveCurrentRoom();
   }
 
-  protected toggleParticipants(): void {
-    this.participantsOpen.update((open) => {
-      const nextOpen = !open;
-      if (nextOpen) {
-        this.materialsOpen.set(false);
-        this.whiteboardDrawerOpen.set(false);
-      }
-      return nextOpen;
-    });
-  }
-
-  protected closeParticipants(): void {
-    this.participantsOpen.set(false);
-  }
-
-  protected toggleMaterials(): void {
-    this.materialsOpen.update((open) => {
-      const nextOpen = !open;
-      if (nextOpen) {
-        this.participantsOpen.set(false);
-        this.whiteboardDrawerOpen.set(false);
-      }
-      return nextOpen;
-    });
-  }
-
-  protected closeMaterials(): void {
-    this.materialsOpen.set(false);
-  }
-
   protected toggleWhiteboardDrawer(): void {
     if (!this.whiteboardAvailable()) {
       return;
     }
-    this.whiteboardDrawerOpen.update((open) => {
-      const nextOpen = !open;
-      if (nextOpen) {
-        this.participantsOpen.set(false);
-        this.materialsOpen.set(false);
-      }
-      return nextOpen;
-    });
+    this.tools?.close(false);
+    this.whiteboardDrawerOpen.update(open => !open);
     window.setTimeout(() => {
       this.applyLiveWhiteboardStateToDrawer();
       this.flushPendingWhiteboardCommands();
@@ -2256,8 +2203,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
     const targetsLocalStudent = Boolean(localParticipantId && event.participantId === localParticipantId);
     if (event.granted && targetsLocalStudent) {
       const permissionLevel = event.permissionLevel ?? 'annotate';
-      this.participantsOpen.set(false);
-      this.materialsOpen.set(false);
+      this.tools?.close(false);
       this.whiteboardControlGranted.set(true);
       this.whiteboardPermissionLevel.set(permissionLevel);
       this.whiteboardPermittedPageId.set(event.pageId ?? '');

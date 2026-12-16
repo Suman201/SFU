@@ -19,40 +19,48 @@
     --on-accent: #103f3c;
   }
 
-  .lesson-bar, .participants-header, .board-state {
-    min-width: 0;
-    color: var(--lesson-text);
-  }
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'tools' 'stage';
+  height: 100dvh;
+  min-height: 0;
+  background: var(--lesson-stage);
+  --lesson-target: clamp(38px, calc((100vw - 20px) / 7), 44px);
 
-  .lesson-actions, .participants-header-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    :is(button, a):focus-visible {
-      outline: 2px solid var(--lesson-active);
-      outline-offset: 2px;
-    }
+  .room-settings {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    sfu-whiteboard-source { border-radius: 10px; --whiteboard-source-padding: 10px; }
+    h3 { margin: 0 0 5px; font-size: 13px; color: var(--text); }
+    a { color: var(--accent-strong); font-weight: 600; }
   }
 }
 
 @mixin action {
   display: inline-flex;
-  align-items: center;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
   justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 12px;
+  align-items: center;
+  min-height: 44px;
+  width: var(--lesson-target);
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 8px;
-  border: 1px solid var(--lesson-line);
   background: transparent;
-  box-shadow: none;
   color: var(--lesson-text);
-  text-decoration: none;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+  box-shadow: none;
   cursor: pointer;
-  &:hover, &[aria-expanded='true'] { background: #29494c; border-color: var(--lesson-active); }
-  @media (pointer: coarse) { min-height: 44px; }
+  sfu-ui-icon { width: 21px; height: 21px; }
+  @media (min-width: 711px) and (pointer: fine) { min-height: 40px; width: 40px; }
+  &:hover { background: #2d4d51; }
+  &:focus-visible { outline: 2px solid var(--lesson-active); outline-offset: -2px; }
+  &[aria-expanded='true'], &[aria-pressed='true'] {
+    background: var(--lesson-active);
+    color: #103f3c;
+  }
+  &.alert { color: #ffd150; }
 }

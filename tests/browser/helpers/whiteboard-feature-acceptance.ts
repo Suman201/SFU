@@ -503,11 +503,12 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       const uploadBody = await uploaded.json(); const material = (uploadBody.data ?? uploadBody)[0];
       expect(material.mimeType).toBe('application/pdf'); expect(material.size).toBeGreaterThan(1000);
       expect(shared.ok()).toBeTruthy();
-      if (await student.locator('.student-whiteboard-drawer').isVisible()) await student.getByRole('button', { name: 'Close whiteboard', exact: true }).click();
+      if (!await student.locator('sfu-whiteboard').isVisible()) await student.locator('.student-whiteboard-button').click();
+      const lessonBounds = await student.locator('sfu-whiteboard').boundingBox();
       await student.getByRole('button', { name: 'Open class materials', exact: true }).click();
       await expect(student.locator('.shared-card')).toContainText(material.title, { timeout: 15000 });
-      await student.locator('.student-materials-drawer').getByRole('button', { name: 'Close materials', exact: true }).click();
-      if (!await student.locator('sfu-whiteboard').isVisible()) await student.locator('.student-whiteboard-button').click();
+      await student.locator('#lesson-panel').getByRole('button', { name: 'Close Class materials', exact: true }).click();
+      expect(await student.locator('sfu-whiteboard').boundingBox()).toEqual(lessonBounds);
       evidence.push({ feature: 'attach board notes', materialId: material.materialId, title: material.title, size: material.size });
     });
     await runStep('presentation, laser and narrow-screen keyboard navigation remain usable', async () => {
@@ -591,9 +592,10 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
         await expect.poll(async () => { const state = await board(student); return state.pages.find((page: any) => page.id === state.activePageId)?.title; }).toBe(firstTitle);
         await expect(student.getByRole('button', { name: 'Writing Pen', exact: true })).toHaveCount(0);
         const teacherBoard = (await root.boundingBox())!; const teacherCanvas = (await root.locator('canvas.whiteboard-canvas').boundingBox())!;
-        const sidebar = (await teacher.locator('.session-sidebar').boundingBox())!;
-        evidence.push({ feature: 'teacher phone vertical layout', teacherBoard, teacherCanvas, sidebar });
-        expect(Math.max(teacherBoard.y + teacherBoard.height, teacherCanvas.y + teacherCanvas.height), 'Teacher sidebar must not overlap the board').toBeLessThanOrEqual(sidebar.y + 1);
+        await expect(teacher.locator('.session-sidebar')).toBeHidden();
+        evidence.push({ feature: 'teacher phone full-width layout', teacherBoard, teacherCanvas });
+        expect(teacherBoard.width).toBeGreaterThanOrEqual(teacher.viewportSize()!.width - 2);
+        expect(teacherCanvas.y + teacherCanvas.height).toBeLessThanOrEqual(teacher.viewportSize()!.height + 1);
         await teacher.screenshot({ path: testInfo.outputPath('teacher-phone-portrait.png'), fullPage: true });
         await student.screenshot({ path: testInfo.outputPath('student-phone-portrait.png'), fullPage: true });
         const teacherState = await board(teacher); const index = teacherState.pages.findIndex((page: any) => page.id === teacherState.activePageId);

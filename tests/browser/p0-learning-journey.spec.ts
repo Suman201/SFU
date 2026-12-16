@@ -104,19 +104,14 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
         expect(await student.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         if (viewport.width <= 900) {
           await expect(student.locator('sfu-session-chat .session-chat')).toHaveClass(/collapsed/);
-          await expect(student.locator('sfu-session-chat .chat-toggle')).toBeInViewport();
+          const chat = student.getByRole('button', { name: 'Class chat', exact: true });
+          await expect(chat).toBeInViewport();
           if (viewport.width === 390) {
-            const toggle = student.locator('sfu-session-chat .chat-toggle');
-            const handle = (await toggle.boundingBox())!;
-            await student.mouse.move(handle.x + 20, handle.y + handle.height / 2);
-            await student.mouse.down();
-            await student.mouse.move(handle.x + 30, handle.y + handle.height / 2 - 10, { steps: 3 });
-            await student.mouse.up();
-            await expect(student.locator('sfu-session-chat .session-chat')).toHaveClass(/collapsed/);
-            await toggle.click();
+            await chat.click();
             await expect(student.locator('sfu-session-chat .chat-panel')).toBeVisible();
             await student.getByRole('button', { name: 'Collapse chat', exact: true }).click();
-            await expect(student.locator('sfu-session-chat .chat-toggle')).toBeInViewport();
+            await expect(chat).toBeInViewport();
+            await expect(chat).toBeFocused();
           }
           const controls = student.locator('.live-media-controls');
           const mic = await controls.locator('.mic-toggle').boundingBox();
@@ -126,7 +121,7 @@ test('P0 paid learner journey: real login, checkout, media, reconnect, recording
           expect(mic!.x + mic!.width).toBeLessThanOrEqual(camera!.x);
           expect(camera!.x + camera!.width).toBeLessThanOrEqual(hand!.x);
           expect(hand!.x + hand!.width).toBeLessThanOrEqual(setup!.x);
-          const utility = ['.student-whiteboard-source', '.student-whiteboard-button', '.student-materials-button', '.participants-button', '.student-leave-button', '.student-support-button:not(.student-leave-button)'];
+          const utility = ['.settings-button', '.student-whiteboard-button', '.materials-button', '.participants-button', '.student-leave-button', '.chat-button'];
           const boxes = await Promise.all(utility.map(selector => student.locator(selector).boundingBox()));
           for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
             const first = boxes[a]!, second = boxes[b]!;

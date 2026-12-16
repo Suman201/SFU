@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject
 import type { ClassSessionMaterial, ClassSessionMaterialEvent, LiveClassSettings } from '@native-sfu/contracts';
 import { firstValueFrom } from 'rxjs';
 import { SocketService } from '../../../core/services/socket.service';
+import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { ClassSessionService } from '../class-session.service';
 
 type MaterialRole = 'teacher' | 'student' | 'admin';
@@ -12,6 +13,7 @@ const MATERIAL_MAX_COUNT = 5;
 @Component({
   selector: 'sfu-session-materials',
   standalone: true,
+  imports: [UiIcon],
   templateUrl: './session-materials.html',
   styleUrl: './session-materials.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -27,7 +29,6 @@ export class SessionMaterials implements OnDestroy {
   readonly role = input<MaterialRole>('student');
   readonly live = input(false);
   readonly joined = input(false);
-  readonly compact = input(false);
   readonly materialSettings = input<LiveClassSettings['materials'] | null>(null);
 
   protected readonly materials = signal<ClassSessionMaterial[]>([]);

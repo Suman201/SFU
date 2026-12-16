@@ -105,6 +105,7 @@ test('expanded shape library, attached connectors and exports work in a shared l
     await expect.poll(async () => (await shapes()).every((shape:any) => shape.opacity===1)).toBe(true);
     const download=teacher.waitForEvent('download'); await root.getByRole('button',{name:'Menu',exact:true}).click(); await root.getByRole('button',{name:'Export page PDF',exact:true}).click();
     const file=await download; await file.saveAs(path.join(folder,'shape-library.pdf')); const bytes=await readFile(path.join(folder,'shape-library.pdf')); expect(bytes.subarray(0,5).toString()).toBe('%PDF-'); expect(bytes.toString('latin1')).toContain('(Share');
+    await teacher.getByRole('button', { name: 'Board history', exact: true }).click();
     await teacher.getByRole('button',{name:'Save checkpoint',exact:true}).click();
     await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate(element => (window as any).ng.getComponent(element).whiteboardMemorySaveState())).toBe('saved');
     const saved=await shapes();
