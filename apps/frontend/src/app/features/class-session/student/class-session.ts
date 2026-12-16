@@ -35,6 +35,7 @@ import { WebRtcService } from '../../../core/services/webrtc.service';
 import { MediaStreamDirective } from '../../../shared/media-stream/media-stream.directive';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardCursor, type WhiteboardTool } from '../../../shared/whiteboard/whiteboard';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
+import { LessonCamera } from '../lesson-camera';
 import { ClassroomTools } from '../classroom-tools';
 import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { SessionChat } from '../session-chat/session-chat';
@@ -144,7 +145,7 @@ const TEACHER_MEDIA_STREAM_MAX_RETRIES = 2;
 @Component({
   selector: 'sfu-student-class-session',
   standalone: true,
-  imports: [ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, MediaStreamDirective, Whiteboard],
+  imports: [LessonCamera, ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, MediaStreamDirective, Whiteboard],
   templateUrl: './class-session.html',
   styleUrl: './class-session.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -152,7 +153,7 @@ const TEACHER_MEDIA_STREAM_MAX_RETRIES = 2;
 export class StudentClassSession implements OnInit, OnDestroy {
   protected readonly i18n = inject(ClassroomLocaleService);
   @ViewChild(ClassroomTools) private tools?: ClassroomTools;
-  protected readonly showTeacherCamera = signal(false);
+  protected readonly showTeacherCamera = signal(true);
   private readonly lifecycleEventNames = ['session:started', 'session:ended'];
   private readonly moderationCommandEventNames = [
     'moderation:command',
@@ -270,6 +271,16 @@ export class StudentClassSession implements OnInit, OnDestroy {
     () => !this.whiteboardControlGranted() || !this.sessionLive() || !this.whiteboardSocketConnected() || this.whiteboardLocked() || this.whiteboardMemoryLoading() || this.whiteboardPermissionLevel() === 'view_only' || Boolean(this.whiteboardPermittedPageId() && this.liveWhiteboardState()?.snapshot.activePageId !== this.whiteboardPermittedPageId())
   );
   protected readonly whiteboardAvailable = computed(() => this.whiteboardControlGranted() || Boolean(this.liveWhiteboardState()));
+  protected readonly studentBoardNotice = computed(() => {
+    if (this.whiteboardControlNotice()) return this.whiteboardControlNotice();
+    if (!this.whiteboardControlGranted()) return '';
+    if (this.whiteboardLocked()) return 'The teacher paused writing.';
+    if (this.whiteboardPermissionLevel() === 'view_only') return 'View only · Pan or zoom to explore.';
+    if (!this.whiteboardSocketConnected()) return 'Reconnecting to the board…';
+    if (this.whiteboardMemoryLoading()) return this.liveWhiteboardState() ? '' : 'Loading the board…';
+    if (this.studentWhiteboardReadOnly()) return 'View only · Your turn is on another page.';
+    return '';
+  });
   protected readonly studentWhiteboardPermissionLabel = computed(() => this.whiteboardPermissionLabel(this.whiteboardPermissionLevel()));
   protected readonly studentWhiteboardTools = computed<readonly WhiteboardTool[]>(() => {
     switch (this.whiteboardPermissionLevel()) {
@@ -648,7 +659,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
       return;
     }
     if (this.whiteboardLocked()) {
-      this.whiteboardControlNotice.set('Teacher locked the whiteboard.');
+      this.whiteboardControlNotice.set('');
       return;
     }
     const normalizedCommand = this.normalizeWhiteboardCommand(command);
@@ -1160,6 +1171,9 @@ export class StudentClassSession implements OnInit, OnDestroy {
       if (session && this.isWhiteboardEventForCurrentRoom(event.roomId)) this.loadLiveWhiteboardMemory(session, true);
     });
     this.registerSocketHandler('whiteboard:command', (event) => this.applyRemoteWhiteboardCommand(event));
+    this.registerSocketHandler('whiteboard:viewport', event => {
+      if (this.isWhiteboardEventForCurrentRoom(event.roomId)) this.interactiveWhiteboard?.receiveTeacherView(event.viewport);
+    });
     this.registerSocketHandler('whiteboard:cursor', (event) => this.applyRemoteWhiteboardCursor(event));
     this.registerSocketHandler('recording:started', (event) => this.applyRecordingEvent(event));
     this.registerSocketHandler('recording:updated', (event) => this.applyRecordingEvent(event));
@@ -2159,7 +2173,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
       case 'annotate':
         return 'Annotate';
       case 'current_page_edit':
-        return 'Current page edit';
+        return 'Edit page';
       default:
         return 'View only';
     }
@@ -2209,16 +2223,14 @@ export class StudentClassSession implements OnInit, OnDestroy {
       this.whiteboardPermittedPageId.set(event.pageId ?? '');
       this.whiteboardLocked.set(false);
       this.whiteboardDrawerOpen.set(true);
-      this.whiteboardControlNotice.set(
-        event.message ?? `Teacher allowed ${this.whiteboardPermissionLabel(permissionLevel).toLowerCase()} whiteboard control.`
-      );
+      this.whiteboardControlNotice.set('');
       const session = this.session();
       if (session) this.loadLiveWhiteboardMemory(session, true);
       window.setTimeout(() => this.applyLiveWhiteboardStateToDrawer(), 0);
       return;
     }
     if (!event.granted && (targetsLocalStudent || this.whiteboardControlGranted())) {
-      this.clearWhiteboardControlState(event.message ?? event.reason ?? 'Whiteboard control was revoked.');
+      this.clearWhiteboardControlState('Your turn has ended. You can still follow the lesson.');
     }
   }
 
@@ -2229,16 +2241,12 @@ export class StudentClassSession implements OnInit, OnDestroy {
     }
     this.whiteboardLocked.set(event.locked);
     if (event.locked) {
-      this.whiteboardControlNotice.set(event.message ?? 'Teacher locked the whiteboard.');
       this.whiteboardCursors.set([]);
       for (const timer of this.whiteboardCursorTimers.values()) {
         clearTimeout(timer);
       }
       this.whiteboardCursorTimers.clear();
       return;
-    }
-    if (this.whiteboardControlGranted()) {
-      this.whiteboardControlNotice.set(event.message ?? 'Teacher unlocked the whiteboard.');
     }
   }
 
@@ -2260,9 +2268,6 @@ export class StudentClassSession implements OnInit, OnDestroy {
     const hadSnapshot = Boolean(this.liveWhiteboardState()?.snapshot.pages.length);
     const command = this.normalizeWhiteboardCommand(event.command);
     this.cacheWhiteboardCommand(command, event);
-    if (command.type === 'page-select' && this.whiteboardControlGranted() && this.whiteboardPermittedPageId() && command.pageId !== this.whiteboardPermittedPageId()) {
-      this.whiteboardControlNotice.set('Teacher moved to another page. This page is read only until the teacher grants you control here.');
-    }
     const whiteboard = this.interactiveWhiteboard;
     if (!whiteboard) {
       // The cached snapshot already contains the command; a newly opened drawer imports it.
@@ -2276,7 +2281,8 @@ export class StudentClassSession implements OnInit, OnDestroy {
       this.applyLiveWhiteboardStateToDrawer();
       return;
     }
-    whiteboard.applyCommand(command);
+    const author = this.store.room()?.participants.find(participant => participant.id === event.participantId);
+    whiteboard.applyCommand(command, this.isTeacherParticipant(author));
   }
 
   private cacheWhiteboardCommand(command: WhiteboardCommand | WireWhiteboardCommand, event?: WhiteboardCommandEvent): void {

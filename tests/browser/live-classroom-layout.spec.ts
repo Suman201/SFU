@@ -47,13 +47,13 @@ test('live lesson keeps both boards and classroom controls usable at compact wid
           if (role === 'student') {
             const camera = page.getByRole('button', { name: 'Teacher camera', exact: true });
             const preview = page.locator('.teacher-pip video');
-            await expect(preview).toHaveCount(0);
-            await camera.click();
             await expect(preview).toBeInViewport({ ratio: 1 });
             await expect.poll(() => preview.evaluate((el: HTMLVideoElement) => el.videoWidth)).toBeGreaterThan(0);
             await expect(board).toBeVisible();
             await camera.click();
             await expect(preview).toHaveCount(0);
+            await camera.click();
+            await expect(preview).toBeInViewport({ratio: 1});
           }
           const original = await board.boundingBox();
           const tools = page.getByRole('navigation', { name: 'Classroom panels' });

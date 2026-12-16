@@ -1,4 +1,6 @@
 import { SHAPE_LIBRARY, SHAPE_CATEGORIES, defaultShapeSize, isShapeId, isConnector, isLinearShape, isFillableShapeId, shapeIcon, shapeLabel, shapePath, shapePdfPath, traceShapePath, type ShapeId, type ShapeCategory, type ShapeBorder, type ShapeBinding } from './shape-library';
+import { BoardReview } from './board-review';
+import { draftStudyNotes, findSlides, renderStudyPages, topicTags, type StudyDraft } from './board-study';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
@@ -9,11 +11,14 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
+  untracked,
   input,
   output,
   signal
 } from '@angular/core';
-import type { WhiteboardMemoryPage, WhiteboardMemorySnapshot } from '@native-sfu/contracts';
+import { centreOn, containsBox, fitBoard, placeToolbar, resizeView, screenRect, type BoardRect, type BoardView } from './whiteboard-viewport';
+import type { WhiteboardMemoryPage, WhiteboardMemorySnapshot, WhiteboardViewport } from '@native-sfu/contracts';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs' with { loader: 'file' };
 
@@ -596,6 +601,7 @@ interface WhiteboardTemplateOption {
 
 interface PdfImagePage {
   jpegDataUrl: string;
+  pixels?: { width: number; height: number };
   width: number;
   height: number;
   vectorContent?: string;
@@ -788,6 +794,8 @@ function defaultToolbarPlacements(): Record<ToolbarCustomId, ToolbarPlacement> {
     {} as Record<ToolbarCustomId, ToolbarPlacement>
   );
 }
+
+const DEFAULT_TOOLBAR_PLACEMENTS = defaultToolbarPlacements();
 
 function loadToolbarPlacements(): Record<ToolbarCustomId, ToolbarPlacement> {
   const defaults = defaultToolbarPlacements();
@@ -1169,6 +1177,21 @@ const SUBJECT_TEMPLATE_LIBRARY: SubjectTemplateDefinition[] = [
       { title: 'To prove', detail: 'Statement to establish.', kind: 'work', x: 420, y: 90, width: 320, height: 100 },
       { title: 'Diagram', kind: 'diagram', diagramKind: 'node-edge', x: 60, y: 220, width: 300, height: 220 },
       { title: 'Statements / reasons', kind: 'table', x: 395, y: 220, width: 355, height: 300, rows: 6, columns: 2, cells: [['Statement', 'Reason'], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']] }
+    ]
+  },
+  {
+    id: 'geometry-construction',
+    categoryId: 'geometry',
+    name: 'Compass and straightedge construction',
+    description: 'Construct a perpendicular bisector and justify each step.',
+    pageTitle: 'Geometry - Perpendicular bisector',
+    pageTemplate: 'geometry',
+    tags: ['geometry', 'construction', 'bisector'],
+    accent: '#0b7973',
+    regions: [
+      { title: 'Construction', detail: 'Draw segment AB. Use equal radii to draw arcs from A and B.', x: 60, y: 120, width: 700, height: 286 },
+      { title: 'Join the intersections', detail: 'Mark the midpoint M on AB.', x: 60, y: 430, width: 335, height: 114 },
+      { title: 'Check your work', detail: 'Why are AM and MB equal?', x: 425, y: 430, width: 335, height: 114 }
     ]
   },
   {
@@ -1731,7 +1754,7 @@ const TOOL_LABELS: Record<WhiteboardTool, string> = {
 @Component({
   selector: 'sfu-whiteboard',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, BoardReview],
   templateUrl: './whiteboard.html',
   styleUrl: './whiteboard.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -1739,6 +1762,8 @@ const TOOL_LABELS: Record<WhiteboardTool, string> = {
 export class Whiteboard implements AfterViewInit, OnDestroy {
   readonly title = input('Whiteboard');
   readonly eyebrow = input('Teacher session');
+  readonly studentView = input(false);
+  readonly viewportChanged = output<WhiteboardViewport>();
   readonly readOnly = input(false);
   readonly initialState = input<WhiteboardMemorySnapshot | null>(null);
   readonly allowedTools = input<readonly WhiteboardTool[] | null>(null);
@@ -1748,6 +1773,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   readonly allowClear = input(true);
   readonly allowPresentationMode = input(false);
   readonly allowSubjectTemplates = input(false);
+  readonly shareStudyPack = input<((pdf: { fileName: string; blob: Blob }) => Promise<boolean>) | null>(null);
+  protected readonly study = signal<{ draft: StudyDraft; slides: WhiteboardPage[] } | null>(null);
+  protected readonly studyBusy = signal(false);
+  protected readonly studyNotice = signal('');
+  protected readonly studyError = signal('');
   readonly showEndSession = input(false);
   readonly cursors = input<WhiteboardCursor[]>([]);
   readonly commandCommitted = output<WhiteboardCommand>();
@@ -1767,7 +1797,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly activeGeometryTool = signal<WhiteboardGeometryTool>('segment');
   protected readonly activeDiagramTool = signal<WhiteboardDiagramTool>('venn');
   protected readonly shapeMenuOpen = signal(false);
-  protected readonly shapeCategories = SHAPE_CATEGORIES;
+  protected readonly shapeCategories = computed(() => SHAPE_CATEGORIES.filter(category =>
+    this.shapeLibrary().some(shape => shape.category === category)));
   protected readonly shapeSearch = signal('');
   protected readonly shapeCategory = signal<ShapeCategory | 'All'>('All');
   protected readonly shapeReplaceMode = signal(false);
@@ -1777,10 +1808,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly shapeLabel = shapeLabel;
   protected readonly isLinearShape = isLinearShape;
   protected readonly fillableShape = isFillableShapeId;
-  protected readonly shapeLibrary = SHAPE_LIBRARY;
+  protected readonly shapeLibrary = computed(() => SHAPE_LIBRARY.filter(shape => this.canUseTool(shape.id)));
   protected readonly filteredShapes = computed(() => {
     const query = this.shapeSearch().trim().toLowerCase();
-    return SHAPE_LIBRARY.filter(shape => (this.shapeCategory() === 'All' || (shape.category === this.shapeCategory() || (this.shapeCategory() === 'Flowchart' && ['rectangle','diamond','parallelogram'].includes(shape.id)))) &&
+    return this.shapeLibrary().filter(shape => (this.shapeCategory() === 'All' || (shape.category === this.shapeCategory() || (this.shapeCategory() === 'Flowchart' && ['rectangle','diamond','parallelogram'].includes(shape.id)))) &&
       `${shape.label} ${shape.keywords} ${shape.category}`.toLowerCase().includes(query));
   });
   protected readonly selectedShapes = computed(() => this.elements.filter((element): element is WhiteboardShapeElement =>
@@ -1850,10 +1881,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly matrixTablePresets = MATRIX_TABLE_PRESETS;
   protected readonly pdfExportOptions = PDF_EXPORT_OPTIONS;
   protected readonly textAlignmentOptions = TEXT_ALIGNMENT_OPTIONS;
-  protected readonly geometryToolGroups = GEOMETRY_TOOL_GROUPS;
+  protected readonly geometryToolGroups = computed(() => GEOMETRY_TOOL_GROUPS.map(group => ({
+    ...group, tools: group.tools.filter(tool => this.canUseTool(tool.id))
+  })).filter(group => group.tools.length));
   protected readonly geometryToolOptions = GEOMETRY_TOOL_OPTIONS;
-  protected readonly diagramToolOptions = DIAGRAM_TOOL_OPTIONS;
-  protected readonly insertTemplateOptions = INSERT_TEMPLATE_OPTIONS;
+  protected readonly diagramToolOptions = computed(() => DIAGRAM_TOOL_OPTIONS.filter(tool => this.canUseTool(tool.id)));
+  protected readonly insertTemplateOptions = computed(() => INSERT_TEMPLATE_OPTIONS.filter(option => this.canUseTool(option.kind)));
   protected readonly angleSnapOptions = ANGLE_SNAP_OPTIONS;
   protected readonly mathPopoverOpen = signal(false);
   protected readonly activeMathTab = signal<MathToolsTab>('equation');
@@ -1863,14 +1896,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const categoryId = this.activeSubjectTemplateCategory();
     const query = this.subjectTemplateSearch().trim().toLowerCase();
     return this.subjectTemplates.filter((template) => {
-      const matchesCategory = template.categoryId === categoryId;
-      if (!matchesCategory) {
-        return false;
-      }
-      if (!query) {
-        return true;
-      }
+      if (!query) return template.categoryId === categoryId;
       return (
+        template.categoryId.includes(query) ||
         template.name.toLowerCase().includes(query) ||
         template.description.toLowerCase().includes(query) ||
         template.tags.some((tag) => tag.toLowerCase().includes(query))
@@ -1904,31 +1932,63 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly selectionHasInk = computed(() => this.textDraft()?.mode === 'text' || this.selectionItems().some(element => element.type !== 'file'));
   protected readonly selectionHasFill = computed(() => this.textDraft()?.mode === 'text' || this.selectionItems().some(element => this.canElementReceiveFill(element)));
   protected readonly selectionSurfaceSize = signal({ width: 800, height: 600 });
-  private fittedView?: WhiteboardPageView & { pageId: string };
-  private readonly selectionToolbarHeight = signal(112);
+  protected readonly compactToolbar = computed(() => this.selectionSurfaceSize().width < 760);
+  protected readonly canCustomizeToolbar = computed(() => !this.studentView() && !this.compactToolbar() && !this.readOnly());
+  private readonly viewMode = signal<'follow' | 'manual' | 'fit'>('follow');
+  protected readonly following = computed(() => this.studentView() && this.viewMode() === 'follow');
+  private teacherPageId?: string;
+  private teacherFocus?: WhiteboardViewport;
+  private latestWork?: ElementBounds;
+  private focusTimer?: number;
+  private shareTimer?: number;
+  private readonly recentEdits = new Set<string>();
+  private measured = false;
+  private manualNavigation = false;
+  protected readonly shapeSelection = computed(() => this.selectedShapes().length > 0 &&
+    this.selectedShapes().length === this.selectionItems().length && !this.textDraft());
+  private readonly selectionToolbarHeight = signal(54);
   private selectionToolbarObserver?: ResizeObserver;
   @ViewChild('selectionToolbar')
   set selectionToolbarElement(ref: ElementRef<HTMLElement> | undefined) {
     this.selectionToolbarObserver?.disconnect();
     if (!ref) return;
-    this.selectionToolbarObserver = new ResizeObserver(() => this.selectionToolbarHeight.set(ref.nativeElement.offsetHeight));
+    this.selectionToolbarObserver = new ResizeObserver(() => {
+      this.selectionToolbarHeight.set(ref.nativeElement.offsetHeight);
+      this.revealSelection();
+    });
     this.selectionToolbarObserver.observe(ref.nativeElement);
   }
-  protected readonly selectionToolbarPosition = computed(() => {
+  private selectionBounds(): ElementBounds {
     const draft = this.textDraft();
-    const bounds = draft?.mode === 'text' ? { x: draft.x, y: draft.y, width: draft.width ?? 260, height: this.textEditorHeight(draft) }
+    return draft?.mode === 'text'
+      ? { x: draft.x, y: draft.y, width: draft.width ?? 260, height: this.textEditorHeight(draft) }
       : this.boundsForElements(this.selectedElementIds());
+  }
+
+  protected readonly selectionToolbarPosition = computed(() => {
     const surface = this.selectionSurfaceSize();
-    const width = Math.max(0, Math.min(this.selectionTextItems().length || draft?.mode === 'text' ? 840 : 480, surface.width - 24));
-    const height = this.selectionToolbarHeight();
-    const objectTop = bounds.y * this.zoom() + this.panY();
-    const preferredTop = objectTop >= height + 12 ? objectTop - height - 12 : objectTop + bounds.height * this.zoom() + 16;
-    return {
-      width,
-      left: Math.max(12, Math.min(surface.width - width - 12, (bounds.x + bounds.width / 2) * this.zoom() + this.panX() - width / 2)),
-      top: Math.max(12, Math.min(surface.height - height - 76, preferredTop)),
-    };
+    const text = !!this.selectionTextItems().length || this.textDraft()?.mode === 'text';
+    const width = Math.max(0, Math.min(text ? 840 : this.shapeSelection() ? 424 : this.textDraft()?.mode === 'shape-text' ? 158 : 480, surface.width - 24));
+    return placeToolbar(screenRect(this.selectionBounds(), this.currentView()), surface,
+      { width, height: this.selectionToolbarHeight() });
   });
+
+  // Reframe on layout changes, never while the pointer is moving the selection.
+  private revealSelection(): void {
+    if (!this.selectionToolbarVisible() || this.activePointer || this.pinch || !this.measured) return;
+    const selected = this.selectionBounds();
+    const screen = screenRect(selected, this.currentView());
+    const tools = this.selectionToolbarPosition();
+    const height = this.selectionToolbarHeight();
+    const area = this.usableArea();
+    const overlap = screen.x < tools.left + tools.width && screen.x + screen.width > tools.left &&
+      screen.y < tools.top + height && screen.y + screen.height > tools.top;
+    if (containsBox(area, screen) && !overlap) return;
+    const available = this.usableArea(height + 24);
+    if (available.height < 32) return;
+    this.setView(fitBoard(selected, available, this.zoom()));
+    this.render();
+  }
   protected readonly selectedMatrixTableForPopover = computed(() => this.singleSelectedMatrixTable());
   protected readonly mathEquationActionLabel = computed(() => {
     if (this.selectedEquationForPopover()) {
@@ -1946,6 +2006,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected readonly contextMenu = signal<ContextMenuState | null>(null);
   protected readonly laserPoint = signal<WhiteboardPoint | null>(null);
   protected readonly eraserCursor = signal<WhiteboardPoint | null>(null);
+  protected readonly controlsHidden = signal(false);
+  private beforePresentation?: {
+    pageId: string; tool: WhiteboardTool; pen: WhiteboardPenStyle; selected: string[];
+    view: BoardView; mode: 'manual' | 'follow' | 'fit';
+  };
   protected readonly presentationModeEnabled = signal(false);
   protected readonly presentationEditEnabled = signal(true);
   protected readonly alignmentGuides = signal<AlignmentGuide[]>([]);
@@ -2028,15 +2093,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     () => this.templateOptions.find((option) => option.id === this.activeTemplate())?.label ?? 'Grid'
   );
   protected readonly activePageTagsText = computed(() => (this.activePage().tags ?? []).join(', '));
+  protected readonly slideMatches = computed(() => findSlides(this.pages(), this.pageSearchQuery()));
   protected readonly filteredPages = computed(() => {
-    const query = this.pageSearchQuery().trim().toLowerCase();
-    if (!query) {
-      return this.pages();
-    }
-    return this.pages().filter((page) =>
-      page.title.toLowerCase().includes(query) || (page.tags ?? []).some((tag) => tag.toLowerCase().includes(query))
-    );
+    if (!this.pageSearchQuery().trim()) return this.pages();
+    const matches = this.slideMatches();
+    return this.pages().filter(page => matches.has(page.id));
   });
+  protected readonly suggestions = computed(() => (this.activePage().tags?.length ?? 0) < 8 ? topicTags(this.activePage()) : []);
   protected readonly selectedExportPages = computed(() => {
     const selectedIds = new Set(this.selectedExportPageIds());
     return this.pages().filter((page) => selectedIds.has(page.id));
@@ -2114,6 +2177,43 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.pages.update((pages) => pages.map((page) => (page.id === activePageId ? { ...page, elements: this.resolveConnectorBindings(elements) } : page)));
   }
 
+  constructor() {
+    effect(() => {
+      const selectable = this.canUseTool('select');
+      const readOnly = this.readOnly();
+      const student = this.studentView();
+      const canWrite = student && this.canUseTool('pen');
+      untracked(() => {
+        // React to a grant or permission change, never to a student's subsequent tool choice.
+        if (student) {
+          this.toolTray.set(null);
+          this.shapeMenuOpen.set(false);
+          this.shapeCategory.set('All');
+          this.closeMathTools();
+          this.penMenuOpen.set(false);
+          this.brushMenuOpen.set(false);
+          this.colorMenuOpen.set(false);
+          this.fillColorMenuOpen.set(false);
+          this.diagramMenuOpen.set(false);
+          this.textDraft.set(null);
+          this.graphDraft.set(null);
+          this.matrixTableDraft.set(null);
+          this.contextMenu.set(null);
+          this.previewElement = null;
+          if (canWrite) this.selectPenTool();
+        }
+        if (!selectable && this.selectedElementIds().length) this.selectedElementIds.set([]);
+        if (readOnly) {
+          // Locking the board must not turn an in-progress writing gesture into a camera pan.
+          this.previewElement = null;
+          this.textDraft.set(null);
+          if (this.following()) this.followLesson();
+          this.contextMenu.set(null);
+        }
+      });
+    });
+  }
+
   ngAfterViewInit(): void {
     if (this.readOnly()) {
       this.activeTool.set('pan');
@@ -2128,6 +2228,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.clearTimeout(this.focusTimer);
+    window.clearTimeout(this.shareTimer);
     this.closeMathTools();
     this.stopMediaCapture();
     this.resizeObserver?.disconnect();
@@ -2214,10 +2316,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected handleKeyboardShortcut(event: KeyboardEvent): void {
     // A focused chat history owns its navigation keys and must not edit the board.
     if (event.target instanceof Element && event.target.closest('[role="log"]')) return;
-    if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('dialog[open]'))) {
+    // Confirming a share removes the focused button. Let the modal own Escape even if focus returns to body.
+    if (this.study() || event.defaultPrevented || (event.target instanceof Element && event.target.closest('dialog[open]'))) {
       return;
     }
     if (event.key === 'Escape') {
+      if (this.shapeMenuOpen()) {
+        this.closeShapeLibrary(event);
+        return;
+      }
       event.preventDefault();
       const trigger = this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane')
         ?.querySelector<HTMLButtonElement>('.whiteboard-toolbar button[aria-expanded="true"]:not(.tray-toggle), .slide-manager-btn[aria-expanded="true"]');
@@ -2233,7 +2340,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
         return;
       }
       if (this.mathPopoverOpen()) this.closeMathTools();
-      if (this.presentationModeEnabled()) this.exitPresentationMode();
+      if (this.presentationModeEnabled()) { this.exitPresentationMode(); return; }
       this.cancelKeyboardState();
       trigger?.focus();
       return;
@@ -2249,6 +2356,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
     const key = event.key.toLowerCase();
     const usesModifier = event.ctrlKey || event.metaKey;
+    if (this.presentationModeEnabled()) {
+      if (!usesModifier && key === 'h') {
+        event.preventDefault();
+        this.controlsHidden.update(value => !value);
+        return;
+      }
+      if (!this.presentationEditEnabled() && !['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown'].includes(event.key)) return;
+    }
     if (!this.readOnly() && usesModifier && ['b', 'i', 'u'].includes(key) && this.selectionTextItems().length) {
       event.preventDefault();
       this.toggleSelectionTextFormat(key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline');
@@ -2312,7 +2427,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
 
-    if (!this.readOnly() && usesModifier && key === 'v' && this.clipboardElements.length) {
+    if (this.canUseTool('select') && usesModifier && key === 'v' && this.clipboardElements.length) {
       event.preventDefault();
       this.pasteClipboard();
       return;
@@ -2467,7 +2582,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   exportBoardState(): WhiteboardMemorySnapshot {
-    this.persistActivePageView();
+    // Export the saved page view. Fitting a toolbar or following a peer is local to this screen.
     return {
       schemaVersion: 1,
       activePageId: this.activePageId(),
@@ -2488,6 +2603,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!snapshot?.pages?.length) {
       return;
     }
+    const previousPageId = this.activePageId();
+    const hadContent = this.elements.length > 0;
     const pages = snapshot.pages.map((page, index): WhiteboardPage => ({
       id: page.id || this.createElementId(),
       title: page.title || `Board ${index + 1}`,
@@ -2503,8 +2620,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.historyFuture = [];
     this.bumpHistoryVersion();
     this.ensureActivePage();
-    this.applyPageView(this.activePage());
+    // Granting access reloads the document. Preserve the learner's current framing on that page.
+    const samePage = hadContent && this.activePageId() === previousPageId;
+    if (!this.studentView() || !this.measured || (!samePage && this.viewMode() !== 'manual')) {
+      this.applyPageView(this.activePage());
+    }
     this.selectedElementIds.set([]);
+    this.resetLessonFocus();
     this.pruneImageCache();
     this.render();
   }
@@ -2520,7 +2642,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     return !allowedTools || allowedTools.includes(tool);
   }
 
-  applyCommand(command: WhiteboardCommand): void {
+  applyCommand(command: WhiteboardCommand, fromTeacher = false): void {
     if (!this.context) {
       this.pendingCommands.push(command);
       return;
@@ -2537,10 +2659,25 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.activePageId.set(pageId);
     }
     this.ensureActivePage();
-    if (this.activePageId() !== previousActivePageId || (command.type === 'page-upsert' && pageId === this.activePageId())) {
+    const pageChanged = this.activePageId() !== previousActivePageId;
+    if (pageChanged || (command.type === 'page-select' && fromTeacher && this.teacherPageId !== pageId)) {
       this.applyPageView(this.activePage());
+      this.resetLessonFocus();
     }
-    this.selectedElementIds.set([]);
+    // Unrelated incoming strokes must not close the local inspector or interrupt a draft.
+    const exists = (id: string) => this.elements.some(element => element.id === id);
+    const selected = this.selectedElementIds();
+    const remaining = pageChanged ? [] : selected.filter(exists);
+    if (remaining.length !== selected.length) {
+      this.selectedElementIds.set(remaining);
+      this.contextMenu.set(null);
+    }
+    const draft = this.textDraft();
+    if (pageChanged || (draft?.elementId && !exists(draft.elementId))) this.textDraft.set(null);
+    if (this.studentView() && pageId === (this.teacherPageId ?? this.activePageId())) {
+      if (fromTeacher && command.type === 'upsert') this.queueLessonFocus(command.element.id);
+      if (command.type === 'clear' || command.type === 'delete') this.latestWork = undefined;
+    }
     this.pruneImageCache();
     this.render();
   }
@@ -2661,7 +2798,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected selectPenTool(): void {
-    if (this.readOnly()) return;
+    if (!this.canUseTool('pen')) return;
     this.activeTool.set('pen');
     if (this.activePenStyle() === 'marker') {
       this.activePenStyle.set('solid');
@@ -2676,7 +2813,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected selectHighlighter(): void {
-    if (this.readOnly()) return;
+    if (!this.canUseTool('pen')) return;
     this.activeTool.set('pen');
     this.activePenStyle.set('marker');
     this.penOpacity.set(0.35);
@@ -2710,7 +2847,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
   }
 
-  protected canOpenShapeLibrary(): boolean { return SHAPE_LIBRARY.some(shape => this.canUseTool(shape.id)); }
+  protected canOpenShapeLibrary(): boolean { return this.shapeLibrary().length > 0; }
 
   protected toggleShapeMenu(event: MouseEvent): void {
     this.anchorToolMenu(event);
@@ -2739,7 +2876,9 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   protected closeShapeLibrary(event?: Event): void {
     event?.preventDefault(); event?.stopPropagation();
     this.shapeMenuOpen.set(false);
-    this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane')?.querySelector<HTMLButtonElement>('button[aria-label="Shape options"]')?.focus();
+    const pane = this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane');
+    const trigger = pane?.querySelector<HTMLButtonElement>('button[aria-label="Shape options"]');
+    (trigger?.getClientRects().length ? trigger : pane?.querySelector<HTMLButtonElement>('.tray-toggle'))?.focus();
   }
 
   protected openShapeReplacement(event: MouseEvent): void {
@@ -3113,6 +3252,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected toggleMenu(event: MouseEvent): void {
+    this.closeCompactTray();
     this.anchorToolMenu(event);
     this.penMenuOpen.set(false);
     this.toolbarSettingsOpen.set(false);
@@ -3120,7 +3260,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected openMathTools(tab: MathToolsTab = 'equation'): void {
-    if (this.readOnly()) {
+    if (!this.canUseTool('equation')) {
       return;
     }
     if (tab === 'subjects' && !this.allowSubjectTemplates()) {
@@ -3154,17 +3294,58 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.mathPopoverOpen.set(false);
   }
 
+  private toolAvailable(id: ToolbarCustomId): boolean {
+    switch (id) {
+      case 'pan': return true;
+      case 'undo': return !this.readOnly();
+      case 'select': case 'pen': case 'text': case 'eraser': case 'laser': return this.canUseTool(id);
+      case 'penStyle': case 'color': case 'brushSize': case 'highlighter': return this.canUseTool('pen');
+      case 'fillShape': case 'fillColor': return this.canUseTool('select');
+      case 'math': return this.canUseTool('equation');
+      case 'stickyNote': return this.canUseTool('rectangle') && this.canUseTool('text');
+      case 'diagrams': return this.diagramToolOptions().length > 0;
+      case 'shapes': case 'snapGrid': case 'snapPoints': return this.canOpenShapeLibrary();
+      case 'imagePdf': return this.canImportAssets();
+      case 'clearBoard': return this.canClearBoard();
+    }
+  }
+
+  // Keep the frequent tools in one row. The saved desktop arrangement is unchanged.
+  private readonly compactTools = computed(() => {
+    const slots = Math.max(5, Math.floor((this.selectionSurfaceSize().width - 8) / 44) - 2);
+    const priority: ToolbarCustomId[] = ['undo', 'select', 'pan', 'pen', 'eraser', 'shapes', 'text', 'color', 'highlighter', 'penStyle', 'brushSize', 'math'];
+    return priority.filter(id => this.toolAvailable(id)).slice(0, slots);
+  });
+
   protected isToolInHeader(id: ToolbarCustomId): boolean {
-    return this.toolbarPlacements()[id] === 'header';
+    if (this.readOnly()) return id === 'pan';
+    if (this.compactToolbar()) return this.compactTools().includes(id);
+    return this.toolAvailable(id) && (this.studentView() ? DEFAULT_TOOLBAR_PLACEMENTS[id] : this.toolbarPlacements()[id]) === 'header';
   }
 
   protected isToolInBoard(id: ToolbarCustomId): boolean {
-    return this.toolbarPlacements()[id] === 'board';
+    return this.toolAvailable(id) && !this.isToolInHeader(id);
   }
 
   protected hasAnyBoardTools(): boolean {
-    const placements = this.toolbarPlacements();
-    return Object.values(placements).some((placement) => placement === 'board');
+    return this.compactToolbar() || this.toolbarCustomItems.some(item => this.isToolInBoard(item.id));
+  }
+
+  protected closeCompactTray(restoreFocus = false): void {
+    if (!this.compactToolbar() || !this.toolTray()) return;
+    this.toolTray.set(null);
+    if (restoreFocus) this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane')
+      ?.querySelector<HTMLButtonElement>('.tray-toggle')?.focus();
+  }
+
+  protected onRibbonAction(event: MouseEvent): void {
+    if (event.target instanceof Element && !event.target.closest('.tray-toggle')) this.closeCompactTray();
+  }
+
+  protected onTrayAction(event: MouseEvent): void {
+    if (!(event.target instanceof Element) || !event.target.closest('button')) return;
+    if (this.penMenuOpen() || this.colorMenuOpen() || this.brushMenuOpen() || this.fillColorMenuOpen() || this.diagramMenuOpen()) return;
+    this.closeCompactTray(event.detail === 0 && !this.mathPopoverOpen() && !this.shapeMenuOpen());
   }
 
   protected toggleToolbarSettings(event?: MouseEvent): void {
@@ -3281,8 +3462,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       const element = this.createEquationElement(draft, eqRaw);
       this.pushHistory();
       this.addElement(element);
-      this.setSelection([element.id]);
-      this.activeTool.set('select');
+      this.finishInsertion(element.id);
       return;
     }
 
@@ -3293,8 +3473,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.pushHistory();
       const element = this.createDiagramElement(payload.diagramKind, pos);
       this.addElement(element);
-      this.setSelection([element.id]);
-      this.activeTool.set('select');
+      this.finishInsertion(element.id);
       return;
     }
 
@@ -3322,8 +3501,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       const element = this.createGeometryElement(payload.tool, from, to, this.createElementId());
       this.pushHistory();
       this.addElement(element);
-      this.setSelection([element.id]);
-      this.activeTool.set('select');
+      this.finishInsertion(element.id);
       return;
     }
 
@@ -3341,8 +3519,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       const element = positioned.mode === 'matrix' ? this.createMatrixElement(positioned) : this.createTableElement(positioned);
       this.pushHistory();
       this.addElement(element);
-      this.setSelection([element.id]);
-      this.activeTool.set('select');
+      this.finishInsertion(element.id);
     }
   }
 
@@ -3458,7 +3635,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     } else {
       this.addElement(element);
     }
-    this.activeTool.set('select');
+    this.finishInsertion();
   }
 
   protected applyMathTemplate(template: WhiteboardTemplateId): void {
@@ -3480,11 +3657,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.pushHistory();
     const element = this.createDiagramElement(kind, position);
     this.addElement(element);
-    this.activeTool.set('select');
-    this.setSelection([element.id]);
+    this.finishInsertion(element.id);
   }
 
   protected selectSubjectTemplateCategory(categoryId: SubjectTemplateCategoryId): void {
+    this.subjectTemplateSearch.set('');
     this.activeSubjectTemplateCategory.set(categoryId);
   }
 
@@ -3638,7 +3815,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.setSelection([element.id]);
     }
     this.matrixTableDraft.set(null);
-    this.activeTool.set('select');
+    this.finishInsertion();
   }
 
   protected cancelMatrixTableDraft(): void {
@@ -3747,7 +3924,22 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (!this.allowPresentationMode()) {
       return;
     }
+    if (this.readOnly() || this.presentationModeEnabled()) return;
+    this.beforePresentation = {
+      pageId: this.activePageId(), tool: this.activeTool(), pen: this.activePenStyle(),
+      selected: this.selectedElementIds(), view: this.currentView(), mode: this.viewMode()
+    };
+    this.selectedElementIds.set([]);
     this.presentationModeEnabled.set(true);
+    this.presentationEditEnabled.set(true);
+    this.controlsHidden.set(false);
+    this.pageManagerOpen.set(false);
+    this.closeMathTools();
+    this.toolTray.set(null);
+    this.hideTooltip();
+    this.viewMode.set('fit');
+    this.fitToSurface();
+    this.whiteboardCanvas?.nativeElement.focus({ preventScroll: true });
     this.menuOpen.set(false);
     this.penMenuOpen.set(false);
     this.brushMenuOpen.set(false);
@@ -3765,8 +3957,22 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   protected exitPresentationMode(): void {
     this.presentationModeEnabled.set(false);
+    this.controlsHidden.set(false);
     this.laserPoint.set(null);
+    const old = this.beforePresentation;
+    this.beforePresentation = undefined;
+    if (old) {
+      this.activeTool.set(this.canUseTool(old.tool) ? old.tool : 'pan');
+      this.activePenStyle.set(old.pen);
+      const same = old.pageId === this.activePageId();
+      this.viewMode.set(same ? old.mode : 'manual');
+      if (same) {
+        this.setView(old.view);
+        if (this.canUseTool('select')) this.selectedElementIds.set(old.selected.filter(id => this.elements.some(item => item.id === id)));
+      } else this.applyPageView(this.activePage());
+    }
     this.render();
+    this.whiteboardCanvas?.nativeElement.focus({ preventScroll: true });
   }
 
   protected togglePresentationEditMode(): void {
@@ -3816,28 +4022,142 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.setZoom(this.zoom() + 0.1);
   }
 
-  protected fitContent(): void {
-    if (!this.elements.length) { this.resetView(); return; }
-    const bounds = this.boundsForElements(this.elements.map(element => element.id));
-    const surface = this.selectionSurfaceSize();
-    const padding = 32;
-    const top = this.selectedElementIds().length ? this.selectionToolbarHeight() + 16 : padding;
-    const width = Math.max(1, surface.width - padding * 2);
-    const height = Math.max(1, surface.height - top - 80);
-    const scale = Math.max(0.3, Math.min(2.5, width / bounds.width, height / bounds.height));
-    this.zoom.set(scale);
-    this.panX.set(Math.round(padding + (width - bounds.width * scale) / 2 - bounds.x * scale));
-    this.panY.set(Math.round(top + (height - bounds.height * scale) / 2 - bounds.y * scale));
-    this.persistActivePageView();
-    this.fittedView = { pageId: this.activePageId(), zoom: scale, panX: this.panX(), panY: this.panY() };
+  private currentView(): BoardView {
+    return { zoom: this.zoom(), panX: this.panX(), panY: this.panY() };
+  }
+
+  private setView(view: BoardView): void {
+    this.zoom.set(view.zoom);
+    this.panX.set(view.panX);
+    this.panY.set(view.panY);
+  }
+
+  private usableArea(top = 12, padding = 12): BoardRect {
+    const { width, height } = this.selectionSurfaceSize();
+    const short = height < 300 && width >= 600 && this.readOnly();
+    return { x: padding, y: top, width: Math.max(1, width - padding * 2 - (short ? 180 : 0)),
+      height: Math.max(1, height - top - (short ? 12 : 72)) };
+  }
+
+  // Keep the largest readable fit beside or above/below the movable camera.
+  private fitLesson(bounds: BoardRect, area: BoardRect, maxZoom = 2.5): BoardView {
+    const fit = fitBoard(bounds, area, maxZoom);
+    const camera = this.whiteboardSurface?.nativeElement.querySelector<HTMLElement>('[boardCamera]');
+    if (!camera?.offsetWidth) return fit;
+    const left = camera.offsetLeft - 10, top = camera.offsetTop - 10;
+    const right = left + camera.offsetWidth + 20, bottom = top + camera.offsetHeight + 20;
+    const work = screenRect(bounds, fit);
+    if (work.x >= right || work.y >= bottom || work.x + work.width <= left || work.y + work.height <= top) return fit;
+    const spaces = [
+      { ...area, width: left - area.x },
+      { ...area, height: top - area.y },
+      { ...area, x: right, width: area.x + area.width - right },
+      { ...area, y: bottom, height: area.y + area.height - bottom }
+    ];
+    return spaces.filter(space => space.width > 0 && space.height > 0)
+      .map(space => fitBoard(bounds, space, maxZoom)).sort((a, b) => b.zoom - a.zoom)[0] ?? fit;
+  }
+
+  // Coalesce a template or a multi-object move into one focus change.
+  private queueLessonFocus(id: string): void {
+    this.recentEdits.add(id);
+    window.clearTimeout(this.focusTimer);
+    this.focusTimer = window.setTimeout(() => {
+      this.focusTimer = undefined;
+      const page = this.pages().find(item => item.id === this.teacherPageId) ?? this.activePage();
+      const ids = page.elements.filter(item => this.recentEdits.has(item.id)).map(item => item.id);
+      this.recentEdits.clear();
+      if (!ids.length) return;
+      this.teacherFocus = undefined;
+      this.latestWork = this.boundsForElements(ids, page.elements);
+      if (this.following()) this.followLesson();
+      else if (this.viewMode() === 'fit' && this.readOnly()) this.fitToSurface();
+    }, 185);
+  }
+
+  private resetLessonFocus(): void {
+    this.teacherPageId = this.activePageId();
+    this.recentEdits.clear();
+    this.teacherFocus = undefined;
+    this.latestWork = undefined;
+    if (this.following()) this.followLesson();
+    else if (this.viewMode() === 'fit') this.fitToSurface();
+  }
+
+  receiveTeacherView(view: WhiteboardViewport): void {
+    if (!this.studentView() || view.pageId !== (this.teacherPageId ?? this.activePageId())) return;
+    this.recentEdits.clear();
+    this.teacherFocus = view;
+    if (this.following()) this.followLesson(true);
+  }
+
+  protected toggleFollowing(): void {
+    if (this.following()) {
+      this.viewMode.set('manual');
+      return;
+    }
+    if (this.teacherPageId && this.teacherPageId !== this.activePageId()) this.selectPage(this.teacherPageId);
+    this.viewMode.set('follow');
+    this.followLesson(true);
+  }
+
+  private followLesson(force = false): void {
+    if (!this.measured || !this.readOnly() || this.activePointer || this.pinch || this.textDraft()) return;
+    const area = this.usableArea();
+    if (this.teacherFocus) {
+      const { x, y, zoom } = this.teacherFocus;
+      this.setView(centreOn({ x, y, width: 0, height: 0 }, { x: 0, y: 0, ...this.selectionSurfaceSize() }, zoom));
+    } else if (this.elements.length) {
+      const focus = this.latestWork ?? this.boundsForElements(this.elements.map(item => item.id));
+      const visible = containsBox(area, screenRect(focus, this.currentView()));
+      if (!force && visible && (!this.latestWork || this.zoom() >= 0.78)) return;
+      // A diagram needs an overview. Subsequent small edits need a legible, stable scale.
+      this.setView(this.fitLesson(focus, area, 1));
+    } else {
+      this.setView(DEFAULT_PAGE_VIEW);
+    }
     this.render();
   }
 
-  protected resetView(): void {
-    this.zoom.set(1);
-    this.panX.set(0);
-    this.panY.set(0);
+  private finishNavigation(): void {
+    this.viewMode.set('manual');
+    this.manualNavigation = this.panX() !== 0 || this.panY() !== 0 || this.zoom() !== 1;
     this.persistActivePageView();
+    this.shareView();
+  }
+
+  private shareView(): void {
+    if (this.studentView() || !this.measured) return;
+    window.clearTimeout(this.shareTimer);
+    const pageId = this.activePageId();
+    this.shareTimer = window.setTimeout(() => {
+      if (pageId !== this.activePageId()) return;
+      const { width, height } = this.selectionSurfaceSize();
+      const zoom = this.zoom();
+      this.viewportChanged.emit({ pageId, zoom, x: (width / 2 - this.panX()) / zoom, y: (height / 2 - this.panY()) / zoom });
+    }, 160);
+  }
+
+  private fitToSurface(): void {
+    if (!this.elements.length) return;
+    const bounds = this.boundsForElements(this.elements.map(element => element.id));
+    const top = this.selectionToolbarVisible() ? this.selectionToolbarHeight() + 24 : 20;
+    const area = this.usableArea(top, this.selectionSurfaceSize().height < 300 ? 12 : 32);
+    this.setView(this.fitLesson(bounds, area));
+    this.render();
+  }
+
+  protected fitContent(): void {
+    if (!this.elements.length) { this.resetView(); return; }
+    this.viewMode.set('fit');
+    this.fitToSurface();
+    this.persistActivePageView();
+    this.shareView();
+  }
+
+  protected resetView(): void {
+    this.setView(DEFAULT_PAGE_VIEW);
+    this.finishNavigation();
     this.render();
   }
 
@@ -3920,18 +4240,19 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const page = this.pages().find((item) => item.id === pageId);
     if (!page) return;
     const previousPage = this.activePage();
-    const previousOrder = this.pages().findIndex((item) => item.id === previousPage.id);
-    const previousMetadata = this.pageMetadata(previousPage, previousOrder);
-    this.persistActivePageView();
-    const currentMetadata = this.pageMetadata(this.activePage(), previousOrder);
+    if (this.studentView()) {
+      this.teacherPageId ??= previousPage.id;
+      this.viewMode.set('manual');
+    }
     this.activePageId.set(pageId);
     this.applyPageView(page);
     this.selectedElementIds.set([]);
+    if (this.presentationModeEnabled()) {
+      this.viewMode.set('fit');
+      this.fitToSurface();
+    }
     this.render();
     if (this.canManagePages()) {
-      if (JSON.stringify(previousMetadata) !== JSON.stringify(currentMetadata)) {
-        this.commandCommitted.emit({ type: 'page-upsert', page: currentMetadata });
-      }
       this.commandCommitted.emit({ type: 'page-select', pageId });
     }
     this.stateChanged.emit();
@@ -4024,6 +4345,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     const inputElement = event.target as HTMLInputElement;
     const tags = this.normalizePageTags(inputElement.value);
     inputElement.value = tags.join(', ');
+    this.applyTags(tags);
+  }
+
+  protected applyTags(tags: string[]): void {
+    if (!this.canManagePages()) return;
+    tags = this.normalizePageTags(tags);
     const currentTags = this.activePage().tags ?? [];
     if (tags.length === currentTags.length && tags.every((tag, index) => tag === currentTags[index])) {
       return;
@@ -4223,6 +4550,91 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.selectedExportPageIds.set([]);
   }
 
+  protected openStudy(): void {
+    if (this.studentView() || !this.canManagePages() || !this.canExportBoard() || this.studyBusy()) return;
+    this.menuOpen.set(false);
+    this.hideTooltip();
+    const slides = this.pages();
+    const prompts = new Set(this.subjectTemplates.flatMap(template => [template.name, template.description,
+      ...template.regions.flatMap(region => {
+        const detail = region.detail ?? 'Add lesson notes here.';
+        const equation = region.kind === 'formula' && /=\s*[\p{L}\p{N}(-]/u.test(detail);
+        return equation ? [region.title] : [region.title, detail];
+      })]));
+    this.study.set({ slides, draft: draftStudyNotes(slides, prompts) });
+    this.studyNotice.set('');
+    this.studyError.set('');
+  }
+
+  protected closeStudy(): void {
+    this.study.set(null);
+    this.whiteboardCanvas?.nativeElement.closest('.whiteboard-pane')?.querySelector<HTMLButtonElement>('button[aria-label="Menu"]')?.focus();
+  }
+
+  protected async saveStudy({ draft, share }: { draft: StudyDraft; share: boolean }): Promise<void> {
+    const study = this.study();
+    if (!study || this.studyBusy() || this.studentView() || !this.canManagePages() || !this.canExportBoard()) return;
+    this.studyBusy.set(true);
+    this.studyError.set('');
+    this.studyNotice.set('Preparing PDF…');
+    try {
+      if (!await this.prepareExportImages(study.slides)) throw new Error('Check the board images and try again.');
+      if (study !== this.study() || study.slides !== this.pages() || !this.canManagePages() || !this.canExportBoard()) return;
+      const pages: PdfImagePage[] = renderStudyPages(draft);
+      for (const slide of study.slides) pages.push(this.studySlide(slide));
+      const blob = this.createPdfBlob(pages);
+      const fileName = (this.safeFileName(this.title()) || 'lesson') + '-study-notes.pdf';
+      if (share) {
+        const deliver = this.shareStudyPack();
+        if (!deliver || !await deliver({ fileName, blob })) throw new Error('Sharing was not confirmed. Check class materials before trying again.');
+        this.studyNotice.set('Study notes shared in class materials.');
+      } else {
+        this.downloadBlob(blob, fileName);
+        this.studyNotice.set('PDF prepared.');
+      }
+    } catch (error) {
+      this.studyError.set(error instanceof Error ? error.message : 'Unable to prepare the PDF. Try again.');
+      this.studyNotice.set('');
+    } finally {
+      this.studyBusy.set(false);
+    }
+  }
+
+  // Render the full slide on a separate canvas, independent of the teacher’s zoom and camera.
+  private studySlide(page: WhiteboardPage): PdfImagePage {
+    const surface = this.whiteboardCanvas!.nativeElement;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 1000;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Unable to render this slide.');
+    const previous = { context: this.context, view: this.currentView(), id: this.activePageId(), paper: this.boardPaperColor };
+    try {
+      this.context = context;
+      this.activePageId.set(page.id);
+      const frame = { x: 0, y: 0, width: surface.clientWidth, height: surface.clientHeight };
+      let bounds = page.elements.length ? this.boundsForElements(page.elements.map(item => item.id)) : frame;
+      if (page.background) {
+        const x = Math.min(bounds.x, 0), y = Math.min(bounds.y, 0);
+        bounds = { x, y, width: Math.max(frame.width, bounds.x + bounds.width) - x,
+          height: Math.max(frame.height, bounds.y + bounds.height) - y };
+      }
+      const view = fitBoard(bounds, { x: 50, y: 50, width: 1500, height: 900 }, 3);
+      this.setView(view);
+      this.drawBoardTemplate(canvas);
+      this.drawPageBackground(surface);
+      context.translate(view.panX, view.panY);
+      context.scale(view.zoom, view.zoom);
+      this.paintLesson(false);
+      return { width: 800, height: 500, pixels: { width: canvas.width, height: canvas.height }, jpegDataUrl: canvas.toDataURL('image/jpeg', .94) };
+    } finally {
+      this.context = previous.context;
+      this.activePageId.set(previous.id);
+      this.setView(previous.view);
+      this.boardPaperColor = previous.paper;
+    }
+  }
+
   async exportAllPagesPdfBlob(fileBaseName = this.title(), mode = this.pdfExportMode()): Promise<{ blob: Blob; fileName: string } | null> {
     return this.exportSelectedPagesPdfBlob(this.pages().map((page) => page.id), `${fileBaseName}-pages`, mode);
   }
@@ -4272,8 +4684,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   private createHybridPdfPages(pages: WhiteboardPage[], width: number, height: number): PdfImagePage[] {
     try {
       return pages.map((page) => {
-        // Rasterize the whole page when transparency or non-Latin labels need exact compositing/font rendering.
-        if (page.elements.some(element => (element.type === 'text' && !!element.format) || (element.type === 'stroke' && this.strokeOpacity(element)<1) || (element.type === 'shape' && ((element.opacity ?? 1)<1 || /[^\x20-\x7e\n]/.test(element.text ?? ''))))) {
+        // Preserve clipped pen colours, transparency and non-Latin labels in the exported lesson.
+        const mixedPaper = this.isDarkFillColor(this.boardPaperColor) && page.elements.some(item => this.isLightBox(item)) &&
+          page.elements.some(item => this.needsPaperContrast(item));
+        if (mixedPaper || page.elements.some(element => (element.type === 'text' && !!element.format) || (element.type === 'stroke' && this.strokeOpacity(element)<1) || (element.type === 'shape' && ((element.opacity ?? 1)<1 || /[^\x20-\x7e\n]/.test(element.text ?? ''))))) {
           return {jpegDataUrl:this.renderPageImage(page.id,'image/jpeg',0.95),width,height};
         }
         page = {...page,elements:this.resolveConnectorBindings(page.elements)};
@@ -4382,13 +4796,13 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
         this.panX.set(Math.round(newPanX));
         this.panY.set(Math.round(newPanY));
         this.zoom.set(newZoom);
-        this.persistActivePageView();
+        this.finishNavigation();
         this.render();
       }
     } else {
       this.panX.update((x) => Math.round(x - event.deltaX));
       this.panY.update((y) => Math.round(y - event.deltaY));
-      this.persistActivePageView();
+      this.finishNavigation();
       this.render();
     }
   }
@@ -4433,7 +4847,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   protected insertStickyNote(color = '#FEF08A'): void {
-    if (this.readOnly()) {
+    if (!this.canUseTool('rectangle') || !this.canUseTool('text')) {
       return;
     }
     const point = this.defaultInsertPoint(180, 180);
@@ -4963,7 +5377,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   protected commitGraphDraft(): void {
     const draft = this.graphDraft();
-    if (!draft) {
+    if (!draft || !this.canUseTool('graph')) {
       return;
     }
     const validation = this.validateGraphDraft(draft);
@@ -4982,15 +5396,24 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.addElement(element);
     }
     this.graphDraft.set(null);
-    this.activeTool.set('select');
+    this.finishInsertion();
   }
 
   protected cancelGraphDraft(): void {
     this.graphDraft.set(null);
   }
 
+  private finishInsertion(selectId?: string): void {
+    if (!this.canUseTool('select')) {
+      this.selectPenTool();
+      return;
+    }
+    this.activeTool.set('select');
+    if (selectId) this.setSelection([selectId]);
+  }
+
   protected openContextMenu(event: MouseEvent): void {
-    if (this.readOnly()) {
+    if (!this.canUseTool('select')) {
       return;
     }
     event.preventDefault();
@@ -5308,7 +5731,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       if (event.pointerType === 'pen' && this.touches.size) {
         this.interruptTouch();
         this.touches.clear();
-        if (this.pinch) this.persistActivePageView();
+        if (this.pinch) this.finishNavigation();
         this.pinch = null;
       }
       if (this.activePointer) return;
@@ -5698,7 +6121,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     if (event.type === 'pointerup' && event.button > 1) return;
     if (event.pointerType === 'touch' && this.touches.delete(event.pointerId) && this.pinch) {
       if (this.touches.size === 0) {
-        this.persistActivePageView();
+        this.finishNavigation();
         this.pinch = null;
       }
       return;
@@ -5752,8 +6175,8 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.lastPoint = null;
     this.shapeStart = null;
     this.previewElement = null;
-    if (this.panStart) {
-      this.persistActivePageView();
+    if (this.panStart && (this.panStart.panX !== this.panX() || this.panStart.panY !== this.panY())) {
+      this.finishNavigation();
     }
     this.panStart = null;
     this.erasing = false;
@@ -5798,7 +6221,14 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
     const bounds = surface.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const previousSize = this.selectionSurfaceSize();
+    const wasCompact = this.compactToolbar();
     this.selectionSurfaceSize.set({ width: bounds.width, height: bounds.height });
+    if (wasCompact !== this.compactToolbar()) {
+      this.toolTray.set(null);
+      this.toolbarSettingsOpen.set(false);
+    }
     const dpr = window.devicePixelRatio || 1;
     const width = Math.max(1, Math.floor(bounds.width));
     const height = Math.max(1, Math.floor(bounds.height));
@@ -5812,13 +6242,33 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.context.lineCap = 'round';
     this.context.lineJoin = 'round';
-    // A participant's manual view takes precedence over their last explicit Fit.
-    const view = this.fittedView;
-    if (view && view.pageId === this.activePageId() && view.zoom === this.zoom()
-      && view.panX === this.panX() && view.panY === this.panY() && !this.textDraft()
-      && bounds.width > 0 && bounds.height > 0) {
-      this.fitContent();
+    const initial = !this.measured;
+    this.measured = true;
+    if (this.viewMode() === 'fit' && this.elements.length && !this.textDraft()) {
+      this.fitToSurface();
       return;
+    }
+    const resizedWidth = previousSize.width !== bounds.width;
+    if (this.following() && this.readOnly()) {
+      // A short notice appearing above the board should not re-centre visible work.
+      this.followLesson(initial || resizedWidth);
+    } else if (!initial && !this.activePointer && !this.pinch) {
+      if (this.following() && (resizedWidth || bounds.height < previousSize.height) && this.elements.length && !this.textDraft()) {
+        // A phone may report its new width and height in separate frames.
+        // Keep a full worksheet clear of the zoom controls without zooming in on a height-only change.
+        const lesson = this.boundsForElements(this.elements.map(item => item.id));
+        const visible = screenRect(lesson, this.currentView());
+        const overview = containsBox({ x: 0, y: 0, ...previousSize }, visible);
+        const area = this.usableArea();
+        if (overview && (resizedWidth || !containsBox(area, visible))) {
+          this.setView(fitBoard(lesson, area, resizedWidth ? 1 : this.zoom()));
+        } else if (!overview && resizedWidth) {
+          this.setView(resizeView(this.currentView(), previousSize, this.selectionSurfaceSize()));
+        }
+      } else if (this.manualNavigation || this.textDraft()) {
+        this.setView(resizeView(this.currentView(), previousSize, this.selectionSurfaceSize()));
+      }
+      this.revealSelection();
     }
     this.render();
   }
@@ -5861,13 +6311,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     context.translate(this.panX(), this.panY());
     context.scale(this.zoom(), this.zoom());
 
-    for (const element of this.elements) {
-      this.drawElement(element);
-    }
-    if (this.previewElement) {
-      this.drawElement(this.previewElement);
-      this.drawAutoClosePreview(this.previewElement);
-    }
+    this.paintLesson(includeOverlays);
     if (includeOverlays) {
       if (isShapeId(this.activeTool()) && isConnector(this.activeTool() as ShapeId)) this.drawConnectorAnchors();
       this.drawAlignmentGuides();
@@ -5883,6 +6327,25 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
     if (this.captureStreamActive) {
       this.requestCaptureFrame(this.activeCaptureStream);
+    }
+  }
+
+  private paintLesson(includePreview: boolean): void {
+    // On dark paper a single pen stroke may cross several white worksheet boxes.
+    // Build the mask in paint order, once per frame, without modifying shared ink.
+    const darkPaper = this.isDarkFillColor(this.boardPaperColor);
+    let lightBoxes: Path2D | undefined;
+    for (const element of this.elements) {
+      this.drawElement(element, lightBoxes);
+      if (darkPaper && this.isLightBox(element)) {
+        lightBoxes ??= new Path2D();
+        const { from, to } = element;
+        lightBoxes.rect(Math.min(from.x, to.x), Math.min(from.y, to.y), Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+      }
+    }
+    if (includePreview && this.previewElement) {
+      this.drawElement(this.previewElement, lightBoxes);
+      this.drawAutoClosePreview(this.previewElement);
     }
   }
 
@@ -7088,9 +7551,20 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     return next;
   }
 
-  private drawElement(element: WhiteboardElement): void {
+  private isLightBox(element: WhiteboardElement): element is WhiteboardShapeElement {
+    return element.type === 'shape' && element.shape === 'rectangle' && !!element.fillColor &&
+      !this.isDarkFillColor(element.fillColor) && (element.opacity ?? 1) === 1;
+  }
+
+  private drawElement(element: WhiteboardElement, lightBoxes?: Path2D): void {
     if (element.type === 'stroke') {
       this.drawStroke(element);
+      if (lightBoxes && this.context && this.needsPaperContrast(element)) {
+        this.context.save();
+        this.context.clip(lightBoxes);
+        this.drawStroke(element, element.color);
+        this.context.restore();
+      }
     } else if (element.type === 'shape') {
       this.drawShape(element);
     } else if (element.type === 'text') {
@@ -7112,13 +7586,17 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }
   }
 
-  private drawStroke(element: WhiteboardStrokeElement): void {
+  private needsPaperContrast(element: WhiteboardElement): boolean {
+    return element.type === 'stroke' && !element.fillColor && element.color.toLowerCase() === '#071c41' &&
+      this.strokeOpacity(element) === 1;
+  }
+
+  private drawStroke(element: WhiteboardStrokeElement, inkColor = this.boardInkColor(element.color, element.fillColor)): void {
     const context = this.context;
     if (!context || !element.points.length) {
       return;
     }
     const style = this.strokePenStyle(element);
-    const inkColor = this.boardInkColor(element.color,element.fillColor);
     const opacity = this.strokeOpacity(element);
     const width = this.strokeRenderWidth(element);
     context.save();
@@ -10753,7 +11231,6 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private persistActivePageView(): void {
-    this.fittedView = undefined;
     const activePageId = this.activePageId();
     const view: WhiteboardPageView = {
       zoom: this.zoom(),
@@ -10828,6 +11305,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
 
   private applyPageView(page: WhiteboardPage): void {
     const view = page.view ?? DEFAULT_PAGE_VIEW;
+    this.manualNavigation = false;
     this.zoom.set(view.zoom ?? DEFAULT_PAGE_VIEW.zoom);
     this.panX.set(view.panX ?? DEFAULT_PAGE_VIEW.panX);
     this.panY.set(view.panY ?? DEFAULT_PAGE_VIEW.panY);
@@ -11431,8 +11909,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     };
   }
 
-  private boundsForElements(ids: string[]): ElementBounds {
-    const bounds = this.elements.filter((element) => ids.includes(element.id)).map((element) => this.boundsForElement(element));
+  private boundsForElements(ids: string[], elements = this.elements): ElementBounds {
+    const wanted = new Set(ids);
+    const bounds = elements.filter(element => wanted.has(element.id)).map(element => this.boundsForElement(element));
+    if (!bounds.length) return { x: 0, y: 0, width: 1, height: 1 };
     const minX = Math.min(...bounds.map((bound) => bound.x));
     const minY = Math.min(...bounds.map((bound) => bound.y));
     const maxX = Math.max(...bounds.map((bound) => bound.x + bound.width));
@@ -11916,7 +12396,6 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private pushHistory(): void {
-    this.persistActivePageView();
     // All page and element edits replace their values; sharing unchanged snapshots
     // avoids copying every stroke in a large board for each undo entry.
     this.historyPast.push(this.pages());
@@ -11986,6 +12465,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       return;
     }
     context.save();
+    if (this.presentationModeEnabled()) {
+      context.translate(point.x, point.y);
+      context.scale(1.75 / this.zoom(), 1.75 / this.zoom());
+      context.translate(-point.x, -point.y);
+    }
     context.fillStyle = 'rgba(242, 96, 118, 0.25)';
     context.beginPath();
     context.arc(point.x, point.y, 10, 0, Math.PI * 2);
@@ -12312,8 +12796,11 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
   }
 
   private setZoom(value: number): void {
-    this.zoom.set(Math.min(Math.max(Number(value.toFixed(2)), 0.5), 2.5));
-    this.persistActivePageView();
+    const { width, height } = this.selectionSurfaceSize();
+    const zoom = this.clampNumber(Number(value.toFixed(2)), Math.min(this.zoom(), 0.1), 3);
+    const scale = zoom / this.zoom();
+    this.setView({ zoom, panX: width / 2 - (width / 2 - this.panX()) * scale, panY: height / 2 - (height / 2 - this.panY()) * scale });
+    this.finishNavigation();
     this.render();
   }
 
@@ -12781,13 +13268,15 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       const imageObjectId = pageObjectId + 1;
       const contentObjectId = pageObjectId + 2;
       const imageName = `Im${index}`;
+      // JPEG dimensions are in pixels even when the printed page is measured in points.
+      const pixels = page.pixels ?? page;
       const imageBytes = this.base64ToBytes(page.jpegDataUrl.split(',')[1] ?? '');
       const content = [`q ${page.width} 0 0 ${page.height} 0 0 cm /${imageName} Do Q`, page.vectorContent ?? ''].filter(Boolean).join('\n');
       writeObject(pageObjectId, [
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /XObject << /${imageName} ${imageObjectId} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${contentObjectId} 0 R >>`
       ]);
       writeObject(imageObjectId, [
-        `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`,
+        `<< /Type /XObject /Subtype /Image /Width ${pixels.width} /Height ${pixels.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`,
         imageBytes,
         '\nendstream'
       ]);

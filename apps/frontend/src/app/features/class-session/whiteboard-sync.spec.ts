@@ -14,7 +14,8 @@ describe('Whiteboard session synchronization', () => {
     let visible: any = snapshot();
     Object.assign(target, {
       auth: { user: () => ({ id: 'student' }) }, recoveryStore: { put: async () => {}, get: async () => undefined, list: async () => [], remove: async () => {} }, recoveredWhiteboardChanges: signal(0), whiteboardControlNotice: signal(''),
-      session: signal(session), store: { localParticipantId: () => 'student' }, joinedRoomIdState: signal(''), joinedRoomId: 'room',
+      session: signal(session), store: { localParticipantId: () => 'student',
+        room: () => ({ participants: [{ id: 'teacher', role: 'HOST' }, { id: 'peer', role: 'PARTICIPANT' }] }) }, joinedRoomIdState: signal(''), joinedRoomId: 'room',
       liveWhiteboardState: signal(state()), whiteboardSocketConnected: signal(true), whiteboardMemoryApplying: false, whiteboardMemoryLoadEvents: null,
       pendingWhiteboardCommands: [], pendingLocalWhiteboardCommands: new Map(), whiteboardCommandTail: Promise.resolve(), whiteboardMemoryLoadedSessionId: '', destroyed: false, whiteboardMemoryRequestId: 0, whiteboardMemoryLoading: signal(false), whiteboardControlGranted: () => false,
       whiteboardDrawerOpen: signal(true), whiteboardAvailable: () => true, participantsOpen: signal(false), materialsOpen: signal(false),
@@ -26,6 +27,14 @@ describe('Whiteboard session synchronization', () => {
     });
     return target;
   }
+
+  it('uses teacher edits for following and still applies peer strokes without following them', () => {
+    const target = student();
+    const apply = spyOn(target.interactiveWhiteboard, 'applyCommand').and.callThrough();
+    target.applyRemoteWhiteboardCommand(event());
+    target.applyRemoteWhiteboardCommand({ ...event(2), participantId: 'peer' });
+    expect(apply.calls.allArgs().map(args => args[1])).toEqual([true, false]);
+  });
 
   it('retains received strokes when the student closes and reopens the drawer', async () => {
     const target = student();
@@ -176,6 +185,7 @@ describe('Whiteboard session synchronization', () => {
       whiteboardMemorySaveState: signal('idle'), whiteboardMemoryNotice: signal(''), mediaError: signal(''),
       destroyed: false, whiteboardMemoryRequestId: 0, whiteboardMemoryLoadEvents: null, whiteboardMemoryLoadedSessionId: 'session',
       store: { localParticipantId: () => 'teacher' }, isCurrentRoom: (id: string) => id === 'room', trackStudentWhiteboardCommand() {},
+      whiteboardControllerParticipantId: signal(''), appliedBoardCommands: new Subject(),
       whiteboardMemoryReady: true, whiteboardMemoryApplying: false, whiteboardSyncTail: Promise.resolve(), whiteboardEditRevision: 0,
       whiteboard: { exportBoardState: () => visible, importBoardState: (value: any) => { visible = structuredClone(value); }, requestCaptureFrame() {}, applyCommand: (command: any) => { visible.pages[0].elements.push(command.element); } }, currentRoomId: () => 'room', sessionLive: () => true, roomJoined: () => true,
       scheduleWhiteboardAutosave() {}, createWhiteboardOperationId: () => 'operation',
@@ -216,6 +226,30 @@ describe('Whiteboard session synchronization', () => {
     target.classSessions.saveWhiteboardMemory.and.callFake((_id: string, request: any) => of({ ...state(), snapshotVersion: 2, lastOperationSeq: 1, snapshot: request.snapshot }));
     await target.saveWhiteboardMemory();
     expect(target.classSessions.saveWhiteboardMemory.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ expectedLastOperationSeq: 1, expectedSnapshotVersion: 1 }));
+  });
+
+  it('recognizes the current student’s next stroke even when its socket event arrives after the save conflict', async () => {
+    const target = teacher();
+    target.whiteboardControllerParticipantId.set('student');
+    target.classSessions.saveWhiteboardMemory.and.returnValue(throwError(() => ({ status: 409 })));
+    const saving = target.saveWhiteboardMemory();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    target.applyRemoteWhiteboardCommand({ ...event(1), participantId: 'student' });
+    expect(await saving).toBeNull();
+    expect(target.whiteboardSaveConflict()).toBeFalse();
+    expect(target.whiteboard.exportBoardState().pages[0].elements[0].id).toBe('stroke-1');
+    expect(target.classSessions.saveWhiteboardMemory).toHaveBeenCalledTimes(1);
+  });
+
+  it('still blocks retries if the stored version advances beyond the student stroke', async () => {
+    const target = teacher();
+    target.whiteboardControllerParticipantId.set('student');
+    target.classSessions.saveWhiteboardMemory.and.returnValue(throwError(() => ({ status: 409 })));
+    const saving = target.saveWhiteboardMemory();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    target.applyRemoteWhiteboardCommand({ ...event(1), participantId: 'student', snapshotVersion: 5 });
+    await expectAsync(saving).toBeRejected();
+    expect(target.whiteboardSaveConflict()).toBeTrue();
   });
 
   it('preserves the local board and blocks blind full-save retries after a conflict', async () => {

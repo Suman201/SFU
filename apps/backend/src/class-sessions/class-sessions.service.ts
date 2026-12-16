@@ -1,3 +1,4 @@
+import { matchingWhiteboardLine, normalizeWhiteboardSearch, Role } from '@native-sfu/contracts';
 import { assertClassroomUploadSafe } from '../common/security/upload-scanner';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -83,6 +84,7 @@ import type {
   TeacherAnalyticsSummary,
   TeacherWeakTopicSignal,
   WhiteboardMemoryPage,
+  WhiteboardParticipation,
   WhiteboardMemoryPageSearchResponse,
   WhiteboardMemorySaveReason,
   WhiteboardMemorySnapshot,
@@ -112,6 +114,8 @@ import {
   ClassSessionMaterialMongoDocument,
   ClassSessionPostClassThreadStateDocument,
   ClassSessionPostClassThreadStateMongoDocument,
+  ClassSessionWhiteboardOperationDocument,
+  ClassSessionWhiteboardOperationMongoDocument,
   ClassSessionWhiteboardStateDocument,
   ClassSessionWhiteboardStateMongoDocument,
   ClassSessionWhiteboardVersionDocument,
@@ -304,6 +308,8 @@ export class ClassSessionsService {
     private readonly materials: Model<ClassSessionMaterialMongoDocument>,
     @InjectModel(ClassSessionPostClassThreadStateDocument.name)
     private readonly postClassThreadStates: Model<ClassSessionPostClassThreadStateMongoDocument>,
+    @InjectModel(ClassSessionWhiteboardOperationDocument.name)
+    private readonly whiteboardOperations: Model<ClassSessionWhiteboardOperationMongoDocument>,
     @InjectModel(ClassSessionWhiteboardStateDocument.name)
     private readonly whiteboardStates: Model<ClassSessionWhiteboardStateMongoDocument>,
     @InjectModel(ClassSessionWhiteboardVersionDocument.name)
@@ -2388,6 +2394,26 @@ export class ClassSessionsService {
     });
   }
 
+  async whiteboardParticipation(sessionId: string, batchId: string | undefined, user: AuthenticatedUser): Promise<WhiteboardParticipation> {
+    const resolution = await this.resolveSession(sessionId, batchId);
+    this.assertCanManageBatch(resolution.batch, user);
+    const scope = { sessionId: resolution.planned.id, batchId: resolution.batch.id };
+    const state = await this.whiteboardStates.findOne(scope, { lastOperationSeq: 1 });
+    if (!state?.lastOperationSeq) return { contributors: [], edits: 0 };
+    // A reserved sequence may not be applied yet. Only count committed student operations.
+    const contributors = await this.whiteboardOperations.aggregate<WhiteboardParticipation['contributors'][number]>([
+      { $match: { ...scope, operationSeq: { $lte: state.lastOperationSeq }, actorRole: { $in: [Role.PARTICIPANT, Role.VIEWER] },
+        'command.type': { $in: ['upsert', 'delete'] } } },
+      { $sort: { operationSeq: 1 } },
+      { $group: { _id: '$actorUserId', name: { $last: '$actorName' }, edits: { $sum: 1 },
+        strokes: { $sum: { $cond: [{ $eq: ['$command.element.type', 'stroke'] }, 1, 0] } },
+        pages: { $addToSet: '$command.pageId' }, lastEdit: { $max: '$createdAt' } } },
+      { $project: { _id: 0, name: 1, edits: 1, strokes: 1, slides: { $size: '$pages' }, lastEdit: { $toString: '$lastEdit' } } },
+      { $sort: { edits: -1, name: 1 } }
+    ]).exec();
+    return { contributors, edits: contributors.reduce((sum, row) => sum + row.edits, 0) };
+  }
+
   async searchWhiteboardPages(
     sessionId: string,
     batchId: string | undefined,
@@ -2396,7 +2422,7 @@ export class ClassSessionsService {
   ): Promise<WhiteboardMemoryPageSearchResponse> {
     const resolution = await this.resolveSession(sessionId, batchId);
     await this.assertCanReadClassSessionForResolution(resolution, user);
-    const search = this.cleanWhiteboardText(query ?? '', 80).toLowerCase();
+    const search = normalizeWhiteboardSearch(this.cleanWhiteboardText(query ?? '', 80));
     const role = this.payloadRole(user, resolution.batch);
     const allStates = await this.whiteboardStates.find({ batchId: resolution.batch.id }).sort({ updatedAt: -1 }).limit(50).exec();
     const states =
@@ -2408,20 +2434,20 @@ export class ClassSessionsService {
             return resolution.persisted?.status === 'live' || this.isPostClassWhiteboardPublished(state);
           })
         : allStates;
-    const results = states.flatMap((state) =>
-      state.pages
-        .filter((page) => !search || page.title.toLowerCase().includes(search) || page.tags.some((tag) => tag.toLowerCase().includes(search)))
-        .map((page) => ({
-          sessionId: state.sessionId,
-          batchId: state.batchId,
-          pageId: page.pageId,
-          title: page.title,
-          tags: page.tags,
-          order: page.order,
-          updatedAt: state.updatedAt.toISOString()
-        }))
-    );
-    return { results: results.slice(0, 100) };
+    const results: WhiteboardMemoryPageSearchResponse['results'] = [];
+    for (const state of states) {
+      const source = state.currentSnapshot?.['pages'];
+      const pages = new Map((Array.isArray(source) ? source as WhiteboardMemoryPage[] : []).map(page => [page.id, page]));
+      for (const page of state.pages) {
+        const snapshot = pages.get(page.pageId);
+        if (search && matchingWhiteboardLine({ title: page.title, tags: page.tags,
+          elements: snapshot?.elements ?? [], background: snapshot?.background }, search) === undefined) continue;
+        results.push({ sessionId: state.sessionId, batchId: state.batchId, pageId: page.pageId, title: page.title,
+          tags: page.tags, order: page.order, updatedAt: state.updatedAt.toISOString() });
+        if (results.length === 100) return { results };
+      }
+    }
+    return { results };
   }
 
   async shareMaterial(sessionId: string, materialId: string, batchId: string | undefined, user: AuthenticatedUser): Promise<ClassSessionMaterial> {

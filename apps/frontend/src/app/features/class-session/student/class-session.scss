@@ -10,8 +10,6 @@
   --student-edge: 24px;
   --student-control-height: 64px;
   --student-bottom-rail: calc(var(--student-edge) + var(--student-safe-bottom) + var(--student-control-height) + 18px);
-  --student-pip-width: clamp(180px, 22vw, 280px);
-  --student-pip-bottom: var(--student-bottom-rail);
   --student-stage-pad: 14px;
   --student-stage-pip-reserve: var(--student-stage-pad);
   --student-screen-safe-bottom: calc(var(--student-bottom-rail) + 24px);
@@ -286,69 +284,6 @@
   font-weight: 800;
 }
 
-.teacher-pip {
-  position: absolute;
-  right: 24px;
-  bottom: var(--student-pip-bottom);
-  z-index: 5;
-  width: var(--student-pip-width);
-  max-width: calc(100vw - (var(--student-edge) * 2));
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
-  background: #07110f;
-  box-shadow: 0 26px 90px rgba(0, 0, 0, 0.42);
-}
-
-.teacher-pip video,
-.pip-placeholder {
-  width: 100%;
-  height: 100%;
-}
-
-.teacher-pip video {
-  display: block;
-  object-fit: cover;
-}
-
-.pip-placeholder {
-  display: grid;
-  place-items: center;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--student-base) 92%, transparent), color-mix(in srgb, var(--student-live) 68%, transparent)),
-    #07110f;
-}
-
-.teacher-pip footer {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 30px;
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: rgba(7, 13, 11, 0.76);
-  color: var(--video-text);
-  font-size: 12px;
-  backdrop-filter: blur(12px);
-}
-
-.teacher-pip footer strong,
-.teacher-pip footer span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.teacher-pip footer span {
-  color: var(--student-live);
-  font-weight: 800;
-}
 
 .teacher-audio {
   display: none;
@@ -968,8 +903,6 @@
     --student-edge: 16px;
     --student-control-height: 164px;
     --student-bottom-rail: calc(var(--student-edge) + var(--student-safe-bottom) + var(--student-control-height) + 12px);
-    --student-pip-width: clamp(132px, 38vw, 176px);
-    --student-pip-bottom: calc(var(--student-bottom-rail) + 18px);
     --student-stage-pad: 10px;
     --student-stage-pip-reserve: var(--student-stage-pad);
     --student-screen-safe-bottom: calc(var(--student-bottom-rail) + 18px);
@@ -1008,12 +941,6 @@
     font-size: 12px;
   }
 
-  .teacher-pip {
-    right: 16px;
-    bottom: var(--student-pip-bottom);
-    width: var(--student-pip-width);
-    max-height: min(26dvh, 138px);
-  }
 
   .student-media-controls {
     left: 16px;
@@ -1121,8 +1048,6 @@
 @media (max-width: 560px) {
   .student-session-shell {
     --student-control-height: 190px;
-    --student-pip-width: clamp(118px, 40vw, 148px);
-    --student-pip-bottom: calc(var(--student-bottom-rail) + 12px);
   }
 
   .speaker-badge {
@@ -1145,15 +1070,7 @@
     height: 34px;
   }
 
-  .teacher-pip footer {
-    min-height: 24px;
-    padding: 4px 6px;
-    font-size: 12px;
-  }
 
-  .teacher-pip footer span {
-    display: none;
-  }
 
   .student-media-controls {
     grid-template-areas:
@@ -1171,8 +1088,6 @@
   .student-session-shell {
     --student-edge: 12px;
     --student-control-height: 176px;
-    --student-pip-width: clamp(104px, 34vw, 132px);
-    --student-pip-bottom: calc(var(--student-bottom-rail) + 10px);
     --student-stage-pad: 8px;
   }
 
@@ -1183,9 +1098,6 @@
     min-height: 42px;
   }
 
-  .teacher-pip {
-    right: 12px;
-  }
 
   .teacher-reconnect-banner {
     left: 12px;
@@ -1208,8 +1120,6 @@
     --student-edge: 10px;
     --student-control-height: 86px;
     --student-bottom-rail: calc(var(--student-edge) + var(--student-safe-bottom) + var(--student-control-height) + 10px);
-    --student-pip-width: clamp(112px, 18vw, 148px);
-    --student-pip-bottom: calc(var(--student-bottom-rail) + 8px);
     --student-screen-safe-bottom: calc(var(--student-bottom-rail) + 8px);
     --student-action-top: calc(10px + var(--student-safe-top));
   }
@@ -1224,14 +1134,7 @@
     padding: 4px 7px;
   }
 
-  .teacher-pip {
-    bottom: calc(var(--student-bottom-rail) + 4px);
-    max-height: min(24dvh, 96px);
-  }
 
-  .teacher-pip footer {
-    display: none;
-  }
 
   .student-prejoin-modal {
     grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1fr);
@@ -1301,7 +1204,6 @@
   --student-base: #0b7973;
   --student-action: #ff8f8f;
   --student-live: var(--lesson-live);
-  --student-pip-bottom: 12px;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: 'tools' 'stage' 'media';
 
@@ -1327,14 +1229,7 @@
     }
   }
   .teacher-reconnect-banner { grid-area: stage; z-index: 20; }
-  .teacher-pip {
-    grid-area: stage;
-    z-index: 15;
-    width: min(38vw, 250px, 44dvh);
-    right: 12px;
-    &.on-board { bottom: 76px; }
-    @media (max-width: 520px), (max-height: 500px) { footer { display: none; } }
-  }
+  .stage-camera { grid-area: stage; z-index: 15; }
   .student-whiteboard-drawer {
     grid-area: stage;
     z-index: 10;
@@ -1347,10 +1242,13 @@
   }
   .student-whiteboard-notice {
     margin: 0;
-    padding: 6px 14px;
+    padding: 6px 12px;
     font-size: 13px;
-    color: var(--lesson-text);
-    background: var(--lesson-stage);
+    line-height: 1.35;
+    text-align: center;
+    background: var(--ui-action-soft);
+    color: var(--accent-strong);
+    border-bottom: 1px solid var(--line-soft);
   }
   .stage-switch { display: flex; gap: 2px; }
   .student-whiteboard-button, .camera-preview, .student-leave-button { @include live.action; }

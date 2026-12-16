@@ -1770,6 +1770,36 @@ describe('ClassSessionsService', () => {
     expect(state?.snapshot.pages[0]?.title).toBe('Limits warmup');
   });
 
+  it('searches lesson content only in boards visible to the student and excludes private asset fields', async () => {
+    const { service, classSessions, studentEnrollments, whiteboardStates } = createService();
+    classSessions.findById.mockResolvedValue(persistedSession({ status: 'completed', roomId: 'room-1', completedAt: new Date() }));
+    studentEnrollments.isStudentHistoricallyEnrolledInBatch.mockResolvedValue(true);
+    const snapshot = whiteboardSnapshot();
+    snapshot.pages[0]!.elements.push({ type: 'equation', raw: 'x + y = 7' }, { type: 'file', dataUrl: 'binary-hidden' });
+    const states = [whiteboardStateDoc({ currentSnapshot: snapshot, publishedAt: new Date() }),
+      whiteboardStateDoc({ sessionId: 'another', currentSnapshot: snapshot })];
+    whiteboardStates.find.mockReturnValue({ sort: () => ({ limit: () => execResult(states) }) });
+    const find = (q: string) => service.searchWhiteboardPages(sessionId, 'batch-1', q, student());
+    expect((await find('x+y=7')).results.map(row => row.sessionId)).toEqual([sessionId]);
+    expect((await find('LiM X')).results).toHaveLength(1);
+    expect((await find('binary-hidden')).results).toEqual([]);
+    expect((await find('calculus')).results).toHaveLength(1);
+  });
+
+  it('limits board participation to the managing teacher and applied operations', async () => {
+    const { service, classSessions, whiteboardStates, whiteboardOperations } = createService();
+    classSessions.findById.mockResolvedValue(persistedSession({ status: 'live', roomId: 'room-1' }));
+    whiteboardStates.findOne.mockResolvedValue(whiteboardStateDoc({ lastOperationSeq: 17 }));
+    whiteboardOperations.aggregate.mockReturnValue(execResult([{ name: 'Ria', edits: 3 }, { name: 'Kim', edits: 1 }]));
+    await expect(service.whiteboardParticipation(sessionId, 'batch-1', student())).rejects.toThrow(ForbiddenException);
+    await expect(service.whiteboardParticipation(sessionId, 'batch-1', { ...teacher, sub: 'other' })).rejects.toThrow(ForbiddenException);
+    expect(whiteboardOperations.aggregate).not.toHaveBeenCalled();
+    expect((await service.whiteboardParticipation(sessionId, 'batch-1', teacher)).edits).toBe(4);
+    expect(whiteboardOperations.aggregate.mock.calls[0]![0][0].$match).toMatchObject({
+      sessionId, batchId: 'batch-1', operationSeq: { $lte: 17 }, actorRole: { $in: ['PARTICIPANT', 'VIEWER'] }
+    });
+  });
+
   it('creates a bounded whiteboard checkpoint version for the batch teacher', async () => {
     const { service, classSessions, whiteboardStates, whiteboardVersions } = createService();
     classSessions.findById.mockResolvedValue(persistedSession({ status: 'live', roomId: 'room-1' }));
@@ -2652,6 +2682,7 @@ describe('ClassSessionsService', () => {
       find: jest.Mock;
       findOneAndUpdate: jest.Mock;
     };
+    whiteboardOperations: { aggregate: jest.Mock };
     whiteboardStates: {
       findOne: jest.Mock;
       findOneAndUpdate: jest.Mock;
@@ -2773,6 +2804,7 @@ describe('ClassSessionsService', () => {
       find: jest.fn(() => execResult([])),
       findOneAndUpdate: jest.fn(async () => null)
     };
+    const whiteboardOperations = { aggregate: jest.fn() };
     const whiteboardStates = {
       findOne: jest.fn(async () => null),
       findOneAndUpdate: jest.fn(async () => null),
@@ -2970,6 +3002,7 @@ describe('ClassSessionsService', () => {
         attendanceSnapshots as never,
         materials as never,
         postClassThreadStates as never,
+        whiteboardOperations as never,
         whiteboardStates as never,
         whiteboardVersions as never,
         assignments as never,
@@ -2989,6 +3022,7 @@ describe('ClassSessionsService', () => {
       attendanceSnapshots,
       materials,
       postClassThreadStates,
+      whiteboardOperations,
       whiteboardStates,
       whiteboardVersions,
       assignments,

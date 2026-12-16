@@ -5,13 +5,14 @@ import { isDialogBackdropClick } from '../../../shared/confirm-dialog/dialog-bac
 import { WhiteboardSourceControl, type ClassroomWhiteboardSource } from '../../../shared/whiteboard-source/whiteboard-source';
 import { DeviceSetupDialogComponent } from '../../../shared/device-setup/device-setup-dialog';
 import { ClassroomConnectionTools } from '../../../shared/classroom-connection-tools/classroom-connection-tools';
-import { firstValueFrom, type Observable } from 'rxjs';
+import { firstValueFrom, type Observable, Subject, timeout } from 'rxjs';
 import { LessonRecordingService } from '../../../core/services/lesson-recording.service';
 import { ClassroomRecoveryStore } from '../../../core/services/classroom-recovery-store';
 import { isDesktopSession } from '../../../core/services/desktop-bridge';
 import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
+  WhiteboardParticipation,
   ClassSessionLifecycleEvent,
   ClassSessionRecordingEvent,
   ClassStudentSpeakEvent,
@@ -27,6 +28,7 @@ import type {
   WhiteboardCommand as WireWhiteboardCommand,
   WhiteboardCommandEvent,
   WhiteboardControlEvent,
+  WhiteboardViewport,
   WhiteboardCursorEvent,
   WhiteboardLockEvent,
   WhiteboardMemorySaveReason,
@@ -42,6 +44,8 @@ import { WebRtcService, type DeviceOption } from '../../../core/services/webrtc.
 import { MediaStreamDirective } from '../../../shared/media-stream/media-stream.directive';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardCursor, type WhiteboardElementRef } from '../../../shared/whiteboard/whiteboard';
+import { DatePipe } from '@angular/common';
+import { LessonCamera } from '../lesson-camera';
 import { ClassroomTools } from '../classroom-tools';
 import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { SessionChat } from '../session-chat/session-chat';
@@ -129,7 +133,7 @@ interface StudentWhiteboardAttempt {
 @Component({
   selector: 'sfu-teacher-class-session',
   standalone: true,
-  imports: [ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, Whiteboard, MediaStreamDirective],
+  imports: [DatePipe, LessonCamera, ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, Whiteboard, MediaStreamDirective],
   templateUrl: './class-session.html',
   styleUrl: './class-session.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -188,6 +192,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   private whiteboardMemoryReady = false;
   private whiteboardMemoryRequestId = 0;
   private whiteboardMemoryLoadEvents: WhiteboardCommandEvent[] | null = null;
+  private readonly appliedBoardCommands = new Subject<WhiteboardCommandEvent>();
   private whiteboardSyncTail: Promise<void> = Promise.resolve();
   private whiteboardEditRevision = 0;
   protected readonly whiteboardSaveConflict = signal(false);
@@ -251,6 +256,24 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly mediaMenuOpen = signal(false);
   protected readonly confirmationDialog = signal<ConfirmationDialog | null>(null);
   protected readonly chatDisplayName = computed(() => this.auth.user()?.name ?? 'Teacher');
+  protected readonly boardActivity = signal<WhiteboardParticipation | null>(null);
+  protected readonly activityBusy = signal(false);
+  protected readonly activityError = signal('');
+
+  protected async loadBoardActivity(): Promise<void> {
+    const session = this.session();
+    if (!session || !this.sessionLive() || this.activityBusy()) return;
+    this.activityBusy.set(true);
+    this.activityError.set('');
+    try {
+      const data = await firstValueFrom(this.classSessions.whiteboardParticipation(session.sessionId, session.batchId));
+      if (!this.destroyed && session.sessionId === this.session()?.sessionId) this.boardActivity.set(data);
+    } catch {
+      this.boardActivity.set(null);
+      this.activityError.set('Unable to load activity. Try again.');
+    } finally { this.activityBusy.set(false); }
+  }
+
   protected readonly participationRequests = computed(() =>
     this.raisedHandCount() + (this.store.room()?.participants.filter(person => person.screenShareRequested).length ?? 0)
   );
@@ -441,6 +464,12 @@ export class TeacherClassSession implements OnInit, OnDestroy {
         role: participant.role
       }))
   );
+  protected readonly teachingCamera = computed(() => {
+    if (!this.cameraPublished() || !this.sessionLive() || this.audioOnlyPreparation()) return null;
+    const live = this.store.room()?.producers.some(p => p.kind === 'video' && p.status === 'live' &&
+      p.participantId === this.store.localParticipantId());
+    return live && this.cameraPreviewReady() ? this.webrtc.localStream() : null;
+  });
   protected readonly mediaStatusLabel = computed(() => {
     if (this.joiningRoom()) return 'Joining room';
     if (this.publishingCamera()) return 'Publishing camera';
@@ -512,6 +541,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     void this.lessonRecorder.stop().catch(() => undefined);
     void window.classroomDesktop?.setClassActive(false);
     this.destroyed = true;
+    this.appliedBoardCommands.complete();
     this.clearWhiteboardAutosaveTimer();
     void this.saveWhiteboardMemory('autosave', false).catch(() => null);
     this.unwatchSession();
@@ -675,7 +705,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     try {
       const event = await this.socket.emitAck('whiteboard:revoke-control', { roomId, participantId });
       this.applyWhiteboardControlEvent(event);
-      this.mediaNotice.set('Whiteboard control revoked.');
+      this.mediaNotice.set('Turn ended. The student’s work stays on the board.');
     } catch (error) {
       this.mediaError.set(error instanceof Error ? error.message : 'Unable to revoke whiteboard control.');
     } finally {
@@ -703,6 +733,41 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     }
   }
 
+  protected readonly turnPending = computed(() => this.isParticipantActionPending(this.whiteboardControllerParticipantId(), 'whiteboard'));
+  protected readonly turnLabel = computed(() => this.whiteboardLocked() ? 'Paused' : this.whiteboardControllerPermissionLabel());
+  protected readonly attemptSummary = computed(() => {
+    const attempt = this.studentWhiteboardAttempt();
+    if (!attempt) return '';
+    const changes = this.studentWhiteboardAttemptCount();
+    const count = changes === 1 ? '1 new item' : (changes ? changes + ' new items' : 'No new items');
+    switch (attempt.status) {
+      case 'cleared': return 'New items cleared';
+      case 'kept': return 'Work kept on the board';
+      case 'saved': return 'PDF shared · ' + count;
+      default: return count;
+    }
+  });
+
+  protected confirmClearStudentAttempt(): void {
+    const attempt = this.studentWhiteboardAttempt();
+    if (!attempt?.elementRefs.length || this.whiteboardAttemptSaving()) return;
+    const count = attempt.elementRefs.length;
+    this.openConfirmation({
+      title: 'Clear this attempt?',
+      message: 'Remove ' + count + (count === 1 ? ' new item' : ' new items') + ' added by ' + attempt.studentName +
+        '? Earlier work will stay on the board. Edits to existing items will remain.',
+      variant: 'danger',
+      confirmLabel: 'Clear attempt',
+      cancelLabel: 'Cancel',
+      pendingLabel: 'Clearing…'
+    }, async () => {
+      if (this.studentWhiteboardAttempt() !== attempt) {
+        throw new Error('The attempt changed. Cancel and review the latest work before clearing it.');
+      }
+      await this.clearStudentWhiteboardAttempt();
+    });
+  }
+
   protected keepStudentWhiteboardAttempt(): void {
     const attempt = this.studentWhiteboardAttempt();
     if (!attempt) {
@@ -711,6 +776,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     this.studentWhiteboardAttempt.set({
       ...attempt,
       status: 'kept',
+      baselineKeys: [...attempt.baselineKeys, ...attempt.elementRefs.map(ref => this.whiteboardElementRefKey(ref))],
       endedAt: attempt.endedAt ?? new Date().toISOString(),
       elementRefs: []
     });
@@ -754,9 +820,8 @@ export class TeacherClassSession implements OnInit, OnDestroy {
         `class-session-${session.sessionNumber}-${safeName}-whiteboard-attempt`,
         `${attempt.studentName} whiteboard attempt saved and shared with students.`
       );
-      if (!saved) {
-        return;
-      }
+      // A new grant or stroke may arrive while the PDF uploads.
+      if (!saved || this.studentWhiteboardAttempt() !== attempt) return;
       this.studentWhiteboardAttempt.set({
         ...attempt,
         status: 'saved',
@@ -800,6 +865,13 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected handleTeacherWhiteboardStateChanged(): void {
     this.whiteboardEditRevision += 1;
     this.scheduleWhiteboardAutosave();
+  }
+
+  protected shareTeacherView(viewport: WhiteboardViewport): void {
+    const roomId = this.currentRoomId();
+    if (!roomId || !this.sessionLive() || !this.roomJoined()) return;
+    // Navigating is transient. Reconnecting must not replay old pan gestures.
+    void this.socket.emitAck('whiteboard:viewport', { roomId, viewport }).catch(() => undefined);
   }
 
   protected handleTeacherWhiteboardCursor(cursor: WhiteboardCursor): void {
@@ -1379,7 +1451,10 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     }).finally(() => this.whiteboardMemoryBusy.set(false));
   }
 
-  private async uploadWhiteboardNotes(fileBaseName: string, successNotice: string): Promise<boolean> {
+  protected readonly shareStudyPack = (file: { fileName: string; blob: Blob }) =>
+    this.uploadWhiteboardNotes('study-notes', 'Study notes shared with the class.', file);
+
+  private async uploadWhiteboardNotes(fileBaseName: string, successNotice: string, prepared?: { fileName: string; blob: Blob }): Promise<boolean> {
     const session = this.session();
     if (!session || !this.sessionLive() || !this.teacherCanUploadMaterials() || this.attachingWhiteboardNotes()) {
       return Promise.resolve(false);
@@ -1387,7 +1462,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     this.attachingWhiteboardNotes.set(true);
     let exported;
     try {
-      exported = await this.whiteboard?.exportAllPagesPdfBlob(fileBaseName);
+      exported = prepared ?? await this.whiteboard?.exportAllPagesPdfBlob(fileBaseName);
     } catch (error) {
       this.attachingWhiteboardNotes.set(false);
       this.mediaError.set(error instanceof Error ? error.message : 'Unable to export whiteboard notes.');
@@ -1412,7 +1487,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
             void this.materialsPanel?.reload();
             this.mediaNotice.set('Whiteboard notes attached to class materials.');
             this.attachingWhiteboardNotes.set(false);
-            resolve(true);
+            resolve(!prepared);
             return;
           }
           this.classSessions.shareMaterial(session.sessionId, material.materialId, { batchId: session.batchId }).subscribe({
@@ -2675,14 +2750,23 @@ export class TeacherClassSession implements OnInit, OnDestroy {
         if (reason !== 'autosave') this.whiteboardMemoryNotice.set('Board memory saved.');
         return state;
       } catch (error) {
-        const current = this.whiteboardMemoryState();
-        // A contiguous student command can arrive while the snapshot request is in flight.
-        // Defer background compaction until queued commands finish; unknown writes still require recovery.
-        if (reason === 'autosave' && (error as { status?: number })?.status === 409 &&
-          !this.whiteboardSaveConflict() && current && (current.lastOperationSeq ?? 0) > guard.expectedLastOperationSeq &&
-          current.snapshotVersion > guard.expectedSnapshotVersion && revision !== this.whiteboardEditRevision) {
-          this.scheduleWhiteboardAutosave();
-          return null;
+        if (reason === 'autosave' && (error as { status?: number })?.status === 409 && !this.whiteboardSaveConflict()) {
+          // A student's operation may have reached storage just before the HTTP save.
+          // Only a contiguous command applied to this board can resolve that race.
+          const writer = this.whiteboardControllerParticipantId();
+          let current = this.whiteboardMemoryState();
+          if (writer && !this.destroyed && current?.snapshotVersion === guard.expectedSnapshotVersion) {
+            const next = await firstValueFrom(this.appliedBoardCommands.pipe(timeout(750))).catch(() => null);
+            if (next?.participantId === writer && next.operationSeq === guard.expectedLastOperationSeq + 1) {
+              current = this.whiteboardMemoryState();
+            }
+          }
+          const operations = (current?.lastOperationSeq ?? 0) - guard.expectedLastOperationSeq;
+          if (!this.destroyed && !this.whiteboardSaveConflict() && operations > 0 && current &&
+              current.snapshotVersion === guard.expectedSnapshotVersion + operations && revision !== this.whiteboardEditRevision) {
+            this.scheduleWhiteboardAutosave();
+            return null;
+          }
         }
         this.whiteboardMemorySaveState.set('failed');
         if ((error as { status?: number })?.status === 409) {
@@ -2762,6 +2846,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     this.trackStudentWhiteboardCommand(event.participantId, command);
     this.whiteboard?.applyCommand(command);
     this.whiteboard?.requestCaptureFrame();
+    this.appliedBoardCommands.next(event);
     this.scheduleWhiteboardAutosave();
   }
 
@@ -2862,17 +2947,15 @@ export class TeacherClassSession implements OnInit, OnDestroy {
 
   private trackStudentWhiteboardCommand(participantId: string, command: WhiteboardCommand): void {
     const attempt = this.studentWhiteboardAttempt();
-    if (!attempt || attempt.participantId !== participantId || attempt.status !== 'active') {
+    if (!attempt || attempt.participantId !== participantId || this.whiteboardControllerParticipantId() !== participantId) {
       return;
     }
     if (command.type === 'clear') {
       return;
     }
     if (command.type === 'delete') {
-      this.studentWhiteboardAttempt.set({
-        ...attempt,
-        elementRefs: attempt.elementRefs.filter((ref) => ref.elementId !== command.elementId)
-      });
+      const elementRefs = attempt.elementRefs.filter(ref => ref.elementId !== command.elementId || (!!command.pageId && ref.pageId !== command.pageId));
+      if (elementRefs.length !== attempt.elementRefs.length) this.studentWhiteboardAttempt.set({ ...attempt, elementRefs });
       return;
     }
     if (command.type !== 'upsert') return;
@@ -2883,6 +2966,8 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     }
     this.studentWhiteboardAttempt.set({
       ...attempt,
+      status: 'active',
+      endedAt: undefined,
       elementRefs: [...attempt.elementRefs, ref]
     });
   }

@@ -839,6 +839,28 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     });
   }
 
+  @SubscribeMessage('whiteboard:viewport')
+  shareWhiteboardViewport(
+    @ConnectedSocket() socket: SfuSocket,
+    @MessageBody() request: Parameters<ClientToServerEvents['whiteboard:viewport']>[0],
+    @WsAck() ack: SocketAck<{ roomId: string }>
+  ): Promise<void> {
+    return socketAck(ack, async () => {
+      const { roomId, viewport } = request;
+      if (!viewport || typeof viewport.pageId !== 'string' || !viewport.pageId.trim() || viewport.pageId.length > 256 ||
+          ![viewport.x, viewport.y, viewport.zoom].every(Number.isFinite) || Math.abs(viewport.x) > 1e7 ||
+          Math.abs(viewport.y) > 1e7 || viewport.zoom <= 0 || viewport.zoom > 3) {
+        throw new BadRequestException('Invalid whiteboard view.');
+      }
+      // Refresh resolves the active room's admitted targets and checks moderator access.
+      const { targets, event } = await this.rooms.refreshWhiteboard(roomId, this.requireParticipant(socket));
+      const { pageId, x, y, zoom } = viewport;
+      await this.emitTargetedRoomEvent(roomId, targets.filter(target => target.participantId !== event.participantId),
+        'whiteboard:viewport', { roomId, viewport: { pageId, x, y, zoom } });
+      return { roomId };
+    });
+  }
+
   @SubscribeMessage('whiteboard:command')
   sendWhiteboardCommand(
     @ConnectedSocket() socket: SfuSocket,
@@ -1353,7 +1375,7 @@ function socketRateBucket(event: string): SocketRateBucket {
   if (event.startsWith('transport:') || event.startsWith('producer:') || event.startsWith('consumer:') || event.startsWith('screen:')) {
     return 'media';
   }
-  if (event === 'whiteboard:cursor' || event === 'class:activity') {
+  if (event === 'whiteboard:cursor' || event === 'whiteboard:viewport' || event === 'class:activity') {
     return 'realtime';
   }
   return 'default';

@@ -1,0 +1,38 @@
+<dialog #dialog aria-labelledby="notes-heading" (close)="closed.emit()">
+  <header>
+    <div><h2 id="notes-heading">Study notes</h2>
+      <span>Teacher draft · {{ slideCount() }} {{ slideCount() === 1 ? 'slide' : 'slides' }}</span>
+    </div>
+    <button type="button" class="close" aria-label="Close study notes" (click)="dialog.close()">×</button>
+  </header>
+  <section>
+    <p>Review the suggestions from the board’s typed content. The PDF includes all slides, including handwriting and images.</p>
+    @for (field of fields; track field[0]) {
+      <label>
+        <span>{{ field[1] }}</span>
+        <textarea [rows]="field[0] === 'topics' ? 1 : 3" [value]="edits()[field[0]] ?? draft()[field[0]]"
+          [disabled]="busy()" placeholder="Add your own or leave blank to omit"
+          (input)="update(field[0], $any($event.target).value)"></textarea>
+      </label>
+    }
+  </section>
+  <footer>
+    @if (changed()) {
+      <p role="status">The board changed. Refresh the slides and suggestions to continue. Your edits will stay.</p>
+      <button type="button" [disabled]="busy()" (click)="confirming.set(false); refresh.emit()">Refresh slides</button>
+    } @else {
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (notice()) { <p role="status">{{ notice() }}</p> }
+      @if (confirming()) {
+        <p role="status">Share these notes and all {{ slideCount() }} slides with the class in Materials?</p>
+        <button type="button" (click)="confirming.set(false)">Cancel</button>
+        <button type="button" class="primary" (click)="submit(true)">Confirm sharing</button>
+      } @else {
+        <button type="button" [disabled]="busy()" (click)="submit(false)">Download PDF</button>
+        @if (canShare()) {
+          <button type="button" class="primary" [disabled]="busy()" (click)="submit(true)">Share with class</button>
+        }
+      }
+    }
+  </footer>
+</dialog>

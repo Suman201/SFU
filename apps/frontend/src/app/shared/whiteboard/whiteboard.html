@@ -1,6 +1,6 @@
-<section class="whiteboard-pane" [class.presentation-mode]="presentationModeEnabled()" aria-label="Class whiteboard">
-  <div class="whiteboard-toolbar" role="group" aria-label="Whiteboard tools">
-    <div class="tool-ribbon">
+<section class="whiteboard-pane" [class.viewer-mode]="studentView() && readOnly()" [class.presentation-mode]="presentationModeEnabled()" [class.clean-stage]="controlsHidden()" aria-label="Class whiteboard">
+  <div class="whiteboard-toolbar" [class.compact-tools]="compactToolbar() && !readOnly()" role="group" aria-label="Whiteboard tools">
+    <div class="tool-ribbon" (click)="onRibbonAction($event)">
       <div class="ribbon-row">
         <div class="tool-cluster" role="group" aria-label="Board and history">
           <div class="menu-group-container">
@@ -17,17 +17,19 @@
             @if (menuOpen()) {
             <div class="shape-dropdown-overlay" (click)="menuOpen.set(false)"></div>
             <div class="menu-dropdown" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
-              <div class="menu-section-label">History &amp; View</div>
-              <button class="menu-item" type="button" [disabled]="readOnly() || !canUndo()" (click)="undo(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-                <span>Undo</span>
-                <kbd class="menu-kbd">Ctrl+Z</kbd>
-              </button>
-              <button class="menu-item" type="button" [disabled]="readOnly() || !canRedo()" (click)="redo(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
-                <span>Redo</span>
-                <kbd class="menu-kbd">Ctrl+Y</kbd>
-              </button>
+              <div class="menu-section-label">{{ readOnly() ? 'View' : 'History and view' }}</div>
+              @if (!readOnly()) {
+                <button class="menu-item" type="button" [disabled]="readOnly() || !canUndo()" (click)="undo(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                  <span>Undo</span>
+                  <kbd class="menu-kbd">Ctrl+Z</kbd>
+                </button>
+                <button class="menu-item" type="button" [disabled]="readOnly() || !canRedo()" (click)="redo(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+                  <span>Redo</span>
+                  <kbd class="menu-kbd">Ctrl+Y</kbd>
+                </button>
+              }
               <button class="menu-item" type="button" (click)="resetView(); menuOpen.set(false)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                 <span>Reset View ({{ zoomPercent() }})</span>
@@ -40,125 +42,141 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 <span>Zoom Out</span>
               </button>
-              <label class="menu-select-row">
-                <span class="menu-row-title">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M3 20 17 6"/><path d="M12 20a9 9 0 0 0-2.6-6.4"/></svg>
-                  Angle snap
-                </span>
-                <select [value]="angleSnapDegrees()" aria-label="Angle snap increment" (change)="setAngleSnapDegrees($event)">
-                  @for (option of angleSnapOptions; track option) {
-                  <option [value]="option" [selected]="option === angleSnapDegrees()">{{ option === 0 ? 'Off' : option + '°' }}</option>
-                  }
-                </select>
-              </label>
-              <button class="menu-item" type="button" (click)="toggleMeasurements(); $event.stopPropagation()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
-                <span>{{ showMeasurements() ? 'Hide' : 'Show' }} measurements</span>
-              </button>
+              @if (canOpenShapeLibrary()) {
+                <label class="menu-select-row">
+                  <span class="menu-row-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M3 20 17 6"/><path d="M12 20a9 9 0 0 0-2.6-6.4"/></svg>
+                    Angle snap
+                  </span>
+                  <select [value]="angleSnapDegrees()" aria-label="Angle snap increment" (change)="setAngleSnapDegrees($event)">
+                    @for (option of angleSnapOptions; track option) {
+                    <option [value]="option" [selected]="option === angleSnapDegrees()">{{ option === 0 ? 'Off' : option + '°' }}</option>
+                    }
+                  </select>
+                </label>
+                <button class="menu-item" type="button" (click)="toggleMeasurements(); $event.stopPropagation()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+                  <span>{{ showMeasurements() ? 'Hide' : 'Show' }} measurements</span>
+                </button>
+              }
+              @if (!studentView() && canManagePages() && canExportBoard()) {
+                <button class="menu-item" type="button" (click)="openStudy()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6M14 3v5h5"/></svg>
+                  <span>Study notes</span>
+                </button>
+              }
               @if (allowPresentationMode()) {
               <button class="menu-item" type="button" [disabled]="readOnly()" (click)="enterPresentationMode(); menuOpen.set(false)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 <span>Presentation mode</span>
               </button>
               }
-              <button class="menu-item" type="button" [disabled]="readOnly()" (click)="openMathTools(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4H6l7 8-7 8h12"/></svg>
-                <span>Math tools</span>
-              </button>
-              <button class="menu-item" type="button" [disabled]="readOnly()" (click)="toolbarSettingsOpen.set(true); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-                <span>Customize toolbar...</span>
-              </button>
+              @if (canUseTool('equation')) {
+                <button class="menu-item" type="button" [disabled]="readOnly()" (click)="openMathTools(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4H6l7 8-7 8h12"/></svg>
+                  <span>Math tools</span>
+                </button>
+              }
+              @if (canCustomizeToolbar()) {
+                <button class="menu-item" type="button" [disabled]="readOnly()" (click)="toolbarSettingsOpen.set(true); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                  <span>Customize toolbar...</span>
+                </button>
+              }
               @if (allowSubjectTemplates()) {
               <button class="menu-item" type="button" [disabled]="readOnly()" (click)="openSubjectTemplates(); menuOpen.set(false)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                 <span>Subject templates</span>
               </button>
               }
-              <hr class="menu-divider">
-              <div class="menu-section-label">Import &amp; Page</div>
-              <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerFileImport(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                <span>Import image/PDF object</span>
-              </button>
-              <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerBackgroundImport(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                <span>{{ activePage().background ? 'Replace' : 'Add' }} page background</span>
-              </button>
-              <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerPdfPageImport(); menuOpen.set(false)">
-                <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
-                <span>{{ assetImporting() ? 'Importing PDF...' : 'Import PDF pages' }}</span>
-              </button>
-              <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerSlideImageImport(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8"/></svg>
-                <span>{{ assetImporting() ? 'Importing slides...' : 'Import slide images' }}</span>
-              </button>
-              <p class="menu-help" role="note">Export PowerPoint files as PDF or slide images first.</p>
-              <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="fitAssetToPage(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                <span>Fit asset to page</span>
-              </button>
-              <button class="menu-item" type="button" [disabled]="!canImportAssets() || !activePage().background || assetImporting()"
-                (click)="resetPageBackground(); menuOpen.set(false)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                <span>Reset page background</span>
-              </button>
-              <hr class="menu-divider">
-              <div class="menu-section-label">Export</div>
-              <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportPng(); menuOpen.set(false)">
-                <span class="menu-file-badge png" aria-hidden="true">PNG</span>
-                <span>Export page PNG</span>
-              </button>
-              <label class="menu-select-row">
-                <span class="menu-row-title">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                  PDF mode
-                </span>
-                <select [value]="pdfExportMode()" aria-label="PDF export mode" (change)="setPdfExportMode($event)">
-                  @for (option of pdfExportOptions; track option.id) {
-                  <option [value]="option.id" [selected]="option.id === pdfExportMode()">{{ option.label }}</option>
-                  }
-                </select>
-              </label>
-              <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportPdf(); menuOpen.set(false)">
-                <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
-                <span>Export page PDF</span>
-              </button>
-              <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportAllPagesPdf(); menuOpen.set(false)">
-                <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
-                <span>Export all pages</span>
-              </button>
-              <div class="export-pages-panel" aria-label="Select pages to export">
-                <div class="export-pages-panel-head">
-                  <span>Select pages</span>
-                  <div>
-                    <button type="button" [disabled]="!canExportBoard()" (click)="selectAllExportPages(); $event.stopPropagation()">All</button>
-                    <button type="button" [disabled]="!selectedExportPages().length" (click)="clearExportPageSelection(); $event.stopPropagation()">Clear</button>
-                  </div>
-                </div>
-                <div class="export-page-list">
-                  @for (page of pages(); track page.id) {
-                  <label class="export-page-option">
-                    <input
-                      type="checkbox"
-                      [checked]="selectedExportPageIds().includes(page.id)"
-                      [disabled]="!canExportBoard()"
-                      (change)="toggleExportPage(page.id)"
-                    />
-                    <span>{{ page.title }}</span>
-                  </label>
-                  }
-                </div>
-                <button
-                  class="menu-item selected-pages-export"
-                  type="button"
-                  [disabled]="!canExportSelectedPages()"
-                  (click)="exportSelectedPagesPdf(); menuOpen.set(false)"
-                >
-                  <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
-                  <span>Export selected</span>
+              @if (canImportAssets()) {
+                <hr class="menu-divider">
+                <div class="menu-section-label">Import &amp; Page</div>
+                <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerFileImport(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <span>Import image/PDF object</span>
                 </button>
-              </div>
+                <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerBackgroundImport(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span>{{ activePage().background ? 'Replace' : 'Add' }} page background</span>
+                </button>
+                <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerPdfPageImport(); menuOpen.set(false)">
+                  <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
+                  <span>{{ assetImporting() ? 'Importing PDF...' : 'Import PDF pages' }}</span>
+                </button>
+                <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="triggerSlideImageImport(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8"/></svg>
+                  <span>{{ assetImporting() ? 'Importing slides...' : 'Import slide images' }}</span>
+                </button>
+                <p class="menu-help" role="note">Export PowerPoint files as PDF or slide images first.</p>
+                <button class="menu-item" type="button" [disabled]="!canImportAssets() || assetImporting()" (click)="fitAssetToPage(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  <span>Fit asset to page</span>
+                </button>
+                <button class="menu-item" type="button" [disabled]="!canImportAssets() || !activePage().background || assetImporting()"
+                  (click)="resetPageBackground(); menuOpen.set(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  <span>Reset page background</span>
+                </button>
+              }
+              @if (canExportBoard()) {
+                <hr class="menu-divider">
+                <div class="menu-section-label">Export</div>
+                <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportPng(); menuOpen.set(false)">
+                  <span class="menu-file-badge png" aria-hidden="true">PNG</span>
+                  <span>Export page PNG</span>
+                </button>
+                <label class="menu-select-row">
+                  <span class="menu-row-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    PDF mode
+                  </span>
+                  <select [value]="pdfExportMode()" aria-label="PDF export mode" (change)="setPdfExportMode($event)">
+                    @for (option of pdfExportOptions; track option.id) {
+                    <option [value]="option.id" [selected]="option.id === pdfExportMode()">{{ option.label }}</option>
+                    }
+                  </select>
+                </label>
+                <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportPdf(); menuOpen.set(false)">
+                  <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
+                  <span>Export page PDF</span>
+                </button>
+                <button class="menu-item" type="button" [disabled]="!canExportBoard()" (click)="exportAllPagesPdf(); menuOpen.set(false)">
+                  <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
+                  <span>Export all pages</span>
+                </button>
+                <div class="export-pages-panel" aria-label="Select pages to export">
+                  <div class="export-pages-panel-head">
+                    <span>Select pages</span>
+                    <div>
+                      <button type="button" [disabled]="!canExportBoard()" (click)="selectAllExportPages(); $event.stopPropagation()">All</button>
+                      <button type="button" [disabled]="!selectedExportPages().length" (click)="clearExportPageSelection(); $event.stopPropagation()">Clear</button>
+                    </div>
+                  </div>
+                  <div class="export-page-list">
+                    @for (page of pages(); track page.id) {
+                    <label class="export-page-option">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedExportPageIds().includes(page.id)"
+                        [disabled]="!canExportBoard()"
+                        (change)="toggleExportPage(page.id)"
+                      />
+                      <span>{{ page.title }}</span>
+                    </label>
+                    }
+                  </div>
+                  <button
+                    class="menu-item selected-pages-export"
+                    type="button"
+                    [disabled]="!canExportSelectedPages()"
+                    (click)="exportSelectedPagesPdf(); menuOpen.set(false)"
+                  >
+                    <span class="menu-file-badge pdf" aria-hidden="true">PDF</span>
+                    <span>Export selected</span>
+                  </button>
+                </div>
+              }
             </div>
             }
           </div>
@@ -217,56 +235,63 @@
             <button class="tray-toggle" type="button" aria-label="Board tools" [attr.aria-expanded]="toolTray() === 'board'"
               (click)="toggleToolTray('board')">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h7m5 0h6M3 17h12m5 0h1"/><circle cx="12.5" cy="7" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/></svg>
-              <span>Board tools</span>
+              <span>{{ compactToolbar() ? 'More' : 'Board tools' }}</span>
             </button>
-            <div class="toolbar-settings-container">
-              <button class="icon-button tool-button toolbar-gear-btn" type="button"
-                aria-label="Customize toolbar" title="Customize header &amp; board tools"
-                [class.active]="toolbarSettingsOpen()" [attr.aria-expanded]="toolbarSettingsOpen()"
-                (mouseenter)="showTooltip($event, 'Toolbar Settings')" (mouseleave)="hideTooltip()"
-                (click)="toggleToolbarSettings($event); hideTooltip()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
-                </svg>
-              </button>
+            @if (canCustomizeToolbar()) {
+              <div class="toolbar-settings-container">
+                <button class="icon-button tool-button toolbar-gear-btn" type="button"
+                  aria-label="Customize toolbar" title="Customize header &amp; board tools"
+                  [class.active]="toolbarSettingsOpen()" [attr.aria-expanded]="toolbarSettingsOpen()"
+                  (mouseenter)="showTooltip($event, 'Toolbar Settings')" (mouseleave)="hideTooltip()"
+                  (click)="toggleToolbarSettings($event); hideTooltip()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                  </svg>
+                </button>
 
-              @if (toolbarSettingsOpen()) {
-              <div class="shape-dropdown-overlay" (click)="toolbarSettingsOpen.set(false)"></div>
-              <div class="toolbar-settings-popover" role="dialog" aria-label="Customize toolbar layout"
-                (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
-                <div class="pen-popover-header">
-                  <span class="pen-popover-title">Toolbar Layout</span>
-                  <button type="button" class="settings-reset-btn" (click)="resetToolbarPlacements()">Reset</button>
-                </div>
-                <p class="settings-subtitle">Choose whether each tool stays pinned on the top header or lives under Board tools.</p>
-                <div class="settings-groups-scroll">
-                  @for (cat of ['Ink & Writing', 'Draw & Content', 'Board Utilities']; track cat) {
-                  <div class="settings-category">
-                    <div class="settings-cat-label">{{ cat }}</div>
-                    @for (item of toolbarItemsByCategory($any(cat)); track item.id) {
-                    <div class="settings-tool-row">
-                      <span class="settings-tool-name">{{ item.label }}</span>
-                      <div class="settings-placement-seg" [attr.aria-label]="item.label + ' location'">
-                        <button type="button" [class.active]="isToolInHeader(item.id)" (click)="setToolPlacement(item.id, 'header')">Header</button>
-                        <button type="button" [class.active]="isToolInBoard(item.id)" (click)="setToolPlacement(item.id, 'board')">Board tools</button>
+                @if (toolbarSettingsOpen()) {
+                <div class="shape-dropdown-overlay" (click)="toolbarSettingsOpen.set(false)"></div>
+                <div class="toolbar-settings-popover" role="dialog" aria-label="Customize toolbar layout"
+                  (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                  <div class="pen-popover-header">
+                    <span class="pen-popover-title">Toolbar Layout</span>
+                    <button type="button" class="settings-reset-btn" (click)="resetToolbarPlacements()">Reset</button>
+                  </div>
+                  <p class="settings-subtitle">Choose whether each tool stays pinned on the top header or lives under Board tools.</p>
+                  <div class="settings-groups-scroll">
+                    @for (cat of ['Ink & Writing', 'Draw & Content', 'Board Utilities']; track cat) {
+                    <div class="settings-category">
+                      <div class="settings-cat-label">{{ cat }}</div>
+                      @for (item of toolbarItemsByCategory($any(cat)); track item.id) {
+                      <div class="settings-tool-row">
+                        <span class="settings-tool-name">{{ item.label }}</span>
+                        <div class="settings-placement-seg" [attr.aria-label]="item.label + ' location'">
+                          <button type="button" [class.active]="isToolInHeader(item.id)" (click)="setToolPlacement(item.id, 'header')">Header</button>
+                          <button type="button" [class.active]="isToolInBoard(item.id)" (click)="setToolPlacement(item.id, 'board')">Board tools</button>
+                        </div>
                       </div>
+                      }
                     </div>
                     }
                   </div>
-                  }
+                  <div class="settings-popover-footer">
+                    <button type="button" class="settings-done-btn" (click)="toolbarSettingsOpen.set(false)">Done</button>
+                  </div>
                 </div>
-                <div class="settings-popover-footer">
-                  <button type="button" class="settings-done-btn" (click)="toolbarSettingsOpen.set(false)">Done</button>
-                </div>
+                }
               </div>
-              }
-            </div>
+            }
           </div>
         </div>
       }
+      <ng-content select="[boardTurn]" />
     </div>
     @if (!readOnly()) {
-      <div class="tool-tray" role="group" aria-label="Board tools drawer" [hidden]="toolTray() !== 'board'">
+      @if (compactToolbar() && toolTray() === 'board') {
+        <div class="tray-backdrop" (click)="closeCompactTray(true)"></div>
+      }
+      <div class="tool-tray" (click)="onTrayAction($event)" role="group" aria-label="Board tools drawer" [hidden]="toolTray() !== 'board'">
+        @if (compactToolbar()) { <ng-container [ngTemplateOutlet]="tplRedo" /> }
         @if (isToolInBoard('undo')) { <ng-container [ngTemplateOutlet]="tplUndoRedo" /> }
         @if (isToolInBoard('select')) { <ng-container [ngTemplateOutlet]="tplSelect" /> }
         @if (isToolInBoard('pan')) { <ng-container [ngTemplateOutlet]="tplPan" /> }
@@ -307,6 +332,9 @@
         </svg>
         <span class="tool-caption">Undo</span>
       </button>
+      @if (!compactToolbar()) { <ng-container [ngTemplateOutlet]="tplRedo" /> }
+    </ng-template>
+    <ng-template #tplRedo>
       <button class="icon-button tool-button" type="button" aria-label="Redo"
         [disabled]="!canRedo()" (click)="redo(); hideTooltip()"
         (mouseenter)="showTooltip($event, 'Redo', 'Ctrl+Shift+Z')" (mouseleave)="hideTooltip()">
@@ -361,7 +389,7 @@
           <path d="m9 11-6 6v3h3l6-6"/>
           <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
         </svg>
-        <span class="tool-caption">Highlight</span>
+        <span class="tool-caption">{{ compactToolbar() ? 'Mark' : 'Highlight' }}</span>
       </button>
     </ng-template>
     <ng-template #tplEraser>
@@ -375,7 +403,7 @@
           <path d="M22 21H7"/>
           <path d="m5 11 9 9"/>
         </svg>
-        <span class="tool-caption">Eraser</span>
+        <span class="tool-caption">{{ compactToolbar() ? 'Erase' : 'Eraser' }}</span>
       </button>
     </ng-template>
     <ng-template #tplPenStyle>
@@ -387,7 +415,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/>
           </svg>
-          <span class="tool-caption">Pen style</span>
+          <span class="tool-caption">{{ compactToolbar() ? 'Style' : 'Pen style' }}</span>
         </button>
         @if (penMenuOpen()) {
         <div class="shape-dropdown-overlay" (click)="penMenuOpen.set(false)"></div>
@@ -657,7 +685,7 @@
           (mouseenter)="showTooltip($event, 'More Shapes')" (mouseleave)="hideTooltip()"
           (click)="toggleShapeMenu($event); hideTooltip()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2"/><circle cx="16" cy="16" r="5"/></svg>
-          <span class="tool-caption">Shapes</span>
+          <span class="tool-caption">{{ compactToolbar() ? 'Shape' : 'Shapes' }}</span>
         </button>
       </div>
     </ng-template>
@@ -672,7 +700,7 @@
           <label class="shape-library-search">Search shapes<input type="search" [value]="shapeSearch()" (input)="shapeSearch.set($any($event.target).value)" placeholder="Try hexagon, speech or database" /></label>
           <div class="shape-library-categories" role="group" aria-label="Shape categories">
             <button type="button" [attr.aria-pressed]="shapeCategory() === 'All'" (click)="shapeCategory.set('All')">All</button>
-            @for(category of shapeCategories; track category){<button type="button" [attr.aria-pressed]="shapeCategory() === category" (click)="shapeCategory.set(category)">{{category}}</button>}
+            @for(category of shapeCategories(); track category){<button type="button" [attr.aria-pressed]="shapeCategory() === category" (click)="shapeCategory.set(category)">{{category}}</button>}
           </div>
           <p class="shape-library-count" role="status">{{filteredShapes().length}} {{filteredShapes().length === 1 ? 'shape' : 'shapes'}}</p>
           <div class="shape-library-grid" role="group" aria-label="Available shapes" (keydown)="navigateShapeLibrary($event)">
@@ -701,7 +729,7 @@
         @if (diagramMenuOpen()) {
         <div class="shape-dropdown-overlay" (click)="diagramMenuOpen.set(false)"></div>
         <div class="shape-dropdown diagram-dropdown compact-icon-popover" (wheel)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
-          @for (tool of diagramToolOptions; track tool.id) {
+          @for (tool of diagramToolOptions(); track tool.id) {
           <button class="icon-button tool-button" [class.active]="activeTool() === tool.id" type="button"
             [title]="tool.label" [attr.aria-label]="tool.label" [disabled]="!canUseTool(tool.id)"
             (mouseenter)="showTooltip($event, tool.label)" (mouseleave)="hideTooltip()"
@@ -825,13 +853,16 @@
   <div class="pan">
     <div class="page-tabs teaching-slide-bar" aria-label="Whiteboard pages">
       @if (presentationModeEnabled()) {
-      <div class="presentation-controls" aria-label="Presentation controls">
+      <div class="presentation-controls" role="group" aria-label="Presentation controls">
+        <button class="presentation-control reveal" type="button" [attr.aria-label]="controlsHidden() ? 'Show presentation controls' : 'Hide presentation controls'"
+          title="Toggle controls (H)" (click)="controlsHidden.set(!controlsHidden())">{{ controlsHidden() ? 'Tools' : 'Hide' }}</button>
+        @if (!controlsHidden()) {
         <button class="presentation-control" type="button" title="Previous page" aria-label="Previous page"
           [disabled]="!hasPreviousPage()" (click)="previousPresentationPage()">Prev</button>
         <span class="presentation-page-count">{{ presentationPageLabel() }}</span>
         <button class="presentation-control" type="button" title="Next page" aria-label="Next page"
           [disabled]="!hasNextPage()" (click)="nextPresentationPage()">Next</button>
-        <button class="presentation-control emphasis" [class.active]="activeTool() === 'laser'" type="button"
+        <button class="presentation-control" [class.active]="activeTool() === 'laser'" type="button"
           title="Laser pointer" aria-label="Laser pointer" [disabled]="!canUseTool('laser')" (click)="presentationSelectLaser()">
           Laser
         </button>
@@ -851,6 +882,7 @@
         }
         <button class="presentation-control exit" type="button" title="Exit presentation mode" aria-label="Exit presentation mode"
           (click)="exitPresentationMode()">Exit</button>
+        }
       </div>
       } @else {
       <!-- 1. Slide Navigation -->
@@ -886,6 +918,18 @@
         </button>
         }
       </div>
+
+      @if (studentView() && !readOnly()) {
+        <span class="writing-turn" role="status"><strong>Your turn</strong> <span>{{ eyebrow() }}</span></span>
+      }
+      @if (studentView() && readOnly()) {
+        <button class="follow-teacher" type="button" aria-label="Follow teacher"
+          [attr.aria-pressed]="following()" [title]="following() ? 'Pause following the teacher' : 'Return to the teacher’s view'"
+          (click)="toggleFollowing()">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" /><path d="M12 2v5m0 10v5M2 12h5m10 0h5" /></svg>
+          <span>{{ following() ? 'Following' : 'Follow teacher' }}</span>
+        </button>
+      }
 
       <!-- 2. Teaching Background Toggle (1-click Blank, Ruled, Grid) -->
       @if (canManagePages()) {
@@ -954,10 +998,10 @@
         </div>
         <div class="page-manager-search">
           <input class="page-search-input" type="search" [value]="pageSearchQuery()" aria-label="Search slides"
-            placeholder="Search slides..." (input)="setPageSearchQuery($event)" />
+            placeholder="Search text, equations or tags" (input)="setPageSearchQuery($event)" />
         </div>
         <div class="page-manager-thumbnails">
-          @for (page of filteredPages(); track page.id; let idx = $index) {
+          @for (page of filteredPages(); track page.id) {
           <button class="page-card" type="button" [class.active]="page.id === activePageId()"
             [attr.aria-current]="page.id === activePageId() ? 'page' : null"
             (click)="selectPage(page.id); pageManagerOpen.set(false); slideDeckButton.focus()">
@@ -965,8 +1009,14 @@
               <span class="page-card-title">{{ page.title }}</span>
               <span class="page-card-badge">{{ page.template || 'grid' }}</span>
             </div>
-            <span class="page-card-meta">{{ page.elements.length }} items</span>
+            @if (slideMatches().get(page.id); as match) {
+              <span class="slide-match">{{ match }}</span>
+            } @else {
+              <span class="page-card-meta">{{ page.elements.length }} {{ page.elements.length === 1 ? 'item' : 'items' }}</span>
+            }
           </button>
+          } @empty {
+            <p class="slide-empty" role="status">No matching slides. Try a different word, equation or tag.</p>
           }
         </div>
         @if (canManagePages()) {
@@ -974,6 +1024,14 @@
           <label><span>Title</span><input type="text" aria-label="Rename current board page" [value]="activePage().title" (change)="renameActivePage($event)" /></label>
           <label><span>Tags</span><input type="text" aria-label="Current board page tags" [value]="activePageTagsText()" placeholder="e.g. algebra, ch1" (change)="updateActivePageTags($event)" /></label>
         </div>
+        @if (suggestions().length) {
+          <div class="tag-suggestions" aria-label="Suggested tags for current slide">
+            <span>Suggested tags</span>
+            @for (tag of suggestions(); track tag) {
+              <button type="button" [attr.aria-label]="'Add tag ' + tag" (click)="applyTags((activePage().tags || []).concat(tag))">+ {{ tag }}</button>
+            }
+          </div>
+        }
         <div class="page-manager-footer-actions">
           <button type="button" aria-label="Add blank page before current page" (click)="addPageBefore()">Insert before</button>
           <button type="button" aria-label="Add blank page after current page" (click)="addPageAfter()">Insert after</button>
@@ -1208,7 +1266,7 @@
         }
 
         @if (laserPoint(); as point) {
-        <span class="laser-dot" [style.transform]="'translate(' + point.x + 'px, ' + point.y + 'px)'"></span>
+        <span class="laser-dot" [style.--laser-scale]="presentationModeEnabled() ? 1.5 / zoom() : 1" [style.transform]="'translate(' + point.x + 'px, ' + point.y + 'px) translate(-50%, -50%) scale(var(--laser-scale))'"></span>
         }
 
         @for (cursor of cursors(); track cursor.participantId) {
@@ -1219,6 +1277,7 @@
         }
       </div>
 
+      <ng-content select="[boardCamera]" />
       <div class="canvas-floating-zoom" aria-label="Zoom and navigation controls">
         <button type="button" class="zoom-btn" title="Zoom out (-)"
           (mouseenter)="showTooltip($event, 'Zoom Out', '-', 'top')" (mouseleave)="hideTooltip()"
@@ -1241,7 +1300,7 @@
         </button>
       </div>
 
-      <div class="canvas-hud" aria-label="Whiteboard status">
+      <div class="canvas-hud" aria-label="Whiteboard status" [class.inactive]="elementCount() > 0 || !!textDraft()">
         <span>{{ activeToolLabel() }}</span>
         <span>{{ activeTemplateLabel() }}</span>
         @if (activeTool() === 'pan') {
@@ -1287,13 +1346,13 @@
       }
 
       @if (selectionToolbarVisible()) {
-      <div #selectionToolbar class="selection-toolbar" role="toolbar" aria-label="Selection formatting"
+      <div #selectionToolbar class="selection-toolbar" [class.shape-strip]="shapeSelection()" [class.label-strip]="textDraft()?.mode === 'shape-text'" role="toolbar" aria-label="Selection formatting"
         [style.left.px]="selectionToolbarPosition().left" [style.top.px]="selectionToolbarPosition().top"
         [class.compact-text]="selectionSurfaceSize().width <= 650 && (selectionTextItems().length || textDraft()?.mode === 'text')"
         [style.width.px]="selectionToolbarPosition().width" (pointerdown)="selectionToolbarPointer($event)"
         (click)="$event.stopPropagation()" (contextmenu)="$event.stopPropagation()" (wheel)="$event.stopPropagation()"
         (keydown)="selectionToolbarKeydown($event)" (focusout)="onTextEditorBlur()">
-        @if (!selectionTextItems().length && textDraft()?.mode !== 'text') {
+        @if (!shapeSelection() && !selectionTextItems().length && !textDraft()) {
           <span class="selection-count">{{selectionItems().length}} selected</span>
         }
         @let textTools = (selectionTextItems().length || textDraft()?.mode === 'text') && canUseTool('text');
@@ -1323,25 +1382,73 @@
           @if (canEditSelectedTextBlock()) { <button type="button" (click)="selectionAction('edit')" aria-label="Edit selected text" title="Edit text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 11-11 4 4L8 20H4zM13 7l4 4" /></svg></button> }
           <button type="button" (click)="selectionAction('duplicate')" aria-label="Duplicate selection" title="Duplicate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM4 16V4h12" /></svg></button>
           <button type="button" class="selection-delete" (click)="selectionAction('delete')" aria-label="Delete selection" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" /></svg></button>
+          <ng-container *ngTemplateOutlet="arrangeTools" />
+        </ng-template>
+        <ng-template #arrangeTools>
           <select class="selection-actions" aria-label="Object actions" (change)="selectionActionFromEvent($event)">
-            <option value="">{{ compactText ? 'Arrange…' : 'More…' }}</option><option value="front">Bring to front</option><option value="back">Send to back</option>
+            <option value="">{{ compactText || shapeSelection() ? 'Arrange…' : 'More…' }}</option><option value="front">Bring to front</option><option value="back">Send to back</option>
             <option value="group" [disabled]="!canGroupSelected()">Group</option><option value="ungroup" [disabled]="!canUngroupSelected()">Ungroup</option>
           </select>
         </ng-template>
+        @if (shapeSelection()) {
+          @if (selectedShapes()[0]; as shape) {
+            <section class="shape-properties" aria-label="Shape properties">
+              @if (selectedShapes().length === 1) {
+                <button type="button" class="shape-edit" aria-label="Edit text" title="Edit text" (click)="editSelectedShapeText()">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16m-4 0h8" /></svg>
+                  <span>Text</span>
+                </button>
+              } @else { <span class="shape-count">{{selectedShapes().length}} shapes</span> }
+              <label class="selection-color" title="Border color">
+                <span class="shape-swatch" [style.border-color]="shape.strokeColor"></span>
+                <input type="color" aria-label="Shape border color" [value]="shape.strokeColor" (change)="setCustomStrokeColor($event)" />
+              </label>
+              @if (fillableShape(shape.shape)) {
+                <label class="selection-color" title="Fill color">
+                  <span class="shape-swatch fill" [class.empty]="!shape.fillColor" [style.background-color]="shape.fillColor || 'transparent'"></span>
+                  <input type="color" aria-label="Shape fill color" [value]="shape.fillColor || fillColor()" (change)="setCustomFillColor($event)" />
+                </label>
+              }
+              <button type="button" aria-label="Duplicate selection" title="Duplicate" (click)="selectionAction('duplicate')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM4 16V4h12" /></svg>
+              </button>
+              <button type="button" class="selection-delete" aria-label="Delete selection" title="Delete" (click)="selectionAction('delete')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" /></svg>
+              </button>
+              <details class="selection-more">
+                <summary>More</summary>
+                <div class="selection-options">
+                  <button type="button" (click)="openShapeReplacement($event)">Change shape</button>
+                  @if (shape.fromBinding || shape.toBinding) { <button type="button" (click)="detachSelectedConnectors()">Detach ends</button> }
+                  @if (fillableShape(shape.shape)) {
+                    <button type="button" [attr.aria-pressed]="!!shape.fillColor" (click)="toggleFill()">{{shape.fillColor ? 'Remove fill' : 'Add fill'}}</button>
+                  }
+                  <ng-container *ngTemplateOutlet="arrangeTools" />
+                </div>
+                <div class="shape-properties-fields">
+                <label>Border style<select aria-label="Shape border style" [value]="shape.borderStyle || 'solid'" (change)="styleSelectedShapes('borderStyle',$event)"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
+                <label>Width<input type="number" aria-label="Shape border width" min="1" max="20" [value]="shape.width" (change)="styleSelectedShapes('width',$event)" /></label>
+                <label class="shape-opacity">Opacity {{(shape.opacity ?? 1)*100}}%<input type="range" aria-label="Shape opacity" min="10" max="100" step="10" [value]="(shape.opacity ?? 1)*100" (change)="styleSelectedShapes('opacity',$event)" /></label>
+                @if(shape.shape === 'rounded-rect'){<label>Corner radius<input type="number" aria-label="Shape corner radius" min="0" max="100" [value]="shape.cornerRadius ?? 18" (change)="styleSelectedShapes('cornerRadius',$event)" /></label>}
+                </div>
+              </details>
+            </section>
+          }
+        } @else {
         @if (textTools) {
           @if (!compactText) { <ng-container *ngTemplateOutlet="fontTool" /> }
           <input class="selection-size" type="number" aria-label="Selected text size" min="8" max="96" step="1" [value]="selectionTextSize()" (change)="setSelectionTextSize($event)" />
           <button type="button" aria-label="Bold" title="Bold (Ctrl/⌘ B)" [attr.aria-pressed]="selectionToggleState('bold')" (click)="toggleSelectionTextFormat('bold')"><strong>B</strong></button>
           @if (!compactText) { <ng-container *ngTemplateOutlet="textExtras" /> }
         }
-        @if (selectionHasInk()) {
+        @if (selectionHasInk() && textDraft()?.mode !== 'shape-text') {
           <label class="selection-color" title="Text or outline color"><span aria-hidden="true">A</span><input type="color" aria-label="Selection color" [value]="strokeColor()" (change)="setSelectionInk($event)" /></label>
         }
-        @if (!compactText) { <ng-container *ngTemplateOutlet="fillTools" /> }
-        @if (textDraft()?.mode === 'text') {
+        @if (!compactText && textDraft()?.mode !== 'shape-text') { <ng-container *ngTemplateOutlet="fillTools" /> }
+        @if (textDraft()?.mode === 'text' || textDraft()?.mode === 'shape-text') {
           <button type="button" class="selection-finish" (click)="commitTextDraft()" aria-label="Finish text">Done</button>
           <button type="button" (click)="cancelTextDraft()" aria-label="Cancel text">Cancel</button>
-          @if (!compactText) { <small class="selection-hint">Enter to finish · Shift+Enter for a new line</small> }
+          @if (!compactText && textDraft()?.mode === 'text') { <small class="selection-hint">Enter to finish · Shift+Enter for a new line</small> }
         } @else if (!compactText) {
           <ng-container *ngTemplateOutlet="objectTools" />
         }
@@ -1356,27 +1463,8 @@
             </div>
           </details>
         }
+        }
       </div>
-      }
-
-      @if (selectedShapes()[0]; as shape) {
-      @if (canUseTool('select')) {
-      <section class="shape-properties" aria-label="Shape properties" (pointerdown)="$event.stopPropagation()" (wheel)="$event.stopPropagation()">
-        <div class="shape-properties-heading"><strong>{{selectedShapes().length === 1 ? shapeLabel(shape.shape) : selectedShapes().length + ' shapes'}}</strong><button type="button" (click)="openShapeReplacement($event)">Change shape</button>@if(selectedShapes().length === 1){<button type="button" (click)="editSelectedShapeText()">Edit text</button>}
-          @if(shape.fromBinding || shape.toBinding){<button type="button" (click)="detachSelectedConnectors()">Detach ends</button>}</div>
-        <div class="shape-properties-fields">
-          <label>Border color<input type="color" aria-label="Shape border color" [value]="shape.strokeColor" (change)="setCustomStrokeColor($event)" /></label>
-          @if (fillableShape(shape.shape)) {
-          <label>Fill color<input type="color" aria-label="Shape fill color" [value]="shape.fillColor || fillColor()" (change)="setCustomFillColor($event)" /></label>
-          <button type="button" [attr.aria-pressed]="!!shape.fillColor" (click)="toggleFill()">{{shape.fillColor ? 'Remove fill' : 'Add fill'}}</button>
-          }
-          <label>Border style<select aria-label="Shape border style" [value]="shape.borderStyle || 'solid'" (change)="styleSelectedShapes('borderStyle',$event)"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
-          <label>Width<input type="number" aria-label="Shape border width" min="1" max="20" [value]="shape.width" (change)="styleSelectedShapes('width',$event)" /></label>
-          <label class="shape-opacity">Opacity {{(shape.opacity ?? 1)*100}}%<input type="range" aria-label="Shape opacity" min="10" max="100" step="10" [value]="(shape.opacity ?? 1)*100" (change)="styleSelectedShapes('opacity',$event)" /></label>
-          @if(shape.shape === 'rounded-rect'){<label>Corner radius<input type="number" aria-label="Shape corner radius" min="0" max="100" [value]="shape.cornerRadius ?? 18" (change)="styleSelectedShapes('cornerRadius',$event)" /></label>}
-        </div>
-      </section>
-      }
       }
 
       @if (contextMenu(); as menu) {
@@ -1657,7 +1745,7 @@
           <small>Drag onto board or click</small>
         </div>
         <div class="math-template-grid">
-          @for (template of insertTemplateOptions; track template.kind) {
+          @for (template of insertTemplateOptions(); track template.kind) {
           <button class="math-template-card interactive-shape-card" type="button" draggable="true"
             [disabled]="!canUseTool(template.kind)"
             (dragstart)="startMathDrag($event, { kind: 'diagram', diagramKind: template.kind })"
@@ -1667,19 +1755,21 @@
           </button>
           }
         </div>
-        <div class="math-section-head">
-          <span>Slide Backgrounds</span>
-          <small>Full canvas guide</small>
-        </div>
-        <div class="math-template-grid">
-          @for (template of templateOptions; track template.id) {
-          <button class="math-template-card" type="button" [class.active]="activeTemplate() === template.id"
-            [disabled]="!canManagePages()" (click)="applyMathTemplate(template.id)">
-            <strong>{{ template.label }}</strong>
-            <span>{{ template.description }}</span>
-          </button>
-          }
-        </div>
+        @if (canManagePages()) {
+          <div class="math-section-head">
+            <span>Slide Backgrounds</span>
+            <small>Full canvas guide</small>
+          </div>
+          <div class="math-template-grid">
+            @for (template of templateOptions; track template.id) {
+            <button class="math-template-card" type="button" [class.active]="activeTemplate() === template.id"
+              [disabled]="!canManagePages()" (click)="applyMathTemplate(template.id)">
+              <strong>{{ template.label }}</strong>
+              <span>{{ template.description }}</span>
+            </button>
+            }
+          </div>
+        }
       </section>
       }
 
@@ -1691,13 +1781,13 @@
         </div>
         <label class="math-field full">
           <span>Search templates</span>
-          <input type="search" [value]="subjectTemplateSearch()" placeholder="Search by topic or tag"
+          <input type="search" [value]="subjectTemplateSearch()" placeholder="Search all subjects and tags"
             (input)="setSubjectTemplateSearch($event)" />
         </label>
         <div class="subject-category-list" aria-label="Subject categories">
           @for (category of subjectTemplateCategories; track category.id) {
-          <button type="button" [class.active]="activeSubjectTemplateCategory() === category.id"
-            [attr.aria-pressed]="activeSubjectTemplateCategory() === category.id"
+          <button type="button" [class.active]="!subjectTemplateSearch().trim() && activeSubjectTemplateCategory() === category.id"
+            [attr.aria-pressed]="!subjectTemplateSearch().trim() && activeSubjectTemplateCategory() === category.id"
             [title]="category.description"
             (click)="selectSubjectTemplateCategory(category.id)">
             {{ category.label }}
@@ -1707,10 +1797,13 @@
         <div class="subject-template-grid">
           @for (template of filteredSubjectTemplates(); track template.id) {
           <article class="subject-template-card">
-            <div class="subject-template-preview" [style.borderColor]="template.accent">
-              <span [style.background]="template.accent"></span>
-              <strong>{{ template.name }}</strong>
-            </div>
+            <svg class="subject-template-preview" viewBox="0 0 820 680" aria-hidden="true" [style.color]="template.accent">
+              <rect x="60" y="30" width="345" height="26" rx="10" fill="currentColor" />
+              @for (region of template.regions; track $index) {
+                <rect [attr.x]="region.x" [attr.y]="region.y" [attr.width]="region.width" [attr.height]="region.height"
+                  rx="15" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="12" />
+              }
+            </svg>
             <div class="subject-template-copy">
               <strong>{{ template.name }}</strong>
               <span>{{ template.description }}</span>
@@ -1770,21 +1863,23 @@
             <small>Drag onto board or click to configure f(x)</small>
           </span>
         </button>
-        <div class="math-section-head">
-          <span>Interactive Board Grids</span>
-          <small>Click to switch page background</small>
-        </div>
-        <div class="math-template-grid compact">
-          @for (template of templateOptions; track template.id) {
-          @if (template.id === 'graph' || template.id === 'coordinate' || template.id === 'number-line') {
-          <button class="math-template-card" type="button" [class.active]="activeTemplate() === template.id"
-            [disabled]="!canManagePages()" (click)="applyMathTemplate(template.id)">
-            <strong>{{ template.label }}</strong>
-            <span>{{ template.description }}</span>
-          </button>
-          }
-          }
-        </div>
+        @if (canManagePages()) {
+          <div class="math-section-head">
+            <span>Interactive Board Grids</span>
+            <small>Click to switch page background</small>
+          </div>
+          <div class="math-template-grid compact">
+            @for (template of templateOptions; track template.id) {
+            @if (template.id === 'graph' || template.id === 'coordinate' || template.id === 'number-line') {
+            <button class="math-template-card" type="button" [class.active]="activeTemplate() === template.id"
+              [disabled]="!canManagePages()" (click)="applyMathTemplate(template.id)">
+              <strong>{{ template.label }}</strong>
+              <span>{{ template.description }}</span>
+            </button>
+            }
+            }
+          </div>
+        }
       </section>
       }
 
@@ -1800,7 +1895,7 @@
             <input class="pen-switch-input" type="checkbox" [checked]="snapToPoints()" (change)="toggleSnapToPoints()" />
           </label>
         </div>
-        @for (group of geometryToolGroups; track group.label) {
+        @for (group of geometryToolGroups(); track group.label) {
         <div class="math-section-head">
           <span>{{ group.label }}</span>
           <small>Click to draw or drag to drop</small>
@@ -1957,6 +2052,11 @@
   }
   </div>
 
+  @if (study(); as data) {
+    <sfu-board-review [draft]="data.draft" [changed]="data.slides !== pages()" [slideCount]="data.slides.length"
+      [canShare]="!!shareStudyPack()" [busy]="studyBusy()" [notice]="studyNotice()" [error]="studyError()"
+      (refresh)="openStudy()" (save)="saveStudy($event)" (closed)="closeStudy()" />
+  }
   @if (activeTooltip(); as tip) {
   <div class="whiteboard-smart-tooltip" [class]="'placement-' + tip.placement"
     [style.left.px]="tip.x" [style.top.px]="tip.y" role="tooltip">

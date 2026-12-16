@@ -66,6 +66,7 @@ test('expanded shape library, attached connectors and exports work in a shared l
     await properties.getByRole('button',{name:'Edit text',exact:true}).click();
     await root.getByRole('textbox',{name:'Whiteboard text',exact:true}).fill('Share an idea');
     await root.getByRole('textbox',{name:'Whiteboard text',exact:true}).press('Enter');
+    await properties.locator('summary').click();
     await properties.getByRole('combobox',{name:'Shape border style',exact:true}).selectOption('dashed');
     await properties.getByRole('spinbutton',{name:'Shape border width',exact:true}).fill('4'); await properties.getByRole('spinbutton',{name:'Shape border width',exact:true}).press('Tab');
     await properties.getByRole('slider',{name:'Shape opacity',exact:true}).focus(); await teacher.keyboard.press('Home'); for(let i=0;i<5;i++) await teacher.keyboard.press('ArrowRight'); await teacher.keyboard.press('Tab');
@@ -100,6 +101,7 @@ test('expanded shape library, attached connectors and exports work in a shared l
     const transparent=teacher.waitForEvent('download'); await root.getByRole('button',{name:'Menu',exact:true}).click(); await root.getByRole('button',{name:'Export page PDF',exact:true}).click();
     await (await transparent).saveAs(path.join(folder,'shape-library-transparent.pdf'));
     await canvas.focus(); await teacher.keyboard.press('ControlOrMeta+a');
+    if (!await properties.getByRole('slider',{name:'Shape opacity'}).isVisible()) await properties.locator('summary').click();
     // Ensure a real range-value change even when the first selected shape is already fully opaque.
     await properties.getByRole('slider',{name:'Shape opacity',exact:true}).focus(); await teacher.keyboard.press('Home'); await teacher.keyboard.press('End'); await teacher.keyboard.press('Tab');
     await expect.poll(async () => (await shapes()).every((shape:any) => shape.opacity===1)).toBe(true);

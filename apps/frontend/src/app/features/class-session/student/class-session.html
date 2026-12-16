@@ -85,7 +85,7 @@
             [attr.aria-pressed]="whiteboardDrawerOpen()" [attr.aria-label]="whiteboardDrawerOpen() ? 'Close whiteboard' : 'Board'"
             [title]="whiteboardDrawerOpen() ? 'Return to live presentation' : 'Open whiteboard'" (click)="toggleWhiteboardDrawer()">
             <sfu-ui-icon name="board" />
-            <span>{{ whiteboardDrawerOpen() ? (whiteboardControlGranted() ? 'Your turn' : 'Shared board') : 'Board' }}</span>
+            <span>{{ whiteboardDrawerOpen() ? (studentWhiteboardReadOnly() ? 'Shared board' : 'Your turn') : 'Board' }}</span>
           </button>
         }
         @if (pipProducer()) {
@@ -262,20 +262,9 @@
     </div>
   </section>
 
-  @if (pipProducer() && showTeacherCamera()) {
-    <aside class="teacher-pip" [class.on-board]="whiteboardDrawerOpen()" aria-label="Teacher camera">
-      @if (pipStream(); as stream) {
-        <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" (playbackBlocked)="handleTeacherVideoPlaybackBlocked($event)"></video>
-      } @else {
-        <div class="pip-placeholder">
-          <span class="speaker-avatar">{{ stageInitials() }}</span>
-        </div>
-      }
-      <footer>
-        <strong>{{ teacherName() }}</strong>
-        <span>Camera</span>
-      </footer>
-    </aside>
+  @if (pipProducer() && !(whiteboardDrawerOpen() && whiteboardAvailable())) {
+    <sfu-lesson-camera class="stage-camera teacher-pip" [stream]="pipStream()" [label]="teacherName()"
+      [(visible)]="showTeacherCamera" (blocked)="handleTeacherVideoPlaybackBlocked($event)" />
   }
 
   @if (teacherAudioStream(); as audioStream) {
@@ -490,12 +479,13 @@
         class="student-whiteboard-drawer"
         aria-label="Interactive whiteboard control"
       >
-        @if (whiteboardControlNotice()) {
-          <p class="student-whiteboard-notice" role="status">{{ whiteboardControlNotice() }}</p>
+        @if (studentBoardNotice(); as notice) {
+          <p class="student-whiteboard-notice" role="status">{{ notice }}</p>
         }
         <sfu-whiteboard
           title="Whiteboard control"
           [eyebrow]="studentWhiteboardPermissionLabel()"
+          [studentView]="true"
           [readOnly]="studentWhiteboardReadOnly()"
           [initialState]="liveWhiteboardState()?.snapshot ?? null"
           [allowedTools]="studentWhiteboardTools()"
@@ -506,8 +496,12 @@
           [cursors]="whiteboardCursors()"
           (commandCommitted)="handleStudentWhiteboardCommand($event)"
           (stateChanged)="handleStudentWhiteboardStateChanged()"
-          (cursorMoved)="handleStudentWhiteboardCursor($event)"
-        />
+          (cursorMoved)="handleStudentWhiteboardCursor($event)">
+          @if (pipProducer()) {
+            <sfu-lesson-camera boardCamera class="teacher-pip" [stream]="pipStream()" [label]="teacherName()"
+              [(visible)]="showTeacherCamera" (blocked)="handleTeacherVideoPlaybackBlocked($event)" />
+          }
+        </sfu-whiteboard>
       </aside>
     }
   }

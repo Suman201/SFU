@@ -135,20 +135,31 @@ test.describe('Desktop classroom with the real backend', () => {
         await assertBoardsEqual(teacher, student);
       });
       await step('teacher starts real composed video and audio recording from the classroom', async () => {
+        // The pen strokes are at the left edge. Put a lesson inside the recording's sampled
+        // teaching area before capture starts, so playback tests more than the webcam and grid.
+        const boardTools = teacher.locator('sfu-whiteboard');
+        await boardTools.getByRole('button', { name: 'Text', exact: true }).click();
+        await boardTools.locator('canvas.whiteboard-canvas').click({ position: { x: 560, y: 320 } });
+        const editor = boardTools.getByRole('textbox', { name: 'Whiteboard text', exact: true });
+        await editor.fill('Solve for x.   2x + 6 = 18');
+        await editor.press('Enter');
+        await boardTools.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ }).click();
+        await expect.poll(() => elementCount(student)).toBe(3);
+        await assertBoardsEqual(teacher, student);
         await teacher.getByRole('button', { name: 'Open class actions', exact: true }).click();
         await teacher.getByRole('menuitem', { name: 'Start Recording', exact: true }).click();
         await teacher.getByRole('button', { name: 'Start recording', exact: true }).click();
         await expect.poll(() => teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).lessonRecorder.activeId()), { timeout: 30_000 }).not.toBe('');
         recordingId = await teacher.locator('sfu-teacher-class-session').evaluate((element) => (window as any).ng.getComponent(element).lessonRecorder.activeId());
         evidence.push({ step: 'recording started', recordingId });
-        await draw(teacher, 1); await expect.poll(() => elementCount(student)).toBe(3);
+        await draw(teacher, 1); await expect.poll(() => elementCount(student)).toBe(4);
         await assertBoardsEqual(teacher, student);
       });
       await step('student control and reconnect use the real socket and persistence services', async () => {
         await teacher.getByRole('button', { name: /^Participants \(/ }).click();
         await teacher.getByRole('button', { name: /^Allow .+ to control the whiteboard$/ }).click();
         await expect(student.getByRole('button', { name: /^(?:Writing Pen|Pen: solid)$/ })).toBeEnabled();
-        await draw(student, 2); await expect.poll(() => elementCount(teacher)).toBe(4);
+        await draw(student, 2); await expect.poll(() => elementCount(teacher)).toBe(5);
         await assertBoardsEqual(teacher, student);
         await teacher.getByRole('button', { name: /^Revoke whiteboard control for / }).click();
         await expect(student.locator('.student-whiteboard-drawer')).toHaveCount(0);

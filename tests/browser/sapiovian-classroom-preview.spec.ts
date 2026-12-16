@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -15,6 +16,7 @@ import {
 test('capture the actual whiteboard for the classroom preview', async ({}, testInfo) => {
   test.setTimeout(180_000);
   const h = await createClassroomHarness({
+    batchName: 'Fractions preview ' + randomUUID(),
     frontendPort: 4464,
     backendPort: 3364,
   });
@@ -102,7 +104,7 @@ test('capture the actual whiteboard for the classroom preview', async ({}, testI
 
 test('phone whiteboard keeps drawing, history, math and slides reachable', async ({}, testInfo) => {
   test.setTimeout(120_000);
-  const h = await createClassroomHarness({ frontendPort: 4464, backendPort: 3364 });
+  const h = await createClassroomHarness({ frontendPort: 4464, backendPort: 3364, batchName: 'Phone preview ' + randomUUID() });
   try {
     await enterTeacherClassroom(h.teacher, h.urlFor('teacher'));
     await enterStudentClassroom(h.student, h.urlFor('student'));
@@ -110,11 +112,19 @@ test('phone whiteboard keeps drawing, history, math and slides reachable', async
     const root = h.teacher.locator('sfu-whiteboard');
     const tools = root.getByRole('group', { name: 'Whiteboard tools', exact: true });
     await tools.scrollIntoViewIfNeeded();
-    for (const name of ['Writing Pen', 'Highlighter', 'Eraser', 'Text', 'Pan', 'Select and move', 'Undo', 'Redo', 'Insert', 'Board tools']) {
-      await expect(tools.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 0.95 });
+    const more = tools.getByRole('button', { name: 'Board tools', exact: true });
+    const drawer = tools.getByRole('group', { name: 'Board tools drawer' });
+    for (const name of ['Writing Pen', 'Eraser', 'Pan', 'Select and move', 'Undo', 'Shape options', 'Board tools']) {
+      await expect(tools.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
     }
+    await more.click();
+    for (const name of ['Highlighter', 'Text', 'Redo', 'Open math tools']) {
+      await expect(drawer.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    await h.teacher.keyboard.press('Escape');
+    await expect(more).toBeFocused();
     const toolbar = (await root.locator('.whiteboard-toolbar').boundingBox())!;
-    expect(toolbar.height).toBeLessThan(125);
+    expect(toolbar.height).toBeLessThan(65);
     for (const name of ['Previous page', 'Add new blank slide', 'Math Grid', 'Slide Deck & Manager']) {
       await expect(root.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 0.95 });
     }
@@ -124,12 +134,16 @@ test('phone whiteboard keeps drawing, history, math and slides reachable', async
     await tools.getByRole('button', { name: 'Undo', exact: true }).click();
     await assertBoardsEqual(h.teacher, h.student);
     expect((await board(h.teacher)).pages[0].elements).toHaveLength(0);
-    await tools.getByRole('button', { name: 'Redo', exact: true }).click();
+    await more.click();
+    await drawer.getByRole('button', { name: 'Redo', exact: true }).click();
+    await expect(drawer).toBeHidden();
     await assertBoardsEqual(h.teacher, h.student);
     expect((await board(h.teacher)).pages[0].elements).toHaveLength(1);
 
-    await root.getByRole('button', { name: 'Open math tools', exact: true }).click();
-    await expect(root.getByRole('dialog', { name: 'Math tools', exact: true })).toBeInViewport();
+    await more.click();
+    await drawer.getByRole('button', { name: 'Open math tools', exact: true }).click();
+    await expect(drawer).toBeHidden();
+    await expect(root.getByRole('complementary', { name: 'Math tools', exact: true })).toBeInViewport();
     await root.getByRole('button', { name: 'Close math tools', exact: true }).click();
 
     await root.getByRole('button', { name: 'Add new blank slide', exact: true }).click();
@@ -154,6 +168,7 @@ test('phone whiteboard keeps drawing, history, math and slides reachable', async
 test('tablet teachers can switch tools, write with a resting hand and navigate without adding ink', async ({}, testInfo) => {
   test.setTimeout(180_000);
   const h = await createClassroomHarness({ frontendPort: 4464, backendPort: 3364,
+    batchName: 'Tablet preview ' + randomUUID(),
     teacherDevice: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } });
   const { teacher, student } = h;
   const root = teacher.locator('sfu-whiteboard');
@@ -169,7 +184,7 @@ test('tablet teachers can switch tools, write with a resting hand and navigate w
     await enterStudentClassroom(student, h.urlFor('student'));
     await teacher.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     const assertToolsReachable = async () => {
-      for (const name of ['Writing Pen', 'Highlighter', 'Eraser', 'Pan', 'Drawing color', 'Brush settings', 'Insert', 'Board tools']) {
+      for (const name of ['Writing Pen', 'Highlighter', 'Eraser', 'Pan', 'Drawing color', 'Brush settings', 'Shape options', 'Text', 'Board tools']) {
         const tool = button(name);
         await expect(tool).toBeInViewport({ ratio: 0.99 });
         const hit = await tool.evaluate(el => {
@@ -206,13 +221,12 @@ test('tablet teachers can switch tools, write with a resting hand and navigate w
     expect(Math.max(...points.map(p => p.x)) - Math.min(...points.map(p => p.x))).toBeGreaterThan(175);
     expect(Math.max(...points.map(p => p.y)) - Math.min(...points.map(p => p.y))).toBeGreaterThan(110);
 
-    await button('Insert').tap();
     await button('Shape options').tap();
     await root.getByRole('button', { name: 'Rectangle', exact: true }).tap();
-    await expect(root.locator('.shape-dropdown')).toHaveCount(0);
+    await expect(root.getByRole('dialog', { name: 'Shape library' })).toBeHidden();
     await root.screenshot({ path: testInfo.outputPath('tablet-insert.png') });
     await button('Board tools').tap();
-    await expect(root.getByRole('group', { name: 'Insert objects' })).toBeHidden();
+    await expect(root.getByRole('group', { name: 'Board tools drawer' })).toBeInViewport();
     await button('Snap to grid').tap();
     await expect(button('Snap to grid')).toHaveAttribute('aria-pressed', 'true');
     await teacher.keyboard.press('Escape');

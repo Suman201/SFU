@@ -633,6 +633,27 @@ describe('RoomsGateway', () => {
       expect(ack).toHaveBeenCalledWith({ ok: true, data: event });
     });
 
+    it('relays validated presenter views only to other admitted participants after moderator checks', async () => {
+      const { gateway, rooms, emissions } = createGatewayHarness();
+      const request = { roomId: 'room-1', viewport: { pageId: 'p1', x: 90, y: 80, zoom: 1.2 } };
+      const socket = { data: { participantId: 'teacher' } } as never;
+      const ack = jest.fn();
+      await gateway.shareWhiteboardViewport(socket, { ...request, viewport: { ...request.viewport, x: Infinity } }, ack);
+      expect(rooms.refreshWhiteboard).not.toHaveBeenCalled();
+      expect(ack.mock.calls[0]![0].ok).toBe(false);
+      rooms.refreshWhiteboard.mockRejectedValueOnce(new Error('Moderator access required'));
+      await gateway.shareWhiteboardViewport(socket, request, ack);
+      expect(emissions).toEqual([]);
+      rooms.refreshWhiteboard.mockResolvedValue({
+        event: { roomId: 'room-1', participantId: 'teacher' },
+        targets: ['teacher', 'student'].map(id => ({ roomId: 'room-1', participantId: id, socketId: id + '-socket', userId: id, nodeId: 'node-a' }))
+      });
+      await gateway.shareWhiteboardViewport(socket, request, ack);
+      expect(rooms.refreshWhiteboard).toHaveBeenCalledWith('room-1', 'teacher');
+      expect(emissions).toEqual([{ target: 'student-socket', event: 'whiteboard:viewport', payload: request }]);
+      expect(ack).toHaveBeenCalledWith({ ok: true, data: { roomId: 'room-1' } });
+    });
+
     it('forwards whiteboard lock changes to targeted participants only', async () => {
       const { gateway, rooms, emissions, signals } = createGatewayHarness();
       const event = {
@@ -1561,6 +1582,7 @@ interface GatewayRoomsHarness {
   revokeWhiteboardControl: jest.Mock;
   setWhiteboardLock: jest.Mock;
   sendWhiteboardCommand: jest.Mock;
+  refreshWhiteboard: jest.Mock;
   sendWhiteboardCursor: jest.Mock;
   moderateStudentMedia: jest.Mock;
   moderateAllStudentMedia: jest.Mock;
@@ -1757,6 +1779,7 @@ function createGatewayHarness(options: { targetMissing?: boolean } = {}): {
     revokeWhiteboardControl: jest.fn(),
     setWhiteboardLock: jest.fn(),
     sendWhiteboardCommand: jest.fn(),
+    refreshWhiteboard: jest.fn(),
     sendWhiteboardCursor: jest.fn(),
     moderateStudentMedia: jest.fn(),
     moderateAllStudentMedia: jest.fn(),

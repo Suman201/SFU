@@ -105,6 +105,11 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
       await expect(student.getByRole('button', { name: 'Writing Pen', exact: true })).toHaveCount(0);
       if (!await student.locator('sfu-whiteboard').isVisible()) await student.locator('.student-whiteboard-button').click();
       await expect(student.locator('sfu-whiteboard')).toBeVisible();
+      const panel = teacher.locator('#lesson-panel');
+      if (await panel.isVisible()) {
+        await panel.getByRole('button', { name: /^Close (Participants|Class materials)$/ }).click();
+        await expect(panel).toBeHidden();
+      }
       while ((await board(teacher)).pages.length > 1) { await pageAction('Remove current board page'); await sync('remove large-fixture page'); }
       await (await tool('Clear whiteboard')).click(); await sync('clear remaining fixture page');
       await checkTeacherPageTabs('with normal controls');
@@ -574,9 +579,11 @@ export async function runWhiteboardFeatureAcceptance(teacher: Page, student: Pag
         await button('Menu').click();
         await expect(root.locator('.menu-dropdown')).toBeInViewport();
         await teacher.keyboard.press('Escape'); await expect(root.locator('.menu-dropdown')).toHaveCount(0);
-        await button('Pen settings').scrollIntoViewIfNeeded(); await expect(button('Pen settings')).toBeInViewport();
-        await button('Pen settings').click(); await expect(root.locator('.pen-dropdown')).toBeInViewport();
-        await teacher.keyboard.press('Escape'); await expect(root.locator('.menu-dropdown')).toHaveCount(0);
+        const penSettings = await tool('Pen settings');
+        await expect(penSettings).toBeInViewport();
+        await penSettings.click(); await expect(root.locator('.pen-dropdown')).toBeInViewport();
+        await teacher.keyboard.press('Escape'); await expect(root.locator('.pen-dropdown')).toHaveCount(0);
+        if (await button('Board tools').getAttribute('aria-expanded') === 'true') await teacher.keyboard.press('Escape');
         await assertRenderedBoard(teacher, 250);
         await button('Writing Pen').click();
         const beforePhoneDraw = (await active()).elements.length;

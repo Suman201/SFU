@@ -16,11 +16,16 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
     if (!await teacher.locator('.participants-pane').isVisible()) {
       await teacher.getByRole('button', { name: /^Participants \(/ }).click();
     }
+    await expect(teacher.locator('.participants-pane')).toBeVisible();
   };
   const revoke = async () => {
     await showPeople();
-    if (await banner.getByRole('button', { name: 'Revoke', exact: true }).isVisible()) await banner.getByRole('button', { name: 'Revoke', exact: true }).click();
-    await expect(banner.getByRole('button', { name: 'Revoke', exact: true })).toHaveCount(0);
+    const revokeButton = banner.getByRole('button', { name: 'End turn', exact: true });
+    if (await revokeButton.isVisible()) {
+      await revokeButton.click();
+      await expect(studentBoard).toHaveCount(0);
+    }
+    await expect(banner.getByRole('button', { name: 'End turn', exact: true })).toHaveCount(0);
     await ensureStudentBoard();
   };
   const grant = async (mode: string) => {
@@ -78,14 +83,15 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
     await test.step('draw permission restricts tools and Keep retains the student stroke', async () => {
       const before = await allElements(teacher);
       await grant('draw');
-      await expect(studentBoard.getByRole('button', { name: 'Text', exact: true })).toBeDisabled();
-      await expect(studentBoard.getByRole('button', { name: 'Select and move', exact: true })).toBeDisabled();
-      await draw(student, 2);
+      await expect(studentBoard.getByRole('button', { name: 'Text', exact: true })).toHaveCount(0);
+      await expect(studentBoard.getByRole('button', { name: 'Select and move', exact: true })).toHaveCount(0);
+      await expect(studentBoard.getByRole('button', { name: 'Writing Pen', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await pointerStroke(student, 2);
       await expect.poll(async () => (await allElements(teacher)).length).toBe(before.length + 1);
       await assertBoardsEqual(teacher, student);
       const added = (await allElements(teacher)).filter((item: any) => !before.some((previous: any) => previous.id === item.id));
-      await expect(banner.getByRole('button', { name: 'Keep', exact: true })).toBeEnabled();
-      await banner.getByRole('button', { name: 'Keep', exact: true }).click();
+      await expect(banner.getByRole('button', { name: 'Keep work', exact: true })).toBeEnabled();
+      await banner.getByRole('button', { name: 'Keep work', exact: true }).click();
       await expect.poll(async () => (await attempt()).status).toBe('kept');
       await revoke(); await preserve([...teacherBaseline, ...added]);
       evidence.push({ feature: 'draw permission and Keep', retainedStudentIds: added.map((item: any) => item.id) });
@@ -99,8 +105,11 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       await expect.poll(async () => (await allElements(teacher)).length).toBe(baseline.length + 1);
       await assertBoardsEqual(teacher, student);
       const added = (await allElements(teacher)).find((item: any) => item.text === 'Student annotation to clear');
-      await expect(banner.getByRole('button', { name: 'Clear', exact: true })).toBeEnabled();
-      await banner.getByRole('button', { name: 'Clear', exact: true }).click();
+      await expect(banner.getByRole('button', { name: 'Clear this attempt', exact: true })).toBeEnabled();
+      await banner.getByRole('button', { name: 'Clear this attempt', exact: true }).click();
+      const dialog = teacher.getByRole('dialog', { name: 'Clear this attempt?' });
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+      await dialog.getByRole('button', { name: 'Clear attempt' }).click();
       await expect.poll(async () => (await attempt()).status).toBe('cleared');
       await expect.poll(async () => (await allElements(teacher)).some((item: any) => item.id === added.id)).toBe(false);
       await preserve(baseline); await revoke();
@@ -114,8 +123,18 @@ export async function runStudentTurnAcceptance(teacher: Page, student: Page, tes
       await grant('current_page_edit');
       await expect(studentBoard.getByRole('button', { name: 'Select and move', exact: true })).toBeEnabled();
       await studentBoard.getByRole('button', { name: 'Select and move', exact: true }).click();
-      const p = await point(student, disposable.position.x + 8, disposable.position.y + 8);
-      await student.mouse.click(p.x, p.y); await student.keyboard.press('Delete');
+      // The student's framing may differ from the saved page view after a handoff.
+      const target = await studentBoard.evaluate((host, position) => {
+        const board = (window as any).ng.getComponent(host);
+        return {
+          x: board.panX() + (position.x + 8) * board.zoom(),
+          y: board.panY() + (position.y + 8) * board.zoom()
+        };
+      }, disposable.position as { x: number; y: number });
+      const p = await point(student, target.x, target.y);
+      await student.mouse.click(p.x, p.y);
+      await expect(studentBoard.getByRole('toolbar', { name: 'Selection formatting' })).toBeVisible();
+      await student.keyboard.press('Delete');
       await expect.poll(async () => (await allElements(teacher)).some((item: any) => item.id === disposable.id)).toBe(false);
       await preserve(teacherBaseline);
       await teacherBoard.getByRole('button', { name: 'Add new blank slide', exact: true }).click();

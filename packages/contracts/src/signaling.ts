@@ -166,6 +166,14 @@ export interface WhiteboardCommandEvent {
   command: WhiteboardCommand;
 }
 
+// Board-space focus after the presenter finishes navigating. Never persisted as a drawing.
+export interface WhiteboardViewport {
+  pageId: string;
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export interface WhiteboardCursorRequest {
   roomId: string;
   cursor: Pick<WhiteboardCursor, 'position'> & Partial<Pick<WhiteboardCursor, 'color'>>;
@@ -241,6 +249,7 @@ export interface ClientToServerEvents {
   'whiteboard:set-lock': (request: WhiteboardLockRequest, ack: Ack<WhiteboardLockEvent>) => void;
   'whiteboard:refresh': (request: { roomId: string }, ack: Ack<{ roomId: string; participantId: string }>) => void;
   'whiteboard:command': (request: WhiteboardCommandRequest, ack: Ack<WhiteboardCommandEvent>) => void;
+  'whiteboard:viewport': (request: { roomId: string; viewport: WhiteboardViewport }, ack: Ack<{ roomId: string }>) => void;
   'whiteboard:cursor': (request: WhiteboardCursorRequest, ack: Ack<WhiteboardCursorEvent>) => void;
   'student:mute-mic': (request: StudentMediaModerationRequest, ack: Ack<StudentMediaModerationEvent>) => void;
   'student:unmute-mic': (request: StudentMediaModerationRequest, ack: Ack<StudentMediaModerationEvent>) => void;
@@ -284,6 +293,7 @@ export interface ServerToClientEvents {
   'whiteboard:lock-changed': (event: WhiteboardLockEvent) => void;
   'whiteboard:refresh': (event: { roomId: string; participantId: string }) => void;
   'whiteboard:command': (event: WhiteboardCommandEvent) => void;
+  'whiteboard:viewport': (event: { roomId: string; viewport: WhiteboardViewport }) => void;
   'whiteboard:cursor': (event: WhiteboardCursorEvent) => void;
   'producer:created': (producer: Producer) => void;
   'producer:updated': (producer: Producer) => void;

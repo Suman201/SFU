@@ -1,0 +1,100 @@
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { Whiteboard, type WhiteboardTool } from './whiteboard';
+
+describe('Whiteboard turn controls', () => {
+  let fixture: ComponentFixture<Whiteboard>;
+  const button = (name: string) => fixture.nativeElement.querySelector('button[aria-label="' + name + '"]') as HTMLButtonElement | null;
+  const grant = (tools: WhiteboardTool[]) => {
+    fixture.componentRef.setInput('allowedTools', tools);
+    fixture.componentRef.setInput('readOnly', false);
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [Whiteboard] }).compileComponents();
+    fixture = TestBed.createComponent(Whiteboard);
+    fixture.nativeElement.style.cssText = 'width:1100px;height:720px;';
+    fixture.componentRef.setInput('studentView', true);
+    fixture.componentRef.setInput('allowClear', false);
+    fixture.componentRef.setInput('allowExport', false);
+    fixture.componentRef.setInput('allowAssetImport', false);
+    fixture.componentRef.setInput('allowPageManagement', false);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('opens directly in pen mode and respects subsequent navigation choices', () => {
+    expect(button('Writing Pen')).toBeNull();
+    grant(['pen', 'pan', 'laser']);
+    expect(button('Writing Pen')?.getAttribute('aria-pressed')).toBe('true');
+    expect(button('Select and move')).toBeNull();
+    expect(button('Eraser')).toBeNull();
+    expect(button('Text')).toBeNull();
+    expect(button('Shape options')).toBeNull();
+    expect(button('Customize toolbar')).toBeNull();
+    button('Pan')!.click();
+    fixture.detectChanges();
+    expect(button('Pan')?.getAttribute('aria-pressed')).toBe('true');
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    expect(button('Writing Pen')).toBeNull();
+    expect(button('Follow teacher')).toBeTruthy();
+  });
+
+  it('filters individual shapes and closes editing tools immediately on a downgrade', () => {
+    grant(['pan', 'pen', 'select', 'eraser', 'rectangle', 'text']);
+    expect(button('Select and move')).toBeTruthy();
+    button('Shape options')!.click();
+    fixture.detectChanges();
+    const shapes = fixture.nativeElement.querySelectorAll('.shape-tile-btn');
+    expect(shapes.length).toBe(1);
+    expect(shapes[0].getAttribute('aria-label')).toBe('Rectangle');
+    grant(['pan', 'pen']);
+    expect(fixture.nativeElement.querySelector('.shape-library-panel')).toBeNull();
+    expect(button('Select and move')).toBeNull();
+    expect(button('Writing Pen')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps the same student stroke visible on a white worksheet and the dark paper around it', () => {
+    fixture.nativeElement.style.setProperty('--canvas-bg', '#122729');
+    const board = fixture.componentInstance;
+    board.applyCommand({ type: 'upsert', element: {
+      id: 'worksheet', type: 'shape', shape: 'rectangle', strokeColor: '#e94150', fillColor: '#ffffff',
+      width: 2, from: { x: 100, y: 60 }, to: { x: 250, y: 180 }
+    } });
+    board.applyCommand({ type: 'upsert', element: {
+      id: 'attempt', type: 'stroke', color: '#071c41', width: 6, points: [{ x: 30, y: 120 }, { x: 200, y: 120 }]
+    } });
+    const canvas = fixture.nativeElement.querySelector('canvas.whiteboard-canvas') as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    const pixel = (x: number) => Array.from(ctx.getImageData(x * devicePixelRatio, 120 * devicePixelRatio, 1, 1).data);
+    expect(pixel(65)).toEqual([241, 245, 249, 255]);
+    expect(pixel(175)).toEqual([7, 28, 65, 255]);
+    expect(board.exportBoardState().pages[0]!.elements[1]?.['color']).toBe('#071c41');
+  });
+
+  it('keeps the remote cursor label distinct from its background', () => {
+    fixture.componentRef.setInput('cursors', [{
+      participantId: 'student', displayName: 'Student', color: '#071c41', position: { x: 90, y: 70 }
+    }]);
+    fixture.detectChanges();
+    const label = fixture.nativeElement.querySelector('.cursor-label') as HTMLElement;
+    expect(label.textContent).toContain('Student');
+    const style = getComputedStyle(label);
+    expect(style.color).not.toBe(style.backgroundColor);
+  });
+
+  it('rejects shortcuts for tools outside the grant', () => {
+    grant(['pan', 'pen']);
+    const board = fixture.componentInstance;
+    const before = board.exportBoardState();
+    for (const key of ['n', 'e', 'r', 't', 'l', 'v']) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(board.exportBoardState()).toEqual(before);
+    expect(button('Writing Pen')?.getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('textarea')).toBeNull();
+  });
+});

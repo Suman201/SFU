@@ -45,6 +45,7 @@ import type {
   StudentCompletedClassSessionListResponse,
   StudentProgressResponse,
   UpdatePostClassQuestionStateRequest,
+  WhiteboardParticipation,
   WhiteboardMemoryPageSearchResponse,
   WhiteboardMemoryState,
   WhiteboardMemoryVersion,
@@ -596,9 +597,20 @@ export class ClassSessionsController {
     return this.classSessions.restorePreviousWhiteboardMemory(sessionId, body.batchId, user, body);
   }
 
+  @Get(':sessionId/whiteboard/participation')
+  @Roles('TEACHER')
+  @ApiOperation({ summary: 'Summarize student contributions to the teacher’s board' })
+  whiteboardParticipation(
+    @Param('sessionId') sessionId: string,
+    @Query('batchId') batchId: string | undefined,
+    @CurrentUser() user: AuthenticatedUser
+  ): Promise<WhiteboardParticipation> {
+    return this.classSessions.whiteboardParticipation(sessionId, batchId, user);
+  }
+
   @Get(':sessionId/whiteboard/pages/search')
   @Roles('TEACHER', 'STUDENT', 'ADMIN', 'SUPER_ADMIN')
-  @ApiOperation({ summary: 'Search saved whiteboard pages by title or tags' })
+  @ApiOperation({ summary: 'Search saved whiteboard pages by title, tags or content' })
   searchWhiteboardPages(
     @Param('sessionId') sessionId: string,
     @Query('batchId') batchId: string | undefined,
@@ -610,7 +622,7 @@ export class ClassSessionsController {
 
   @Get(':sessionId/whiteboard/search')
   @Roles('TEACHER', 'STUDENT', 'ADMIN', 'SUPER_ADMIN')
-  @ApiOperation({ summary: 'Search saved whiteboard pages by title or tags' })
+  @ApiOperation({ summary: 'Search saved whiteboard pages by title, tags or content' })
   searchWhiteboardPagesAlias(
     @Param('sessionId') sessionId: string,
     @Query('batchId') batchId: string | undefined,

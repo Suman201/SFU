@@ -157,6 +157,57 @@ describe('TeacherClassSession participant cards', () => {
     expect(actualSelect!.value).toBe(component.selectedWhiteboardPermissionLevel());
   });
 
+  it('keeps new work separate from an earlier decision within the same turn', async () => {
+    const teacher = fixture.componentInstance as any;
+    const remove = jasmine.createSpy('remove').and.returnValue(1);
+    teacher.whiteboard = {
+      stopMediaCapture() {}, exportBoardState: () => ({ pages: [] }),
+      elementRefs: () => [{ elementId: 'worksheet', pageId: 'first' }],
+      removeElementsByRefs: remove
+    };
+    teacher.whiteboardControllerParticipantId.set('writer');
+    teacher.startStudentWhiteboardAttempt({ participantId: 'writer', permissionLevel: 'draw', pageId: 'first' });
+    const stroke = (id: string) => teacher.trackStudentWhiteboardCommand('writer', {
+      type: 'upsert', pageId: 'first', element: { id }
+    });
+    stroke('one');
+    teacher.keepStudentWhiteboardAttempt();
+    stroke('worksheet');
+    stroke('one');
+    stroke('two');
+    expect(teacher.studentWhiteboardAttempt().status).toBe('active');
+    expect(teacher.studentWhiteboardAttempt().elementRefs).toEqual([{ elementId: 'two', pageId: 'first' }]);
+    teacher.confirmClearStudentAttempt();
+    stroke('three');
+    await teacher.confirmDialogAction();
+    expect(remove).not.toHaveBeenCalled();
+    expect(teacher.confirmationError()).toContain('attempt changed');
+    teacher.cancelConfirmation();
+    teacher.confirmClearStudentAttempt();
+    await teacher.confirmDialogAction();
+    expect(remove).toHaveBeenCalledOnceWith([{ elementId: 'two', pageId: 'first' }, { elementId: 'three', pageId: 'first' }]);
+    stroke('four');
+    expect(teacher.studentWhiteboardAttempt().elementRefs).toEqual([{ elementId: 'four', pageId: 'first' }]);
+    teacher.clearWhiteboardControlState();
+    stroke('late');
+    expect(teacher.studentWhiteboardAttemptCount()).toBe(1);
+  });
+
+  it('does not replace a later turn when an earlier attempt finishes uploading', async () => {
+    const teacher = fixture.componentInstance as any;
+    teacher.whiteboard = { stopMediaCapture() {}, exportBoardState: () => ({ pages: [] }), elementRefs: () => [] };
+    teacher.startStudentWhiteboardAttempt({ participantId: 'first', displayName: 'First' });
+    let saved!: () => void;
+    teacher.uploadWhiteboardNotes = () => new Promise<boolean>(resolve => { saved = () => resolve(true); });
+    const pending = teacher.saveStudentWhiteboardAttempt();
+    teacher.startStudentWhiteboardAttempt({ participantId: 'second', displayName: 'Second' });
+    saved();
+    await pending;
+    expect(teacher.studentWhiteboardAttempt().participantId).toBe('second');
+    expect(teacher.studentWhiteboardAttempt().status).toBe('active');
+    expect(teacher.whiteboardAttemptSaving()).toBeFalse();
+  });
+
   it('retains live student moderation cards after refreshing the classroom HTTP roster', () => {
     const component = fixture.componentInstance as any;
     component.scheduleWhiteboardMemoryLoad = () => {};

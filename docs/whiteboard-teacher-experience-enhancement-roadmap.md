@@ -6,6 +6,14 @@ This document captures how much the live class-session whiteboard can still impr
 
 The current whiteboard foundation is already strong: teachers can draw, annotate, use math tools, import lesson assets, share the board as video, grant controlled student participation, export notes, and persist board memory. The remaining opportunity is mostly about making the board feel faster, more teacher-native, and more polished for real classroom delivery.
 
+## P2 classroom changes — 2026-12-16
+
+- **Teacher video** appears in the lower-left corner of the whiteboard when the teacher is already broadcasting a camera. Drag it to a corner, select it to cycle positions or use the arrow keys. Hiding the preview only changes your own view. Choose **Use microphone only** during setup to start without video.
+- **Subject templates** can be searched across subjects, including a perpendicular bisector construction. The slide manager searches slide titles, tags, typed text, formulas, labels and file names. Teachers can add suggested topics to a slide. Search across saved lessons uses the same text matching within the reader’s permitted boards.
+- **Presentation mode** fits the slide around the camera and enlarges the laser. Use Hide or H to hide and restore tools, and Escape to exit. The board capture excludes the camera tile and toolbars.
+- **Menu → Study notes** prepares an editable draft with key sentences, topics, formulas, worked examples and practice questions. It ranks sentences locally and uses rules for questions. It sends no lesson content to an external AI service. Handwriting and images appear in the slide copies without transcription. Review the draft before downloading the image-based PDF or confirming sharing in class Materials. Refresh after a board change to keep your edits and include the current slides.
+- **Participants → Whiteboard activity** shows the teacher each student's committed edits, pen edits, slides touched and most recent edit. Reopen or refresh to update it. Moving a stroke can count as another edit. These counts measure board actions and should not be used to grade students.
+
 ## Implementation Status — 2026-10-27
 
 This roadmap distinguishes implemented tools from remaining product work. Earlier readiness percentages were estimates, not release validation.
@@ -163,8 +171,7 @@ Priority: P2
 
 Current gap:
 
-- Page title/tag search exists.
-- Deeper full-text note search and AI summary are future work.
+- Search and study notes use typed content. Handwriting recognition and generative summaries remain outside the current version.
 
 Recommended features:
 

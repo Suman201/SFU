@@ -2,6 +2,8 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardTextElement, type WhiteboardPage } from './whiteboard';
 
 interface SelectionHarness {
+  revealSelection(): void;
+  zoom(): number;
   fitContent(): void;
   selectTool(tool: 'select'): void;
   setSelection(ids: string[]): void;
@@ -43,6 +45,48 @@ describe('Whiteboard contextual selection tools', () => {
   }
   beforeEach(async () => { await TestBed.configureTestingModule({ imports: [Whiteboard] }).compileComponents(); });
   afterEach(() => { fixtures.splice(0).forEach(fixture => fixture.destroy()); });
+
+  it('keeps selection through unrelated strokes, including their removal, and clears deleted selections', async () => {
+    const editor = await create();
+    const instance = editor.componentInstance;
+    const another = { ...initialText, id: 'peer', text: 'Student note' };
+    instance.applyCommand({ type: 'upsert', pageId: 'p1', element: another });
+    editor.detectChanges();
+    expect(button(editor, 'Bold')).toBeTruthy();
+    instance.applyCommand({ type: 'delete', pageId: 'p1', elementId: another.id });
+    editor.detectChanges();
+    expect(button(editor, 'Bold')).toBeTruthy();
+    instance.applyCommand({ type: 'delete', pageId: 'p1', elementId: initialText.id });
+    editor.detectChanges();
+    expect(button(editor, 'Bold')).toBeNull();
+  });
+
+  it('keeps a local text draft through a peer edit and drops it if the original is removed', async () => {
+    const editor = await create();
+    harness(editor).editSelectedTextBlock();
+    editor.detectChanges();
+    const draft = editor.nativeElement.querySelector('textarea');
+    draft.value = 'Work in progress';
+    draft.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.componentInstance.applyCommand({ type: 'upsert', element: { ...initialText, id: 'peer' } });
+    editor.detectChanges();
+    expect(editor.nativeElement.querySelector('textarea').value).toBe('Work in progress');
+    editor.componentInstance.applyCommand({ type: 'delete', elementId: 'text-1' });
+    editor.detectChanges();
+    expect(editor.nativeElement.querySelector('textarea')).toBeNull();
+  });
+
+  it('removes editing controls as soon as permission ends', async () => {
+    const editor = await create();
+    editor.componentRef.setInput('readOnly', true);
+    editor.detectChanges();
+    expect(editor.nativeElement.querySelector('.selection-toolbar')).toBeNull();
+    editor.componentRef.setInput('readOnly', false);
+    editor.detectChanges();
+    harness(editor).selectTool('select');
+    editor.detectChanges();
+    expect(editor.nativeElement.querySelector('.selection-toolbar')).toBeNull();
+  });
 
   it('fits lesson content into a viewer viewport without changing the drawing', async () => {
     const viewer = await create(true);
@@ -166,6 +210,21 @@ describe('Whiteboard contextual selection tools', () => {
     expect(position.left + position.width).toBeLessThanOrEqual(300);
     change(editor, 'Selected text size', '900');
     expect(text(editor).fontSize).toBe(28);
+  });
+
+  it('keeps a temporary adjustment for the toolbar out of saved views and undo history', async () => {
+    const editor = await create();
+    const instance = editor.componentInstance;
+    const saved = instance.exportBoardState();
+    const tools = harness(editor);
+    tools.selectionSurfaceSize.set({ width: 280, height: 420 });
+    tools.revealSelection();
+    expect(tools.zoom()).toBeLessThan(1);
+    expect(instance.exportBoardState()).toEqual(saved);
+    tools.toggleSelectionTextFormat('bold');
+    expect(text(editor).format?.bold).toBeTrue();
+    tools.undo();
+    expect(instance.exportBoardState()).toEqual(saved);
   });
 
   it('keeps neutral text readable on dark paper without changing the saved color', async () => {

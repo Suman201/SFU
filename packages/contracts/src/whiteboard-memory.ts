@@ -124,3 +124,51 @@ export interface WhiteboardMemoryPageSearchResult {
 export interface WhiteboardMemoryPageSearchResponse {
   results: WhiteboardMemoryPageSearchResult[];
 }
+
+export interface WhiteboardParticipation {
+  contributors: Array<{ name: string; edits: number; strokes: number; slides: number; lastEdit: string }>;
+  edits: number;
+}
+
+// Search only the visible fields. Never stringify a whole element (binary assets, IDs, etc.).
+export function whiteboardTextLines(value: unknown): Array<{ text: string; formula?: boolean }> {
+  if (!value || typeof value !== 'object') return [];
+  const item = value as Record<string, unknown>;
+  const entries = (raw: unknown): unknown[] => Array.isArray(raw) ? raw : [];
+  const field = (obj: unknown, key: string) => obj && typeof obj === 'object' ? (obj as Record<string, unknown>)[key] : undefined;
+  const strings = (items: unknown[]) => items.filter((text): text is string => typeof text === 'string' && !!text.trim());
+  switch (item.type) {
+    case 'equation': return strings([item.raw]).map(text => ({ text, formula: true }));
+    case 'graph': return [
+      ...strings([item.title, ...entries(item.labels).map(label => field(label, 'text'))]).map(text => ({ text })),
+      ...strings([...entries(item.functions).map(fn => field(fn, 'expression')), item.inequality,
+        field(item.polar, 'expression'), field(item.parametric, 'xExpression'), field(item.parametric, 'yExpression')])
+        .map(text => ({ text, formula: true }))
+    ];
+    case 'text': case 'shape': return strings([item.text]).flatMap(text => text.split(/\r?\n/).map(line => ({ text: line })));
+    case 'geometry': return strings([item.label]).map(text => ({ text }));
+    case 'diagram': return strings(entries(item.labels)).map(text => ({ text }));
+    case 'matrix': case 'table': return entries(item.cells).map(row => ({ text: strings(entries(row)).join(' · ') }));
+    default: return [];
+  }
+}
+
+export function normalizeWhiteboardSearch(text: string): string {
+  return text.normalize('NFKC').trim().toLowerCase().replace(/−/g, '-').replace(/\s+/gu, ' ').replace(/\s*([=+\-*/^<>≤≥])\s*/g, '$1');
+}
+
+export function matchingWhiteboardLine(page: { title: string; tags?: string[]; elements: unknown[]; background?: unknown }, term: string): string | undefined {
+  const fileName = (obj: unknown) => obj && typeof obj === 'object' && 'fileName' in obj ? obj.fileName : undefined;
+  const matches = (text: unknown): text is string => typeof text === 'string' && normalizeWhiteboardSearch(text).includes(term);
+  const metadata = [page.title, ...(page.tags ?? []), fileName(page.background)].find(matches);
+  if (metadata !== undefined) return metadata;
+  for (const item of page.elements) {
+    if (item && typeof item === 'object' && 'type' in item && item.type === 'file') {
+      const file = fileName(item);
+      if (matches(file)) return file;
+    }
+    const match = whiteboardTextLines(item).find(line => matches(line.text));
+    if (match) return match.text;
+  }
+  return undefined;
+}

@@ -51,6 +51,7 @@ import type {
   UpdateAssignmentRequest,
   UpdatePostClassQuestionStateRequest,
   ReviewAssignmentSubmissionRequest,
+  WhiteboardParticipation,
   WhiteboardMemoryPageSearchResponse,
   WhiteboardMemoryState,
   WhiteboardMemoryVersion,
@@ -664,6 +665,13 @@ export class ClassSessionService {
         request
       )
       .pipe(map((response) => this.unwrapResponse(response)));
+  }
+
+  whiteboardParticipation(sessionId: string, batchId: string): Observable<WhiteboardParticipation> {
+    const url = new URL(`${API_BASE_URL}/class-sessions/${encodeURIComponent(sessionId)}/whiteboard/participation`);
+    url.searchParams.set('batchId', batchId);
+    return this.http.get<WhiteboardParticipation | ApiEnvelope<WhiteboardParticipation>>(url.toString())
+      .pipe(map(response => this.unwrapResponse(response)));
   }
 
   searchWhiteboardPages(sessionId: string, options: { batchId?: string; query?: string } = {}): Observable<WhiteboardMemoryPageSearchResponse> {
