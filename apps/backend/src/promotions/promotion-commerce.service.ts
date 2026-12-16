@@ -33,9 +33,23 @@ export class PromotionCommerceService implements OnModuleInit, OnModuleDestroy {
     if (input.automaticTax && !/^txcd_[0-9]{8}$/.test(input.taxCode ?? '')) throw new BadRequestException('Automatic tax requires a valid Stripe product tax code.');
     const value: PromotionPlan = { ...input, id, revision: input.revision + 1, name: input.name.trim() };
     if (!value.name) throw new BadRequestException('Enter a plan name.');
-    if (input.revision === 0) { try { await this.plans.create({ _id: id, value }); } catch (error) { if ((error as { code?: number }).code === 11000) throw new ConflictException('This plan already exists. Reload before saving.'); throw error; } }
-    else if (!await this.plans.findOneAndUpdate({ _id: id, 'value.revision': input.revision }, { $set: { value } })) throw new ConflictException('The plan changed. Reload before saving.');
-    await this.audit.record({ actor, action: 'promotions.plan_saved', resourceType: 'promotion_plan', resourceId: id, metadata: { revision: value.revision, amountMinor: value.amountMinor, currency: value.currency, autoApprove: value.autoApprove, enabled: value.enabled } }); return value;
+    return this.audit.transaction(async session => {
+      if (input.revision === 0) {
+        try {
+          await this.plans.create([{ _id: id, value }], { session });
+        } catch (error) {
+          if ((error as { code?: number }).code === 11000) throw new ConflictException('This plan already exists. Reload before saving.');
+          throw error;
+        }
+      } else if (!await this.plans.findOneAndUpdate({ _id: id, 'value.revision': input.revision }, { $set: { value } }, { session })) {
+        throw new ConflictException('The plan changed. Reload before saving.');
+      }
+      await this.audit.record({
+        actor, action: 'promotions.plan_saved', resourceType: 'promotion_plan', resourceId: id,
+        metadata: { revision: value.revision, amountMinor: value.amountMinor, currency: value.currency, autoApprove: value.autoApprove, enabled: value.enabled }
+      }, session);
+      return value;
+    });
   }
   async create(user: AuthenticatedUser, input: { requestId: string; planId: string; revision: number; expectedAmountMinor: number; startsAt: string }): Promise<PromotionOrder> {
     const existing = await this.orders.findOne({ teacherId: user.sub, requestId: input.requestId });
@@ -71,9 +85,25 @@ export class PromotionCommerceService implements OnModuleInit, OnModuleDestroy {
   async document(id: string, user?: AuthenticatedUser, credit = false) { const row = await this.owned(id, user); if (!row.invoiceId || !row.paidAt) throw new NotFoundException('Invoice not ready.'); const refund = credit ? await this.refunds.findOne({ orderId: id, status: 'succeeded' }) : undefined; if (credit && !refund?.creditNoteId) throw new NotFoundException('Credit note not ready.'); return { url: await this.gateway.document(row.invoiceId, refund?.creditNoteId) }; }
   async requestRefund(id: string, input: { requestId: string; reason: string }, actor: AuthenticatedUser) {
     const row = await this.owned(id); if (!row.paidAt || !row.totalMinor || !row.paymentIntentId || row.disputed || row.refundedMinor) throw new ConflictException('This order requires financial review or has already been refunded.');
-    const refundId = 'full-' + id, session = await this.connection.startSession();
-    try { await session.withTransaction(async () => { const current = await this.orders.findById(id).session(session); if (!current?.paidAt || current.disputed || current.refundedMinor || current.totalMinor !== row.totalMinor) throw new ConflictException('The order changed. Reload its financial status.'); const existing = await this.refunds.findById(refundId).session(session); if (existing && ['failed','review'].includes(existing.status)) throw new ConflictException('The refund requires Stripe review before any retry.'); if (!existing) await this.refunds.create([{ _id: refundId, orderId: id, requestId: input.requestId, reason: input.reason.trim(), amountMinor: row.totalMinor, currency: row.plan.currency, status: 'queued', nextCheckAt: new Date() }], { session }); await this.orders.updateOne({ _id: id }, { $set: { status: 'refund_pending', refundPendingMinor: row.totalMinor, nextCheckAt: new Date() } }, { session }); await this.campaigns.updateOne({ checkoutOrderId: id, billingStatus: 'paid' }, { $set: { status: 'paused' }, $inc: { __v: 1 } }, { session }); }); } finally { await session.endSession(); }
-    await this.audit.record({ actor, action: 'promotions.refund_requested', resourceType: 'promotion_order', resourceId: id }); return this.dto(await this.owned(id));
+    const refundId = 'full-' + id;
+    await this.audit.transaction(async session => {
+      const current = await this.orders.findById(id).session(session);
+      if (!current?.paidAt || current.disputed || current.refundedMinor || current.totalMinor !== row.totalMinor) {
+        throw new ConflictException('The order changed. Reload its financial status.');
+      }
+      const existing = await this.refunds.findById(refundId).session(session);
+      if (existing && ['failed', 'review'].includes(existing.status)) throw new ConflictException('The refund requires Stripe review before any retry.');
+      if (!existing) {
+        await this.refunds.create([{
+          _id: refundId, orderId: id, requestId: input.requestId, reason: input.reason.trim(),
+          amountMinor: row.totalMinor, currency: row.plan.currency, status: 'queued', nextCheckAt: new Date()
+        }], { session });
+        await this.audit.record({ actor, action: 'promotions.refund_requested', resourceType: 'promotion_order', resourceId: id }, session);
+      }
+      await this.orders.updateOne({ _id: id }, { $set: { status: 'refund_pending', refundPendingMinor: row.totalMinor, nextCheckAt: new Date() } }, { session });
+      await this.campaigns.updateOne({ checkoutOrderId: id, billingStatus: 'paid' }, { $set: { status: 'paused' }, $inc: { __v: 1 } }, { session });
+    });
+    return this.dto(await this.owned(id));
   }
   async webhook(body: Buffer, signature?: string) {
     const event = this.gateway.webhook(body, signature), object = event.data.object as unknown as { object: string; id: string; metadata?: Record<string, string> };

@@ -300,22 +300,23 @@ export class AdminWhiteboardsService {
         state.compactedThroughSeq = state.lastOperationSeq ?? 0;
         state.updatedByUserId = user.sub;
         await state.save({ session: transaction });
+        await this.audit.record({
+          actor: user,
+          action: 'admin.whiteboard.restored',
+          targetType: 'class_session',
+          targetId: id,
+          metadata: {
+            sourceVersionId: versionId,
+            backupVersionId: backupId,
+            restoredVersionId: restoredId,
+            reason: body.reason.trim(),
+          },
+        }, transaction);
       });
     } finally {
       await transaction.endSession();
     }
-    await this.audit.record({
-      actor: user,
-      action: 'admin.whiteboard.restored',
-      targetType: 'class_session',
-      targetId: id,
-      metadata: {
-        sourceVersionId: versionId,
-        backupVersionId: backupId,
-        restoredVersionId: restoredId,
-        reason: body.reason.trim(),
-      },
-    });
+    await this.audit.flushPending();
     return { ...(await this.review(user, id)), backupVersionId: backupId };
   }
   async download(user: AuthenticatedUser, id: string, versionId?: string) {

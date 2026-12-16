@@ -79,23 +79,25 @@ export class FinanceSettingsService {
       updatedAt: new Date().toISOString(),
       updatedBy: actor.email || actor.sub,
     };
-    const saved = await this.settingsModel
-      .findOneAndUpdate({ _id: SETTINGS_ID, 'value.version': current.version }, { $set: { value } }, { new: true })
-      .exec();
-    if (!saved) throw new ConflictException('Finance settings changed. Reload and try again.');
-    await this.audit.record({
-      actor,
-      action: 'finance.settings_updated',
-      resourceType: 'finance_settings',
-      resourceId: SETTINGS_ID,
-      resourceLabel: `Commission ${bpsToPercentLabel(value.commissionBps)}`,
-      metadata: {
-        summary: `Commission ${bpsToPercentLabel(current.commissionBps)} → ${bpsToPercentLabel(value.commissionBps)}, hold ${value.holdDays} days`,
-      },
-      before: { commissionBps: current.commissionBps, holdDays: current.holdDays, minimumPayoutMinor: current.minimumPayoutMinor, enabledCurrencies: current.enabledCurrencies, payoutMinimums: current.payoutMinimums, teacherOverrides: current.teacherOverrides },
-      after: { commissionBps: value.commissionBps, holdDays: value.holdDays, minimumPayoutMinor: value.minimumPayoutMinor, enabledCurrencies: value.enabledCurrencies, payoutMinimums: value.payoutMinimums, teacherOverrides: value.teacherOverrides },
+    return this.audit.transaction(async session => {
+      const saved = await this.settingsModel
+        .findOneAndUpdate({ _id: SETTINGS_ID, 'value.version': current.version }, { $set: { value } }, { new: true, session })
+        .exec();
+      if (!saved) throw new ConflictException('Finance settings changed. Reload and try again.');
+      await this.audit.record({
+        actor,
+        action: 'finance.settings_updated',
+        resourceType: 'finance_settings',
+        resourceId: SETTINGS_ID,
+        resourceLabel: `Commission ${bpsToPercentLabel(value.commissionBps)}`,
+        metadata: {
+          summary: `Commission ${bpsToPercentLabel(current.commissionBps)} → ${bpsToPercentLabel(value.commissionBps)}, hold ${value.holdDays} days`,
+        },
+        before: { commissionBps: current.commissionBps, holdDays: current.holdDays, minimumPayoutMinor: current.minimumPayoutMinor, enabledCurrencies: current.enabledCurrencies, payoutMinimums: current.payoutMinimums, teacherOverrides: current.teacherOverrides },
+        after: { commissionBps: value.commissionBps, holdDays: value.holdDays, minimumPayoutMinor: value.minimumPayoutMinor, enabledCurrencies: value.enabledCurrencies, payoutMinimums: value.payoutMinimums, teacherOverrides: value.teacherOverrides },
+      }, session);
+      return saved.value;
     });
-    return saved.value;
   }
 
   private assertBps(value: number, label: string): void {

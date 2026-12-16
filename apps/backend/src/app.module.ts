@@ -204,8 +204,7 @@ import { UsersModule } from './users/users.module';
             metrics.mediaWorkerDrains.labels(workerId, state).inc();
           },
           onReceiverReport: (roomId, participantId, report) => {
-            metrics.packetLoss.labels(roomId, participantId).set(report.fractionLost);
-            metrics.jitter.labels(roomId, participantId).set(report.jitter);
+            metrics.observeReceiverReport(roomId, participantId, report.fractionLost, report.jitter);
           }
         }
       })

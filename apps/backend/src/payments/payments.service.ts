@@ -252,21 +252,25 @@ export class PaymentsService {
         idempotencyKey: `checkout:${payment.id}`,
         metadata: { paymentId: payment.id, batchId: batch.id, studentId: student.id, teacherId: batch.teacherId },
       });
-      const saved = await this.payments
-        .findOneAndUpdate(
-          { _id: payment.id, status: 'pending' },
-          { $set: { gatewaySessionId: session.sessionId, checkoutUrl: session.url, expiresAt: session.expiresAt } },
-          { new: true },
-        )
-        .exec();
-      if (!saved) throw new ConflictException('The checkout changed while it was being created. Reload and try again.');
-      await this.audit.record({
-        actor: user,
-        action: 'payment.checkout_started',
-        resourceType: 'payment',
-        resourceId: saved.id,
-        resourceLabel: saved.description,
-        metadata: { amountMinor: saved.amountMinor, currency: saved.currency, batchId: saved.batchId },
+      const paymentId = payment.id;
+      const saved = await this.audit.transaction(async transaction => {
+        const result = await this.payments
+          .findOneAndUpdate(
+            { _id: paymentId, status: 'pending' },
+            { $set: { gatewaySessionId: session.sessionId, checkoutUrl: session.url, expiresAt: session.expiresAt } },
+            { new: true, session: transaction },
+          )
+          .exec();
+        if (!result) throw new ConflictException('The checkout changed while it was being created. Reload and try again.');
+        await this.audit.record({
+          actor: user,
+          action: 'payment.checkout_started',
+          resourceType: 'payment',
+          resourceId: result.id,
+          resourceLabel: result.description,
+          metadata: { amountMinor: result.amountMinor, currency: result.currency, batchId: result.batchId },
+        }, transaction);
+        return result;
       });
       return { paymentId: saved.id, checkoutUrl: session.url, expiresAt: session.expiresAt.toISOString(), reused: false };
     } catch (error) {
@@ -401,22 +405,28 @@ export class PaymentsService {
     const unset = { seatHoldUntil: '', checkoutUrl: '', failureReason: '' };
     // A late success after the checkout was closed still collected money: reclaim the active key when free.
     const tryKey = current.activeKey ? {} : { activeKey: `${current.studentId}:${current.batchId}` };
+    const capture = (fields: Record<string, unknown>) => this.audit.transaction(async session => {
+      const changed = await this.payments.updateOne(
+        { _id: paymentId, status: current.status }, { $set: fields, $unset: unset }, { session },
+      ).exec();
+      if (!changed.modifiedCount) return;
+      await this.audit.record({
+        actor: SYSTEM_ACTOR,
+        actorName: 'Payment provider',
+        action: 'payment.succeeded',
+        resourceType: 'payment',
+        resourceId: paymentId,
+        resourceLabel: current.description,
+        targetUserId: current.studentId,
+        metadata: { amountMinor: current.amountMinor, currency: current.currency, receiptNumber, lateAfter: current.status },
+      }, session);
+    });
     try {
-      await this.payments.updateOne({ _id: paymentId, status: current.status }, { $set: { ...set, ...tryKey }, $unset: unset }).exec();
+      await capture({ ...set, ...tryKey });
     } catch (error) {
       if (!isDuplicateKey(error)) throw error;
-      await this.payments.updateOne({ _id: paymentId, status: current.status }, { $set: set, $unset: unset }).exec();
+      await capture(set);
     }
-    await this.audit.record({
-      actor: SYSTEM_ACTOR,
-      actorName: 'Payment provider',
-      action: 'payment.succeeded',
-      resourceType: 'payment',
-      resourceId: paymentId,
-      resourceLabel: current.description,
-      targetUserId: current.studentId,
-      metadata: { amountMinor: current.amountMinor, currency: current.currency, receiptNumber, lateAfter: current.status },
-    });
   }
 
   private async nextReceiptNumber(at: Date): Promise<string> {
@@ -544,33 +554,36 @@ export class PaymentsService {
     );
     let refund: RefundMongo;
     try {
-      refund = await this.refunds.create({
-        paymentId: payment.id,
-        requestKey: input.requestKey,
-        currency: payment.currency,
-        amountMinor: amount,
-        commissionMinor: split.commissionMinor,
-        teacherMinor: split.teacherMinor,
-        reason: input.reason,
-        status: 'pending',
-        initiatedBy: input.initiatedBy,
-        requestedById: input.actor?.sub,
-        requestedByName: input.actor?.email,
+      refund = await this.audit.transaction(async session => {
+        const [created] = await this.refunds.create([{
+          paymentId: payment.id,
+          requestKey: input.requestKey,
+          currency: payment.currency,
+          amountMinor: amount,
+          commissionMinor: split.commissionMinor,
+          teacherMinor: split.teacherMinor,
+          reason: input.reason,
+          status: 'pending',
+          initiatedBy: input.initiatedBy,
+          requestedById: input.actor?.sub,
+          requestedByName: input.actor?.email,
+        }], { session });
+        await this.audit.record({
+          actor: input.actor ?? SYSTEM_ACTOR,
+          action: 'payment.refund_requested',
+          resourceType: 'payment',
+          resourceId: payment.id,
+          resourceLabel: payment.description,
+          targetUserId: payment.studentId,
+          metadata: { refundId: created!.id, amountMinor: amount, currency: payment.currency, reason: input.reason, initiatedBy: input.initiatedBy },
+        }, session);
+        return created!;
       });
     } catch (error) {
       if (!isDuplicateKey(error)) throw error;
       return (await this.refunds.findOne({ paymentId: payment.id, requestKey: input.requestKey }).exec())!;
     }
     await this.syncRefundTotals(payment.id);
-    await this.audit.record({
-      actor: input.actor ?? SYSTEM_ACTOR,
-      action: 'payment.refund_requested',
-      resourceType: 'payment',
-      resourceId: payment.id,
-      resourceLabel: payment.description,
-      targetUserId: payment.studentId,
-      metadata: { refundId: refund.id, amountMinor: amount, currency: payment.currency, reason: input.reason, initiatedBy: input.initiatedBy },
-    });
     await this.sendRefundToGateway(payment, refund);
     return (await this.refunds.findById(refund.id).exec())!;
   }
@@ -631,12 +644,28 @@ export class PaymentsService {
   }
 
   private async completeRefundLocked(paymentId: string, refundId: string, gatewayRefundId?: string): Promise<void> {
-    const refund =
-      (await this.refunds.findOneAndUpdate({ _id: refundId, status: 'pending' }, { $set: { status: 'succeeded', completedAt: new Date(), ...(gatewayRefundId ? { gatewayRefundId } : {}) }, $unset: { failureReason: '' } }, { new: true }).exec()) ??
-      (await this.refunds.findOne({ _id: refundId, status: 'succeeded' }).exec());
-    if (!refund) return;
     const before = await this.payments.findById(paymentId).exec();
     if (!before) return;
+    const refund = await this.audit.transaction(async session => {
+      const completed = await this.refunds.findOneAndUpdate(
+        { _id: refundId, paymentId, status: 'pending' },
+        { $set: { status: 'succeeded', completedAt: new Date(), ...(gatewayRefundId ? { gatewayRefundId } : {}) }, $unset: { failureReason: '' } },
+        { new: true, session },
+      ).exec();
+      if (!completed) return this.refunds.findOne({ _id: refundId, paymentId, status: 'succeeded' }).session(session).exec();
+      await this.audit.record({
+        actor: SYSTEM_ACTOR,
+        actorName: 'Payment provider',
+        action: 'payment.refund_succeeded',
+        resourceType: 'payment',
+        resourceId: before.id,
+        resourceLabel: before.description,
+        targetUserId: before.studentId,
+        metadata: { refundId: completed.id, amountMinor: completed.amountMinor, currency: completed.currency },
+      }, session);
+      return completed;
+    });
+    if (!refund) return;
     const bucket = before.earningsReleasedAt ? 'teacher_available' : 'teacher_pending';
     await this.ledger.post(
       refundEntry(
@@ -651,16 +680,6 @@ export class PaymentsService {
       await this.enrollments.revokePaidEnrollment(payment.enrollmentId, payment.id);
       await this.payments.updateOne({ _id: payment.id }, { $set: { enrollmentState: 'not_granted' } }).exec();
     }
-    await this.audit.record({
-      actor: SYSTEM_ACTOR,
-      actorName: 'Payment provider',
-      action: 'payment.refund_succeeded',
-      resourceType: 'payment',
-      resourceId: payment.id,
-      resourceLabel: payment.description,
-      targetUserId: payment.studentId,
-      metadata: { refundId: refund.id, amountMinor: refund.amountMinor, currency: refund.currency },
-    });
     await this.email
       .sendEmail({
         to: payment.studentEmail,
@@ -732,10 +751,11 @@ export class PaymentsService {
     if (!found) throw new Error(`No payment matches disputed payment ${event.gatewayPaymentId}.`);
     await this.withPaymentLock(found.id, async () => {
       const payment = (await this.payments.findById(found.id).exec())!;
-      let dispute = await this.disputes.findOne({ gatewayDisputeId: event.gatewayDisputeId }).exec();
-      if (!dispute) {
-        try {
-          dispute = await this.disputes.create({
+      await this.audit.transaction(async session => {
+        let dispute = await this.disputes.findOne({ gatewayDisputeId: event.gatewayDisputeId }).session(session).exec();
+        const alreadyResolved = dispute?.resolvedAt && dispute.status === event.status;
+        if (!dispute) {
+          const [created] = await this.disputes.create([{
             paymentId: payment.id,
             gatewayDisputeId: event.gatewayDisputeId,
             currency: payment.currency,
@@ -743,71 +763,71 @@ export class PaymentsService {
             reason: event.reason,
             status: event.status,
             evidenceDueBy: event.evidenceDueBy ? new Date(event.evidenceDueBy) : undefined,
-          });
-        } catch (error) {
-          if (!isDuplicateKey(error)) throw error;
-          dispute = (await this.disputes.findOne({ gatewayDisputeId: event.gatewayDisputeId }).exec())!;
+          }], { session });
+          if (!created) throw new Error('Could not persist the payment dispute.');
+          dispute = created;
         }
-      }
-      const resolved = ['won', 'lost', 'closed'].includes(event.status);
-      await this.disputes
-        .updateOne(
-          { _id: dispute.id },
-          { $set: { status: event.status, reason: event.reason, ...(event.evidenceDueBy ? { evidenceDueBy: new Date(event.evidenceDueBy) } : {}), ...(resolved ? { resolvedAt: dispute.resolvedAt ?? new Date() } : {}) } },
-        )
-        .exec();
-      if (event.inquiry) return;
+        const resolved = ['won', 'lost', 'closed'].includes(event.status);
+        await this.disputes
+          .updateOne(
+            { _id: dispute.id },
+            { $set: { status: event.status, reason: event.reason, ...(event.evidenceDueBy ? { evidenceDueBy: new Date(event.evidenceDueBy) } : {}), ...(resolved ? { resolvedAt: dispute.resolvedAt ?? new Date() } : {}) } },
+            { session },
+          )
+          .exec();
+        if (event.inquiry) return;
 
-      const facts = this.facts(payment);
-      if (!dispute.frozenFrom) {
-        const amount = event.amountMinor;
-        const remainingTeacher = Math.max(0, payment.teacherMinor - payment.refundedTeacherMinor);
-        const proportionalCommission = payment.amountMinor > 0 ? Math.round((payment.commissionMinor * amount) / payment.amountMinor) : 0;
-        const frozenTeacherMinor = Math.min(remainingTeacher, Math.max(0, amount - proportionalCommission));
-        const frozenCommissionMinor = amount - frozenTeacherMinor;
-        const frozenFrom = payment.earningsReleasedAt ? 'teacher_available' : 'teacher_pending';
-        await this.ledger.post(disputeOpenedEntry(facts, { id: dispute.id, amountMinor: amount, frozenTeacherMinor, frozenCommissionMinor }, frozenFrom, new Date()));
-        dispute = (await this.disputes
-          .findOneAndUpdate({ _id: dispute.id }, { $set: { amountMinor: amount, frozenTeacherMinor, frozenCommissionMinor, frozenFrom } }, { new: true })
-          .exec())!;
-        await this.payments.updateOne({ _id: payment.id }, { $set: { disputeState: 'open' } }).exec();
-        await this.audit.record({
-          actor: SYSTEM_ACTOR,
-          actorName: 'Payment provider',
-          action: 'payment.dispute_opened',
-          resourceType: 'payment',
-          resourceId: payment.id,
-          resourceLabel: payment.description,
-          metadata: { disputeId: dispute.id, amountMinor: amount, currency: payment.currency, reason: event.reason },
-        });
-      }
-      if (event.feeMinor > 0 && dispute.feeMinor === 0) {
-        await this.ledger.post(disputeFeeEntry(facts, dispute.id, event.feeMinor, new Date()));
-        await this.disputes.updateOne({ _id: dispute.id }, { $set: { feeMinor: event.feeMinor } }).exec();
-      }
-      const disputeFacts = { id: dispute.id, amountMinor: dispute.amountMinor, frozenTeacherMinor: dispute.frozenTeacherMinor, frozenCommissionMinor: dispute.frozenCommissionMinor };
-      if (event.status === 'won' || event.status === 'closed') {
-        await this.ledger.post(disputeWonEntry(facts, disputeFacts, dispute.frozenFrom ?? 'teacher_pending', new Date()));
-        await this.payments.updateOne({ _id: payment.id }, { $set: { disputeState: 'won' } }).exec();
-      }
-      if (event.status === 'lost') {
-        await this.ledger.post(disputeLostEntry(facts, disputeFacts, new Date()));
-        await this.payments.updateOne({ _id: payment.id }, { $set: { disputeState: 'lost' }, $unset: { activeKey: '' } }).exec();
-        if (payment.enrollmentId && payment.enrollmentState === 'granted') {
-          await this.enrollments.revokePaidEnrollment(payment.enrollmentId, payment.id);
-          await this.payments.updateOne({ _id: payment.id }, { $set: { enrollmentState: 'not_granted' } }).exec();
+        const facts = this.facts(payment);
+        if (!dispute.frozenFrom) {
+          const amount = event.amountMinor;
+          const remainingTeacher = Math.max(0, payment.teacherMinor - payment.refundedTeacherMinor);
+          const proportionalCommission = payment.amountMinor > 0 ? Math.round((payment.commissionMinor * amount) / payment.amountMinor) : 0;
+          const frozenTeacherMinor = Math.min(remainingTeacher, Math.max(0, amount - proportionalCommission));
+          const frozenCommissionMinor = amount - frozenTeacherMinor;
+          const frozenFrom = payment.earningsReleasedAt ? 'teacher_available' : 'teacher_pending';
+          await this.ledger.post(disputeOpenedEntry(facts, { id: dispute.id, amountMinor: amount, frozenTeacherMinor, frozenCommissionMinor }, frozenFrom, new Date()), session);
+          dispute = (await this.disputes
+            .findOneAndUpdate({ _id: dispute.id }, { $set: { amountMinor: amount, frozenTeacherMinor, frozenCommissionMinor, frozenFrom } }, { new: true, session })
+            .exec())!;
+          await this.payments.updateOne({ _id: payment.id }, { $set: { disputeState: 'open' } }, { session }).exec();
+          await this.audit.record({
+            actor: SYSTEM_ACTOR,
+            actorName: 'Payment provider',
+            action: 'payment.dispute_opened',
+            resourceType: 'payment',
+            resourceId: payment.id,
+            resourceLabel: payment.description,
+            metadata: { disputeId: dispute.id, amountMinor: amount, currency: payment.currency, reason: event.reason },
+          }, session);
         }
-      }
-      if (resolved) {
-        await this.audit.record({
-          actor: SYSTEM_ACTOR,
-          actorName: 'Payment provider',
-          action: `payment.dispute_${event.status}`,
-          resourceType: 'payment',
-          resourceId: payment.id,
-          resourceLabel: payment.description,
-          metadata: { disputeId: dispute.id },
-        });
+        if (event.feeMinor > 0 && dispute.feeMinor === 0) {
+          await this.ledger.post(disputeFeeEntry(facts, dispute.id, event.feeMinor, new Date()), session);
+          await this.disputes.updateOne({ _id: dispute.id }, { $set: { feeMinor: event.feeMinor } }, { session }).exec();
+        }
+        const disputeFacts = { id: dispute.id, amountMinor: dispute.amountMinor, frozenTeacherMinor: dispute.frozenTeacherMinor, frozenCommissionMinor: dispute.frozenCommissionMinor };
+        if (event.status === 'won' || event.status === 'closed') {
+          await this.ledger.post(disputeWonEntry(facts, disputeFacts, dispute.frozenFrom ?? 'teacher_pending', new Date()), session);
+          await this.payments.updateOne({ _id: payment.id }, { $set: { disputeState: 'won' } }, { session }).exec();
+        }
+        if (event.status === 'lost') {
+          await this.ledger.post(disputeLostEntry(facts, disputeFacts, new Date()), session);
+          await this.payments.updateOne({ _id: payment.id }, { $set: { disputeState: 'lost' }, $unset: { activeKey: '' } }, { session }).exec();
+        }
+        if (resolved && !alreadyResolved) {
+          await this.audit.record({
+            actor: SYSTEM_ACTOR,
+            actorName: 'Payment provider',
+            action: `payment.dispute_${event.status}`,
+            resourceType: 'payment',
+            resourceId: payment.id,
+            resourceLabel: payment.description,
+            metadata: { disputeId: dispute.id },
+          }, session);
+        }
+      });
+      if (!event.inquiry && event.status === 'lost' && payment.enrollmentId && payment.enrollmentState === 'granted') {
+        await this.enrollments.revokePaidEnrollment(payment.enrollmentId, payment.id);
+        await this.payments.updateOne({ _id: payment.id }, { $set: { enrollmentState: 'not_granted' } }).exec();
       }
     });
     return found.id;

@@ -1,3 +1,4 @@
+import { SessionRecordingEvents, type RecordingEventListener } from './session-recording-events';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
@@ -12,7 +13,6 @@ import {
   AdminRecordingPlaybackResponse,
   AdminRecordingStatus,
   AdminRecordingSummary,
-  ClassSessionRecordingEvent,
   Recording,
   RecordingEngagementSummary,
   RecordingPlaybackProgress,
@@ -44,7 +44,6 @@ import { ClassSessionActivityService } from '../class-session-activity/class-ses
 import { MetricsService } from '../metrics/metrics.service';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service';
 
-type ClassSessionRecordingEventName = 'recording:started' | 'recording:updated' | 'recording:stopped' | 'recording:failed';
 
 const ACTIVE_RECORDING_STATUSES: RecordingStatus[] = ['starting', 'recording', 'stopping'];
 const CLASS_SESSION_RECORDING_MIME_TYPE = 'application/vnd.native-sfu.recording-manifest+json';
@@ -74,9 +73,7 @@ export interface RecordingPlaybackProgressRecord extends RecordingPlaybackProgre
 
 @Injectable()
 export class RecordingsService {
-  private readonly classSessionRecordingEventListeners = new Set<
-    (event: ClassSessionRecordingEventName, payload: ClassSessionRecordingEvent) => void
-  >();
+  private readonly recordingEvents: SessionRecordingEvents;
 
   constructor(
     @InjectModel(RoomDocument.name) private readonly rooms: Model<RoomMongoDocument>,
@@ -91,15 +88,14 @@ export class RecordingsService {
     private readonly platformEvents: PlatformEventsService,
     private readonly studentEnrollments: StudentEnrollmentsService,
     @Optional() private readonly auditLogs?: AuditLogsService,
-    @Optional() private readonly activity?: ClassSessionActivityService,
-    @Optional() private readonly metrics?: MetricsService
-  ) {}
+    @Optional() activity?: ClassSessionActivityService,
+    @Optional() metrics?: MetricsService
+  ) {
+    this.recordingEvents = new SessionRecordingEvents(platformEvents, doc => this.toRecording(doc), activity, metrics);
+  }
 
-  onClassSessionRecordingEvent(
-    listener: (event: ClassSessionRecordingEventName, payload: ClassSessionRecordingEvent) => void
-  ): () => void {
-    this.classSessionRecordingEventListeners.add(listener);
-    return () => this.classSessionRecordingEventListeners.delete(listener);
+  onClassSessionRecordingEvent(listener: RecordingEventListener): () => void {
+    return this.recordingEvents.subscribe(listener);
   }
 
   async start(userId: string, roomId: string, scope: RecordingScope, participantId?: string): Promise<Recording> {
@@ -247,14 +243,14 @@ export class RecordingsService {
       recording.status = 'failed';
       recording.failureReason = error instanceof Error ? error.message : 'Unable to prepare server-side recording manifest.';
       await recording.save().catch(() => undefined);
-      await this.appendClassSessionRecordingPlatformEvent('recording.failed', recording, batch, actor, recording.failureReason);
-      this.emitClassSessionRecordingEvent('recording:failed', recording, recording.failureReason);
-      await this.recordClassSessionRecordingActivity('recording.failed', recording, session, batch, actor, recording.failureReason);
+      await this.recordingEvents.append('recording.failed', recording, batch, actor, recording.failureReason);
+      this.recordingEvents.emit('recording:failed', recording, recording.failureReason);
+      await this.recordingEvents.recordActivity('recording.failed', recording, session, batch, actor, recording.failureReason);
       throw error;
     }
 
-    await this.appendClassSessionRecordingPlatformEvent('recording.started', recording, batch, actor);
-    this.emitClassSessionRecordingEvent('recording:started', recording);
+    await this.recordingEvents.append('recording.started', recording, batch, actor);
+    this.recordingEvents.emit('recording:started', recording);
     await this.auditLogs?.record({
       actor,
       action: 'class_sessions.recording.start',
@@ -264,7 +260,7 @@ export class RecordingsService {
       metadata: { summary: `Started recording for ${session.title}`, sessionId: session.id, batchId: batch.id, roomId: session.roomId },
       after: { status: recording.status, retentionExpiresAt: recording.retentionExpiresAt?.toISOString() }
     });
-    await this.recordClassSessionRecordingActivity('recording.started', recording, session, batch, actor);
+    await this.recordingEvents.recordActivity('recording.started', recording, session, batch, actor);
     return this.toRecording(recording);
   }
 
@@ -292,8 +288,8 @@ export class RecordingsService {
     if (recording.status === 'failed') return this.toRecording(recording);
     const reason = 'Lesson recording could not start on the teacher device.';
     const failed = await this.failRecording(recording, reason);
-    await this.appendClassSessionRecordingPlatformEvent('recording.failed', recording, batch, actor, reason);
-    await this.recordClassSessionRecordingActivity('recording.failed', recording, session, batch, actor, reason);
+    await this.recordingEvents.append('recording.failed', recording, batch, actor, reason);
+    await this.recordingEvents.recordActivity('recording.failed', recording, session, batch, actor, reason);
     return failed;
   }
 
@@ -682,7 +678,7 @@ export class RecordingsService {
 
     recording.status = 'stopping';
     await recording.save();
-    this.emitClassSessionRecordingEvent('recording:updated', recording, reason);
+    this.recordingEvents.emit('recording:updated', recording, reason);
 
     const stoppedAt = new Date();
     const effectiveStoppedAt = recording.stoppedAt ?? stoppedAt;
@@ -702,14 +698,14 @@ export class RecordingsService {
       recording.status = 'failed';
       recording.failureReason = error instanceof Error ? error.message : 'Unable to finalize server-side recording manifest.';
       await recording.save().catch(() => undefined);
-      await this.appendClassSessionRecordingPlatformEvent('recording.failed', recording, batch, actor, recording.failureReason);
-      this.emitClassSessionRecordingEvent('recording:failed', recording, recording.failureReason);
-      await this.recordClassSessionRecordingActivity('recording.failed', recording, session, batch, actor, recording.failureReason);
+      await this.recordingEvents.append('recording.failed', recording, batch, actor, recording.failureReason);
+      this.recordingEvents.emit('recording:failed', recording, recording.failureReason);
+      await this.recordingEvents.recordActivity('recording.failed', recording, session, batch, actor, recording.failureReason);
       return this.toRecording(recording);
     }
     await recording.save();
-    await this.appendClassSessionRecordingPlatformEvent('recording.stopped', recording, batch, actor, reason);
-    this.emitClassSessionRecordingEvent('recording:stopped', recording, reason);
+    await this.recordingEvents.append('recording.stopped', recording, batch, actor, reason);
+    this.recordingEvents.emit('recording:stopped', recording, reason);
     await this.auditLogs?.record({
       actor,
       action: 'class_sessions.recording.stop',
@@ -719,7 +715,7 @@ export class RecordingsService {
       metadata: { summary: `Stopped recording for ${session.title}`, sessionId: session.id, batchId: batch.id, reason },
       after: { status: recording.status, stoppedAt: recording.stoppedAt?.toISOString(), durationSeconds: recording.durationSeconds }
     });
-    await this.recordClassSessionRecordingActivity('recording.stopped', recording, session, batch, actor, reason);
+    await this.recordingEvents.recordActivity('recording.stopped', recording, session, batch, actor, reason);
     return this.toRecording(recording);
   }
 
@@ -728,7 +724,7 @@ export class RecordingsService {
     recording.failureReason = reason;
     recording.stoppedAt = recording.stoppedAt ?? new Date();
     await recording.save();
-    this.emitClassSessionRecordingEvent('recording:failed', recording, reason);
+    this.recordingEvents.emit('recording:failed', recording, reason);
     return this.toRecording(recording);
   }
 
@@ -1178,89 +1174,6 @@ export class RecordingsService {
 
   private escapeRegex(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
-
-  private emitClassSessionRecordingEvent(event: ClassSessionRecordingEventName, doc: RecordingMongoDocument, reason?: string): void {
-    if (!doc.sessionId || !doc.batchId) {
-      return;
-    }
-    const payload: ClassSessionRecordingEvent = {
-      recording: this.toRecording(doc),
-      sessionId: doc.sessionId,
-      batchId: doc.batchId,
-      roomId: doc.roomId,
-      status: doc.status,
-      ...(reason ? { reason } : {})
-    };
-    this.metrics?.classSessionRecordingEvents.labels(event.replace('recording:', ''), doc.status).inc();
-    for (const listener of this.classSessionRecordingEventListeners) {
-      listener(event, payload);
-    }
-  }
-
-  private async appendClassSessionRecordingPlatformEvent(
-    type: 'recording.started' | 'recording.stopped' | 'recording.failed',
-    doc: RecordingMongoDocument,
-    batch: BatchMongoDocument,
-    actor: AuthenticatedUser,
-    reason?: string
-  ): Promise<void> {
-    await this.platformEvents.appendEvent({
-      type,
-      roomId: doc.roomId,
-      actor: {
-        type: 'operator',
-        userId: actor.sub,
-        label: actor.email
-      },
-      payload: {
-        room: {
-          roomId: doc.roomId
-        },
-        recordingId: doc.recordingId,
-        participantId: doc.participantId,
-        scope: doc.scope,
-        status: doc.status,
-        path: doc.path,
-        downloadUrl: doc.downloadUrl,
-        ...(reason ? { reason } : {}),
-        batchId: batch.id,
-        sessionId: doc.sessionId
-      }
-    });
-  }
-
-  private async recordClassSessionRecordingActivity(
-    eventType: 'recording.started' | 'recording.stopped' | 'recording.failed',
-    doc: RecordingMongoDocument,
-    session: ClassSessionMongoDocument,
-    batch: BatchMongoDocument,
-    actor: AuthenticatedUser,
-    reason?: string
-  ): Promise<void> {
-    await this.activity?.record({
-      sessionId: session.id,
-      batchId: batch.id,
-      roomId: doc.roomId,
-      eventType,
-      category: 'recording',
-      summary:
-        eventType === 'recording.started'
-          ? `Started recording for ${session.title}`
-          : eventType === 'recording.stopped'
-            ? `Stopped recording for ${session.title}`
-            : `Recording failed for ${session.title}`,
-      actor: { id: actor.sub, email: actor.email, roles: actor.roles },
-      target: { id: doc.recordingId, type: 'recording' },
-      source: { collection: 'recordings', id: doc.recordingId },
-      visibility: 'student_safe',
-      metadata: {
-        status: doc.status,
-        scope: doc.scope,
-        ...(doc.durationSeconds ? { durationSeconds: doc.durationSeconds } : {}),
-        ...(reason ? { reason } : {})
-      }
-    });
   }
 
   private sanitizePathSegment(value: string): string {

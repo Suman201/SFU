@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { AdminAuditLogDetail, AdminAuditLogListItem, AdminAuditLogListResponse, AdminAuditLogQuery } from '@native-sfu/contracts';
-import { FilterQuery, Model } from 'mongoose';
+import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { AuditLogDocument, AuditLogMongoDocument } from '../database/schemas';
 
@@ -39,31 +39,116 @@ export class AuditLogsService {
 
   constructor(@InjectModel(AuditLogDocument.name) private readonly auditLogs: Model<AuditLogMongoDocument>) {}
 
-  async record(input: AuditLogInput): Promise<void> {
+  private timer?: ReturnType<typeof setInterval>;
+  private draining?: Promise<void>;
+  private lastAlert = 0;
+
+  private get pending() {
+    return this.auditLogs.db.db!.collection<{
+      _id: Types.ObjectId;
+      payload: Record<string, unknown>;
+      createdAt: Date;
+      dueAt: Date;
+      attempts: number;
+    }>('audit_outbox');
+  }
+
+  onModuleInit(): void {
+    this.timer = setInterval(() => void this.flushPending(), 5000);
+    this.timer.unref();
+    void this.flushPending();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Only database writes belong inside this retryable transaction. */
+  async transaction<T>(work: (session: ClientSession) => Promise<T>): Promise<T> {
+    const value = await this.auditLogs.db.transaction(work, {
+      readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' },
+    });
+    await this.flushPending();
+    return value;
+  }
+
+  async record(input: AuditLogInput, session?: ClientSession): Promise<void> {
+    const actor = input.actor;
+    const payload = {
+      actorId: input.actorId ?? actor?.sub,
+      actorEmail: input.actorEmail ?? actor?.email,
+      actorName: input.actorName,
+      actorRoles: input.actorRoles ?? actor?.roles ?? [],
+      action: input.action,
+      status: input.status ?? 'success',
+      resourceType: input.resourceType ?? input.targetType,
+      resourceId: input.resourceId ?? input.targetId,
+      resourceLabel: input.resourceLabel,
+      targetUserId: input.targetUserId,
+      targetType: input.targetType ?? input.resourceType,
+      targetId: input.targetId ?? input.resourceId,
+      requestId: input.requestId,
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+      metadata: this.redactRecord(input.metadata),
+      before: this.redactRecord(input.before),
+      after: this.redactRecord(input.after)
+    };
+    const now = new Date();
+    const entry = { _id: new Types.ObjectId(), payload, createdAt: now, dueAt: now, attempts: 0 };
+    if (session) {
+      // A failed enqueue aborts the associated change. No network calls are retried here.
+      await this.pending.insertOne(entry, { session });
+      return;
+    }
     try {
-      const actor = input.actor;
-      await this.auditLogs.create({
-        actorId: input.actorId ?? actor?.sub,
-        actorEmail: input.actorEmail ?? actor?.email,
-        actorName: input.actorName,
-        actorRoles: input.actorRoles ?? actor?.roles ?? [],
-        action: input.action,
-        status: input.status ?? 'success',
-        resourceType: input.resourceType ?? input.targetType,
-        resourceId: input.resourceId ?? input.targetId,
-        resourceLabel: input.resourceLabel,
-        targetUserId: input.targetUserId,
-        targetType: input.targetType ?? input.resourceType,
-        targetId: input.targetId ?? input.resourceId,
-        requestId: input.requestId,
-        ipAddress: input.ipAddress,
-        userAgent: input.userAgent,
-        metadata: this.redactRecord(input.metadata),
-        before: this.redactRecord(input.before),
-        after: this.redactRecord(input.after)
-      });
-    } catch (error) {
-      this.logger.error('Failed to write audit log', error instanceof Error ? error.stack : String(error));
+      await this.auditLogs.create({ ...payload, _id: entry._id });
+    } catch {
+      try {
+        await this.pending.insertOne(entry);
+        this.logger.warn('Audit storage unavailable. Event queued for retry.');
+      } catch {
+        this.logger.error('Failed to write audit log or queue a retry.');
+      }
+    }
+  }
+
+  /** The outbox ID is also the final log ID, including after an acknowledgement loss. */
+  async flushPending(): Promise<void> {
+    // A batch already being read may predate the committing transaction.
+    // Coalesce concurrent callers into a single follow-up read.
+    if (this.draining) await this.draining;
+    this.draining ??= this.deliverBatch().finally(() => { this.draining = undefined; });
+    await this.draining;
+  }
+
+  private async deliverBatch(): Promise<void> {
+    try {
+      const now = Date.now();
+      if (now - this.lastAlert >= 60_000 && await this.pending.findOne(
+        { createdAt: { $lte: new Date(now - 60_000) } }, { projection: { _id: 1 } },
+      )) {
+        this.lastAlert = now;
+        this.logger.error('Audit delivery delayed by more than one minute. Check audit_outbox and audit_logs.');
+      }
+      const rows = await this.pending.find({ dueAt: { $lte: new Date(now) } })
+        .sort({ dueAt: 1, _id: 1 }).limit(100).toArray();
+      for (const row of rows) {
+        try {
+          await this.auditLogs.updateOne({ _id: row._id }, {
+            $setOnInsert: { ...row.payload, createdAt: row.createdAt, updatedAt: row.createdAt },
+          }, { upsert: true, timestamps: false }).exec();
+          await this.pending.deleteOne({ _id: row._id });
+        } catch {
+          const delay = Math.min(300_000, 5000 * 2 ** Math.min(row.attempts, 6));
+          await this.pending.updateOne({ _id: row._id, attempts: row.attempts }, {
+            $inc: { attempts: 1 }, $set: { dueAt: new Date(Date.now() + delay) },
+          });
+          this.logger.warn('Audit delivery failed. Retry scheduled.');
+        }
+      }
+    } catch {
+      this.logger.error('Audit delivery worker unavailable. Check the pending audit queue.');
     }
   }
 

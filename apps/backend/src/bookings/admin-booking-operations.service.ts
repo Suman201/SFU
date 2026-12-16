@@ -298,17 +298,6 @@ export class AdminBookingOperationsService {
       body.reason.trim(),
       refund.retryOfRefundId ?? refund.id,
     );
-    await this.audit.record({
-      actor: user,
-      action: 'admin.booking.refund_retried',
-      targetType: 'booking_order',
-      targetId: id,
-      metadata: {
-        previousRefundId: refundId,
-        requestId: body.requestId,
-        reason: body.reason.trim(),
-      },
-    });
     return this.detail(user, id);
   }
   async csv(user: AuthenticatedUser, query: AdminBookingQueryDto) {

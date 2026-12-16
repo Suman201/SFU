@@ -133,6 +133,7 @@ function createService(rows: Record<string, unknown>[] = []) {
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 })
   };
   const auditLogs = {
+    transaction: (work: (session: unknown) => Promise<unknown>) => work({}),
     record: jest.fn().mockResolvedValue(undefined)
   };
   return {

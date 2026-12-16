@@ -225,14 +225,15 @@ export class PayoutsService {
     let account = await this.accounts.findById(user.sub).exec();
     if (!account || account.gateway !== this.gateway.id) {
       const created = await this.gateway.createPayoutAccount({ teacherId: user.sub, email: teacher.email });
-      account = await this.accounts
-        .findOneAndUpdate(
+      account = await this.audit.transaction(async session => {
+        const saved = await this.accounts.findOneAndUpdate(
           { _id: user.sub },
           { $set: { gateway: this.gateway.id, accountId: created.accountId, detailsSubmitted: false, payoutsEnabled: false } },
-          { upsert: true, new: true },
-        )
-        .exec();
-      await this.audit.record({ actor: user, action: 'payout.account_created', resourceType: 'payout_account', resourceId: user.sub });
+          { upsert: true, new: true, session },
+        ).exec();
+        await this.audit.record({ actor: user, action: 'payout.account_created', resourceType: 'payout_account', resourceId: user.sub }, session);
+        return saved;
+      });
     }
     const link = await this.gateway.payoutAccountLink({
       accountId: account!.accountId,
@@ -278,12 +279,11 @@ export class PayoutsService {
     if (!this.gateway.retrieveTransfer) throw new ServiceUnavailableException('Transfer verification is unavailable for this provider.');
     if (reason.trim().length < 10) throw new BadRequestException('Explain why this transfer needs reconciliation.');
     const transfer = await this.gateway.retrieveTransfer(transferId);
-    const payout = await this.recordTransfer(payoutId, transfer, true);
-    await this.audit.record({ actor, action: 'payout.transfer_reconciled', resourceType: 'payout', resourceId: payoutId, targetUserId: payout.teacherId, metadata: { transferId, amountMinor: payout.amountMinor, currency: payout.currency, reason: reason.trim() } });
+    const payout = await this.recordTransfer(payoutId, transfer, true, { actor, reason: reason.trim() });
     return this.toRecord(payout);
   }
 
-  private async recordTransfer(payoutId: string, transfer: import('./gateways/payment-gateway').VerifiedTransfer, requireMetadata: boolean): Promise<PayoutMongo> {
+  private async recordTransfer(payoutId: string, transfer: import('./gateways/payment-gateway').VerifiedTransfer, requireMetadata: boolean, review?: { actor: AuthenticatedUser; reason: string }): Promise<PayoutMongo> {
     const initial = await this.payouts.findById(payoutId).exec();
     if (!initial) throw new NotFoundException('Payout not found.');
     return this.financeTransactions.run(initial.teacherId, async session => {
@@ -306,7 +306,9 @@ export class PayoutsService {
       payout.status = cumulative === payout.amountMinor ? 'failed' : 'paid';
       payout.failureReason = cumulative ? cumulative === payout.amountMinor ? 'The provider reversed the transfer. The amount is available again.' : 'The provider partially reversed the transfer; the returned amount is available again.' : undefined;
       payout.leaseToken = undefined; payout.leaseUntil = undefined;
-      await payout.save({ session }); return payout;
+      if (review) await this.audit.record({ actor: review.actor, action: 'payout.transfer_reconciled', resourceType: 'payout', resourceId: payoutId, targetUserId: payout.teacherId, metadata: { transferId: transfer.transferId, amountMinor: payout.amountMinor, currency: payout.currency, reason: review.reason } }, session);
+      await payout.save({ session });
+      return payout;
     });
   }
 
@@ -349,9 +351,9 @@ export class PayoutsService {
       if (input.amountMinor > available) throw new BadRequestException(`You can request up to ${formatPaymentMoney(Math.max(0, available), input.currency)} right now.`);
       const [payout] = await this.payouts.create([{ teacherId: user.sub, teacherName: teacher?.displayName || teacher?.name || user.email, requestKey: input.requestId, currency: input.currency, amountMinor: input.amountMinor, status: 'requested', gateway: this.gateway.id, gatewayTestMode: this.gateway.testMode, note: input.note?.trim().slice(0, 500) || undefined }], { session });
       await this.ledger.post(payoutRequestedEntry(this.facts(payout!), payout!.createdAt), session);
+      await this.audit.record({ actor: user, action: 'payout.requested', resourceType: 'payout', resourceId: payout!.id, metadata: { amountMinor: payout!.amountMinor, currency: payout!.currency } }, session);
       return { payout: payout!, created: true };
     });
-    if (result.created) await this.audit.record({ actor: user, action: 'payout.requested', resourceType: 'payout', resourceId: result.payout.id, metadata: { amountMinor: result.payout.amountMinor, currency: result.payout.currency } });
     return this.toRecord(result.payout);
   }
 
@@ -364,6 +366,8 @@ export class PayoutsService {
       // Legacy orphan rows never reserved funds, so returning them must not create a balance.
       if (await this.ledger.exists(`payout:${payout.id}:requested`, session)) await this.ledger.post(payoutReleasedEntry(this.facts(payout), note, new Date()), session);
       await payout.save({ session });
+      if (status === 'cancelled') await this.audit.record({ actor, action: 'payout.cancelled', resourceType: 'payout', resourceId: payout.id }, session);
+      else await this.audit.record({ actor, action: 'payout.rejected', resourceType: 'payout', resourceId: payout.id, targetUserId: payout.teacherId, metadata: { reason: note } }, session);
       return payout;
     });
   }
@@ -373,7 +377,6 @@ export class PayoutsService {
     const initial = await this.payouts.findOne({ _id: payoutId, teacherId: user.sub }).exec();
     if (!initial) throw new NotFoundException('Payout not found.');
     const payout = await this.returnRequested(payoutId, user.sub, 'cancelled', 'Payout request cancelled by the teacher', user);
-    await this.audit.record({ actor: user, action: 'payout.cancelled', resourceType: 'payout', resourceId: payout.id });
     return this.toRecord(payout);
   }
 
@@ -383,7 +386,6 @@ export class PayoutsService {
     const initial = await this.payouts.findById(payoutId).exec();
     if (!initial) throw new NotFoundException('Payout not found.');
     const payout = await this.returnRequested(payoutId, initial.teacherId, 'rejected', reason, actor);
-    await this.audit.record({ actor, action: 'payout.rejected', resourceType: 'payout', resourceId: payout.id, targetUserId: payout.teacherId, metadata: { reason } });
     await this.notifyTeacher(payout, `Your payout request of ${formatPaymentMoney(payout.amountMinor, payout.currency)} was not approved.\nReason: ${reason}\nThe amount is available to request again.`);
     return this.toRecord(payout);
   }
@@ -417,6 +419,8 @@ export class PayoutsService {
       payout.decidedAt = new Date(); payout.decidedById = actor.sub; payout.decidedByName = actor.email;
       if (note?.trim()) payout.adminNote = note.trim().slice(0, 500);
       await payout.save({ session });
+      await this.audit.record({ actor, action: 'payout.approved', resourceType: 'payout', resourceId: payout.id,
+        targetUserId: payout.teacherId, metadata: { amountMinor: payout.amountMinor, currency: payout.currency } }, session);
       return { payout, accountId: account.accountId };
     });
     let transfer: { transferId: string };
@@ -430,9 +434,10 @@ export class PayoutsService {
           if (!payout) throw new ConflictException('Payout processing ownership changed. Reload the request.');
           payout.status = 'failed'; payout.failureReason = 'The payment provider rejected the transfer. The amount is available again.'; payout.leaseToken = undefined; payout.leaseUntil = undefined;
           await this.ledger.post(payoutReleasedEntry(this.facts(payout), 'Payout transfer failed', new Date()), session);
-          await payout.save({ session }); return payout;
+          await this.audit.record({ actor, action: 'payout.failed', status: 'failure', resourceType: 'payout', resourceId: payoutId }, session);
+          await payout.save({ session });
+          return payout;
         });
-        await this.audit.record({ actor, action: 'payout.failed', status: 'failure', resourceType: 'payout', resourceId: payoutId });
         return this.toRecord(failed);
       }
       await this.payouts.updateOne({ _id: payoutId, leaseToken: token }, { $set: { failureReason: 'Waiting for payment provider confirmation. Retrying this request preserves the original idempotency key.' } });
@@ -445,9 +450,10 @@ export class PayoutsService {
       payout.status = 'paid'; payout.paidAt = new Date(); payout.gatewayTransferId = transfer.transferId;
       payout.leaseToken = undefined; payout.leaseUntil = undefined; payout.failureReason = undefined;
       await this.ledger.post(payoutPaidEntry(this.facts(payout), payout.paidAt), session);
-      await payout.save({ session }); return payout;
+      await this.audit.record({ actor, action: 'payout.paid', resourceType: 'payout', resourceId: payoutId, targetUserId: payout.teacherId, metadata: { amountMinor: payout.amountMinor, currency: payout.currency, transferId: transfer.transferId } }, session);
+      await payout.save({ session });
+      return payout;
     });
-    await this.audit.record({ actor, action: 'payout.paid', resourceType: 'payout', resourceId: payoutId, targetUserId: paid.teacherId, metadata: { amountMinor: paid.amountMinor, currency: paid.currency, transferId: transfer.transferId } });
     await this.notifyTeacher(paid, `Your payout of ${formatPaymentMoney(paid.amountMinor, paid.currency)} has been sent to your payout account.`);
     return this.toRecord(paid);
   }

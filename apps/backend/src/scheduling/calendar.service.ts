@@ -89,11 +89,23 @@ export class CalendarService {
         .find({ _id: { $in: batches.map((b) => b.teacherId) } })
         .select('displayName name'),
     ]);
+    const groupByBatch = <T extends { batchId: string }>(items: T[]) => {
+      const map = new Map<string, T[]>();
+      for (const item of items) {
+        const group = map.get(item.batchId) ?? [];
+        group.push(item);
+        map.set(item.batchId, group);
+      }
+      return map;
+    };
+    const weekly = groupByBatch(schedules);
+    const overrides = groupByBatch(persisted);
+    const names = new Map(teachers.map(teacher => [teacher.id, teacher.displayName]));
     return batches.flatMap((batch) => {
       const plan = new Map(
         planClassSessions(
           batch,
-          schedules.filter((s) => s.batchId === batch.id),
+          weekly.get(batch.id) ?? [],
         ).map((p) => [
           p.id,
           {
@@ -106,18 +118,18 @@ export class CalendarService {
               'UTC',
             batchName: batch.name,
             teacherName:
-              teachers.find((t) => t.id === batch.teacherId)?.displayName ??
+              names.get(batch.teacherId) ??
               'Teacher',
           } as CalendarClass,
         ]),
       );
-      for (const session of persisted.filter((p) => p.batchId === batch.id))
+      for (const session of overrides.get(batch.id) ?? [])
         plan.set(session.id, {
           id: session.id,
           batchId: batch.id,
           batchName: batch.name,
           teacherName:
-            teachers.find((t) => t.id === batch.teacherId)?.displayName ??
+            names.get(batch.teacherId) ??
             'Teacher',
           title: session.title,
           scheduledAt: session.scheduledAt.toISOString(),

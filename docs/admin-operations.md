@@ -34,6 +34,20 @@ Add `--allow-remote` alongside `--check-only` for an approved remote target. The
 
 Setup checks for existing duplicate keys first. If it reports a conflict, retain the data and review the affected records against a backup with the responsible operator. Resolve the conflict separately, repeat setup and run the read-only check again. The tool preserves existing indexes and never resolves duplicates by deleting records.
 
+### Audit delivery
+
+Run the index setup above before upgrading the API. It creates the due-time and age indexes on `audit_outbox` and the student and teacher history indexes on `booking_orders`. The classroom-only preflight does not create these indexes.
+
+User, role, staff access and board restoration changes save a redacted audit event in the same MongoDB transaction as the change. This also covers finance settings, payout decisions, payment captures and disputes, refund requests, promotion plans and historical earnings reviews. Provider calls run outside retryable transactions. If the pending event cannot be saved, the database change rolls back.
+
+Each API node checks for pending events every five seconds. It retries up to 100 due events per pass and caps the retry delay at five minutes. The pending ID becomes the final log ID, so replaying a delivery after an interrupted acknowledgement preserves one log with the original timestamp.
+
+Route the error log containing `Audit delivery delayed by more than one minute` to the operations alert channel. Check MongoDB connectivity, write permissions and disk space. Inspect the age and attempt count of the oldest pending row without displaying its payload. After recovery, confirm that the backlog drains and look up its ID in `audit_logs`. Leave pending events in place for the worker.
+
+### Classroom workers
+
+Reminder preparation processes 100 batches at a time and writes up to 500 notices per bulk operation. Stable notice IDs allow safe retries. Delivery checks the current schedule, enrollment and notification preferences again. Live quality gauges clear when participants leave or rooms close. A minute sweep also drops stale samples after five minutes.
+
 ### Recording retention
 
 An expired recording immediately becomes unavailable for playback. Cleanup waits at least five minutes after expiry, then checks retention, archive status and processing leases again when claiming each recording. An administrator may extend or archive the recording before that claim. After cleanup starts, those actions return a conflict because the file may already be gone. An interrupted deletion keeps its claim and can be retried by a worker after the eleven-minute lease expires. Investigate repeated cleanup failures before attempting storage recovery. An archive action preserves the stored media.
@@ -46,7 +60,9 @@ Recovery requires a separate restore permission, a reason, confirmation and the 
 
 ## Booking operations
 
-`/bookings` has URL-backed search, status, kind, currency, creation-date and refund-status filters, stable pagination and filtered CSV export. Dates use UTC. Page sizes are 10, 25, 50 and 100; pagination can reach older records beyond the former 100-order limit. CSV exports include minor-unit amounts plus currency, escape spreadsheet formulas and require filters to match at most 10,000 records.
+The student and teacher workspaces request 25 bookings per page. The API endpoints `GET /bookings/orders` and `GET /bookings/teacher/orders` support `limit` from 1 to 100, literal search with `q`, and a booking `status` or status group (`open`, `closed`, `refunds`, `all`). Pass `nextCursor` back as `after` with the same filters. Results are ordered by creation time and order ID, newest first. Restart from page one after changing filters. Requests without query parameters retain the legacy array of up to 100 orders.
+
+The admin page `/bookings` has URL-backed search, status, kind, currency, creation-date and refund-status filters, stable pagination and filtered CSV export. Dates use UTC. Page sizes are 10, 25, 50 and 100; pagination can reach older records beyond the former 100-order limit. CSV exports include minor-unit amounts plus currency, escape spreadsheet formulas and require filters to match at most 10,000 records.
 
 Managing an order exposes verified payment references, paid invoice and confirmed credit-note downloads where permitted. **Recheck provider** retrieves current Checkout/payment/refund truth; it cannot manually mark a payment paid or override the agreed amount, currency, student or live/test mode. An unresolved mismatch stays under review for provider investigation.
 

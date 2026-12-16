@@ -12,7 +12,7 @@ import type {
   AdminUserUpdateRequest
 } from '@native-sfu/contracts';
 import bcrypt from 'bcrypt';
-import { type FilterQuery, Model } from 'mongoose';
+import { type ClientSession, type FilterQuery, Model } from 'mongoose';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { SessionDocument, SessionMongoDocument, UserDocument, UserMongoDocument } from '../database/schemas';
@@ -36,19 +36,23 @@ export class UsersService {
     if (this.isAuthenticatedUser(actor)) {
       this.assertCanAssignRoles(actor, roles);
     }
-    const user = await this.users.create({
-      name: dto.name,
-      displayName: dto.name,
-      email,
-      phone: dto.phone,
-      passwordHash: await bcrypt.hash(dto.password, 12),
-      roles,
-      permissions: this.permissionsForRoles(roles),
-      status: 'active',
-      disabled: false
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+    return this.auditLogs.transaction(async session => {
+      const [user] = await this.users.create([{
+        name: dto.name,
+        displayName: dto.name,
+        email,
+        phone: dto.phone,
+        passwordHash,
+        roles,
+        permissions: this.permissionsForRoles(roles),
+        status: 'active',
+        disabled: false
+      }], { session });
+      if (!user) throw new Error('User creation failed.');
+      await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.create', targetType: 'user', targetId: user.id }, session);
+      return this.sanitize(user);
     });
-    await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.create', targetType: 'user', targetId: user.id });
-    return this.sanitize(user);
   }
 
   async findAll(): Promise<Record<string, unknown>[]> {
@@ -77,13 +81,15 @@ export class UsersService {
       update.roles = nextRoles;
       update.permissions = this.permissionsForRoles(nextRoles);
     }
-    const user = await this.users.findOneAndUpdate({ _id: id, deletedAt: { $exists: false } }, { $set: update }, { new: true });
-    if (!user) throw new NotFoundException('User not found');
-    if (nextRoles) {
-      await this.revokeUserSessions(user.id);
-    }
-    await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.update', targetType: 'user', targetId: user.id });
-    return this.sanitize(user);
+    return this.auditLogs.transaction(async session => {
+      const user = await this.users.findOneAndUpdate({ _id: id, deletedAt: { $exists: false } }, { $set: update }, { new: true, session });
+      if (!user) throw new NotFoundException('User not found');
+      if (nextRoles) {
+        await this.revokeUserSessions(user.id, session);
+      }
+      await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.update', targetType: 'user', targetId: user.id }, session);
+      return this.sanitize(user);
+    });
   }
 
   async updateStatus(id: string, dto: UpdateUserStatusDto, actor?: string | AuthenticatedUser): Promise<Record<string, unknown>> {
@@ -95,17 +101,19 @@ export class UsersService {
       this.assertCanManageUser(actor, target);
       await this.assertKeepsAtLeastOneActiveSuperAdmin(target, { status: dto.status });
     }
-    const user = await this.users.findOneAndUpdate(
-      { _id: id, deletedAt: { $exists: false } },
-      { $set: { status: dto.status, disabled: dto.status !== 'active' } },
-      { new: true }
-    );
-    if (!user) throw new NotFoundException('User not found');
-    if (dto.status !== 'active') {
-      await this.sessions.updateMany({ userId: id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
-    }
-    await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.status_update', targetType: 'user', targetId: user.id, metadata: { status: dto.status } });
-    return this.sanitize(user);
+    return this.auditLogs.transaction(async session => {
+      const user = await this.users.findOneAndUpdate(
+        { _id: id, deletedAt: { $exists: false } },
+        { $set: { status: dto.status, disabled: dto.status !== 'active' } },
+        { new: true, session }
+      );
+      if (!user) throw new NotFoundException('User not found');
+      if (dto.status !== 'active') {
+        await this.sessions.updateMany({ userId: id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } }, { session });
+      }
+      await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.status_update', targetType: 'user', targetId: user.id, metadata: { status: dto.status } }, session);
+      return this.sanitize(user);
+    });
   }
 
   async remove(id: string, actor?: string | AuthenticatedUser): Promise<void> {
@@ -117,14 +125,16 @@ export class UsersService {
       this.assertCanManageUser(actor, target);
       await this.assertKeepsAtLeastOneActiveSuperAdmin(target, { status: 'inactive', disabled: true });
     }
-    const user = await this.users.findOneAndUpdate(
-      { _id: id, deletedAt: { $exists: false } },
-      { $set: { deletedAt: new Date(), disabled: true, status: 'inactive' } },
-      { new: true }
-    );
-    if (!user) throw new NotFoundException('User not found');
-    await this.sessions.updateMany({ userId: id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
-    await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.delete', targetType: 'user', targetId: user.id });
+    return this.auditLogs.transaction(async session => {
+      const user = await this.users.findOneAndUpdate(
+        { _id: id, deletedAt: { $exists: false } },
+        { $set: { deletedAt: new Date(), disabled: true, status: 'inactive' } },
+        { new: true, session }
+      );
+      if (!user) throw new NotFoundException('User not found');
+      await this.sessions.updateMany({ userId: id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } }, { session });
+      await this.auditLogs.record({ actorId: this.actorId(actor), action: 'users.delete', targetType: 'user', targetId: user.id }, session);
+    });
   }
 
   async listAdminUsers(query: AdminUserListQuery, actor: AuthenticatedUser): Promise<AdminUserListResponse> {
@@ -205,44 +215,48 @@ export class UsersService {
     if (Object.keys(update).length === 0) {
       return this.toAdminDetail(user);
     }
-    const updated = await this.users.findOneAndUpdate({ _id: user.id, deletedAt: { $exists: false } }, { $set: update }, { new: true }).exec();
-    if (!updated) throw new NotFoundException('User not found');
-    if (nextRoles || updated.status !== 'active' || updated.disabled) {
-      await this.revokeUserSessions(updated.id);
-    }
-    await this.auditLogs.record({
-      actor,
-      action: 'admin.users.update',
-      resourceType: 'user',
-      resourceId: updated.id,
-      resourceLabel: updated.displayName ?? updated.name,
-      targetUserId: updated.id,
-      metadata: { summary: `Updated user ${updated.displayName ?? updated.email}` },
-      before: { roles: user.roles, status: user.status, disabled: user.disabled },
-      after: { roles: updated.roles, status: updated.status, disabled: updated.disabled }
+    return this.auditLogs.transaction(async session => {
+      const updated = await this.users.findOneAndUpdate({ _id: user.id, deletedAt: { $exists: false } }, { $set: update }, { new: true, session }).exec();
+      if (!updated) throw new NotFoundException('User not found');
+      if (nextRoles || updated.status !== 'active' || updated.disabled) {
+        await this.revokeUserSessions(updated.id, session);
+      }
+      await this.auditLogs.record({
+        actor,
+        action: 'admin.users.update',
+        resourceType: 'user',
+        resourceId: updated.id,
+        resourceLabel: updated.displayName ?? updated.name,
+        targetUserId: updated.id,
+        metadata: { summary: `Updated user ${updated.displayName ?? updated.email}` },
+        before: { roles: user.roles, status: user.status, disabled: user.disabled },
+        after: { roles: updated.roles, status: updated.status, disabled: updated.disabled }
+      }, session);
+      return this.toAdminDetail(updated);
     });
-    return this.toAdminDetail(updated);
   }
 
   async activateAdminUser(userId: string, actor: AuthenticatedUser): Promise<AdminUserActionResponse> {
     this.assertAdminActor(actor);
     const user = await this.findAnyUser(userId);
     this.assertCanManageUser(actor, user);
-    const updated = await this.users
-      .findOneAndUpdate({ _id: user.id, deletedAt: { $exists: false } }, { $set: { status: 'active', disabled: false } }, { new: true })
-      .exec();
-    if (!updated) throw new NotFoundException('User not found');
-    await this.auditLogs.record({
-      actor,
-      action: 'admin.users.activate',
-      resourceType: 'user',
-      resourceId: updated.id,
-      resourceLabel: updated.displayName ?? updated.name,
-      targetUserId: updated.id,
-      metadata: { summary: `Activated user ${updated.displayName ?? updated.email}` },
-      after: { status: updated.status, disabled: updated.disabled }
+    return this.auditLogs.transaction(async session => {
+      const updated = await this.users
+        .findOneAndUpdate({ _id: user.id, deletedAt: { $exists: false } }, { $set: { status: 'active', disabled: false } }, { new: true, session })
+        .exec();
+      if (!updated) throw new NotFoundException('User not found');
+      await this.auditLogs.record({
+        actor,
+        action: 'admin.users.activate',
+        resourceType: 'user',
+        resourceId: updated.id,
+        resourceLabel: updated.displayName ?? updated.name,
+        targetUserId: updated.id,
+        metadata: { summary: `Activated user ${updated.displayName ?? updated.email}` },
+        after: { status: updated.status, disabled: updated.disabled }
+      }, session);
+      return { action: 'activated', user: this.toAdminDetail(updated) };
     });
-    return { action: 'activated', user: this.toAdminDetail(updated) };
   }
 
   async deactivateAdminUser(userId: string, actor: AuthenticatedUser): Promise<AdminUserActionResponse> {
@@ -253,23 +267,25 @@ export class UsersService {
     const user = await this.findAnyUser(userId);
     this.assertCanManageUser(actor, user);
     await this.assertKeepsAtLeastOneActiveSuperAdmin(user, { status: 'inactive', disabled: true });
-    const updated = await this.users
-      .findOneAndUpdate({ _id: user.id, deletedAt: { $exists: false } }, { $set: { status: 'inactive', disabled: true } }, { new: true })
-      .exec();
-    if (!updated) throw new NotFoundException('User not found');
-    await this.revokeUserSessions(updated.id);
-    await this.auditLogs.record({
-      actor,
-      action: 'admin.users.deactivate',
-      resourceType: 'user',
-      resourceId: updated.id,
-      resourceLabel: updated.displayName ?? updated.name,
-      targetUserId: updated.id,
-      metadata: { summary: `Deactivated user ${updated.displayName ?? updated.email}` },
-      before: { status: user.status, disabled: user.disabled },
-      after: { status: updated.status, disabled: updated.disabled }
+    return this.auditLogs.transaction(async session => {
+      const updated = await this.users
+        .findOneAndUpdate({ _id: user.id, deletedAt: { $exists: false } }, { $set: { status: 'inactive', disabled: true } }, { new: true, session })
+        .exec();
+      if (!updated) throw new NotFoundException('User not found');
+      await this.revokeUserSessions(updated.id, session);
+      await this.auditLogs.record({
+        actor,
+        action: 'admin.users.deactivate',
+        resourceType: 'user',
+        resourceId: updated.id,
+        resourceLabel: updated.displayName ?? updated.name,
+        targetUserId: updated.id,
+        metadata: { summary: `Deactivated user ${updated.displayName ?? updated.email}` },
+        before: { status: user.status, disabled: user.disabled },
+        after: { status: updated.status, disabled: updated.disabled }
+      }, session);
+      return { action: 'deactivated', user: this.toAdminDetail(updated) };
     });
-    return { action: 'deactivated', user: this.toAdminDetail(updated) };
   }
 
   private async findActiveOrInactive(id: string): Promise<UserMongoDocument> {
@@ -473,8 +489,8 @@ export class UsersService {
     return this.isAuthenticatedUser(actor) ? actor.sub : actor;
   }
 
-  private async revokeUserSessions(userId: string): Promise<void> {
-    await this.sessions.updateMany({ userId, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
+  private async revokeUserSessions(userId: string, session: ClientSession): Promise<void> {
+    await this.sessions.updateMany({ userId, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } }, { session });
   }
 
   private clampNumber(value: number | undefined, min: number, max: number, fallback: number): number {

@@ -176,7 +176,8 @@ describe('ClassSessionsService', () => {
   });
 
   it('returns and emits a completed payload when a teacher manually ends a session', async () => {
-    const { service, classSessions, rooms, auditLogs, metrics } = createService();
+    const { service, classSessions, rooms, recordings, auditLogs, metrics } = createService();
+    recordings.stopActiveClassSessionRecording.mockRejectedValueOnce(new Error('recorder offline'));
     const startedAt = new Date('2026-06-22T10:01:00.000Z');
     const completedAt = new Date('2026-06-22T11:01:00.000Z');
     const live = persistedSession({
@@ -218,7 +219,10 @@ describe('ClassSessionsService', () => {
     expect(closeOrder).toBeDefined();
     expect(updateOrder).toBeDefined();
     expect(emitOrder).toBeDefined();
-    expect(updateOrder as number).toBeLessThan(closeOrder as number);
+    const stopOrder = recordings.stopActiveClassSessionRecording.mock.invocationCallOrder[0]!;
+    expect(updateOrder as number).toBeLessThan(stopOrder);
+    expect(stopOrder).toBeLessThan(closeOrder!);
+    expect(closeOrder!).toBeLessThan(emitOrder!);
     expect(updateOrder as number).toBeLessThan(emitOrder as number);
     expect(classSessions.findOneAndUpdate.mock.calls[0]?.[0]).toEqual({ _id: sessionId, status: 'live' });
     expect(classSessions.findOneAndUpdate.mock.calls[0]?.[1]?.$set.status).toBe('completed');

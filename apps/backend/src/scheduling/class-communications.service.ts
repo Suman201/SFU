@@ -16,6 +16,8 @@ import {
   CalendarNoticeDocument,
 } from './calendar-notice.schema';
 import { NotificationsService } from '../notifications/notifications.service';
+type Reminder = Partial<CalendarNoticeDocument> & { _id: string };
+
 @Injectable()
 export class ClassCommunicationsService
   implements OnModuleInit, OnModuleDestroy
@@ -93,9 +95,7 @@ export class ClassCommunicationsService
     userId: string,
     payload: Partial<CalendarNoticeDocument>,
   ) {
-    const id = createHash('sha256')
-      .update(`${eventId}:${userId}`)
-      .digest('hex');
+    const id = this.noticeId(eventId, userId);
     try {
       await this.notices.updateOne(
         { _id: id },
@@ -226,75 +226,96 @@ export class ClassCommunicationsService
         scheduledAt: { $gt: new Date(now), $lte: windowEnd },
       })
       .select('batchId');
-    const batches = await this.calendar.batches.find({
+    const batches = this.calendar.batches.find({
       status: 'ACTIVE',
       deletedAt: { $exists: false },
       $or: [
-        {
-          endDate: { $gte: new Date(now - 86400000) },
-          startDate: { $lte: windowEnd },
-        },
-        { _id: { $in: overrides.map((c) => c.batchId) } },
+        { endDate: { $gte: new Date(now - 86400000) }, startDate: { $lte: windowEnd } },
+        { _id: { $in: overrides.map(c => c.batchId) } },
       ],
-    });
-    for (const batch of batches) {
-      const classes = (await this.calendar.classesForBatches([batch])).filter(
-        (c) =>
-          c.status === 'scheduled' &&
-          Date.parse(c.scheduledAt) > now &&
-          Date.parse(c.scheduledAt) <= now + 25 * 3600000,
-      );
-      if (!classes.length) continue;
-      const students = await this.calendar.enrollments.find({
-        batchId: batch.id,
-        status: 'active',
-        deletedAt: { $exists: false },
-      });
-      const recipients = [
-        { userId: batch.teacherId, enrolledAt: batch.createdAt },
-        ...students.map((s) => ({
-          userId: s.studentId,
-          enrolledAt: s.enrolledAt ?? s.createdAt,
-        })),
-      ];
-      for (const item of classes)
-        for (const hours of [24, 1]) {
-          const due = Date.parse(item.scheduledAt) - hours * 3600000;
-          if (due < now - 15 * 60000) continue;
-          for (const recipient of recipients) {
-            if (recipient.enrolledAt && recipient.enrolledAt.getTime() > due)
-              continue;
-            const person = await this.calendar.users
-              .findById(recipient.userId)
-              .select('timezone settings');
-            if (person?.settings?.notifications?.classReminders === false)
-              continue;
-            const zone =
-              person?.timezone && validTimeZone(person.timezone)
-                ? person.timezone
-                : item.scheduleTimezone;
-            const when = new Intl.DateTimeFormat('en-GB', {
-              timeZone: zone,
-              dateStyle: 'full',
-              timeStyle: 'short',
-            }).format(new Date(item.scheduledAt));
-            await this.queue(
-              `reminder:${item.id}:${item.scheduledAt}:${hours}`,
-              recipient.userId,
-              {
-                batchId: batch.id,
-                sessionId: item.id,
-                kind: 'reminder',
-                title: hours === 24 ? 'Class tomorrow' : 'Class in one hour',
-                body: `${item.title} starts ${when} (${zone}). Your teacher opens the classroom when the class begins.`,
-                availableAt: new Date(due),
-                scheduledAt: new Date(item.scheduledAt),
-              },
-            );
+    }).select('teacherId name createdAt startDate endDate scheduleTimezone status').cursor({ batchSize: 100 });
+    const formatters = new Map<string, Intl.DateTimeFormat>();
+    try {
+      await batches.eachAsync(async page => {
+        const lessons = (await this.calendar.classesForBatches(page)).filter(item =>
+          item.status === 'scheduled' && Date.parse(item.scheduledAt) > now && Date.parse(item.scheduledAt) <= +windowEnd);
+        const ids = [...new Set(lessons.map(item => item.batchId))];
+        if (!ids.length) return;
+        const recipients = new Map<string, Map<string, Date>>();
+        for (const batch of page) {
+          recipients.set(batch.id, new Map([[batch.teacherId, batch.createdAt]]));
+        }
+        const students = await this.calendar.enrollments.find({
+          batchId: { $in: ids }, status: 'active', deletedAt: { $exists: false },
+        }).select('studentId batchId enrolledAt createdAt').lean();
+        for (const student of students) {
+          recipients.get(student.batchId)?.set(student.studentId, student.enrolledAt ?? student.createdAt);
+        }
+        const userIds = [...new Set(ids.flatMap(id => [...recipients.get(id)!.keys()]))];
+        const people = await this.calendar.users.find({
+          _id: { $in: userIds }, disabled: { $ne: true }, deletedAt: { $exists: false },
+        }).select('timezone settings.notifications.classReminders').lean();
+        const preferences = new Map(people.map(person => [String(person._id), person]));
+        const pending: Reminder[] = [];
+        for (const item of lessons) {
+          const scheduledAt = new Date(item.scheduledAt);
+          for (const hours of [24, 1]) {
+            const due = +scheduledAt - hours * 3600000;
+            if (due < now - 15 * 60000) continue;
+            const eventId = `reminder:${item.id}:${item.scheduledAt}:${hours}`;
+            const times = new Map<string, string>();
+            for (const [userId, enrolledAt] of recipients.get(item.batchId)!) {
+              const person = preferences.get(userId);
+              if (!person || person.settings?.notifications?.classReminders === false || (enrolledAt && +enrolledAt > due)) continue;
+              const zone = person.timezone && (formatters.has(person.timezone) || validTimeZone(person.timezone))
+                ? person.timezone : item.scheduleTimezone;
+              if (!formatters.has(zone)) formatters.set(zone, new Intl.DateTimeFormat('en-GB', {
+                timeZone: zone, dateStyle: 'full', timeStyle: 'short',
+              }));
+              if (!times.has(zone)) times.set(zone, formatters.get(zone)!.format(scheduledAt));
+              pending.push({
+                _id: this.noticeId(eventId, userId), userId, batchId: item.batchId, sessionId: item.id,
+                kind: 'reminder', title: hours === 24 ? 'Class tomorrow' : 'Class in one hour',
+                body: `${item.title} starts ${times.get(zone)} (${zone}). Your teacher opens the classroom when the class begins.`,
+                availableAt: new Date(due), scheduledAt, emailStatus: 'queued', attempts: 0, nextAttemptAt: new Date(due),
+              });
+              if (pending.length >= 500) await this.writeReminders(pending.splice(0));
+            }
           }
         }
+        if (pending.length) await this.writeReminders(pending);
+      }, { batchSize: 100 });
+    } finally {
+      await batches.close();
     }
   }
+
+  private noticeId(eventId: string, userId: string) {
+    return createHash('sha256').update(`${eventId}:${userId}`).digest('hex');
+  }
+
+  private async writeReminders(rows: Reminder[]): Promise<void> {
+    const existing = await this.notices.find({ _id: { $in: rows.map(row => row._id) } }).select('_id').lean();
+    const seen = new Set(existing.map(item => item._id));
+    const now = new Date();
+    const writes = rows.filter(row => !seen.has(row._id)).map(row => ({
+      updateOne: {
+        filter: { _id: row._id },
+        update: { $setOnInsert: { ...row, createdAt: now, updatedAt: now } },
+        upsert: true, timestamps: false,
+      },
+    }));
+    if (!writes.length) return;
+    try {
+      await this.notices.bulkWrite(writes, { ordered: false });
+    } catch (error) {
+      // Concurrent pollers can race on the same stable ID. Surface every other write failure.
+      const failure = error as { code?: number; writeErrors?: { code: number }[]; writeConcernErrors?: unknown[] };
+      if (failure.code !== 11000 || failure.writeErrors?.some(item => item.code !== 11000) ||
+          failure.writeConcernErrors?.length) throw error;
+    }
+  }
+
   private async isCurrent(notice: CalendarNotice): Promise<boolean> {
     const batch = await this.calendar.batches.findById(notice.batchId);
     if (!batch) return false;

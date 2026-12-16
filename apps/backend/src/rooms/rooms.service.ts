@@ -1,5 +1,5 @@
 import { assertClassroomUploadSafe } from '../common/security/upload-scanner';
-import { assertWhiteboardSnapshotWithinLimits } from '../common/whiteboard-limits';
+import { WhiteboardPersistence } from './whiteboard-persistence';
 import {
   BadRequestException,
   ConflictException,
@@ -112,7 +112,7 @@ import {
   WHITEBOARD_PERMISSION_LEVELS,
   VIEWER_PERMISSIONS
 } from '@native-sfu/contracts';
-import type { RoomOwnerLookupResponse, WhiteboardMemorySnapshot } from '@native-sfu/contracts';
+import type { RoomOwnerLookupResponse } from '@native-sfu/contracts';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { ClassSessionActivityService } from '../class-session-activity/class-session-activity.service';
 import {
@@ -228,15 +228,6 @@ interface WhiteboardLockState {
   locked: boolean;
   changedAt: Date;
   changedByParticipantId: string;
-}
-
-interface PersistedWhiteboardOperationResult {
-  recoveredEvents?: WhiteboardCommandEvent[];
-  operationId: string;
-  operationSeq: number;
-  createdAt: Date;
-  idempotentReplay?: boolean;
-  snapshotVersion?: number;
 }
 
 export interface WhiteboardControlDelivery {
@@ -601,6 +592,8 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
   };
   private classSessionTeacherReconnectSweepTimer?: ReturnType<typeof setInterval>;
 
+  private readonly whiteboardPersistence: WhiteboardPersistence;
+
   constructor(
     @InjectModel(RoomDocument.name) private readonly rooms: Model<RoomMongoDocument>,
     @InjectModel(BatchDocument.name) private readonly batches: Model<BatchMongoDocument>,
@@ -633,8 +626,9 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly whiteboardOperations?: Model<ClassSessionWhiteboardOperationMongoDocument>,
     @Optional()
     @InjectModel(ClassSessionWhiteboardStateDocument.name)
-    private readonly whiteboardStates?: Model<ClassSessionWhiteboardStateMongoDocument>
+    whiteboardStates?: Model<ClassSessionWhiteboardStateMongoDocument>
   ) {
+    this.whiteboardPersistence = new WhiteboardPersistence(whiteboardOperations, whiteboardStates);
     this.roomLimits = {
       maxParticipants: config.get<number>('roomLimits.maxParticipants', 100),
       maxProducers: config.get<number>('roomLimits.maxProducers', 300),
@@ -666,7 +660,11 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     });
   }
 
+  private qualitySweep?: ReturnType<typeof setInterval>;
+
   async onApplicationBootstrap(): Promise<void> {
+    this.qualitySweep = setInterval(() => this.metrics.qualitySeries.prune(), 60_000);
+    this.unrefTimer(this.qualitySweep);
     await this.restoreClassSessionTeacherReconnectGrace();
     this.classSessionTeacherReconnectSweepTimer = setInterval(() => {
       void this.processExpiredClassSessionTeacherReconnectGrace();
@@ -675,6 +673,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
+    if (this.qualitySweep) clearInterval(this.qualitySweep);
     if (this.classSessionTeacherReconnectSweepTimer) {
       clearInterval(this.classSessionTeacherReconnectSweepTimer);
       this.classSessionTeacherReconnectSweepTimer = undefined;
@@ -1201,6 +1200,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
       { $set: { leftAt: new Date(), lastSeenAt: new Date() } }
     );
     if (departure?.matchedCount === 0) return { closed: false, left: false };
+    this.metrics.qualitySeries.removeParticipant(roomId, participantId);
     const participantProducers = await this.producers.find({ roomId, participantId, status: { $ne: 'closed' } });
     const participantProducerIds = participantProducers.map((producer) => producer.id);
     const participantConsumers = await this.consumers.find({ roomId, participantId, status: { $ne: 'closed' } });
@@ -1388,6 +1388,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     this.clearDistributedRoomObservability(roomId);
     await this.nodeRegistry.releaseRoom(roomId);
     this.metrics.activeParticipants.labels(roomId).set(0);
+    this.metrics.activeParticipants.remove?.(roomId);
     this.applyLocalRoomCleanupMetrics(roomId, cleanup, { includeParticipants: false });
     this.metrics.activeRooms.dec();
     await this.platformEvents.appendEvent({
@@ -3182,6 +3183,8 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
       }
       this.metrics.activeParticipants.labels(failure.roomId).dec();
     }
+    this.metrics.qualitySeries.removeRoom(failure.roomId);
+    this.metrics.activeParticipants.remove?.(failure.roomId);
     this.releaseLocalConsumerMetrics(consumer => consumer.roomId === failure.roomId);
     this.releaseLocalTransportMetrics(transport => transport.roomId === failure.roomId);
     this.releaseLocalProducerMetrics(producer => producer.roomId === failure.roomId);
@@ -5234,241 +5237,6 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     throw new BadRequestException('Whiteboard command type is invalid.');
   }
 
-  private normalizeWhiteboardOperationId(operationId?: string): string {
-    if (operationId === undefined || operationId === null || operationId === '') {
-      return randomUUID();
-    }
-    if (typeof operationId !== 'string') {
-      throw new BadRequestException('Whiteboard operation id is invalid.');
-    }
-    const normalized = operationId.trim();
-    if (!normalized || normalized.length > 128) {
-      throw new BadRequestException('Whiteboard operation id is invalid.');
-    }
-    return normalized;
-  }
-
-  private normalizeWhiteboardBaseSnapshotVersion(baseSnapshotVersion?: number): number | undefined {
-    if (baseSnapshotVersion === undefined || baseSnapshotVersion === null) {
-      return undefined;
-    }
-    const normalized = Math.floor(Number(baseSnapshotVersion));
-    if (!Number.isFinite(normalized) || normalized < 0) {
-      throw new BadRequestException('Whiteboard base snapshot version is invalid.');
-    }
-    return normalized;
-  }
-
-  private whiteboardCommandHash(command: WhiteboardCommand): string {
-    return createHash('sha256').update(JSON.stringify(command)).digest('hex');
-  }
-
-  private defaultWhiteboardSnapshot(pageId?: string): WhiteboardMemorySnapshot {
-    const id = pageId || 'page-1';
-    return {
-      schemaVersion: 1,
-      activePageId: id,
-      pages: [
-        {
-          id,
-          title: 'Board 1',
-          tags: [],
-          order: 0,
-          elements: []
-        }
-      ]
-    };
-  }
-
-  private cloneWhiteboardSnapshot(snapshot: Record<string, unknown> | WhiteboardMemorySnapshot | undefined, pageId?: string): WhiteboardMemorySnapshot {
-    if (!snapshot || typeof snapshot !== 'object' || (snapshot as WhiteboardMemorySnapshot).schemaVersion !== 1 || !Array.isArray((snapshot as WhiteboardMemorySnapshot).pages)) {
-      return this.defaultWhiteboardSnapshot(pageId);
-    }
-    return JSON.parse(JSON.stringify(snapshot)) as WhiteboardMemorySnapshot;
-  }
-
-  private findOrCreateWhiteboardPage(snapshot: WhiteboardMemorySnapshot, pageId?: string): WhiteboardMemorySnapshot['pages'][number] {
-    const id = pageId || snapshot.activePageId || snapshot.pages[0]?.id || 'page-1';
-    let page = snapshot.pages.find((candidate) => candidate.id === id);
-    if (!page) {
-      page = {
-        id,
-        title: `Board ${snapshot.pages.length + 1}`,
-        tags: [],
-        order: snapshot.pages.length,
-        elements: []
-      };
-      snapshot.pages.push(page);
-    }
-    snapshot.activePageId = id;
-    return page;
-  }
-
-  private applyWhiteboardCommandToSnapshot(snapshot: WhiteboardMemorySnapshot, command: WhiteboardCommand): WhiteboardMemorySnapshot {
-    if (command.type === 'page-upsert') {
-      const existing = snapshot.pages.find((page) => page.id === command.page.id);
-      const page = { ...JSON.parse(JSON.stringify(command.page)), elements: existing?.elements ?? [] };
-      snapshot.pages = snapshot.pages.filter((candidate) => candidate.id !== page.id);
-      snapshot.pages.splice(Math.min(page.order, snapshot.pages.length), 0, page);
-      snapshot.pages.forEach((item, index) => { item.order = index; });
-      if (!snapshot.activePageId) snapshot.activePageId = page.id;
-      return snapshot;
-    }
-    if (command.type === 'page-delete') {
-      snapshot.pages = snapshot.pages.filter((page) => page.id !== command.pageId);
-      snapshot.pages.forEach((page, index) => { page.order = index; });
-      if (snapshot.activePageId === command.pageId) snapshot.activePageId = snapshot.pages[0]?.id;
-      return snapshot;
-    }
-    if (command.type === 'page-select') {
-      if (snapshot.pages.some((page) => page.id === command.pageId)) snapshot.activePageId = command.pageId;
-      return snapshot;
-    }
-    if (command.type === 'clear') {
-      if (command.pageId) {
-        const page = snapshot.pages.find((candidate) => candidate.id === command.pageId);
-        if (page) page.elements = [];
-        return snapshot;
-      }
-      const activePageId = snapshot.activePageId || snapshot.pages[0]?.id || 'page-1';
-      snapshot.pages = snapshot.pages.length ? snapshot.pages.map((page) => ({ ...page, elements: [] })) : this.defaultWhiteboardSnapshot(activePageId).pages;
-      snapshot.activePageId = activePageId;
-      return snapshot;
-    }
-    if (command.type === 'delete') {
-      const pages = command.pageId ? snapshot.pages.filter((page) => page.id === command.pageId) : snapshot.pages;
-      for (const page of pages) {
-        page.elements = page.elements.filter((element) => element.id !== command.elementId);
-      }
-      return snapshot;
-    }
-    const page = this.findOrCreateWhiteboardPage(snapshot, command.pageId);
-    const nextElement = JSON.parse(JSON.stringify(command.element)) as Record<string, unknown>;
-    const existingIndex = page.elements.findIndex((element) => element.id === command.element.id);
-    if (command.elementIndex !== undefined) {
-      if (existingIndex >= 0) page.elements.splice(existingIndex, 1);
-      page.elements.splice(Math.min(command.elementIndex, page.elements.length), 0, nextElement);
-    } else if (existingIndex >= 0) {
-      page.elements[existingIndex] = nextElement;
-    } else {
-      page.elements.push(nextElement);
-    }
-    return snapshot;
-  }
-
-  private whiteboardSnapshotPageMeta(snapshot: WhiteboardMemorySnapshot): Array<{ pageId: string; title: string; tags: string[]; order: number; elementCount: number }> {
-    return snapshot.pages.map((page, index) => ({
-      pageId: page.id,
-      title: page.title || `Board ${index + 1}`,
-      tags: Array.isArray(page.tags) ? page.tags.filter((tag): tag is string => typeof tag === 'string') : [],
-      order: Number.isFinite(page.order) ? page.order : index,
-      elementCount: Array.isArray(page.elements) ? page.elements.length : 0
-    }));
-  }
-
-  private readonly whiteboardOperationQueues = new Map<string, Promise<unknown>>();
-
-  private async persistWhiteboardOperation(
-    classSession: ClassSessionMongoDocument, actor: ParticipantMongoDocument, command: WhiteboardCommand,
-    rawOperationId?: string, rawBaseSnapshotVersion?: number
-  ): Promise<PersistedWhiteboardOperationResult> {
-    const previous = this.whiteboardOperationQueues.get(classSession.id) ?? Promise.resolve();
-    const task = previous.catch(() => undefined).then(() => this.persistQueuedWhiteboardOperation(classSession, actor, command, rawOperationId, rawBaseSnapshotVersion));
-    this.whiteboardOperationQueues.set(classSession.id, task);
-    try { return await task; }
-    finally { if (this.whiteboardOperationQueues.get(classSession.id) === task) this.whiteboardOperationQueues.delete(classSession.id); }
-  }
-
-  private async persistQueuedWhiteboardOperation(
-    classSession: ClassSessionMongoDocument, actor: ParticipantMongoDocument, command: WhiteboardCommand,
-    rawOperationId?: string, rawBaseSnapshotVersion?: number
-  ): Promise<PersistedWhiteboardOperationResult> {
-    const operationId = this.normalizeWhiteboardOperationId(rawOperationId);
-    const baseSnapshotVersion = this.normalizeWhiteboardBaseSnapshotVersion(rawBaseSnapshotVersion);
-    const commandHash = this.whiteboardCommandHash(command);
-    if (!this.whiteboardOperations || !this.whiteboardStates) return { operationId, operationSeq: 0, createdAt: new Date() };
-    let operation = await this.whiteboardOperations.findOne({ sessionId: classSession.id, operationId }).exec();
-    if (operation && operation.commandHash !== commandHash) throw new ConflictException('Whiteboard operation id was already used for a different command.');
-    const recoveredEvents: WhiteboardCommandEvent[] = [];
-    if (!operation) {
-      let previous = await this.whiteboardStates.findOne({ sessionId: classSession.id, batchId: classSession.batchId }).exec();
-      const pending = await this.whiteboardOperations.findOne({ sessionId: classSession.id, operationSeq: (previous?.lastOperationSeq ?? 0) + 1 }).exec();
-      if (pending && pending.operationId !== operationId) {
-        const repaired = await this.persistQueuedWhiteboardOperation(classSession, {
-          id: pending.actorParticipantId, userId: pending.actorUserId, role: pending.actorRole, displayName: pending.actorName
-        } as ParticipantMongoDocument, pending.command as WhiteboardCommand, pending.operationId);
-        if (!repaired.idempotentReplay) recoveredEvents.push({ roomId: classSession.roomId!, participantId: pending.actorParticipantId,
-          displayName: pending.actorName, command: pending.command as WhiteboardCommand, operationId: repaired.operationId,
-          operationSeq: repaired.operationSeq, snapshotVersion: repaired.snapshotVersion, createdAt: repaired.createdAt.toISOString() });
-        previous = await this.whiteboardStates.findOne({ sessionId: classSession.id, batchId: classSession.batchId }).exec();
-      }
-      // Reject an unsavable board before reserving an operation sequence number.
-      if (command.type === 'upsert' || command.type === 'page-upsert' || command.type === 'page-select') {
-        assertWhiteboardSnapshotWithinLimits(this.applyWhiteboardCommandToSnapshot(
-          this.cloneWhiteboardSnapshot(previous?.currentSnapshot, command.type === 'page-upsert' ? command.page.id : command.pageId), command
-        ));
-      }
-      try {
-        operation = await this.whiteboardOperations.create({
-          operationId, sessionId: classSession.id, batchId: classSession.batchId, roomId: classSession.roomId,
-          whiteboardChannelId: classSession.whiteboardChannelId, operationSeq: (previous?.lastOperationSeq ?? 0) + 1,
-          ...(baseSnapshotVersion !== undefined ? { baseSnapshotVersion } : {}), actorParticipantId: actor.id,
-          actorUserId: actor.userId, actorRole: actor.role, actorName: actor.displayName, command, commandHash
-        });
-      } catch (error) {
-        if ((error as { code?: number })?.code !== 11000) throw error;
-        operation = await this.whiteboardOperations.findOne({ sessionId: classSession.id, operationId }).exec();
-        if (!operation || operation.commandHash !== commandHash) throw new ConflictException('Another board operation is pending. Please retry.');
-      }
-    }
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const state = await this.whiteboardStates.findOne({ sessionId: classSession.id, batchId: classSession.batchId }).exec();
-      const lastSeq = state?.lastOperationSeq ?? 0;
-      if (lastSeq >= operation.operationSeq) {
-        // A replay must not claim a newer revision the client has not received.
-        return { operationId, operationSeq: operation.operationSeq, createdAt: operation.createdAt, idempotentReplay: true };
-      }
-      if (lastSeq !== operation.operationSeq - 1) throw new ConflictException('An earlier board operation must be synchronized first.');
-      const snapshot = this.applyWhiteboardCommandToSnapshot(this.cloneWhiteboardSnapshot(state?.currentSnapshot, command.type === 'page-upsert' ? command.page.id : command.pageId), command);
-      if (command.type === 'upsert' || command.type === 'page-upsert' || command.type === 'page-select') {
-        try {
-          assertWhiteboardSnapshotWithinLimits(snapshot);
-        } catch (error) {
-          // A concurrent HTTP save can exhaust capacity after the preflight above.
-          // This operation has not reached the snapshot; release its reserved sequence
-          // so a rejected edit cannot block subsequent deletions or valid commands.
-          await this.whiteboardOperations.deleteOne({ sessionId: classSession.id, operationId, operationSeq: operation.operationSeq });
-          throw error;
-        }
-      }
-      const pages = this.whiteboardSnapshotPageMeta(snapshot);
-      const snapshotVersion = (state?.snapshotVersion ?? 0) + 1;
-      const filter = {
-        sessionId: classSession.id, batchId: classSession.batchId,
-        ...(state ? { snapshotVersion: state.snapshotVersion, ...(lastSeq === 0 ? { $or: [{ lastOperationSeq: 0 }, { lastOperationSeq: { $exists: false } }] } : { lastOperationSeq: lastSeq }) } : { snapshotVersion: { $exists: false } })
-      };
-      let saved;
-      try {
-        saved = await this.whiteboardStates.findOneAndUpdate(filter, {
-          $set: {
-            sessionId: classSession.id, batchId: classSession.batchId, roomId: classSession.roomId,
-            whiteboardChannelId: classSession.whiteboardChannelId, schemaVersion: 1, snapshotVersion,
-            currentSnapshot: snapshot as unknown as Record<string, unknown>, pages, pageCount: pages.length,
-            elementCount: pages.reduce((total, page) => total + page.elementCount, 0), lastOperationSeq: operation.operationSeq,
-            lastOperationId: operationId, operationCount: operation.operationSeq, updatedByUserId: actor.userId
-          }, $setOnInsert: { createdByUserId: actor.userId }
-        }, { upsert: !state, new: true });
-      } catch (error) {
-        if ((error as { code?: number })?.code === 11000) continue;
-        throw error;
-      }
-      if (!saved) continue;
-      // A repaired replay was never acknowledged; fan it out exactly like a new operation.
-      return { operationId, operationSeq: operation.operationSeq, snapshotVersion, createdAt: operation.createdAt, ...(recoveredEvents.length ? { recoveredEvents } : {}) };
-    }
-    throw new ConflictException('Whiteboard changed while applying this operation. Retry the same operation id.');
-  }
-
   private isTeacherChatParticipant(participant: ParticipantMongoDocument): boolean {
     return participant.role === Role.HOST || participant.role === Role.CO_HOST;
   }
@@ -5690,7 +5458,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     const classSession = await this.requireLiveClassSessionForRoom(roomId);
     const normalizedCommand = this.normalizeWhiteboardCommand(command);
     const actor = await this.assertWhiteboardCommandParticipant(roomId, actorParticipantId, normalizedCommand);
-    const persisted = await this.persistWhiteboardOperation(classSession, actor, normalizedCommand, operationId, baseSnapshotVersion);
+    const persisted = await this.whiteboardPersistence.persistWhiteboardOperation(classSession, actor, normalizedCommand, operationId, baseSnapshotVersion);
     const event: WhiteboardCommandEvent = {
       roomId,
       participantId: actor.id,
@@ -7168,6 +6936,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
       { status: 'closed', closedAt: now }
     );
     await this.redis.removePresence(session.roomId, participant.id);
+    this.metrics.qualitySeries.removeParticipant(session.roomId, participant.id);
     await this.media.closeParticipantTransports(participant.id);
     this.releaseLocalTransportMetrics(transport => transport.participantId === participant.id);
     this.releaseLocalProducerMetrics(producer => producer.participantId === participant.id);
@@ -8226,14 +7995,14 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private handleConsumerQualityState(state: ConsumerQualityState): void {
-    this.metrics.consumerQualityScore.labels(state.roomId, state.participantId, state.consumerId).set(state.score.score);
-    this.metrics.recommendedBitrate.labels(state.roomId, state.participantId, 'consumer').set(state.bitrate.recommendedBitrate);
-    this.metrics.availableBitrate.labels(state.roomId, state.participantId, 'consumer').set(state.bitrate.availableBitrate);
-    this.metrics.allocatedBitrate.labels(state.roomId, state.participantId, 'consumer').set(state.bitrate.allocatedBitrate);
-    this.metrics.pacingQueueBytes.labels(state.roomId, state.participantId, 'consumer').set(state.pacingQueueDepth);
-    this.metrics.packetLoss.labels(state.roomId, state.participantId).set(state.network.packetLoss);
-    this.metrics.rtt.labels(state.roomId, state.participantId).set(state.network.rtt);
-    this.metrics.jitter.labels(state.roomId, state.participantId).set(state.network.jitter);
+    this.metrics.qualitySeries.set(state, this.metrics.consumerQualityScore, state.score.score, state.roomId, state.participantId, state.consumerId);
+    this.metrics.qualitySeries.set(state, this.metrics.recommendedBitrate, state.bitrate.recommendedBitrate, state.roomId, state.participantId, 'consumer');
+    this.metrics.qualitySeries.set(state, this.metrics.availableBitrate, state.bitrate.availableBitrate, state.roomId, state.participantId, 'consumer');
+    this.metrics.qualitySeries.set(state, this.metrics.allocatedBitrate, state.bitrate.allocatedBitrate, state.roomId, state.participantId, 'consumer');
+    this.metrics.qualitySeries.set(state, this.metrics.pacingQueueBytes, state.pacingQueueDepth, state.roomId, state.participantId, 'consumer');
+    this.metrics.qualitySeries.set(state, this.metrics.packetLoss, state.network.packetLoss, state.roomId, state.participantId);
+    this.metrics.qualitySeries.set(state, this.metrics.rtt, state.network.rtt, state.roomId, state.participantId);
+    this.metrics.qualitySeries.set(state, this.metrics.jitter, state.network.jitter, state.roomId, state.participantId);
     for (const reason of state.score.reasons.filter((reason) => reason !== 'stable')) {
       this.metrics.qualityDegradations.labels('consumer', reason).inc();
     }
@@ -8246,14 +8015,12 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private handleProducerQualityState(state: ProducerQualityState): void {
-    this.metrics.producerQualityScore.labels(state.roomId, state.participantId, state.producerId, state.kind).set(state.score.score);
-    this.metrics.recommendedBitrate.labels(state.roomId, state.participantId, 'producer').set(state.bitrate.recommendedBitrate);
-    this.metrics.availableBitrate.labels(state.roomId, state.participantId, 'producer').set(state.bitrate.availableBitrate);
-    this.metrics.allocatedBitrate.labels(state.roomId, state.participantId, 'producer').set(state.bitrate.allocatedBitrate);
+    this.metrics.qualitySeries.set(state, this.metrics.producerQualityScore, state.score.score, state.roomId, state.participantId, state.producerId, state.kind);
+    this.metrics.qualitySeries.set(state, this.metrics.recommendedBitrate, state.bitrate.recommendedBitrate, state.roomId, state.participantId, 'producer');
+    this.metrics.qualitySeries.set(state, this.metrics.availableBitrate, state.bitrate.availableBitrate, state.roomId, state.participantId, 'producer');
+    this.metrics.qualitySeries.set(state, this.metrics.allocatedBitrate, state.bitrate.allocatedBitrate, state.roomId, state.participantId, 'producer');
     for (const layer of state.layerScores.concat(state.svcLayerScores)) {
-      this.metrics.layerQualityScore
-        .labels(state.roomId, state.producerId, String(layer.layer?.spatialLayer ?? layer.svcLayer?.spatialLayerId ?? 'x'), String(layer.layer?.temporalLayer ?? layer.svcLayer?.temporalLayerId ?? 'x'))
-        .set(layer.score.score);
+      this.metrics.qualitySeries.set(state, this.metrics.layerQualityScore, layer.score.score, state.roomId, state.producerId, String(layer.layer?.spatialLayer ?? layer.svcLayer?.spatialLayerId ?? 'x'), String(layer.layer?.temporalLayer ?? layer.svcLayer?.temporalLayerId ?? 'x'));
     }
     for (const reason of state.score.reasons.filter((reason) => reason !== 'stable')) {
       this.metrics.qualityDegradations.labels('producer', reason).inc();
@@ -8267,11 +8034,11 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private handleTransportQualityState(state: TransportQualityState): void {
-    this.metrics.transportQualityScore.labels(state.roomId, state.participantId, state.transportId).set(state.score.score);
-    this.metrics.pacingQueueBytes.labels(state.roomId, state.participantId, 'transport').set(state.pacingQueueDepth);
-    this.metrics.transportTargetBitrate.labels(state.roomId, state.participantId, state.transportId).set(state.targetBitrate);
-    this.metrics.transportAllocatedBitrate.labels(state.roomId, state.participantId, state.transportId).set(state.allocatedBitrate);
-    this.metrics.transportActualBitrate.labels(state.roomId, state.participantId, state.transportId).set(state.actualBitrate);
+    this.metrics.qualitySeries.set(state, this.metrics.transportQualityScore, state.score.score, state.roomId, state.participantId, state.transportId);
+    this.metrics.qualitySeries.set(state, this.metrics.pacingQueueBytes, state.pacingQueueDepth, state.roomId, state.participantId, 'transport');
+    this.metrics.qualitySeries.set(state, this.metrics.transportTargetBitrate, state.targetBitrate, state.roomId, state.participantId, state.transportId);
+    this.metrics.qualitySeries.set(state, this.metrics.transportAllocatedBitrate, state.allocatedBitrate, state.roomId, state.participantId, state.transportId);
+    this.metrics.qualitySeries.set(state, this.metrics.transportActualBitrate, state.actualBitrate, state.roomId, state.participantId, state.transportId);
     for (const listener of this.transportQualityEventListeners) {
       listener(state);
     }
@@ -8279,13 +8046,13 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
 
   private handleRoomQualityState(state: RoomQualityState): void {
     this.setDistributedRoomQualityState(state);
-    this.metrics.roomQualityScore.labels(state.roomId).set(state.score.score);
-    this.metrics.roomTargetBitrate.labels(state.roomId).set(state.targetBitrate);
-    this.metrics.roomAllocatedBitrate.labels(state.roomId).set(state.allocatedBitrate);
-    this.metrics.roomActualBitrate.labels(state.roomId).set(state.actualBitrate);
-    this.metrics.roomCongestionState.labels(state.roomId, 'underuse').set(state.congestionState === 'underuse' ? 1 : 0);
-    this.metrics.roomCongestionState.labels(state.roomId, 'normal').set(state.congestionState === 'normal' ? 1 : 0);
-    this.metrics.roomCongestionState.labels(state.roomId, 'overuse').set(state.congestionState === 'overuse' ? 1 : 0);
+    this.metrics.qualitySeries.set(state, this.metrics.roomQualityScore, state.score.score, state.roomId);
+    this.metrics.qualitySeries.set(state, this.metrics.roomTargetBitrate, state.targetBitrate, state.roomId);
+    this.metrics.qualitySeries.set(state, this.metrics.roomAllocatedBitrate, state.allocatedBitrate, state.roomId);
+    this.metrics.qualitySeries.set(state, this.metrics.roomActualBitrate, state.actualBitrate, state.roomId);
+    this.metrics.qualitySeries.set(state, this.metrics.roomCongestionState, state.congestionState === 'underuse' ? 1 : 0, state.roomId, 'underuse');
+    this.metrics.qualitySeries.set(state, this.metrics.roomCongestionState, state.congestionState === 'normal' ? 1 : 0, state.roomId, 'normal');
+    this.metrics.qualitySeries.set(state, this.metrics.roomCongestionState, state.congestionState === 'overuse' ? 1 : 0, state.roomId, 'overuse');
     void this.emitRoomQualitySummaryUpdate(state.roomId).catch(() => undefined);
     for (const listener of this.roomQualityEventListeners) {
       listener(state);
@@ -8479,6 +8246,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
     // Transport summaries omit chat-only participants; a closed room has none.
     // Resetting is also safe when a durable close event is replayed.
     this.metrics.activeParticipants.labels(roomId).set(0);
+    this.metrics.activeParticipants.remove?.(roomId);
   }
 
   private countLocalProducer(producer: Pick<Producer, 'id' | 'roomId' | 'participantId' | 'kind'>): void {
@@ -8511,6 +8279,7 @@ export class RoomsService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private applyLocalRoomCleanupMetrics(roomId: string, cleanup: LocalRoomCleanupMetrics, options: { includeParticipants?: boolean } = {}): void {
+    this.metrics.qualitySeries.removeRoom(roomId);
     if (options.includeParticipants ?? true) {
       for (const _participantId of cleanup.participantIds) {
         this.metrics.activeParticipants.labels(roomId).dec();

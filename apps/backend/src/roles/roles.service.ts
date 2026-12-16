@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { type ClientSession, Model } from 'mongoose';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import {
   AccessPermissionDocument,
@@ -22,10 +22,12 @@ export class RolesService {
   ) {}
 
   async create(dto: CreateRoleDto, actorId?: string): Promise<Record<string, unknown>> {
-    if (await this.roles.exists({ slug: dto.slug })) throw new ConflictException('Role slug already exists');
-    const role = await this.roles.create({ ...dto, status: 'active', isSystem: false });
-    await this.auditLogs.record({ actorId, action: 'roles.create', targetType: 'role', targetId: role.id });
-    return this.sanitize(role);
+    return this.auditLogs.transaction(async session => {
+      if (await this.roles.exists({ slug: dto.slug }).session(session)) throw new ConflictException('Role slug already exists');
+      const role = await new this.roles({ ...dto, status: 'active', isSystem: false }).save({ session });
+      await this.auditLogs.record({ actorId, action: 'roles.create', targetType: 'role', targetId: role.id }, session);
+      return this.sanitize(role);
+    });
   }
 
   async findAll(): Promise<Record<string, unknown>[]> {
@@ -37,30 +39,35 @@ export class RolesService {
   }
 
   async update(id: string, dto: UpdateRoleDto, actorId?: string): Promise<Record<string, unknown>> {
-    const role = await this.roles.findById(id);
-    if (!role) throw new NotFoundException('Role not found');
-    if (role.isSystem && dto.status === 'inactive') throw new BadRequestException('System roles cannot be deactivated');
-    Object.assign(role, dto);
-    await role.save();
-    await this.auditLogs.record({ actorId, action: 'roles.update', targetType: 'role', targetId: role.id });
-    return this.sanitize(role);
+    return this.auditLogs.transaction(async session => {
+      const role = await this.findRole(id, session);
+      if (role.isSystem && dto.status === 'inactive') throw new BadRequestException('System roles cannot be deactivated');
+      Object.assign(role, dto);
+      await role.save({ session });
+      await this.auditLogs.record({ actorId, action: 'roles.update', targetType: 'role', targetId: role.id }, session);
+      return this.sanitize(role);
+    });
   }
 
   async remove(id: string, actorId?: string): Promise<void> {
-    const role = await this.findRole(id);
-    if (role.isSystem) throw new BadRequestException('System roles cannot be deleted');
-    await this.rolePermissions.deleteMany({ roleId: role.id });
-    await role.deleteOne();
-    await this.auditLogs.record({ actorId, action: 'roles.delete', targetType: 'role', targetId: role.id });
+    return this.auditLogs.transaction(async session => {
+      const role = await this.findRole(id, session);
+      if (role.isSystem) throw new BadRequestException('System roles cannot be deleted');
+      await this.rolePermissions.deleteMany({ roleId: role.id }, { session });
+      await role.deleteOne({ session });
+      await this.auditLogs.record({ actorId, action: 'roles.delete', targetType: 'role', targetId: role.id }, session);
+    });
   }
 
   async assignPermissions(id: string, dto: AssignRolePermissionsDto, actorId?: string): Promise<Record<string, unknown>[]> {
-    const role = await this.findRole(id);
-    const permissions = await this.permissions.find({ slug: { $in: dto.permissionSlugs } });
-    if (permissions.length !== new Set(dto.permissionSlugs).size) throw new BadRequestException('One or more permissions do not exist');
-    await this.rolePermissions.deleteMany({ roleId: role.id });
-    await this.rolePermissions.insertMany(permissions.map((permission) => ({ roleId: role.id, permissionId: permission.id, permissionSlug: permission.slug })));
-    await this.auditLogs.record({ actorId, action: 'roles.permissions_assign', targetType: 'role', targetId: role.id, metadata: { permissions: dto.permissionSlugs } });
+    await this.auditLogs.transaction(async session => {
+      const role = await this.findRole(id, session);
+      const permissions = await this.permissions.find({ slug: { $in: dto.permissionSlugs } }).session(session);
+      if (permissions.length !== new Set(dto.permissionSlugs).size) throw new BadRequestException('One or more permissions do not exist');
+      await this.rolePermissions.deleteMany({ roleId: role.id }, { session });
+      await this.rolePermissions.insertMany(permissions.map((permission) => ({ roleId: role.id, permissionId: permission.id, permissionSlug: permission.slug })), { session });
+      await this.auditLogs.record({ actorId, action: 'roles.permissions_assign', targetType: 'role', targetId: role.id, metadata: { permissions: dto.permissionSlugs } }, session);
+    });
     return this.getPermissions(id);
   }
 
@@ -77,8 +84,8 @@ export class RolesService {
     }));
   }
 
-  private async findRole(id: string): Promise<RoleMongoDocument> {
-    const role = await this.roles.findById(id);
+  private async findRole(id: string, session?: ClientSession): Promise<RoleMongoDocument> {
+    const role = await this.roles.findById(id).session(session ?? null);
     if (!role) throw new NotFoundException('Role not found');
     return role;
   }

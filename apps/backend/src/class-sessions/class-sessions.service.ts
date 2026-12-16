@@ -1,4 +1,5 @@
 import { matchingWhiteboardLine, normalizeWhiteboardSearch, Role } from '@native-sfu/contracts';
+import { SessionLifecycle } from './session-lifecycle';
 import { assertClassroomUploadSafe } from '../common/security/upload-scanner';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -47,7 +48,6 @@ import type {
   CreateWhiteboardMemoryCheckpointRequest,
   CreateClassSessionMaterialLinkRequest,
   CreatePostClassAnnouncementRequest,
-  ClassSessionLifecycleEvent,
   LiveClassSettings,
   PreviousWhiteboardMemoryListResponse,
   RestorePreviousWhiteboardMemoryRequest,
@@ -298,6 +298,8 @@ export interface ClassSessionMaterialDownload {
 
 @Injectable()
 export class ClassSessionsService {
+  private readonly lifecycle: SessionLifecycle;
+
   constructor(
     @InjectModel(BatchDocument.name) private readonly batches: Model<BatchMongoDocument>,
     @InjectModel(BatchScheduleDocument.name) private readonly schedules: Model<BatchScheduleMongoDocument>,
@@ -328,7 +330,9 @@ export class ClassSessionsService {
     @Optional() private readonly activity?: ClassSessionActivityService,
     @Optional() private readonly metrics?: MetricsService,
     @Optional() @InjectModel(SupportRequestDocument.name) private readonly supportRequests?: Model<SupportRequestMongoDocument>
-  ) {}
+  ) {
+    this.lifecycle = new SessionLifecycle(rooms, recordings, auditLogs, activity, metrics);
+  }
 
   async listAdminClassSessionReports(
     query: AdminClassSessionReportQuery,
@@ -1221,30 +1225,9 @@ export class ClassSessionsService {
       throw new ConflictException('Unable to start this class session. Please refresh and try again.');
     }
 
-    await this.startAutoRecordingIfEnabled(persisted, resolution.batch, user, liveSettings);
+    await this.lifecycle.startAutoRecordingIfEnabled(persisted, resolution.batch, user, liveSettings);
     const payload = await this.toPayload({ ...resolution, persisted }, user);
-    this.rooms.emitClassSessionLifecycleEvent('session:started', this.toLifecyclePayload(payload));
-    await this.auditLogs?.record({
-      actor: user,
-      action: 'class_sessions.start',
-      resourceType: 'class_session',
-      resourceId: payload.sessionId,
-      resourceLabel: payload.title,
-      metadata: { summary: `Started class session ${payload.title}`, batchId: payload.batchId, roomId: payload.roomId },
-      after: { status: payload.status, startedAt: payload.startedAt }
-    });
-    await this.activity?.record({
-      sessionId: payload.sessionId,
-      batchId: payload.batchId,
-      roomId: payload.roomId,
-      eventType: 'session.started',
-      category: 'lifecycle',
-      summary: `Started class session ${payload.title}`,
-      actor: { id: user.sub, email: user.email, roles: user.roles },
-      visibility: 'student_safe',
-      metadata: { status: payload.status, startedAt: payload.startedAt }
-    });
-    this.metrics?.classSessionLifecycleTransitions.labels('started', payload.status).inc();
+    await this.lifecycle.publish('started', payload, user);
     return payload;
   }
 
@@ -1257,7 +1240,7 @@ export class ClassSessionsService {
     this.assertCanManageBatch(resolution.batch, user);
 
     if (persisted.status === 'completed') {
-      await this.closeCompletedSessionRoom(persisted, user);
+      await this.lifecycle.closeCompletedSessionRoom(persisted, user);
       return this.toPayload({ ...resolution, persisted }, user);
     }
 
@@ -1294,70 +1277,9 @@ export class ClassSessionsService {
     } catch {
       // Session completion is authoritative once persisted. Analytics can fall back to inferred rows.
     }
-    await this.recordings
-      .stopActiveClassSessionRecording({
-        sessionId,
-        actorUserId: user.sub,
-        actorLabel: user.email,
-        reason: 'session_ended'
-      })
-      .catch(() => undefined);
-    await this.closeCompletedSessionRoom(updated, user);
-    this.rooms.emitClassSessionLifecycleEvent('session:ended', this.toLifecyclePayload(payload));
-    await this.auditLogs?.record({
-      actor: user,
-      action: 'class_sessions.end',
-      resourceType: 'class_session',
-      resourceId: payload.sessionId,
-      resourceLabel: payload.title,
-      metadata: { summary: `Ended class session ${payload.title}`, batchId: payload.batchId, roomId: payload.roomId },
-      after: { status: payload.status, completedAt: payload.completedAt }
-    });
-    await this.activity?.record({
-      sessionId: payload.sessionId,
-      batchId: payload.batchId,
-      roomId: payload.roomId,
-      eventType: 'session.ended',
-      category: 'lifecycle',
-      summary: `Ended class session ${payload.title}`,
-      actor: { id: user.sub, email: user.email, roles: user.roles },
-      visibility: 'student_safe',
-      metadata: { status: payload.status, completedAt: payload.completedAt }
-    });
-    this.metrics?.classSessionLifecycleTransitions.labels('ended', payload.status).inc();
+    await this.lifecycle.finish(sessionId, updated, user);
+    await this.lifecycle.publish('ended', payload, user);
     return payload;
-  }
-
-  private async closeCompletedSessionRoom(session: ClassSessionMongoDocument, user: AuthenticatedUser): Promise<void> {
-    if (!session.roomId) {
-      return;
-    }
-    await this.rooms
-      .closeClassSessionRoom({
-        roomId: session.roomId,
-        actorUserId: user.sub,
-        actorLabel: user.email
-      })
-      .catch(() => undefined);
-  }
-
-  private async startAutoRecordingIfEnabled(
-    session: ClassSessionMongoDocument,
-    batch: BatchMongoDocument,
-    user: AuthenticatedUser,
-    liveSettings: LiveClassSettings
-  ): Promise<void> {
-    if (!liveSettings.recording.recordingEnabled || !liveSettings.recording.autoRecordOnStart) {
-      return;
-    }
-    await this.recordings
-      .startClassSessionRecording({
-        session,
-        batch,
-        actor: user,
-        retentionDays: liveSettings.recordingRetention.recordingRetentionDays
-      })
-      .catch(() => undefined);
   }
 
   async startRecording(sessionId: string, user: AuthenticatedUser): Promise<Recording> {
@@ -5354,20 +5276,6 @@ export class ClassSessionsService {
       });
     }
     return participants;
-  }
-
-  private toLifecyclePayload(payload: ClassroomPayload): ClassSessionLifecycleEvent {
-    if (payload.status !== 'live' && payload.status !== 'completed') {
-      throw new Error(`Unsupported class session lifecycle status: ${payload.status}`);
-    }
-    return {
-      sessionId: payload.sessionId,
-      batchId: payload.batchId,
-      roomId: payload.roomId,
-      status: payload.status,
-      ...(payload.startedAt ? { startedAt: payload.startedAt } : {}),
-      ...(payload.completedAt ? { completedAt: payload.completedAt } : {})
-    };
   }
 
   private payloadRole(user: AuthenticatedUser, batch: BatchMongoDocument): 'teacher' | 'student' | 'admin' {

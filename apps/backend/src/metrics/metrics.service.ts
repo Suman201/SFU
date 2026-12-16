@@ -1,3 +1,4 @@
+import { ClassroomQualitySeries } from './classroom-quality-series';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import type { ClusterNodeInfo, RoomQualitySummaryState } from '@native-sfu/contracts';
 import type { MediaWorkerPoolSnapshot } from '@native-sfu/nest-sfu';
@@ -7,6 +8,14 @@ import type { PipeCoordinatorHealthSnapshot, PipeCoordinatorSnapshot } from '../
 @Injectable()
 export class MetricsService implements OnModuleInit {
   readonly registry = new Registry();
+  readonly qualitySeries = new ClassroomQualitySeries();
+
+  observeReceiverReport(roomId: string, participantId: string, fractionLost: number, jitter: number): void {
+    const owner = { roomId, participantId };
+    this.qualitySeries.set(owner, this.packetLoss, fractionLost, roomId, participantId);
+    this.qualitySeries.set(owner, this.jitter, jitter, roomId, participantId);
+  }
+
   private readonly trackedMediaWorkerIds = new Set<string>();
   private readonly trackedMediaWorkerDropReasons = new Set<string>();
   private readonly trackedPipeTransportIds = new Set<string>();

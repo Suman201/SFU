@@ -1,3 +1,4 @@
+import { ClassroomQualitySeries } from '../metrics/classroom-quality-series';
 import * as uploadScanner from '../common/security/upload-scanner';
 import { expect, it } from '@jest/globals';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
@@ -3659,6 +3660,7 @@ describe('RoomsService', () => {
     const delivery = await service.sendWhiteboardCommand('room-1', 'teacher-participant', command, 'op-1', 0);
 
     const createdOperation = whiteboardOperations.create.mock.calls[0]?.[0];
+    expect(whiteboardOperations.create.mock.invocationCallOrder[0]).toBeLessThan(whiteboardStates.findOneAndUpdate.mock.invocationCallOrder[0]!);
     expect(createdOperation.operationId).toBe('op-1');
     expect(createdOperation.sessionId).toBe('session-1');
     expect(createdOperation.batchId).toBe('batch-1');
@@ -3711,7 +3713,7 @@ describe('RoomsService', () => {
       exec: jest.fn(async () => ({
         operationId: 'op-1',
         operationSeq: 7,
-        commandHash: (service as any).whiteboardCommandHash(normalizedCommand),
+        commandHash: (service as any).whiteboardPersistence.whiteboardCommandHash(normalizedCommand),
         createdAt: new Date('2026-06-22T10:00:00.000Z')
       }))
     });
@@ -3734,7 +3736,7 @@ describe('RoomsService', () => {
     const newer = { ...older, snapshotVersion: 5, currentSnapshot: { schemaVersion: 1, pages: [{ id: 'page-1', title: 'Restored', tags: [], order: 0, elements: [{ id: 'saved', type: 'text' }] }] } };
     whiteboardStates.findOne.mockReturnValueOnce({ exec: async () => older }).mockReturnValueOnce({ exec: async () => older }).mockReturnValue({ exec: async () => newer });
     whiteboardStates.findOneAndUpdate.mockResolvedValueOnce(null);
-    const result = await (service as any).persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, { type: 'upsert', pageId: 'page-1', element: { id: 'new', type: 'stroke' } }, 'retry-cas');
+    const result = await (service as any).whiteboardPersistence.persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, { type: 'upsert', pageId: 'page-1', element: { id: 'new', type: 'stroke' } }, 'retry-cas');
     const finalWrite = whiteboardStates.findOneAndUpdate.mock.calls[1];
     expect((finalWrite[0] as Record<string, unknown>).snapshotVersion).toBe(5);
     expect(finalWrite[1].$set.currentSnapshot.pages[0].elements.map((element: any) => element.id)).toEqual(['saved', 'new']);
@@ -3744,8 +3746,8 @@ describe('RoomsService', () => {
   it('repairs a logged operation whose snapshot write failed before acknowledging its retry', async () => {
     const { service, whiteboardStates, whiteboardOperations } = createService();
     const command = { type: 'upsert', pageId: 'page-1', element: { id: 'stroke', type: 'stroke' } };
-    whiteboardOperations.findOne.mockReturnValue({ exec: async () => ({ operationId: 'repair', operationSeq: 1, commandHash: (service as any).whiteboardCommandHash(command), createdAt: new Date() }) });
-    const result = await (service as any).persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, command, 'repair');
+    whiteboardOperations.findOne.mockReturnValue({ exec: async () => ({ operationId: 'repair', operationSeq: 1, commandHash: (service as any).whiteboardPersistence.whiteboardCommandHash(command), createdAt: new Date() }) });
+    const result = await (service as any).whiteboardPersistence.persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, command, 'repair');
     expect(whiteboardOperations.create).not.toHaveBeenCalled();
     expect(whiteboardStates.findOneAndUpdate).toHaveBeenCalledTimes(1);
     expect(result.idempotentReplay).toBeUndefined();
@@ -3755,11 +3757,11 @@ describe('RoomsService', () => {
   it('preserves elements when updating page backgrounds and follows explicit page selection', () => {
     const { service } = createService();
     const snapshot = { schemaVersion: 1, activePageId: 'one', pages: [{ id: 'one', title: 'One', tags: [], order: 0, elements: [{ id: 'stroke' }] }] };
-    (service as any).applyWhiteboardCommandToSnapshot(snapshot, { type: 'page-upsert', page: { id: 'one', title: 'Renamed', tags: ['math'], order: 0, background: { sourceType: 'pdf-page' } } });
+    (service as any).whiteboardPersistence.applyWhiteboardCommandToSnapshot(snapshot, { type: 'page-upsert', page: { id: 'one', title: 'Renamed', tags: ['math'], order: 0, background: { sourceType: 'pdf-page' } } });
     expect(snapshot.pages[0]!.elements).toEqual([{ id: 'stroke' }]);
     expect(snapshot.pages[0]!.title).toBe('Renamed');
-    (service as any).applyWhiteboardCommandToSnapshot(snapshot, { type: 'page-upsert', page: { id: 'two', title: 'Two', tags: [], order: 1 } });
-    (service as any).applyWhiteboardCommandToSnapshot(snapshot, { type: 'page-select', pageId: 'two' });
+    (service as any).whiteboardPersistence.applyWhiteboardCommandToSnapshot(snapshot, { type: 'page-upsert', page: { id: 'two', title: 'Two', tags: [], order: 1 } });
+    (service as any).whiteboardPersistence.applyWhiteboardCommandToSnapshot(snapshot, { type: 'page-select', pageId: 'two' });
     expect(snapshot.activePageId).toBe('two');
   });
 
@@ -3784,14 +3786,14 @@ describe('RoomsService', () => {
   it('repairs an interrupted prior operation before accepting the next edit and exposes it for fanout', async () => {
     const { service, whiteboardStates, whiteboardOperations } = createService();
     const prior = { type: 'upsert', pageId: 'page-1', element: { id: 'prior', type: 'stroke' } };
-    const pending: any = { operationId: 'pending', operationSeq: 1, command: prior, commandHash: (service as any).whiteboardCommandHash(prior), actorParticipantId: 'teacher', actorUserId: 'teacher', actorRole: Role.HOST, actorName: 'Teacher', createdAt: new Date() };
+    const pending: any = { operationId: 'pending', operationSeq: 1, command: prior, commandHash: (service as any).whiteboardPersistence.whiteboardCommandHash(prior), actorParticipantId: 'teacher', actorUserId: 'teacher', actorRole: Role.HOST, actorName: 'Teacher', createdAt: new Date() };
     const logs = new Map<string, any>([['pending', pending]]);
     let database: any = null;
     whiteboardOperations.findOne.mockImplementation((query: any) => ({ exec: async () => query.operationId ? logs.get(query.operationId) ?? null : [...logs.values()].find((row) => row.operationSeq === query.operationSeq) ?? null }));
     whiteboardOperations.create.mockImplementation(async (payload: any) => { const value = { ...payload, createdAt: new Date() }; logs.set(payload.operationId, value); return value; });
     whiteboardStates.findOne.mockImplementation(() => ({ exec: async () => database }));
     whiteboardStates.findOneAndUpdate.mockImplementation(async (_filter: any, update: any) => { database = { ...database, ...update.$set }; return database; });
-    const result = await (service as any).persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, { type: 'upsert', pageId: 'page-1', element: { id: 'next', type: 'stroke' } }, 'next');
+    const result = await (service as any).whiteboardPersistence.persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, { type: 'upsert', pageId: 'page-1', element: { id: 'next', type: 'stroke' } }, 'next');
     expect(result.operationSeq as number).toBe(2);
     expect(result.recoveredEvents[0].operationId as string).toBe('pending');
     expect(database.currentSnapshot.pages[0].elements.map((item: any) => item.id)).toEqual(['prior', 'next']);
@@ -3814,7 +3816,7 @@ describe('RoomsService', () => {
       }
       const original = JSON.stringify(snapshot);
       whiteboardStates.findOne.mockReturnValue({ exec: async () => ({ snapshotVersion: 2, lastOperationSeq: 1, currentSnapshot: snapshot }) });
-      const error = await captureError(() => (service as any).persistWhiteboardOperation(
+      const error = await captureError(() => (service as any).whiteboardPersistence.persistWhiteboardOperation(
         { id: 'session-1', batchId: 'batch-1', roomId: 'room-1' },
         { id: 'teacher', userId: 'teacher', role: Role.HOST }, command, `overflow-${limit}`
       ));
@@ -3844,13 +3846,13 @@ describe('RoomsService', () => {
     whiteboardOperations.deleteOne.mockImplementation(async (query: any) => ({ deletedCount: logs.delete(query.operationId) ? 1 : 0 }));
     const session = { id: 'session-1', batchId: 'batch-1', roomId: 'room-1' };
     const actor = { id: 'teacher', userId: 'teacher', role: Role.HOST };
-    const error = await captureError(() => (service as any).persistWhiteboardOperation(session, actor,
+    const error = await captureError(() => (service as any).whiteboardPersistence.persistWhiteboardOperation(session, actor,
       { type: 'upsert', pageId: 'page-1', element: { id: 'overflow', type: 'stroke' } }, 'overflow'));
     expect(error).toBeInstanceOf(BadRequestException);
     expect(logs.size).toBe(0);
     expect(database.lastOperationSeq).toBe(0);
     expect(whiteboardStates.findOneAndUpdate).not.toHaveBeenCalled();
-    const result = await (service as any).persistWhiteboardOperation(session, actor,
+    const result = await (service as any).whiteboardPersistence.persistWhiteboardOperation(session, actor,
       { type: 'delete', pageId: 'page-1', elementId: 'stroke-0' }, 'remove');
     expect(result.operationSeq as number).toBe(1);
     expect(database.currentSnapshot.pages[0].elements.length as number).toBe(2499);
@@ -3861,7 +3863,7 @@ describe('RoomsService', () => {
     const snapshot = { schemaVersion: 1, activePageId: 'page-0', pages: Array.from({ length: 80 }, (_, i) => ({ id: `page-${i}`, title: 'Board', tags: [], order: i, elements: [] })) };
     whiteboardStates.findOne.mockReturnValue({ exec: async () => ({ snapshotVersion: 1, lastOperationSeq: 0, currentSnapshot: snapshot }) });
     for (const command of [{ type: 'delete', pageId: 'removed-page', elementId: 'old-stroke' }, { type: 'clear', pageId: 'removed-page' }]) {
-      await (service as any).persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' },
+      await (service as any).whiteboardPersistence.persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' },
         { id: 'teacher', userId: 'teacher', role: Role.HOST }, command);
       const saved = whiteboardStates.findOneAndUpdate.mock.calls.at(-1)![1].$set.currentSnapshot;
       expect(saved).toEqual(snapshot);
@@ -3870,7 +3872,7 @@ describe('RoomsService', () => {
 
   it('initializes first page metadata without a phantom default page', async () => {
     const { service, whiteboardStates } = createService();
-    await (service as any).persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, { type: 'page-upsert', page: { id: 'actual-page', title: 'Actual', tags: [], order: 0 } }, 'first-page');
+    await (service as any).whiteboardPersistence.persistWhiteboardOperation({ id: 'session-1', batchId: 'batch-1', roomId: 'room-1' }, { id: 'teacher', userId: 'teacher', role: Role.HOST }, { type: 'page-upsert', page: { id: 'actual-page', title: 'Actual', tags: [], order: 0 } }, 'first-page');
     const saved = whiteboardStates.findOneAndUpdate.mock.calls[0][1].$set.currentSnapshot;
     expect(saved.pages.map((page: any) => page.id)).toEqual(['actual-page']);
   });
@@ -5970,6 +5972,7 @@ function createService(): {
   const mediaWorkerRoomFailureMetric = { inc: jest.fn() };
   const mediaWorkerFailedRooms = { set: jest.fn() };
   const metrics = {
+    qualitySeries: new ClassroomQualitySeries(),
     activeRooms,
     activeParticipants: {
       labels: jest.fn(() => activeParticipantsMetric)

@@ -222,7 +222,7 @@ export class BookingFinanceService {
     if (!initial.earningsPolicy && (!remote?.paid || remote.orderId !== initial._id || remote.studentId !== initial.studentId || remote.paymentIntentId !== initial.paymentIntentId || remote.amountMinor !== initial.invoiceSource.totalMinor || remote.currency.toUpperCase() !== initial.invoiceSource.currency || remote.livemode !== this.bookingGateway.live)) throw new ConflictException('The original provider payment must be verified before historical earnings can be adopted.');
     const disputes = !initial.earningsPolicy && initial.paymentIntentId ? await this.bookingGateway.disputesFor(initial.paymentIntentId) : [];
     if (disputes.some(item => item.paymentIntentId !== initial.paymentIntentId || item.currency !== initial.invoiceSource.currency || item.livemode !== remote!.livemode || !Number.isSafeInteger(item.amountMinor) || item.amountMinor < 1)) throw new ConflictException('Historical dispute facts do not match the provider payment.');
-    const adopted = await this.transactions.run(initial.teacherId, async session => {
+    await this.transactions.run(initial.teacherId, async session => {
       const order = await this.orders.findById(id).session(session);
       if (!order?.paidAt || !order.paymentIntentId || order.invoiceSource.totalMinor <= 0) throw new ConflictException('Only a verified paid booking can be reviewed.');
       if (order.earningsPolicy) {
@@ -236,9 +236,10 @@ export class BookingFinanceService {
       order.earningsPolicy = { version: 1, settingsVersion: (await this.settings.get()).version, commissionBps: input.commissionBps, ...splitCommission(order.invoiceSource.netMinor, input.commissionBps), holdDays: input.holdDays, source: 'legacy_review', reviewedBy: actor.sub, reviewedAt: new Date().toISOString(), reason: input.reason.trim() };
       await this.restore(order, session);
       if (remote?.fee) { await this.fee(order, remote.fee, session); await order.save({ session }); }
+      await this.audit.record({ actor, action: 'booking.earnings_policy_reviewed', resourceType: 'booking', resourceId: id, targetUserId: initial.teacherId, metadata: { commissionBps: input.commissionBps, holdDays: input.holdDays, reason: input.reason.trim(), currency: initial.invoiceSource.currency, netMinor: initial.invoiceSource.netMinor } }, session);
       return true;
     });
-    if (adopted) await this.audit.record({ actor, action: 'booking.earnings_policy_reviewed', resourceType: 'booking', resourceId: id, targetUserId: initial.teacherId, metadata: { commissionBps: input.commissionBps, holdDays: input.holdDays, reason: input.reason.trim(), currency: initial.invoiceSource.currency, netMinor: initial.invoiceSource.netMinor } });
+    await this.audit.flushPending();
   }
 
   private async restore(order: BookingOrderMongo, session: ClientSession): Promise<void> {
@@ -258,9 +259,11 @@ export class BookingFinanceService {
     if (!initial?.earningsPolicy || !initial.paidAt) return;
     await this.transactions.run(initial.teacherId, async session => {
       const order = await this.orders.findById(id).session(session);
-      if (order?.earningsPolicy && order.paidAt) await this.restore(order, session);
+      if (!order?.earningsPolicy || !order.paidAt) return;
+      await this.restore(order, session);
+      await this.audit.record({ ...(actor ? { actor } : { actorId: 'finance-reconciliation' }), action: 'booking.earnings_repaired', resourceType: 'booking', resourceId: id, targetUserId: initial.teacherId }, session);
     });
-    await this.audit.record({ ...(actor ? { actor } : { actorId: 'finance-reconciliation' }), action: 'booking.earnings_repaired', resourceType: 'booking', resourceId: id, targetUserId: initial.teacherId });
+    await this.audit.flushPending();
   }
 
   async reconciliation(after?: string): Promise<BookingEarningsReconciliation> {

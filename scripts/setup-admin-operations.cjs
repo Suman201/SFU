@@ -27,6 +27,9 @@ async function setupAdminOperationsIndexes(connection, { checkOnly = false } = {
     ], { allowDiskUse: true }).hasNext();
     if (duplicate) throw new Error('Resolve duplicate ' + collection + ' records for ' + fields.join(', ') + ' before setup. No records were changed.');
   }
+  const pending = connection.db.collection('audit_outbox');
+  await pending.createIndex({ dueAt: 1, _id: 1 });
+  await pending.createIndex({ createdAt: 1 });
   await setupBookingIndexes(connection);
   for (const model of models) {
     await model.createCollection();

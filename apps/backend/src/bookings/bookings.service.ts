@@ -1,3 +1,4 @@
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { checkPriceCurrency, newPriceCurrency, teacherPricing } from '../currencies/teacher-pricing';
 import { needsBookingRefundReview } from './refund-review';
 import { BookingFinanceService } from '../payments/booking-finance.service';
@@ -94,6 +95,7 @@ export class BookingsService {
     private readonly config: ConfigService,
     private readonly enrollmentService: StudentEnrollmentsService,
     private readonly finance: BookingFinanceService,
+    private readonly audit: AuditLogsService,
   ) {}
   get enabled(): boolean {
     return this.config.get<boolean>('BOOKINGS_ENABLED', false);
@@ -1299,6 +1301,11 @@ export class BookingsService {
         order.cancelledAt ??= new Date();
         order.cancellationReason = reason;
       }
+      await this.audit.record({
+        actor: user, action: retryOfRefundId ? 'admin.booking.refund_retried' : 'admin.booking.refund_requested',
+        targetType: 'booking_order', targetId: id,
+        metadata: { requestId, previousRefundId: retryOfRefundId, reason, amountMinor: amount, currency: order.invoiceSource.currency },
+      }, session);
       await order.save({ session });
     });
     return this.getOrder(user, id);

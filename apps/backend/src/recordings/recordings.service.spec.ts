@@ -155,8 +155,7 @@ describe('RecordingsService', () => {
     const calls = harness.platformEvents.appendEvent.mock.calls as any;
     const lastEvent = calls[calls.length - 1][0];
     expect(lastEvent.type).toBe('recording.stopped');
-    expect(harness.events.map((event) => event.event)).toContain('recording:updated');
-    expect(harness.events.map((event) => event.event)).toContain('recording:stopped');
+    expect(harness.events.map((event) => event.event)).toEqual(['recording:updated', 'recording:stopped']);
   });
 
   it('lists and downloads finalized recordings only for authorized class-session users', async () => {

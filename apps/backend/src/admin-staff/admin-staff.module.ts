@@ -141,33 +141,36 @@ export class AdminStaffService {
       status: body.status,
       adminPermissionSlugs: body.permissions,
     };
-    const role = id
-      ? await this.profiles.findOneAndUpdate(
-          {
-            _id: id,
+    const role = await this.audit.transaction(async session => {
+      const role = id
+        ? await this.profiles.findOneAndUpdate(
+            {
+              _id: id,
+              isSystem: false,
+              adminPermissionSlugs: { $exists: true },
+              adminVersion: body.version,
+            },
+            { $set: value, $inc: { adminVersion: 1 } },
+            { new: true, session },
+          )
+        : await new this.profiles({
+            ...value,
+            slug: 'staff_' + randomUUID().replaceAll('-', ''),
             isSystem: false,
-            adminPermissionSlugs: { $exists: true },
-            adminVersion: body.version,
-          },
-          { $set: value, $inc: { adminVersion: 1 } },
-          { new: true },
-        )
-      : await this.profiles.create({
-          ...value,
-          slug: 'staff_' + randomUUID().replaceAll('-', ''),
-          isSystem: false,
-          adminVersion: 0,
-        });
-    if (!role)
-      throw new ConflictException(
-        'This access role changed. Reload before saving.',
-      );
-    await this.audit.record({
-      actor: user,
-      action: id ? 'admin.staff.role_updated' : 'admin.staff.role_created',
-      targetType: 'role',
-      targetId: role.id,
-      metadata: { permissions: body.permissions, status: body.status },
+            adminVersion: 0,
+          }).save({ session });
+      if (!role)
+        throw new ConflictException(
+          'This access role changed. Reload before saving.',
+        );
+      await this.audit.record({
+        actor: user,
+        action: id ? 'admin.staff.role_updated' : 'admin.staff.role_created',
+        targetType: 'role',
+        targetId: role.id,
+        metadata: { permissions: body.permissions, status: body.status },
+      }, session);
+      return role;
     });
     return (await this.roles(user)).find((item) => item.id === role.id);
   }
@@ -184,17 +187,19 @@ export class AdminStaffService {
       throw new ConflictException(
         'Reassign every staff member before deleting this role.',
       );
-    const removed = await this.profiles.findOneAndDelete({
-      _id: id,
-      isSystem: false,
-      adminPermissionSlugs: { $exists: true },
-    });
-    if (!removed) throw new NotFoundException('Managed access role not found.');
-    await this.audit.record({
-      actor: user,
-      action: 'admin.staff.role_deleted',
-      targetType: 'role',
-      targetId: id,
+    await this.audit.transaction(async session => {
+      const removed = await this.profiles.findOneAndDelete({
+        _id: id,
+        isSystem: false,
+        adminPermissionSlugs: { $exists: true },
+      }).session(session);
+      if (!removed) throw new NotFoundException('Managed access role not found.');
+      await this.audit.record({
+        actor: user,
+        action: 'admin.staff.role_deleted',
+        targetType: 'role',
+        targetId: id,
+      }, session);
     });
     return { deleted: true };
   }
@@ -277,27 +282,29 @@ export class AdminStaffService {
       deletedAt: { $exists: false },
       adminRoleId: body.expectedRoleId ?? null,
     };
-    const member = await this.users.findOneAndUpdate(
-      filter,
-      body.roleId
-        ? { $set: { adminRoleId: body.roleId } }
-        : { $unset: { adminRoleId: '' } },
-      { new: true },
-    );
-    if (!member)
-      throw new ConflictException(
-        'Staff access changed, or the account is not an eligible administrator. Reload before assigning.',
+    await this.audit.transaction(async session => {
+      const member = await this.users.findOneAndUpdate(
+        filter,
+        body.roleId
+          ? { $set: { adminRoleId: body.roleId } }
+          : { $unset: { adminRoleId: '' } },
+        { new: true, session },
       );
-    await this.audit.record({
-      actor: user,
-      action: 'admin.staff.role_assigned',
-      targetType: 'user',
-      targetId: member.id,
-      metadata: {
-        roleId: body.roleId ?? 'default-admin',
-        previousRoleId: body.expectedRoleId ?? 'default-admin',
-        reason: body.reason.trim(),
-      },
+      if (!member)
+        throw new ConflictException(
+          'Staff access changed, or the account is not an eligible administrator. Reload before assigning.',
+        );
+      await this.audit.record({
+        actor: user,
+        action: 'admin.staff.role_assigned',
+        targetType: 'user',
+        targetId: member.id,
+        metadata: {
+          roleId: body.roleId ?? 'default-admin',
+          previousRoleId: body.expectedRoleId ?? 'default-admin',
+          reason: body.reason.trim(),
+        },
+      }, session);
     });
     return { updated: true };
   }
