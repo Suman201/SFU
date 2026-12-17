@@ -75,7 +75,13 @@ test('compact tools and permission-aware whiteboard turns stay usable throughout
     await resize(teacher, 1366, 768);
     const zoom = viewer.locator('.zoom-pill');
     await expect(zoom).not.toHaveText('100%');
+    const framing = () => viewer.evaluate(host => {
+      const board = (window as any).ng.getComponent(host);
+      return { zoom: board.zoom(), x: board.panX(), y: board.panY() };
+    });
     const beforeGrant = await zoom.innerText();
+    const beforeView = await framing();
+    await capture(student, 'student-following');
     await people.click();
     await teacher.getByRole('combobox', { name: 'Whiteboard mode' }).selectOption('draw');
     await teacher.getByRole('button', { name: /^Allow .+ to control the whiteboard$/ }).click();
@@ -88,6 +94,7 @@ test('compact tools and permission-aware whiteboard turns stay usable throughout
     await expect(zoom).toHaveText(beforeGrant);
     await checkRibbon(student);
     await capture(student, 'student-turn');
+    expect(await framing()).toEqual(beforeView);
     // Browsers can deliver the two resize axes on separate animation frames.
     await resize(student, 320, 844);
     await resize(student, 320, 640);

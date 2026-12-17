@@ -371,6 +371,26 @@ describe('Whiteboard session synchronization', () => {
     expect(target.interactiveWhiteboard.exportBoardState().pages[0].elements.map((item: any) => item.id)).toEqual(['stroke-1']);
   });
 
+  it('keeps the current view until the grant refresh arrives and applies queued edits once', async () => {
+    const target = student();
+    const response = new Subject<any>();
+    target.classSessions = { getWhiteboardMemory: () => response };
+    target.whiteboardControlGranted = signal(false);
+    target.whiteboardPermissionLevel = signal('view_only');
+    target.whiteboardPermittedPageId = signal('');
+    target.whiteboardLocked = signal(false);
+    const apply = spyOn(target.interactiveWhiteboard, 'importBoardState').and.callThrough();
+    target.applyWhiteboardControlEvent({ roomId: 'room', participantId: 'student', granted: true, permissionLevel: 'draw', pageId: 'page' });
+    target.applyRemoteWhiteboardCommand(event());
+    await new Promise(resolve => setTimeout(resolve));
+    expect(apply).not.toHaveBeenCalled();
+    response.next(state());
+    await new Promise(resolve => setTimeout(resolve));
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply.calls.first().args[1]).toEqual({ preserveView: true });
+    expect(target.interactiveWhiteboard.exportBoardState().pages[0].elements.map((item: any) => item.id)).toEqual(['stroke-1']);
+  });
+
   it('buffers restored student permission and lock events until the join identity is known', () => {
     const target = student();
     target.joiningWhiteboardRoom = true;

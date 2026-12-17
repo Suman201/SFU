@@ -2599,7 +2599,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     };
   }
 
-  importBoardState(snapshot: WhiteboardMemorySnapshot): void {
+  importBoardState(snapshot: WhiteboardMemorySnapshot, options: { preserveView?: boolean } = {}): void {
     if (!snapshot?.pages?.length) {
       return;
     }
@@ -2626,7 +2626,7 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
       this.applyPageView(this.activePage());
     }
     this.selectedElementIds.set([]);
-    this.resetLessonFocus();
+    this.resetLessonFocus(options.preserveView && samePage && this.studentView() && this.measured);
     this.pruneImageCache();
     this.render();
   }
@@ -4075,11 +4075,12 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
     }, 185);
   }
 
-  private resetLessonFocus(): void {
+  private resetLessonFocus(preserveView = false): void {
     this.teacherPageId = this.activePageId();
     this.recentEdits.clear();
     this.teacherFocus = undefined;
     this.latestWork = undefined;
+    if (preserveView) return;
     if (this.following()) this.followLesson();
     else if (this.viewMode() === 'fit') this.fitToSurface();
   }
@@ -6259,9 +6260,10 @@ export class Whiteboard implements AfterViewInit, OnDestroy {
         const lesson = this.boundsForElements(this.elements.map(item => item.id));
         const visible = screenRect(lesson, this.currentView());
         const overview = containsBox({ x: 0, y: 0, ...previousSize }, visible);
-        const area = this.usableArea();
+        // A toolbar height change must not impose new side margins on a visible worksheet.
+        const area = resizedWidth ? this.usableArea() : this.usableArea(0, 0);
         if (overview && (resizedWidth || !containsBox(area, visible))) {
-          this.setView(fitBoard(lesson, area, resizedWidth ? 1 : this.zoom()));
+          this.setView(this.fitLesson(lesson, area, resizedWidth ? 1 : this.zoom()));
         } else if (!overview && resizedWidth) {
           this.setView(resizeView(this.currentView(), previousSize, this.selectionSurfaceSize()));
         }

@@ -42,6 +42,35 @@ describe('Whiteboard turn controls', () => {
     expect(button('Follow teacher')).toBeTruthy();
   });
 
+  it('keeps the teacher’s framing through a same-slide grant and a toolbar height change', () => {
+    const board = fixture.componentInstance;
+    const surface = fixture.nativeElement.querySelector('.whiteboard-surface') as HTMLElement;
+    const view = board as unknown as {
+      resizeWhiteboard(): void;
+      currentView(): { zoom: number; panX: number; panY: number };
+    };
+    surface.style.cssText = 'flex: none; width: 388px; height: 634px;';
+    view.resizeWhiteboard();
+    board.applyCommand({ type: 'upsert', element: {
+      id: 'worksheet', type: 'shape', shape: 'rectangle', strokeColor: '#e94150', fillColor: '#ffffff',
+      width: 2, from: { x: 60, y: 36 }, to: { x: 740, y: 630 }
+    } });
+    board.receiveTeacherView({ pageId: board.currentPageId(), x: 400, y: 333, zoom: 0.56 });
+    const before = view.currentView();
+    expect(before.zoom).toBe(0.56);
+    const snapshot = board.exportBoardState();
+    board.importBoardState(snapshot, { preserveView: true });
+    expect(view.currentView()).toEqual(before);
+    grant(['pen', 'pan']);
+    surface.style.height = '590px';
+    view.resizeWhiteboard();
+    expect(view.currentView()).toEqual(before);
+    // A different slide must still restore its own saved view.
+    const next = { ...snapshot.pages[0]!, id: 'next', view: { zoom: 0.75, panX: 12, panY: 24 } };
+    board.importBoardState({ ...snapshot, activePageId: next.id, pages: [next] }, { preserveView: true });
+    expect(view.currentView()).toEqual(next.view);
+  });
+
   it('filters individual shapes and closes editing tools immediately on a downgrade', () => {
     grant(['pan', 'pen', 'select', 'eraser', 'rectangle', 'text']);
     expect(button('Select and move')).toBeTruthy();

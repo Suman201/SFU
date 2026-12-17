@@ -1001,7 +1001,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
     }
     this.whiteboardMemoryApplying = true;
     try {
-      whiteboard.importBoardState(state.snapshot);
+      whiteboard.importBoardState(state.snapshot, { preserveView: this.whiteboardControlGranted() });
       whiteboard.requestCaptureFrame();
     } finally {
       this.whiteboardMemoryApplying = false;
@@ -2224,9 +2224,10 @@ export class StudentClassSession implements OnInit, OnDestroy {
       this.whiteboardLocked.set(false);
       this.whiteboardDrawerOpen.set(true);
       this.whiteboardControlNotice.set('');
+      // A new drawer already receives the cached snapshot via initialState. Reapplying
+      // it to an open board while the grant is loading would reset the student's view.
       const session = this.session();
       if (session) this.loadLiveWhiteboardMemory(session, true);
-      window.setTimeout(() => this.applyLiveWhiteboardStateToDrawer(), 0);
       return;
     }
     if (!event.granted && (targetsLocalStudent || this.whiteboardControlGranted())) {
