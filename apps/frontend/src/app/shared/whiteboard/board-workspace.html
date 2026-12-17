@@ -1,0 +1,83 @@
+<dialog #panel [attr.aria-label]="title()" (cancel)="$event.preventDefault(); close()">
+  @if (mode()) {
+    <header>
+      <div>
+        <h2>{{ title() }}</h2>
+        @if (mode() === 'practice') {
+          <p>{{ teacher() ? 'Select up to two answers to compare. Updates automatically.' : 'Only you and your teacher can see this work.' }}</p>
+        } @else {
+          <p>{{ visibleOnly() ? 'Visible work in drawing order' : 'Saved edits in lesson order' }} · Your live board stays unchanged.</p>
+        }
+      </div>
+      @if (!teacher() && worksheet()) {
+        <span role="status">{{ saving() ? 'Saving…' : dirty() ? 'Unsaved' : 'Saved' }}</span>
+      }
+      <button type="button" autofocus aria-label="Close workspace" [disabled]="saving()" (click)="close()">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M5 19 19 5"/></svg>
+      </button>
+    </header>
+    @if (error()) {
+      <div class="notice" role="alert">
+        {{ error() }}
+        @if (!conflict()) { <button type="button" [disabled]="loading()" (click)="retry()">Retry</button> }
+        @if (confirmDiscard()) {
+          <button type="button" (click)="confirmDiscard.set(false)">Keep editing</button>
+          <button type="button" (click)="dismiss()">Close without saving</button>
+        }
+      </div>
+    }
+    @if (mode() === 'replay') {
+      @if (frame(); as snapshot) {
+        <div class="sheet">
+          <sfu-whiteboard [previewOnly]="true" [previewSnapshot]="snapshot" [readOnly]="true" [allowExport]="false" />
+        </div>
+        <footer>
+          <button type="button" [disabled]="loading() || !position()" (click)="seek(position()-1)">Previous</button>
+          <button type="button" class="primary" [disabled]="loading() || !total()" (click)="play()">{{ playing() ? 'Pause' : 'Play' }}</button>
+          <button type="button" [disabled]="loading() || position() >= total()" (click)="seek(position()+1)">Next</button>
+          <input type="range" min="0" [max]="total()" [value]="position()" [disabled]="!total()" aria-label="Replay step" (input)="seek(+$any($event.target).value)" />
+          <span>{{ offset() + position() }} / {{ offset() + total() }}</span>
+          <select [value]="speed()" (change)="speed.set(+$any($event.target).value)" aria-label="Replay speed">
+            <option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option>
+          </select>
+          @if (offset()) { <button type="button" [disabled]="loading()" (click)="loadReplay()">Start over</button> }
+          @if (remaining()) { <button type="button" [disabled]="loading()" (click)="loadReplay(true)">Next edits</button> }
+        </footer>
+      }
+    } @else if (teacher()) {
+      <div class="monitor">
+        <aside aria-label="Student answers">
+          <strong>{{ submitted() }} of {{ roster().length }} started</strong>
+          <div class="list">
+            @for (person of roster(); track person.studentId) {
+              <button type="button" [attr.aria-pressed]="selected().includes(person.studentId)" [disabled]="!person.revision" (click)="choose(person.studentId)">
+                <b>{{ person.name }}</b>
+                <span>{{ !person.revision ? 'Not started' : person.elements === 1 ? '1 item' : person.elements + ' items' }}</span>
+              </button>
+            }
+          </div>
+        </aside>
+        <div class="comparison">
+          @for (answer of answers(); track answer.studentId) {
+            <article [attr.aria-label]="answer.name">
+              <h3>{{ answer.name }}</h3>
+              <div class="sheet">
+                <sfu-whiteboard [previewOnly]="true" [previewSnapshot]="answer.snapshot" [readOnly]="true" [allowExport]="false" />
+              </div>
+            </article>
+          } @empty {
+            <p class="empty">{{ loading() ? 'Checking for answers…' : submitted() ? 'Select an answer to view it here.' : 'Ask students to open My board from the whiteboard menu. Answers appear here as they work.' }}</p>
+          }
+        </div>
+      </div>
+    } @else if (worksheet(); as snapshot) {
+      <div class="sheet">
+        <sfu-whiteboard #editor [worksheetMode]="true" [initialState]="snapshot" [allowedTools]="tools" [allowPageManagement]="false"
+          [allowExport]="false" [allowAssetImport]="false" (commandCommitted)="changed()" />
+      </div>
+    }
+    @if (loading() && !frame() && !worksheet() && !(mode() === 'practice' && teacher())) {
+      <p class="empty" role="status">Loading…</p>
+    }
+  }
+</dialog>

@@ -1,6 +1,6 @@
 # Class Session Mobile And Tablet QA
 
-Updated: 2026-11-30
+Updated 17 December 2026
 
 This note tracks the P0 mobile/tablet hardening pass for live class-session pages.
 
@@ -46,10 +46,26 @@ Evidence: `reports/p0-whiteboard/ui-evidence/` contains named analytics, course 
 
 The materials panel uses the app theme tokens, keeps uploads keyboard-focusable, names link/archive controls, and scrolls compact content rather than hiding actions.
 
+## Whiteboard release checks
+
+Run the two additional classroom checks with the isolated services and classroom build below.
+
+```sh
+npm run test:p0:whiteboard -- whiteboard-resilience.spec.ts
+```
+
+- The delivery check enrolls 30 distinct students in one class and connects them to a teacher over authenticated sockets. It checks the order of 30 edits, retries the sixth operation with its original ID, disconnects one viewer for ten edits, verifies the saved snapshot against the original element IDs and checks delivery after rejoin. The timing file measures local acknowledgements only. This test does not start 30 video feeds.
+- The browser check uses a teacher and a student. It drops a board update, delays later updates by 350 ms and interrupts snapshot reads. One failed read should recover automatically. Three consecutive failures should leave the board read-only with a retry button. Both clients should have the same content after recovery. Leaving or rejoining cancels a superseded read.
+- Open **Slides → Read current slide** or focus the canvas and press Enter. Check typed text, equation source, shape labels, file names and tables. Handwriting is counted as strokes. Images and handwriting have no automatic transcription. Escape should return focus to the invoking control.
+- During live lessons, **Pen settings → Stylus only for touchscreens** ignores finger edits while keeping two-finger navigation. The setting starts off and applies to this board instance. Mouse and touch pressure must never change pen width.
+
+For release evidence, record the build, device model, operating system, browser, input or assistive technology, and any difference between expected and actual behavior. Use synthetic class work for screenshots.
+
 ## Manual Acceptance Remaining
 
-- Physical iPad/Android pen pressure, palm rejection and device-specific gestures.
-- VoiceOver/TalkBack/NVDA journeys and announcement quality; automated accessibility checks do not replace these.
+- Test iPad with Apple Pencil and Android with an active stylus. Rest a palm before and during pen input, vary pressure, cancel a stroke, pinch, rotate and resume drawing. Check the student copy for stray marks or missing strokes. Repeat with stylus-only mode off.
+- In VoiceOver, TalkBack and NVDA, navigate from tools to the slide reader and back. Confirm the slide title and permission changes are announced once, drawing does not flood announcements and the recovery action is reachable at 200% zoom.
+- Run a staging lesson at the intended class size with real camera, microphone and relay traffic. Interrupt a student's network during a turn, restore it and compare both boards and the saved work. Capture delivery latency, dropped frames, resource utilization and reconnect times.
 - Viewport/state combinations below that are not covered by the automated screenshots.
 
 ## Viewport Matrix To Prove In Browser

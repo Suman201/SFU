@@ -17,7 +17,7 @@ describe('Whiteboard session synchronization', () => {
       session: signal(session), store: { localParticipantId: () => 'student',
         room: () => ({ participants: [{ id: 'teacher', role: 'HOST' }, { id: 'peer', role: 'PARTICIPANT' }] }) }, joinedRoomIdState: signal(''), joinedRoomId: 'room',
       liveWhiteboardState: signal(state()), whiteboardSocketConnected: signal(true), whiteboardMemoryApplying: false, whiteboardMemoryLoadEvents: null,
-      pendingWhiteboardCommands: [], pendingLocalWhiteboardCommands: new Map(), whiteboardCommandTail: Promise.resolve(), whiteboardMemoryLoadedSessionId: '', destroyed: false, whiteboardMemoryRequestId: 0, whiteboardMemoryLoading: signal(false), whiteboardControlGranted: () => false,
+      pendingWhiteboardCommands: [], pendingLocalWhiteboardCommands: new Map(), whiteboardCommandTail: Promise.resolve(), whiteboardMemoryLoadedSessionId: '', destroyed: false, boardLoadFailed: signal(false), whiteboardMemoryRequestId: 0, whiteboardMemoryLoading: signal(false), whiteboardControlGranted: () => false,
       whiteboardDrawerOpen: signal(true), whiteboardAvailable: () => true, participantsOpen: signal(false), materialsOpen: signal(false),
       interactiveWhiteboard: {
         applyCommand(command: any) { visible.pages[0].elements.push(command.element); },
@@ -183,7 +183,7 @@ describe('Whiteboard session synchronization', () => {
       auth: { user: () => ({ id: 'teacher' }) }, privatePreparation: signal(false), localDraft: signal(null), recoveryStore: { put: async () => {}, get: async () => undefined, remove: async () => {} },
       session: signal(session), whiteboardMemoryState: signal(state()), whiteboardSaveConflict: signal(false),
       whiteboardMemorySaveState: signal('idle'), whiteboardMemoryNotice: signal(''), mediaError: signal(''),
-      destroyed: false, whiteboardMemoryRequestId: 0, whiteboardMemoryLoadEvents: null, whiteboardMemoryLoadedSessionId: 'session',
+      destroyed: false, boardLoadFailed: signal(false), whiteboardMemoryRequestId: 0, whiteboardMemoryLoadEvents: null, whiteboardMemoryLoadedSessionId: 'session',
       store: { localParticipantId: () => 'teacher' }, isCurrentRoom: (id: string) => id === 'room', trackStudentWhiteboardCommand() {},
       whiteboardControllerParticipantId: signal(''), appliedBoardCommands: new Subject(),
       whiteboardMemoryReady: true, whiteboardMemoryApplying: false, whiteboardSyncTail: Promise.resolve(), whiteboardEditRevision: 0,
@@ -193,6 +193,24 @@ describe('Whiteboard session synchronization', () => {
     });
     return target;
   }
+
+  it('offers both roles a retry after snapshot failure and drops superseded requests', () => {
+    for (const target of [teacher(), student()]) {
+      const read = target.loadLiveWhiteboardMemory ?? target.loadWhiteboardMemory;
+      const stale = new Subject();
+      const load = jasmine.createSpy('load').and.returnValues(stale, throwError(() => new Error('Offline')), of(state()));
+      target.roomJoined = target.roomConnectionReady = () => true;
+      target.classSessions = { getWhiteboardMemory: load, errorMessage: () => 'Offline' };
+      read.call(target, session, true);
+      read.call(target, session, true);
+      expect(stale.observed).toBeFalse();
+      expect(target.boardLoadFailed()).toBeTrue();
+      target.retryBoardLoad();
+      expect(target.boardLoadFailed()).toBeFalse();
+      target.retryBoardLoad();
+      expect(load).toHaveBeenCalledTimes(3);
+    }
+  });
 
   it('waits for a pending command ACK before capturing full-save concurrency tokens', async () => {
     const target = teacher();
@@ -298,7 +316,7 @@ describe('Whiteboard session synchronization', () => {
     expect(target.classSessions.getWhiteboardMemory).not.toHaveBeenCalled();
     acknowledge(event(2));
     await reload;
-    expect(target.classSessions.getWhiteboardMemory).toHaveBeenCalledOnceWith('session', { batchId: 'batch' });
+    expect(target.classSessions.getWhiteboardMemory).toHaveBeenCalledOnceWith('session', { batchId: 'batch', live: true });
     expect(target.whiteboardSaveConflict()).toBeFalse();
     expect(target.whiteboardMemoryState().lastOperationSeq).toBe(2);
   });
@@ -366,7 +384,7 @@ describe('Whiteboard session synchronization', () => {
     await new Promise(resolve => setTimeout(resolve));
     expect(target.leaveCurrentRoom).not.toHaveBeenCalled();
     expect(target.cleanupLocalMediaLocally).toHaveBeenCalledWith({ preserveMediaIntent: true, preserveWhiteboardState: true });
-    expect(target.classSessions.getWhiteboardMemory).toHaveBeenCalledOnceWith('session', { batchId: 'batch' });
+    expect(target.classSessions.getWhiteboardMemory).toHaveBeenCalledOnceWith('session', { batchId: 'batch', live: true });
     expect(target.whiteboardDrawerOpen()).toBeTrue();
     expect(target.interactiveWhiteboard.exportBoardState().pages[0].elements.map((item: any) => item.id)).toEqual(['stroke-1']);
   });

@@ -43,9 +43,9 @@ jobs:
             fi
           done
           echo 'Acquire::Retries "2"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-sfu-ci-network > /dev/null
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! command -v soffice >/dev/null; then
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            sudo apt-get install -y --no-install-recommends ffmpeg libreoffice-impress fonts-liberation
           fi
       - name: Install headless browsers and Linux dependencies
         timeout-minutes: 10
@@ -100,6 +100,8 @@ jobs:
         run: npm run test:p0:operations
       - name: Start isolated classroom services
         run: node scripts/p0-ci-services.cjs up
+      - name: Check production teaching indexes against a fresh database
+        run: node --test tests/operations/teaching-indexes.test.cjs
       - name: Verify production payment index provisioning
         run: npm run test:p0:setup
       - name: Verify paid learning, media, recording, Q&A, calendar and invoice delivery

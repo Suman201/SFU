@@ -5,7 +5,7 @@ import { isDialogBackdropClick } from '../../../shared/confirm-dialog/dialog-bac
 import { WhiteboardSourceControl, type ClassroomWhiteboardSource } from '../../../shared/whiteboard-source/whiteboard-source';
 import { DeviceSetupDialogComponent } from '../../../shared/device-setup/device-setup-dialog';
 import { ClassroomConnectionTools } from '../../../shared/classroom-connection-tools/classroom-connection-tools';
-import { firstValueFrom, type Observable, Subject, timeout } from 'rxjs';
+import { firstValueFrom, type Observable, Subject, type Subscription, timeout } from 'rxjs';
 import { LessonRecordingService } from '../../../core/services/lesson-recording.service';
 import { ClassroomRecoveryStore } from '../../../core/services/classroom-recovery-store';
 import { isDesktopSession } from '../../../core/services/desktop-bridge';
@@ -43,6 +43,8 @@ import { SocketService } from '../../../core/services/socket.service';
 import { WebRtcService, type DeviceOption } from '../../../core/services/webrtc.service';
 import { MediaStreamDirective } from '../../../shared/media-stream/media-stream.directive';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
+import { TeachingStudio } from '../../../shared/whiteboard/teaching-studio';
+import { BoardWorkspace } from '../../../shared/whiteboard/board-workspace';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardCursor, type WhiteboardElementRef } from '../../../shared/whiteboard/whiteboard';
 import { DatePipe } from '@angular/common';
 import { LessonCamera } from '../lesson-camera';
@@ -133,7 +135,7 @@ interface StudentWhiteboardAttempt {
 @Component({
   selector: 'sfu-teacher-class-session',
   standalone: true,
-  imports: [DatePipe, LessonCamera, ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, Whiteboard, MediaStreamDirective],
+  imports: [TeachingStudio, BoardWorkspace, DatePipe, LessonCamera, ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, Whiteboard, MediaStreamDirective],
   templateUrl: './class-session.html',
   styleUrl: './class-session.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -190,6 +192,8 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   private whiteboardMemoryLoadedSessionId = '';
   private whiteboardMemoryApplying = false;
   private whiteboardMemoryReady = false;
+  protected readonly boardLoadFailed = signal(false);
+  private boardLoad?: Subscription;
   private whiteboardMemoryRequestId = 0;
   private whiteboardMemoryLoadEvents: WhiteboardCommandEvent[] | null = null;
   private readonly appliedBoardCommands = new Subject<WhiteboardCommandEvent>();
@@ -540,6 +544,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     if (this.localDraftTimer) clearTimeout(this.localDraftTimer);
     void this.lessonRecorder.stop().catch(() => undefined);
     void window.classroomDesktop?.setClassActive(false);
+    this.boardLoad?.unsubscribe();
     this.destroyed = true;
     this.appliedBoardCommands.complete();
     this.clearWhiteboardAutosaveTimer();
@@ -1450,6 +1455,12 @@ export class TeacherClassSession implements OnInit, OnDestroy {
       this.whiteboardMemoryNotice.set(this.classSessions.errorMessage(error));
     }).finally(() => this.whiteboardMemoryBusy.set(false));
   }
+
+  protected readonly convertDeck = async (file: File) => {
+    const session = this.session();
+    if (!session) throw new Error('Open a class to import a presentation.');
+    return this.classSessions.convertDeck(session.sessionId, session.batchId, file);
+  };
 
   protected readonly shareStudyPack = (file: { fileName: string; blob: Blob }) =>
     this.uploadWhiteboardNotes('study-notes', 'Study notes shared with the class.', file);
@@ -2575,6 +2586,12 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     window.setTimeout(() => this.loadWhiteboardMemory(payload, force));
   }
 
+  protected retryBoardLoad(): void {
+    const session = this.session();
+    if (!session || !this.boardLoadFailed() || !this.roomJoined()) return;
+    this.loadWhiteboardMemory(session, true);
+  }
+
   private loadWhiteboardMemory(payload: ClassroomPayload, force = false): void {
     if (this.destroyed || this.privatePreparation() || payload.status !== 'live' || (!force && this.whiteboardMemoryLoadedSessionId === payload.sessionId)) {
       return;
@@ -2589,7 +2606,10 @@ export class TeacherClassSession implements OnInit, OnDestroy {
     this.whiteboardMemoryReady = false;
     this.whiteboardMemoryLoadEvents ??= [];
     this.whiteboardMemorySaveState.set('loading');
-    this.classSessions.getWhiteboardMemory(payload.sessionId, { batchId: payload.batchId }).subscribe({
+    this.boardLoad?.unsubscribe();
+    if (this.boardLoadFailed()) this.whiteboardMemoryNotice.set('');
+    this.boardLoadFailed.set(false);
+    this.boardLoad = this.classSessions.getWhiteboardMemory(payload.sessionId, { batchId: payload.batchId, live: true }).subscribe({
       next: (state) => {
         if (this.destroyed || requestId !== this.whiteboardMemoryRequestId) return;
         this.whiteboardMemoryReady = true;
@@ -2629,6 +2649,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
         if (requestId !== this.whiteboardMemoryRequestId) return;
         this.whiteboardMemoryLoadEvents = null;
         this.whiteboardMemoryLoadedSessionId = '';
+        this.boardLoadFailed.set(true);
         this.whiteboardMemorySaveState.set('failed');
         this.whiteboardMemoryNotice.set(this.classSessions.errorMessage(error));
       }
@@ -3426,6 +3447,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
 
     this.clearWhiteboardAutosaveTimer();
     this.whiteboardMemoryReady = false;
+    this.boardLoad?.unsubscribe();
     this.whiteboardMemoryRequestId += 1;
     this.whiteboardLocked.set(false);
     this.whiteboardMemoryLoadEvents ??= [];

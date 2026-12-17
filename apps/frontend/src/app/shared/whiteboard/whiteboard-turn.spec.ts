@@ -42,6 +42,34 @@ describe('Whiteboard turn controls', () => {
     expect(button('Follow teacher')).toBeTruthy();
   });
 
+  it('keeps the full worksheet framed when the last labels arrive in separate batches', () => {
+    const board = fixture.componentInstance;
+    const surface = fixture.nativeElement.querySelector('.whiteboard-surface') as HTMLElement;
+    surface.style.cssText = 'flex: none; width: 388px; height: 634px;';
+    const view = board as unknown as {
+      resizeWhiteboard(): void;
+      latestWork?: { x: number; y: number; width: number; height: number };
+      followLesson(force?: boolean): void;
+      currentView(): { zoom: number; panX: number; panY: number };
+    };
+    view.resizeWhiteboard();
+    board.applyCommand({ type: 'upsert', element: {
+      id: 'worksheet', type: 'shape', shape: 'rectangle', strokeColor: '#e94150', fillColor: '#ffffff',
+      width: 2, from: { x: 60, y: 36 }, to: { x: 740, y: 630 }
+    } });
+    view.followLesson(true);
+    const before = view.currentView();
+    expect(before.panY + 36 * before.zoom).toBeGreaterThanOrEqual(0);
+    for (const y of [538, 578]) {
+      view.latestWork = { x: 74, y, width: 652, height: 32 };
+      view.followLesson();
+      expect(view.currentView()).toEqual(before);
+    }
+    view.latestWork = { x: 80, y: 110, width: 80, height: 30 };
+    view.followLesson();
+    expect(view.currentView().zoom).toBeGreaterThan(before.zoom);
+  });
+
   it('keeps the teacher’s framing through a same-slide grant and a toolbar height change', () => {
     const board = fixture.componentInstance;
     const surface = fixture.nativeElement.querySelector('.whiteboard-surface') as HTMLElement;

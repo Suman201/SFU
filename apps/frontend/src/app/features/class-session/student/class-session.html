@@ -1,4 +1,10 @@
 <p class="classroom-announcement" role="status" aria-live="polite" aria-atomic="true" [attr.lang]="i18n.locale()">{{ session()?.status === 'completed' ? i18n.text('classEnded') : '' }}</p>
+@if (boardLoadFailed() && roomConnectionReady() && sessionLive()) {
+  <div class="board-retry" role="status">
+    <span>We couldn’t load the latest board. Editing is paused.</span>
+    <button type="button" (click)="retryBoardLoad()">Retry loading board</button>
+  </div>
+}
 @if (recoveredWhiteboardChanges()) {
   <div class="student-recovery-notice" role="status"><span>{{ recoveredWhiteboardChanges() }} unsynchronized board changes saved on this device.</span><button type="button" [disabled]="studentWhiteboardReadOnly() || retryingWhiteboardChanges()" (click)="retryRecoveredStrokes()">Retry saved writing</button><button type="button" (click)="discardRecoveredStrokes()">Discard</button></div>
 }
@@ -102,7 +108,7 @@
       <div lessonSettings class="room-settings">
         <div>
           <h3>Whiteboard and language</h3>
-          <sfu-whiteboard-source [source]="whiteboardSourceChoice()" [student]="true" [disabled]="!deviceSharingConnected()" [busy]="deviceShareBusy()" [sharing]="deviceSharing()" [canShare]="canShareDevice()" [requestPending]="deviceShareRequested()" [presenter]="devicePresenterName()" [notice]="deviceShareNotice()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareDeviceWhiteboard()" (stop)="stopDeviceShare()" (request)="requestDeviceSharing()" (cancelRequest)="requestDeviceSharing(false)" />
+          <sfu-whiteboard-source [source]="whiteboardSourceChoice()" [student]="true" [disabled]="!roomConnectionReady()" [busy]="deviceShareBusy()" [sharing]="deviceSharing()" [canShare]="canShareDevice()" [requestPending]="deviceShareRequested()" [presenter]="devicePresenterName()" [notice]="deviceShareNotice()" (sourceChange)="selectWhiteboardSource($event)" (share)="shareDeviceWhiteboard()" (stop)="stopDeviceShare()" (request)="requestDeviceSharing()" (cancelRequest)="requestDeviceSharing(false)" />
         </div>
         <div class="device-options">
           <h3>Microphone and camera</h3>
@@ -227,7 +233,7 @@
         [batchId]="session()?.batchId ?? ''"
         [roomId]="session()?.roomId ?? ''"
         [live]="sessionLive()"
-        [joined]="roomJoined()"
+        [joined]="roomConnectionReady()"
         [privateChatEnabled]="liveSettings()?.chat?.privateTeacherStudentChatEnabled !== false"
         [broadcastChatEnabled]="false"
         [chatAttachmentsEnabled]="liveSettings()?.chat?.chatAttachmentsEnabled !== false"
@@ -482,7 +488,10 @@
         @if (studentBoardNotice(); as notice) {
           <p class="student-whiteboard-notice" role="status">{{ notice }}</p>
         }
-        <sfu-whiteboard
+        <sfu-whiteboard #lessonBoard studioRole="student"
+          (studioRequested)="studio.open($event,lessonBoard)"
+          [classRole]="sessionLive() && roomJoined() ? 'student' : null"
+          (workspaceRequested)="lessonWorkspace.open($event, lessonBoard.exportBoardState())"
           title="Whiteboard control"
           [eyebrow]="studentWhiteboardPermissionLabel()"
           [studentView]="true"
@@ -502,6 +511,9 @@
               [(visible)]="showTeacherCamera" (blocked)="handleTeacherVideoPlaybackBlocked($event)" />
           }
         </sfu-whiteboard>
+      <sfu-teaching-studio #studio [teacher]="false" [sessionId]="session()?.sessionId ?? ''"
+        [batchId]="session()?.batchId ?? ''" [live]="roomJoined() && sessionLive()" />
+      <sfu-board-workspace #lessonWorkspace [teacher]="false" [sessionId]="session()?.sessionId ?? ''" [batchId]="session()?.batchId ?? ''" [active]="sessionLive() && roomJoined()" />
       </aside>
     }
   }

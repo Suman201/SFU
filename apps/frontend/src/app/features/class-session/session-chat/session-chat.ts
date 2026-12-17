@@ -810,11 +810,12 @@ export class SessionChat {
     };
     const handleConnect = () => {
       this.socketConnected.set(true);
-      this.loadChatSummary(true);
-      this.loadHistoryForCurrentContext(true);
     };
     const handleDisconnect = () => {
       this.socketConnected.set(false);
+      // Transport reconnect precedes room admission. Reload once the parent confirms the new join.
+      this.loadedContextKey = '';
+      this.loadedSummaryContextKey = '';
     };
 
     this.socket.on('chat:message', handleMessage);

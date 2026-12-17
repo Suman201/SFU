@@ -206,7 +206,7 @@ describe('Classroom whiteboard source lifecycle', () => {
     handlers.get('disconnect')!();
     expect(shared.getVideoTracks()[0]!.readyState).toBe('ended');
     expect(target.canShareDevice()).toBeFalse();
-    expect(target.deviceSharingConnected()).toBeFalse();
+    expect(target.roomConnectionReady()).toBeFalse();
     await target.requestDeviceSharing(); await target.shareDeviceWhiteboard();
     expect(socket.emitAck).not.toHaveBeenCalled();
     expect(webrtc.captureScreen).toHaveBeenCalledTimes(1);

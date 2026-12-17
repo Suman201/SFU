@@ -172,3 +172,58 @@ export function matchingWhiteboardLine(page: { title: string; tags?: string[]; e
   }
   return undefined;
 }
+
+/** Personal answers are scoped to one student and the teacher of the current session. */
+export interface PracticeBoardSummary {
+  studentId: string;
+  name: string;
+  revision: number;
+  updatedAt: string;
+  elements: number;
+}
+
+export interface PracticeBoardState extends PracticeBoardSummary {
+  snapshot: WhiteboardMemorySnapshot;
+}
+
+export interface BoardReplayBatch {
+  after: number;
+  through: number;
+  initial?: WhiteboardMemorySnapshot;
+  steps: Array<{ seq: number; command: import('./whiteboard').WhiteboardCommand }>;
+}
+
+export interface LessonResource {
+  id: string;
+  title: string;
+  pages: number;
+  updatedAt: string;
+}
+
+export interface LessonQuestion { question: string; answer: string }
+
+export interface LessonDraft {
+  source: 'model' | 'local';
+  steps: string[];
+  check?: { result: 'correct' | 'incorrect' | 'unknown' | 'solved'; detail: string };
+  questions: LessonQuestion[];
+}
+
+export interface ClassQuiz {
+  id: string;
+  open: boolean;
+  questions: string[];
+  key?: string[];
+  responses?: Array<{ name: string; answers: string[] }>;
+  submitted?: string[];
+}
+
+export interface BoardGroups {
+  round: string;
+  groups: Array<{ id: string; name: string; size: number }>;
+}
+
+export interface GroupSheet {
+  revision: number;
+  snapshot?: WhiteboardMemorySnapshot;
+}

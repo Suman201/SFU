@@ -6,6 +6,58 @@ This document captures how much the live class-session whiteboard can still impr
 
 The current whiteboard foundation is already strong: teachers can draw, annotate, use math tools, import lesson assets, share the board as video, grant controlled student participation, export notes, and persist board memory. The remaining opportunity is mostly about making the board feel faster, more teacher-native, and more polished for real classroom delivery.
 
+## Teaching tools and group activities, December 2026
+
+The teacher opens **Menu → Teaching tools** on the classroom board, including in private preparation. On a phone choose a tool in the header. **Class quiz** and **Breakout boards** also have direct menu entries during live lessons. Students only see the activities they can join.
+
+### Math coach
+
+Enter an expression or use the first equation found on the slide. A proposed answer is optional. Arithmetic, parentheses, fractions, decimals and linear equations in x use an exact rational checker. A rounded decimal is different from a repeating fraction. Nonlinear equations and unsupported syntax require manual review. When a local language model is configured it drafts a plain-language explanation. The checker determines the result independently. Review and edit the steps before adding a worked slide. The check and the private prompt stay out of the shared board.
+
+### Class quiz
+
+Review the current slide text, choose one to five questions and generate an editable draft. Only the displayed lesson text is sent to the model. Students do not see the draft. Publish to collect a single response from each enrolled student. The teacher can inspect replies, then close the quiz to reveal the answer key. Students only see their own answers. Drafts are temporary. The latest published quiz remains available in the live classroom until another is published.
+
+### My library
+
+Save the current slide or the whole deck to your private account. Search, preview, rename or delete saved copies. Insert into another lesson to create new slides with independent page and object IDs. Existing slides, the original library copy and other teachers' materials stay separate.
+
+### Geometry lab
+
+Drag the vertices of a triangle or change their coordinates. Side lengths, angles, perimeter and area update together. A circle links centre, radius, diameter, circumference and area. Each square is one unit. Moving the centre preserves the radius. Select an inserted diagram and use **Edit construction** to adjust its points again. Resizing the diagram on the shared canvas scales the illustration without changing its mathematical coordinates.
+
+### Breakout boards
+
+Create up to eight named groups from the live roster and adjust the assignments. Each group shares one 750 KB worksheet with the teacher. The activity uses no additional camera, audio or recording streams. Concurrent edits to different objects merge. If two writers change the same object, choose which edit to retain. The editor checks for updates every 1.7 seconds while visible and downloads a sheet only when its revision changes. Teachers can move between groups or explicitly copy a sheet to the class. End the activity to close group access. Copy any work needed for discussion before ending the round.
+
+### Deployment and verification
+
+1. Build the backend and run the existing **setup:admin-operations** command with the deployment database configuration before starting production workers. This creates the teacher library, group, practice and quiz indexes. Production startup checks the unique indexes for one active quiz and one active breakout per session. The setup command is repeatable and stops on duplicate records.
+2. For AI drafts, set WHITEBOARD_AI_URL to a trusted private Ollama origin reachable from the backend and WHITEBOARD_AI_MODEL to an installed model that accepts structured chat output. For a backend and model running on the same host, a tested example uses http://127.0.0.1:11434 and qwen3.5:0.8b. A container requires its own reachable internal service address. Keep the model endpoint private. Only a teacher request sends the selected lesson text or math problem, proposed answer and check. There is no automatic upload of student boards, submissions, roster, audio or video. With configuration absent or a model response invalid or unavailable, the UI identifies local explanations and practice drafts. Model suggestions require teacher review.
+3. The existing classroom test configuration includes **whiteboard-studio.spec.ts**. It uses an isolated database, local model fixture, synthetic accounts and headless Chromium. The teaching index test runs on a fresh isolated database with automatic index creation disabled. A separate local model check can exercise actual generation without external requests.
+4. Private copies, worksheets and responses are persisted in MongoDB. Include the new collections in the deployment's existing backup, access and retention procedures. Closing an activity stops editing and does not delete its history.
+
+## Live classroom tools, December 2026
+
+Use the whiteboard **Menu** after joining a live class.
+
+- **My board** opens a single private worksheet. A student can write, draw, type or add an equation while the shared board stays in view-only mode. Only that student and the assigned teacher can open the answer. The teacher's board stream, class notes and student replay exclude private worksheets.
+- **Student boards** lists enrolled learners, who has started and how many items are in each answer. Select two names to compare. Selecting a third replaces the oldest selection. On portrait phones the answers stack to preserve legibility. While the panel is visible, the teacher checks the roster every 3.5 seconds and downloads only new revisions of selected answers.
+- **Convert handwriting** reads selected ink, or the current page's ink when nothing is selected. Choose Text or Equation before correcting the preview. Use Replace ink to commit, Keep ink to cancel, or Undo to restore the original strokes. Recognition runs on the device. It targets spaced, printed Latin letters, digits and simple arithmetic. Connected cursive, fractions and complex notation need manual editing.
+- **Smart shapes** in Pen settings straightens solid-pen lines and recognizes rectangles, ellipses, diamonds and upright triangles. It starts off, respects drawing permissions and leaves uncertain gestures as ink.
+- **Replay lesson** has previous, next, play, pause, speed and a scrubber. The teacher can step through committed edits from the latest restore point, including erases and page changes. Next edits loads another batch of up to 100 commands. Students and lessons without edit history use visible objects in drawing order. This is a visual replay without audio or video. It never broadcasts replay actions.
+- **Import PowerPoint** accepts PPT and PPTX up to 50 MB. Converted PDFs must fit 25 MB and 30 slides. Existing limits on total board size still apply. The pages are static and support annotations. Animations, embedded media and editable Office objects do not carry over. Use a PDF for exact layout if substitute fonts change line breaks.
+
+### Saving and access
+
+Private answers are stored in MongoDB in `class_session_practice_boards`, keyed by class, session and student. They are available in the live classroom only. They persist in the database after class and need the same retention and deletion handling as class records. A failed save stays in the open worksheet. Retry before leaving. A conflicting tab receives a warning and cannot overwrite the newer answer. Deliberately closing without saving discards local edits. Keep the board open until the Saved indicator appears.
+
+### Operating the converter
+
+The development and production Compose files include the internal `board-converter` service. Build and start it with the backend when rolling out these changes. A separate backend deployment must set `WHITEBOARD_CONVERTER_URL` to a private service origin. Keep port 8090 private. The container has no published host ports, a read-only root, bounded memory, disposable job directories in tmpfs and an internal-only network. It accepts one job at a time. Uploaded bytes pass through the configured classroom upload scanner. When conversion is busy or disabled, retry or use the PDF import path.
+
+To check conversion locally, install headless LibreOffice Impress and run `node --test tests/operations/board-converter.test.cjs`. The classroom Playwright suite also uses this dependency to generate synthetic slides and import them through the authenticated API. It requires the isolated acceptance database.
+
 ## P2 classroom changes — 2026-12-16
 
 - **Teacher video** appears in the lower-left corner of the whiteboard when the teacher is already broadcasting a camera. Drag it to a corner, select it to cycle positions or use the arrow keys. Hiding the preview only changes your own view. Choose **Use microphone only** during setup to start without video.
@@ -18,7 +70,7 @@ The current whiteboard foundation is already strong: teachers can draw, annotate
 
 This roadmap distinguishes implemented tools from remaining product work. Earlier readiness percentages were estimates, not release validation.
 
-The shared whiteboard already includes pen styles, opacity, smoothing, stylus pressure, auto-close previews, editable matrices/tables, subject templates, page tags, previous-board restore, and raster/hybrid PDF export. Native PowerPoint conversion remains unavailable; teachers should export decks to PDF or slide images before importing.
+The shared whiteboard already includes pen styles, opacity, smoothing, stylus pressure, auto-close previews, editable matrices/tables, subject templates, page tags, previous-board restore, and raster/hybrid PDF export. The private conversion service imports PowerPoint decks through the PDF page renderer.
 
 Reliability work covers guarded snapshot saves, synchronized page/history changes, fresh student board state, and laser visibility in canvas sharing. Regression coverage should include two connected boards, delayed saves, imported page backgrounds, read-only controls, and captured laser frames. Real classroom validation across target browsers, networks, and touch/stylus devices is still required.
 
@@ -105,13 +157,12 @@ Priority: P1
 
 Current gap:
 
-- Native PPT/PPTX import is not implemented.
+- PPT and PPTX files import as ordered static slides. Embedded media and animation playback are outside this workflow.
 - Raster and hybrid PDF modes exist; complex math/font fidelity still needs validation.
 
 Remaining work:
 
-- Native PPT/PPTX import through a safe conversion-backed flow.
-- Preserve slide ordering, progress feedback, and clear errors in any future converter.
+- Check conversion fidelity with the fonts and representative decks used by teachers.
 - Verify text selection, shapes, graphs, and raster backgrounds across existing hybrid PDF exports.
 
 Teacher value:
@@ -171,7 +222,7 @@ Priority: P2
 
 Current gap:
 
-- Search and study notes use typed content. Handwriting recognition and generative summaries remain outside the current version.
+- Search and study notes use typed content, including reviewed handwriting conversions. The model assists with math and quizzes. Study summaries still use local extraction.
 
 Recommended features:
 

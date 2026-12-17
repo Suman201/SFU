@@ -79,6 +79,11 @@ test('compact tools and permission-aware whiteboard turns stay usable throughout
       const board = (window as any).ng.getComponent(host);
       return { zoom: board.zoom(), x: board.panX(), y: board.panY() };
     });
+    // Measure the grant independently of any template edits still travelling to the student.
+    const templateSize = await elementCount(teacher);
+    await expect.poll(() => elementCount(student)).toBe(templateSize);
+    await expect.poll(() => viewer.evaluate(host =>
+      (window as any).ng.getComponent(host).focusTimer === undefined)).toBe(true);
     const beforeGrant = await zoom.innerText();
     const beforeView = await framing();
     await capture(student, 'student-following');

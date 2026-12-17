@@ -131,6 +131,8 @@ async function launch(fixture) {
     env,
     timeout: 30000
   });
+  app.context().setDefaultTimeout(30000);
+  app.context().setDefaultNavigationTimeout(30000);
   app.process().stderr.on('data', chunk => {
     const line = chunk.toString();
     if (/crash|error|unresponsive/i.test(line)) console.error(line);
@@ -255,9 +257,9 @@ async function launch(fixture) {
     const origin = new URL(page.url()).origin;
     const goto = async route => {
       console.log('ROUTE', route);
-      if (page.url() !== origin + route) await page.goto(origin + route, {
-        waitUntil: 'domcontentloaded'
-      });
+      if (page.url() !== origin + route) {
+        await bounded(page.goto(origin + route, { waitUntil: 'domcontentloaded' }), 'navigation to ' + route);
+      }
       await expect(page.getByRole('heading', {
         level: 1
       })).toBeVisible();
@@ -443,8 +445,16 @@ async function launch(fixture) {
         })).toBeVisible();
         const openDesktop = async route => {
           const header = page.locator('.desktop-header');
-          if (route === 'join') { await goto('/desktop/join'); return; }
-          if (route === 'devices') {
+          if (route === 'join') {
+            // The incomplete-invitation state has no link in the shell. Use same-document
+            // navigation so the audited Electron renderer and its native bridge stay alive.
+            // A real invitation still enters through desktop:open-class below.
+            console.log('ROUTE', '/desktop/join');
+            await bounded(page.evaluate(() => {
+              history.pushState(null, '', '/desktop/join');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }), 'open incomplete class invitation');
+          } else if (route === 'devices') {
             await header.getByRole('link', {name:'Settings',exact:true}).click();
             await page.getByRole('link', {name:'Open device setup',exact:true}).click();
           } else {

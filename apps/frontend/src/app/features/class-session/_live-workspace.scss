@@ -64,3 +64,37 @@
   }
   &.alert { color: #ffd150; }
 }
+
+@mixin board-recovery {
+  :host:has(> .board-retry) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    > main { flex: 1; min-height: 0; height: auto; }
+  }
+  .board-retry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line-soft);
+    button {
+      flex: 0 0 auto;
+      min-height: 40px;
+      max-width: 46%;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid currentColor;
+      color: var(--accent-strong);
+      background: var(--ui-action-soft);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  }
+}

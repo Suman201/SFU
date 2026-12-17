@@ -27,7 +27,23 @@ services:
       timeout: 5s
       retries: 10
 
+  board-converter:
+    build:
+      context: ./docker
+      dockerfile: board-converter.Dockerfile
+    networks: [board-conversion]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=384m,mode=1777
+    mem_limit: 1g
+    pids_limit: 128
+    init: true
+
   backend:
+    networks: [default, board-conversion]
     build:
       context: ..
       dockerfile: apps/backend/Dockerfile
@@ -35,6 +51,7 @@ services:
     env_file:
       - ../.env
     environment:
+      WHITEBOARD_CONVERTER_URL: http://board-converter:8090
       MONGODB_URI: mongodb://mongo:27017/native_sfu
       REDIS_URL: redis://redis:6379
       TUTOR_VERIFICATION_ENCRYPTION_KEY_FILE: /run/secrets/tutor_verification_encryption_key
@@ -85,6 +102,10 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       - prometheus
+
+networks:
+  board-conversion:
+    internal: true
 
 volumes:
   profile-media:

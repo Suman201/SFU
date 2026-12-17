@@ -1,0 +1,229 @@
+<dialog #panel [attr.aria-label]="teacher() ? 'Teaching tools' : 'Class activities'" (cancel)="$event.preventDefault();close()">
+  @if (tab()) {
+    <header>
+      <h2>{{ teacher() ? 'Teaching tools' : 'Class activities' }}</h2>
+      <select class="compact-nav" aria-label="Choose teaching tool" [ngModel]="tab()" (ngModelChange)="switchTo($event)"
+        [disabled]="busy() || !!team()?.dirty()">
+        @for (tool of tabs(); track tool.id) { <option [value]="tool.id">{{ tool.title }}</option> }
+      </select>
+      <button type="button" class="close" aria-label="Close tools" autofocus (click)="close()">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </header>
+    <nav aria-label="Classroom activities">
+      @for (tool of tabs(); track tool.id) {
+        <button type="button" [disabled]="busy() || !!team()?.dirty()" [attr.aria-current]="tab() === tool.id ? 'page' : null" (click)="switchTo(tool.id)">{{ tool.title }}</button>
+      }
+    </nav>
+    @if (error()) { <p role="alert" class="notice">{{ error() }}</p> }
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (busy()) { <p class="notice" role="status">Working…</p> }
+
+    @switch (tab()) {
+      @case ('math') {
+        <div class="split">
+          <section>
+            <h3>Check a solution</h3>
+            <p>Use arithmetic or a linear equation in x for an exact check. The assistant can also explain other problems.</p>
+            <label>Problem<textarea rows="4" [(ngModel)]="problem" (ngModelChange)="clearResult()" [disabled]="busy()" maxlength="650" placeholder="2x + 6 = 14"></textarea></label>
+            <label>Proposed answer (optional)<input [(ngModel)]="proposed" (ngModelChange)="clearResult()" [disabled]="busy()" maxlength="180" placeholder="x = 4" /></label>
+            <button type="button" class="primary" [disabled]="busy() || !problem.trim()" (click)="generate('math')">Check and explain</button>
+            <p>The assistant receives the problem, your proposed answer and the local check. Review the draft before sharing.</p>
+          </section>
+          <section>
+            @if (draft(); as result) {
+              @if (result.check; as check) {
+                <div class="result" role="status">
+                  <h3>{{ check.result === 'correct' ? 'Correct' : check.result === 'incorrect' ? 'Check your answer' : check.result === 'solved' ? 'Exact result' : 'Manual review needed' }}</h3>
+                  <p>{{ check.detail }}</p>
+                </div>
+              }
+              <label>{{ result.source === 'model' ? 'AI explanation' : 'Local explanation' }}
+                <textarea rows="9" [(ngModel)]="explanation" maxlength="2400" placeholder="Write the explanation to share."></textarea>
+              </label>
+              <button type="button" class="primary" [disabled]="!explanation.trim() || busy()" (click)="insert('math')">Add explanation as slide</button>
+            } @else {
+              <div class="empty"><h3>Worked solution</h3><p>Check the result here, then edit the steps before adding them to your lesson.</p></div>
+            }
+          </section>
+        </div>
+      }
+      @case ('library') {
+        <div class="split">
+          <section>
+            <h3>Save a private copy</h3>
+            <p>Reuse slides across your classes. Inserting a copy keeps your original intact.</p>
+            <label>Lesson title<input [(ngModel)]="title" maxlength="100" /></label>
+            <div class="row">
+              <select aria-label="Slides to save" [(ngModel)]="allPages">
+                <option [ngValue]="false">Current slide</option><option [ngValue]="true">All slides</option>
+              </select>
+              <button type="button" class="primary" [disabled]="busy() || !title.trim()" (click)="saveLesson()">Save copy</button>
+            </div>
+            <label>Find a saved lesson<input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
+            <div class="list">
+              @for (row of matches(); track row.id) {
+                <button type="button" [attr.aria-pressed]="row.id === selected()?.id" [disabled]="busy()" (click)="readLesson(row)">
+                  <strong>{{ row.title }}</strong><span>{{ row.pages === 1 ? '1 slide' : row.pages + ' slides' }}</span>
+                </button>
+              } @empty { <p>{{ search() ? 'No matching lessons.' : 'Your saved lessons will appear here.' }}</p> }
+            </div>
+          </section>
+          <section>
+            @if (selected(); as row) {
+              <div class="preview"><sfu-whiteboard [previewOnly]="true" [readOnly]="true" [previewSnapshot]="preview()" [allowExport]="false" /></div>
+              <label>Saved title<input [(ngModel)]="rename" maxlength="100" /></label>
+              <div class="row">
+                <button type="button" class="primary" [disabled]="busy()" (click)="insert('library')">Insert as new slides</button>
+                <button type="button" [disabled]="busy() || !rename.trim() || rename === row.title" (click)="renameLesson(row)">Rename</button>
+                <button type="button" [disabled]="busy()" (click)="confirmDelete.set(true)">Delete</button>
+              </div>
+              @if (confirmDelete()) {
+                <div class="result">
+                  <p>Delete this library copy? Slides already inserted will stay on their boards.</p>
+                  <div class="row"><button type="button" (click)="confirmDelete.set(false)">Cancel</button>
+                    <button type="button" class="danger" (click)="deleteLesson(row)" [disabled]="busy()">Delete copy</button></div>
+                </div>
+              }
+            } @else { <div class="empty"><h3>Slide preview</h3><p>Select a saved lesson to review it before inserting.</p></div> }
+          </section>
+        </div>
+      }
+      @case ('quiz') {
+        <div class="scroll">
+          @if (quiz(); as liveQuiz) {
+            <div class="row">
+              <h3>{{ liveQuiz.open ? 'Quiz in progress' : 'Quiz closed' }}</h3>
+              <button type="button" [disabled]="busy()" (click)="refreshQuiz(true)">Refresh</button>
+              @if (teacher() && liveQuiz.open) {
+                <button type="button" [disabled]="busy()" (click)="closeQuiz(liveQuiz)">Close and reveal answers</button>
+              }
+            </div>
+            @for (q of liveQuiz.questions; track $index; let i = $index) {
+              <div class="question">
+                <strong>{{ i+1 }}. {{ q }}</strong>
+                @if (!teacher() && !liveQuiz.submitted && liveQuiz.open) {
+                  <label>Your answer {{ i+1 }}<input maxlength="500" [(ngModel)]="answers[i]" [disabled]="busy()" /></label>
+                }
+                @if (liveQuiz.submitted) { <p>Your answer · {{ liveQuiz.submitted[i] }}</p> }
+                @if (liveQuiz.key) { <p>Answer key · {{ liveQuiz.key[i] }}</p> }
+              </div>
+            }
+            @if (teacher()) {
+              <h3>{{ liveQuiz.responses?.length ?? 0 }} {{ liveQuiz.responses?.length === 1 ? 'response' : 'responses' }}</h3>
+              @for (response of liveQuiz.responses; track $index) {
+                <div class="question"><strong>{{ response.name }}</strong>
+                  @for (answer of response.answers; track $index) { <p>{{ $index+1 }}. {{ answer }}</p> }
+                </div>
+              }
+            } @else if (liveQuiz.open && !liveQuiz.submitted) {
+              <button class="primary" type="button" [disabled]="busy() || !completeAnswers()" (click)="submitQuiz(liveQuiz)">Submit answers</button>
+            }
+          } @else if (!teacher()) {
+            <div class="empty"><h3>Waiting for a quiz</h3><p>Questions appear here when your teacher publishes them.</p>
+              <button type="button" (click)="refreshQuiz(true)">Refresh</button></div>
+          }
+          @if (teacher() && !quiz()?.open) {
+            <h3>Create a quiz</h3>
+            <p>Review the text from this slide. Only the text below goes to the configured assistant.</p>
+            <label>Lesson text<textarea [(ngModel)]="notes" maxlength="5000" rows="4" [disabled]="busy()" placeholder="Add lesson notes or a worked example."></textarea></label>
+            <div class="row">
+              <select [(ngModel)]="count" aria-label="Question count">
+                @for (n of [1,2,3,4,5]; track n) { <option [ngValue]="n">{{ n === 1 ? '1 question' : n + ' questions' }}</option> }
+              </select>
+              <button type="button" class="primary" (click)="generate('quiz')" [disabled]="busy() || !notes.trim()">Generate quiz</button>
+            </div>
+            @if (questions.length) {
+              <p role="status">{{ draft()?.source === 'model' ? 'AI draft' : 'Local practice draft' }} · Review the questions and answer key before publishing.</p>
+              @for (q of questions; track $index; let i = $index) {
+                <div class="question">
+                  <label>Question {{ i+1 }}<textarea rows="2" maxlength="400" [(ngModel)]="q.question"></textarea></label>
+                  <label>Answer {{ i+1 }}<input maxlength="500" [(ngModel)]="q.answer" /></label>
+                </div>
+              }
+              @if (live()) {
+                <button type="button" class="primary" [disabled]="busy()" (click)="publish()">Publish quiz</button>
+              } @else { <p>Join the live class to publish. Drafts are temporary.</p> }
+            }
+          }
+        </div>
+      }
+      @case ('geometry') {
+        <div class="split geometry">
+          <section>
+            <h3>{{ editing ? 'Edit construction' : 'New construction' }}</h3>
+            <div class="row">
+              <button type="button" [attr.aria-pressed]="diagram().kind === 'triangle'" (click)="changeKind('triangle')">Triangle</button>
+              <button type="button" [attr.aria-pressed]="diagram().kind === 'circle'" (click)="changeKind('circle')">Circle</button>
+            </div>
+            <p>Drag a point or enter its coordinates. Each square is one unit. The origin is the lower-left grid intersection.</p>
+            @for (point of diagram().points; track $index; let i = $index) {
+              <div class="coords">
+                <strong>{{ 'ABC'[i] }}</strong>
+                @for (field of axes; track field) {
+                  <label>{{ field }}<input type="number" [attr.aria-label]="'ABC'[i] + ' ' + field" step="0.025" #coordinateInput [value]="units(point[field],field)"
+                    (change)="coordinate(i,field,coordinateInput)" (keydown.enter)="coordinateInput.blur()" /></label>
+                }
+              </div>
+            }
+            <button class="primary" type="button" (click)="insert('geometry')">{{ editing ? 'Update construction' : 'Add construction as slide' }}</button>
+          </section>
+          <section>
+            <canvas #graph width="1200" height="840" aria-label="Linked construction" role="img" (pointerdown)="pointer($event)"
+              (pointermove)="pointer($event)" (pointerup)="pointer($event)" (pointercancel)="pointer($event)"></canvas>
+            <p class="measurements" role="status">{{ labels() }}</p>
+          </section>
+        </div>
+      }
+      @case ('groups') {
+        @if (groups(); as activity) {
+          <div class="group-actions row">
+            @if (teacher()) {
+              <select aria-label="View group" [ngModel]="groupId()" (ngModelChange)="groupId.set($event)" [disabled]="!!team()?.dirty()">
+                @for (group of activity.groups; track group.id) { <option [value]="group.id">{{ group.name }} ({{ group.size }})</option> }
+              </select>
+              <button type="button" [disabled]="!!team()?.dirty() || !team()?.editor()" (click)="insert('group')">Copy to class</button>
+              <button type="button" [disabled]="!!team()?.dirty()" (click)="ending.set(true)">End breakout</button>
+              @if (ending()) {
+                <p>Close all groups? Copy any work you want to discuss first.</p>
+                <button type="button" (click)="ending.set(false)">Cancel</button>
+                <button type="button" class="danger" [disabled]="busy()" (click)="endGroups()">End all groups</button>
+              }
+            }
+            @if (discard()) { <button type="button" (click)="dismiss()">Leave without saving</button> }
+          </div>
+          @for (group of activity.groups; track group.id) {
+            @if (group.id === groupId()) {
+              <sfu-breakout-editor [name]="group.name" [round]="activity.round" [group]="group.id" [session]="sessionId()" [batch]="batchId()" (ended)="ended()" />
+            }
+          }
+        } @else if (teacher()) {
+          <div class="scroll">
+            <h3>Assign students</h3>
+            <p>Each group shares one worksheet. Students can only open their assigned board. Changing the group count redistributes the names.</p>
+            @if (roster().length) {
+              <div class="row">
+                <button type="button" (click)="resizeGroups(-1)" [disabled]="names.length <= 1">Fewer groups</button>
+                <button type="button" (click)="resizeGroups(1)" [disabled]="names.length >= 8 || names.length >= roster().length">Add group</button>
+              </div>
+              <div class="names">
+                @for (name of names; track $index; let i = $index) { <label>Group {{ i+1 }} name<input [(ngModel)]="names[i]" maxlength="48" /></label> }
+              </div>
+              @for (person of roster(); track person.id) {
+                <label class="assign">{{ person.name }}
+                  <select [(ngModel)]="person.group">
+                    @for (name of names; track $index) { <option [ngValue]="$index">{{ name }}</option> }
+                  </select>
+                </label>
+              }
+              <button type="button" class="primary" [disabled]="busy()" (click)="startGroups()">Start breakout</button>
+            } @else if (!busy()) { <p>No enrolled students available.</p> }
+          </div>
+        } @else {
+          <div class="empty"><h3>Waiting for your group</h3><p>Your board will appear when your teacher assigns you.</p>
+            <button type="button" (click)="refreshGroups(true)">Refresh</button></div>
+        }
+      }
+    }
+  }
+</dialog>

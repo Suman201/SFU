@@ -1,5 +1,7 @@
 @use '../live-workspace' as live;
 
+@include live.board-recovery;
+
 .class-session-shell {
   @include live.classroom;
   box-sizing: border-box;

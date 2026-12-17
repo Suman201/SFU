@@ -201,7 +201,7 @@ Scope:
 
 - ~~Import PDF. Done: PDF files render client-side through the existing pdf.js path into ordered annotatable whiteboard pages, with size and page-count limits plus password/corrupt-file errors.~~
 - ~~Import image. Done: PNG, JPEG, and WebP files can be imported as movable image objects or as non-selectable page backgrounds.~~
-- ~~Import slide deck or exported slide images. Done: exported slide images can be multi-selected and imported in order as separate annotatable pages; PPT/PPTX files now have a guarded import entry that validates file type/size and clearly directs teachers to the conversion-backed PDF/image import path when conversion is not configured.~~
+- Teachers can import ordered slide images, PDFs and PowerPoint decks.
 - ~~Annotate over imported pages. Done: imported PDF/image/slide pages render as page backgrounds, while pen, eraser, text, equations, graphs, geometry, diagrams, and images remain editable elements above them.~~
 - ~~Move between material pages. Done/preserved: imported pages use the existing page tabs/navigation and active-page whiteboard-as-video capture.~~
 - ~~Add blank whiteboard pages between imported pages. Done: teachers can add blank pages before or after the current page, plus the existing add-at-end flow.~~
@@ -219,7 +219,7 @@ Verification:
 
 Intentional Phase 6 limits:
 
-- Native PPT/PPTX slide conversion is not implemented in-browser; the PPT/PPTX entry validates files and directs teachers to export/import PDF pages or slide images until a server conversion service is configured.
+- The backend converts PowerPoint to a PDF using a private headless LibreOffice service. Teachers can still upload PDF or image exports when the converter is unavailable.
 - Hybrid PDF export is partial by design: text, strokes, shapes, geometry basics, matrices, and tables can be emitted as PDF text/vector primitives; imported raster assets, imported PDF pages, complex equations, graphs, diagrams, and any conversion failure stay on the reliable raster fallback.
 - Imported page/background mutations are local whiteboard page state; students see them through whiteboard-as-video and attached notes, while element annotations keep the existing command path.
 - Remote image URLs are not imported directly, avoiding cross-origin canvas tainting; selected local files and server-downloaded materials remain the safe path.
@@ -234,10 +234,10 @@ How to read this section: every completed item below is fully struck through, in
 
 Scope:
 
-- ~~PPT/PPTX menu entry. Done: the whiteboard import menu includes an Import PPT/PPTX deck action.~~
-- ~~Presentation validation. Done: PPT/PPTX imports validate presentation MIME/extension and a 50 MB cap before showing a conversion-required result.~~
-- ~~Legacy PPT handling. Done: legacy `.ppt` is explicitly rejected with guidance to convert to PDF/PPTX first.~~
-- ~~Conversion-safe UX. Done: because no repo-native PPT renderer or backend conversion service exists yet, the UI clearly tells teachers to import exported PDF pages or slide images instead of attempting unreliable browser conversion.~~
+- Choose **Import PowerPoint** in the whiteboard menu.
+- The service checks file signatures and size before converting decks up to 50 MB.
+- Both legacy PPT and PPTX are supported. Each slide becomes a static background.
+- The converter uses an isolated temporary profile, cleans up after each job and reports unavailable conversion without changing the board.
 - ~~PDF export mode selector. Done: the whiteboard menu lets teachers choose Hybrid PDF or Fast raster PDF.~~
 - ~~Hybrid PDF export. Done: Hybrid PDF keeps raster backgrounds/fallbacks and emits supported annotations as PDF text/vector primitives where feasible.~~
 - ~~Vector primitive support. Done: text labels, freehand strokes, basic shapes/arrows, geometry basics, matrix objects, and table objects can export as PDF primitives.~~
@@ -255,7 +255,7 @@ Verification:
 
 Intentional Phase 6.1 limits:
 
-- True PPT/PPTX-to-slide conversion still needs a backend conversion service, likely converting decks to PDF and then reusing the existing PDF-page import path.
+- Check text and layout with the deployment fonts. The converted PDF uses the existing 30-page and 25 MB import limits.
 - Hybrid PDF does not embed custom fonts, so complex Unicode, equations, graphs, diagrams, and imported assets intentionally use raster fallback.
 - Imported page backgrounds are still stored as data URLs in whiteboard memory, so large decks should remain capped even after server conversion exists.
 
@@ -327,7 +327,7 @@ Intentional Phase 8 limits:
 
 - No AI summary or AI extraction is implemented in this phase.
 - Selected-page PDF export is now available from the whiteboard menu, while attached class notes still use the existing all-pages board-note flow.
-- Accepted live operations are persisted for sync/idempotency and snapshot updates, while version history remains bounded full-board checkpoints rather than a full collaborative CRDT, branching history, or user-facing per-step replay UI.
+- Teacher replay reads committed operations in order. Students replay only the work still visible to them. Version restore remains a separate checkpoint workflow.
 
 ## Phase 9: Editable Matrix And Table Objects
 

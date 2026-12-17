@@ -52,12 +52,16 @@ import type {
   UpdatePostClassQuestionStateRequest,
   ReviewAssignmentSubmissionRequest,
   WhiteboardParticipation,
+  BoardReplayBatch,
+  PracticeBoardState,
+  PracticeBoardSummary,
+  WhiteboardMemorySnapshot,
   WhiteboardMemoryPageSearchResponse,
   WhiteboardMemoryState,
   WhiteboardMemoryVersion,
   WhiteboardMemoryVersionListResponse
 } from '@native-sfu/contracts';
-import { Observable, map } from 'rxjs';
+import { Observable, firstValueFrom, map, retry, throwError, timeout, TimeoutError, timer } from 'rxjs';
 import { API_BASE_URL } from '../../core/services/app-environment';
 
 export type ClassSessionStatus = 'scheduled' | 'live' | 'completed' | 'cancelled';
@@ -596,14 +600,85 @@ export class ClassSessionService {
     return this.http.get(url.toString(), { responseType: 'blob' });
   }
 
-  getWhiteboardMemory(sessionId: string, options: { batchId?: string } = {}): Observable<WhiteboardMemoryState | null> {
+  private boardUrl(session: string, batch: string, action: string): URL {
+    const url = new URL(API_BASE_URL + '/class-sessions/' + encodeURIComponent(session) + '/whiteboard/' + action);
+    if (batch) url.searchParams.set('batchId', batch);
+    return url;
+  }
+
+  private boardRead<T>(url: URL): Promise<T> {
+    return firstValueFrom(this.http.get<T | ApiEnvelope<T>>(url.toString(), {
+      context: new HttpContext().set(QUIET_ERROR, true)
+    }).pipe(timeout(20000), map(response => this.unwrapResponse<T>(response))));
+  }
+
+  studio<T>(session: string, batch: string, path: string, method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
+    const url = this.boardUrl(session, batch, 'studio/' + path.split('?')[0]);
+    if (path.includes('?')) new URLSearchParams(path.split('?')[1]).forEach((v,k) => url.searchParams.set(k,v));
+    return firstValueFrom(this.http.request<T | ApiEnvelope<T>>(method, url.toString(), {
+      body, context: new HttpContext().set(QUIET_ERROR, true)
+    }).pipe(timeout(path === 'draft' ? 85000 : 20000), map(response => this.unwrapResponse<T>(response))));
+  }
+
+  practiceRoster(session: string, batch: string): Promise<PracticeBoardSummary[]> {
+    return this.boardRead(this.boardUrl(session, batch, 'practice/roster'));
+  }
+
+  getPractice(session: string, batch: string, studentId?: string): Promise<PracticeBoardState | null> {
+    const url = this.boardUrl(session, batch, 'practice');
+    if (studentId) url.searchParams.set('studentId', studentId);
+    return this.boardRead(url);
+  }
+
+  savePractice(session: string, batch: string, revision: number, snapshot: WhiteboardMemorySnapshot): Promise<PracticeBoardSummary> {
+    const url = this.boardUrl(session, batch, 'practice');
+    return firstValueFrom(this.http.put<PracticeBoardSummary | ApiEnvelope<PracticeBoardSummary>>(url.toString(), {
+      revision, snapshot
+    }, { context: new HttpContext().set(QUIET_ERROR, true) }).pipe(timeout(20000), map(response => this.unwrapResponse(response))));
+  }
+
+  boardReplay(session: string, batch: string, after?: number): Promise<BoardReplayBatch> {
+    const url = this.boardUrl(session, batch, 'replay');
+    if (after !== undefined) url.searchParams.set('after', String(after));
+    return this.boardRead(url);
+  }
+
+  async convertDeck(session: string, batch: string, file: File): Promise<File> {
+    const body = new FormData();
+    body.append('files', file);
+    try {
+      const pdf = await firstValueFrom(this.http.post(this.boardUrl(session, batch, 'presentation').toString(), body, {
+        responseType: 'blob', context: new HttpContext().set(QUIET_ERROR, true)
+      }).pipe(timeout(70000)));
+      return new File([pdf], file.name.replace(/\.pptx?$/i, '') + '.pdf', { type: 'application/pdf' });
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+      throw new Error(status === 400 || status === 413 ? 'Check the file and size, or try a smaller deck.' :
+        'Slide conversion is unavailable. Try again or import a PDF.');
+    }
+  }
+
+  getWhiteboardMemory(sessionId: string, options: { batchId?: string; live?: boolean } = {}): Observable<WhiteboardMemoryState | null> {
     const url = new URL(`${API_BASE_URL}/class-sessions/${encodeURIComponent(sessionId)}/whiteboard`);
     if (options.batchId) {
       url.searchParams.set('batchId', options.batchId);
     }
-    return this.http
-      .get<WhiteboardMemoryState | null | ApiEnvelope<WhiteboardMemoryState | null>>(url.toString())
-      .pipe(map((response) => this.unwrapResponse(response)));
+    const snapshot = this.http.get<WhiteboardMemoryState | null | ApiEnvelope<WhiteboardMemoryState | null>>(
+      url.toString(), { context: new HttpContext().set(QUIET_ERROR, options.live === true) }
+    );
+    // Retry only live reads. The session keeps incoming commands queued until this request settles.
+    const request = options.live ? snapshot.pipe(
+      timeout(30_000),
+      retry({
+        count: 2,
+        delay: (error, attempt) => {
+          const temporary = error instanceof TimeoutError ||
+            (error instanceof HttpErrorResponse && [0, 408, 500, 502, 503, 504].includes(error.status));
+          return temporary ? timer(500 * attempt) : throwError(() => error);
+        }
+      })
+    ) : snapshot;
+    return request.pipe(map(response => this.unwrapResponse(response)));
   }
 
   saveWhiteboardMemory(sessionId: string, request: SaveWhiteboardMemoryRequest): Observable<WhiteboardMemoryState> {

@@ -8,6 +8,7 @@ import { ClassroomConnectionTools } from '../../../shared/classroom-connection-t
 import { isDesktopSession } from '../../../core/services/desktop-bridge';
 import { applyWhiteboardMemoryCommand } from '../../../shared/whiteboard/whiteboard-memory-reducer';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild, computed, inject, signal, type Signal, type WritableSignal } from '@angular/core';
+import type { Subscription } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type {
   ClassSessionRecordingEvent,
@@ -33,6 +34,8 @@ import { RoomStore } from '../../../core/services/room.store';
 import { SocketAckError, SocketService } from '../../../core/services/socket.service';
 import { WebRtcService } from '../../../core/services/webrtc.service';
 import { MediaStreamDirective } from '../../../shared/media-stream/media-stream.directive';
+import { TeachingStudio } from '../../../shared/whiteboard/teaching-studio';
+import { BoardWorkspace } from '../../../shared/whiteboard/board-workspace';
 import { Whiteboard, type WhiteboardCommand, type WhiteboardCursor, type WhiteboardTool } from '../../../shared/whiteboard/whiteboard';
 import { ClassSessionService, type ClassroomPayload } from '../class-session.service';
 import { LessonCamera } from '../lesson-camera';
@@ -145,7 +148,7 @@ const TEACHER_MEDIA_STREAM_MAX_RETRIES = 2;
 @Component({
   selector: 'sfu-student-class-session',
   standalone: true,
-  imports: [LessonCamera, ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, MediaStreamDirective, Whiteboard],
+  imports: [TeachingStudio, BoardWorkspace, LessonCamera, ClassroomTools, UiIcon, ClassroomLanguageComponent, DialogFocusDirective, WhiteboardSourceControl, DeviceSetupDialogComponent, ClassroomConnectionTools, RouterLink, SessionChat, SessionMaterials, MediaStreamDirective, Whiteboard],
   templateUrl: './class-session.html',
   styleUrl: './class-session.scss',
   changeDetection: ChangeDetectionStrategy.Eager
@@ -211,6 +214,8 @@ export class StudentClassSession implements OnInit, OnDestroy {
   private whiteboardCommandTail: Promise<void> = Promise.resolve();
   private whiteboardMemoryLoadedSessionId = '';
   private whiteboardMemoryApplying = false;
+  protected readonly boardLoadFailed = signal(false);
+  private boardLoad?: Subscription;
   private whiteboardMemoryRequestId = 0;
   private readonly whiteboardMemoryLoading = signal(false);
   private whiteboardMemoryLoadEvents: WhiteboardCommandEvent[] | null = null;
@@ -233,7 +238,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
   protected readonly updatingHandRaise = signal(false);
   protected readonly whiteboardSourceChoice = signal<ClassroomWhiteboardSource>('classroom');
   protected readonly deviceShareBusy = signal(false);
-  protected readonly deviceSharingConnected = computed(() => this.roomJoined() && this.whiteboardSocketConnected());
+  protected readonly roomConnectionReady = computed(() => this.roomJoined() && this.whiteboardSocketConnected());
   protected readonly deviceShareNotice = signal('');
   private readonly deviceShareProducerId = signal('');
   private deviceCaptureEpoch = 0;
@@ -268,7 +273,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
   protected readonly sessionLive = computed(() => this.session()?.status === 'live');
   protected readonly liveSettings = computed(() => this.session()?.resolvedLiveSettings ?? null);
   protected readonly studentWhiteboardReadOnly = computed(
-    () => !this.whiteboardControlGranted() || !this.sessionLive() || !this.whiteboardSocketConnected() || this.whiteboardLocked() || this.whiteboardMemoryLoading() || this.whiteboardPermissionLevel() === 'view_only' || Boolean(this.whiteboardPermittedPageId() && this.liveWhiteboardState()?.snapshot.activePageId !== this.whiteboardPermittedPageId())
+    () => !this.whiteboardControlGranted() || !this.sessionLive() || !this.whiteboardSocketConnected() || this.whiteboardLocked() || this.whiteboardMemoryLoading() || this.boardLoadFailed() || this.whiteboardPermissionLevel() === 'view_only' || Boolean(this.whiteboardPermittedPageId() && this.liveWhiteboardState()?.snapshot.activePageId !== this.whiteboardPermittedPageId())
   );
   protected readonly whiteboardAvailable = computed(() => this.whiteboardControlGranted() || Boolean(this.liveWhiteboardState()));
   protected readonly studentBoardNotice = computed(() => {
@@ -490,7 +495,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
   }
 
   protected async requestDeviceSharing(requested = true): Promise<void> {
-    if (!this.deviceSharingConnected() || this.deviceShareBusy()) return;
+    if (!this.roomConnectionReady() || this.deviceShareBusy()) return;
     this.deviceShareBusy.set(true); this.deviceShareNotice.set('');
     try {
       const patch = await this.socket.emitAck('screen:request', { roomId: this.joinedRoomId, requested });
@@ -502,7 +507,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
   }
 
   protected async shareDeviceWhiteboard(): Promise<void> {
-    if (!this.deviceSharingConnected() || !this.canShareDevice() || this.deviceShareBusy() || this.deviceSharing()) return;
+    if (!this.roomConnectionReady() || !this.canShareDevice() || this.deviceShareBusy() || this.deviceSharing()) return;
     const roomId = this.joinedRoomId;
     const epoch = ++this.deviceCaptureEpoch;
     let candidate: MediaStream | null = null;
@@ -510,10 +515,10 @@ export class StudentClassSession implements OnInit, OnDestroy {
     this.deviceShareBusy.set(true); this.deviceShareNotice.set('');
     try {
       candidate = await this.webrtc.captureScreen();
-      if (this.destroyed || epoch !== this.deviceCaptureEpoch || !this.canShareDevice() || !this.deviceSharingConnected() || this.joinedRoomId !== roomId) throw new Error('Sharing permission or the class connection changed. Ask your teacher and try again.');
+      if (this.destroyed || epoch !== this.deviceCaptureEpoch || !this.canShareDevice() || !this.roomConnectionReady() || this.joinedRoomId !== roomId) throw new Error('Sharing permission or the class connection changed. Ask your teacher and try again.');
       const transport = await this.webrtc.preparePeer(roomId);
       producer = await this.webrtc.publish(roomId, transport, 'screen', candidate, { source: 'screen' });
-      if (this.destroyed || epoch !== this.deviceCaptureEpoch || !this.canShareDevice() || !this.deviceSharingConnected() || this.joinedRoomId !== roomId) throw new Error('Sharing permission or the class connection changed.');
+      if (this.destroyed || epoch !== this.deviceCaptureEpoch || !this.canShareDevice() || !this.roomConnectionReady() || this.joinedRoomId !== roomId) throw new Error('Sharing permission or the class connection changed.');
       this.deviceShareProducerId.set(producer.id); this.addLocalProducer(producer);
       this.webrtc.screenStream.set(candidate); this.whiteboardSourceChoice.set('device');
       this.whiteboardDrawerOpen.set(false);
@@ -550,6 +555,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     void window.classroomDesktop?.setClassActive(false);
+    this.boardLoad?.unsubscribe();
     this.destroyed = true;
     this.stopLifecyclePolling();
     this.clearBrowserRecoveryTimer();
@@ -952,6 +958,12 @@ export class StudentClassSession implements OnInit, OnDestroy {
     }
   }
 
+  protected retryBoardLoad(): void {
+    const session = this.session();
+    if (!session || !this.boardLoadFailed() || !this.roomConnectionReady()) return;
+    this.loadLiveWhiteboardMemory(session, true);
+  }
+
   private loadLiveWhiteboardMemory(payload: ClassroomPayload, force = false): void {
     if (this.destroyed || payload.status !== 'live' || (!force && this.whiteboardMemoryLoadedSessionId === payload.sessionId)) {
       return;
@@ -960,7 +972,9 @@ export class StudentClassSession implements OnInit, OnDestroy {
     const requestId = ++this.whiteboardMemoryRequestId;
     this.whiteboardMemoryLoading.set(true);
     this.whiteboardMemoryLoadEvents ??= [];
-    this.classSessions.getWhiteboardMemory(payload.sessionId, { batchId: payload.batchId }).subscribe({
+    this.boardLoad?.unsubscribe();
+    this.boardLoadFailed.set(false);
+    this.boardLoad = this.classSessions.getWhiteboardMemory(payload.sessionId, { batchId: payload.batchId, live: true }).subscribe({
       next: (state) => {
         if (requestId !== this.whiteboardMemoryRequestId) return;
         this.whiteboardMemoryLoading.set(false);
@@ -989,6 +1003,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
         this.whiteboardMemoryLoading.set(false);
         this.whiteboardMemoryLoadEvents = null;
         this.whiteboardMemoryLoadedSessionId = '';
+        this.boardLoadFailed.set(true);
       }
     });
   }
@@ -1299,6 +1314,7 @@ export class StudentClassSession implements OnInit, OnDestroy {
       const local = this.localParticipantState();
       if (local) this.store.patchParticipant(local.id, { permissions: { ...local.permissions, canShareScreen: false }, screenShareRequested: false, screenShareRequestedAt: undefined });
       if (this.joinedRoomId) {
+        this.boardLoad?.unsubscribe();
         this.whiteboardMemoryRequestId += 1;
         this.whiteboardMemoryLoading.set(true);
         this.whiteboardMemoryLoadEvents ??= [];

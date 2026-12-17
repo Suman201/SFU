@@ -5293,3 +5293,80 @@ h1 {
     .selection-more summary { padding-inline: 4px; }
   }
 }
+
+.slide-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.read-slide {
+  padding: 8px 12px;
+  color: var(--accent-strong);
+  background: var(--ui-action-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.slide-reader {
+  width: min(32rem, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--dialog-surface);
+  color: var(--text);
+  box-shadow: var(--wb-control-shadow);
+  overflow-wrap: anywhere;
+  &::backdrop { background: rgb(7 20 29 / 50%); }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .slide-reading-area { max-height: 60dvh; overflow: auto; padding: 16px; overscroll-behavior: contain; }
+  h2 { font-size: 1rem; margin: 0; }
+  ul { padding: 0; list-style: none; margin: 0; }
+  li { line-height: 1.5; margin-top: 16px; }
+  li strong { font-size: 0.875rem; color: var(--accent-strong); }
+  p { margin: 0; white-space: pre-wrap; }
+  table { border-collapse: collapse; }
+  td { border: 1px solid var(--line-soft); padding: 4px 8px; }
+}
+
+.slide-reading-area:focus-visible, .read-slide:focus-visible, .whiteboard-canvas:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -3px;
+}
+
+.whiteboard-pane.worksheet .teaching-slide-bar { display: none; }
+.preview-only {
+  .whiteboard-toolbar, .page-tabs, .canvas-hud, .canvas-floating-zoom, .slide-manager, .page-rail { display: none !important; }
+  .whiteboard-surface { pointer-events: none; }
+}
+.ink-review {
+  color: var(--ui-text, light-dark(#152834, #edf5f7));
+  background: var(--ui-surface, light-dark(#fff, #15232c));
+  border: 1px solid var(--ui-border, #84959b);
+  border-radius: 14px; width: min(410px, 94vw); padding: 20px; font-size: 14px;
+  &::backdrop { background: #06151f82; }
+  h2 { margin: 0; font-size: 18px; }
+  p { line-height: 1.5; }
+  div, footer { display: flex; gap: 6px; }
+  footer { justify-content: flex-end; }
+  textarea, button { font: inherit; border-radius: 7px; padding: 9px 12px; border: 1px solid var(--ui-border, #84959b); background: transparent; color: inherit; }
+  button { cursor: pointer; }
+  button.primary, [aria-pressed=true] { background: #096760; color: white; border-color: transparent; }
+  textarea { width: 100%; box-sizing: border-box; margin: 12px 0; resize: vertical; font-size: 16px; }
+}
+
+.selection-toolbar .edit-construction { width: auto; padding-inline: 10px; white-space: nowrap; color: var(--ui-action); font-weight: 600; }

@@ -39,7 +39,23 @@ services:
       timeout: 5s
       retries: 10
 
+  board-converter:
+    build:
+      context: ./docker
+      dockerfile: board-converter.Dockerfile
+    networks: [board-conversion]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=384m,mode=1777
+    mem_limit: 1g
+    pids_limit: 128
+    init: true
+
   backend:
+    networks: [default, board-conversion]
     build:
       context: ..
       dockerfile: apps/backend/Dockerfile
@@ -52,6 +68,7 @@ services:
       - path: ../.env.production
         required: false
     environment:
+      WHITEBOARD_CONVERTER_URL: http://board-converter:8090
       MONGODB_URI_FILE: /run/secrets/mongodb_uri
       REDIS_URL_FILE: /run/secrets/redis_url
       JWT_ACCESS_SECRET_FILE: /run/secrets/jwt_access_secret
@@ -220,6 +237,10 @@ secrets:
     file: ${GRAFANA_ADMIN_PASSWORD_FILE:?GRAFANA_ADMIN_PASSWORD_FILE is required}
   alertmanager_webhook_url:
     file: ${ALERTMANAGER_WEBHOOK_URL_FILE:?ALERTMANAGER_WEBHOOK_URL_FILE is required}
+
+networks:
+  board-conversion:
+    internal: true
 
 volumes:
   mongo-data:

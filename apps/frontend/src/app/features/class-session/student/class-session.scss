@@ -1,5 +1,7 @@
 @use '../live-workspace' as live;
 
+@include live.board-recovery;
+
 .student-session-shell {
   --student-base: #458B73;
   --student-action: #F26076;

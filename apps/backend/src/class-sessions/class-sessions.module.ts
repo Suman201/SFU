@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { StudioController } from './teaching-studio';
+import { BreakoutController } from './breakout-board';
+import { PracticeBoardController } from './practice-board';
 import { AuthModule } from '../auth/auth.module';
 import { AuditLogsModule } from '../audit-logs/audit-logs.module';
 import { ClassSessionActivityModule } from '../class-session-activity/class-session-activity.module';
@@ -26,7 +29,7 @@ import { AdminTeacherAnalyticsController, TeacherAnalyticsController } from './t
     MetricsModule,
     ProfilesModule
   ],
-  controllers: [ClassSessionsController, AdminClassSessionsController, AdminAttendanceController, TeacherAnalyticsController, AdminTeacherAnalyticsController],
+  controllers: [ClassSessionsController, PracticeBoardController, StudioController, BreakoutController, AdminClassSessionsController, AdminAttendanceController, TeacherAnalyticsController, AdminTeacherAnalyticsController],
   providers: [ClassSessionsService],
   exports: [ClassSessionsService]
 })

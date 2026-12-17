@@ -1,0 +1,17 @@
+<div class="sync">
+  <strong>{{ name() }}</strong>
+  @if (conflict(); as sheet) {
+    <span role="alert">The same item changed in two places.</span>
+    <button type="button" (click)="accept(sheet,'local')">Keep my change</button>
+    <button type="button" (click)="accept(sheet,'remote')">Use group change</button>
+  } @else if (failure()) {
+    <span role="alert">{{ failure() }}</span><button type="button" (click)="flush()">Retry</button>
+  } @else {
+    <span role="status">{{ !initial() ? 'Joining…' : saving() || dirty() ? 'Saving…' : 'Shared with this group and teacher' }}</span>
+  }
+</div>
+@if (initial(); as snapshot) {
+  <sfu-whiteboard #editor [worksheetMode]="true" [initialState]="snapshot" [allowedTools]="tools"
+    [allowPageManagement]="false" [allowExport]="false" [allowAssetImport]="false" [allowClear]="false"
+    [readOnly]="!!conflict()" (commandCommitted)="changed()" />
+}

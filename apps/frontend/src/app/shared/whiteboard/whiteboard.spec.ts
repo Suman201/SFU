@@ -305,15 +305,84 @@ describe('Whiteboard collaboration and classroom controls', () => {
     expect(teacher.componentInstance.exportBoardState().pages[0]!.elements[1]!['from']).toEqual({ x: 280, y: 130 });
   });
 
-  it('keeps the pen in control when a palm lands before or during a stroke', () => {
-    const fixture = createBoard();
+  function pointerSequence(fixture: ComponentFixture<Whiteboard>) {
     const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
     const bounds = canvas.getBoundingClientRect();
     spyOn(canvas, 'setPointerCapture');
-    const send = (type: string, pointerType: string, pointerId: number, x: number) => {
-      canvas.dispatchEvent(new PointerEvent(type, { pointerType, pointerId, button: 0,
+    return (type: string, pointerType: string, pointerId: number, x: number, pressure = 0.8) => {
+      canvas.dispatchEvent(new PointerEvent(type, { pointerType, pointerId, button: 0, pressure,
         clientX: bounds.left + x, clientY: bounds.top + 40, buttons: type === 'pointerup' ? 0 : 1 }));
     };
+  }
+
+  it('ignores touch and mouse pressure even after pressure-sensitive writing is enabled', () => {
+    const fixture = createBoard();
+    const send = pointerSequence(fixture);
+    const settings = fixture.componentInstance as unknown as {
+      pressureInputAvailable(): boolean; pressureSensitivePen: { set(value: boolean): void };
+    };
+    const strokeWith = (type: string) => {
+      send('pointerdown', type, 1, 10, 0.2);
+      send('pointermove', type, 1, 70);
+      send('pointerup', type, 1, 70);
+    };
+    strokeWith('touch');
+    expect(settings.pressureInputAvailable()).toBeFalse();
+    strokeWith('pen');
+    expect(settings.pressureInputAvailable()).toBeTrue();
+    settings.pressureSensitivePen.set(true);
+    strokeWith('pen');
+    strokeWith('touch');
+    strokeWith('mouse');
+    const elements = fixture.componentInstance.exportBoardState().pages[0]!.elements;
+    expect(elements.map(element => element['pressureEnabled'])).toEqual([false, false, true, false, false]);
+    for (const element of elements.slice(3)) {
+      expect((element['points'] as object[]).some(point => 'pressure' in point)).toBeFalse();
+    }
+  });
+
+  it('keeps two-finger navigation while stylus-only mode rejects a dragging palm between pen strokes', () => {
+    const fixture = createBoard();
+    const send = pointerSequence(fixture);
+    const view = fixture.componentInstance as unknown as { stylusOnly: { set(value: boolean): void }; zoom(): number };
+    view.stylusOnly.set(true);
+    send('pointerdown', 'touch', 1, 20);
+    send('pointermove', 'touch', 1, 100);
+    send('pointerup', 'touch', 1, 100);
+    send('pointerdown', 'touch', 2, 20);
+    send('pointerdown', 'touch', 3, 100);
+    send('pointermove', 'touch', 3, 180);
+    expect(view.zoom()).toBeCloseTo(2);
+    send('pointercancel', 'touch', 3, 180);
+    send('pointerup', 'touch', 2, 20);
+    expect(elementIds(fixture.componentInstance)).toEqual([]);
+    send('pointerdown', 'pen', 4, 10);
+    send('pointermove', 'pen', 4, 90);
+    send('pointerup', 'pen', 4, 90);
+    expect(elementIds(fixture.componentInstance).length).toBe(1);
+  });
+
+  it('requires fresh contact when a viewer receives drawing control mid-touch', () => {
+    const fixture = createBoard(false);
+    fixture.componentRef.setInput('studentView', true);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    const send = pointerSequence(fixture);
+    send('pointerdown', 'touch', 1, 10);
+    fixture.componentRef.setInput('readOnly', false);
+    fixture.detectChanges();
+    send('pointermove', 'touch', 1, 90);
+    send('pointerup', 'touch', 1, 90);
+    expect(elementIds(fixture.componentInstance)).toEqual([]);
+    send('pointerdown', 'touch', 2, 10);
+    send('pointermove', 'touch', 2, 90);
+    send('pointerup', 'touch', 2, 90);
+    expect(elementIds(fixture.componentInstance).length).toBe(1);
+  });
+
+  it('keeps the pen in control when a palm lands before or during a stroke', () => {
+    const fixture = createBoard();
+    const send = pointerSequence(fixture);
     harness(fixture).selectTool('pen');
     send('pointerdown', 'touch', 1, 200);
     send('pointerdown', 'pen', 2, 20);

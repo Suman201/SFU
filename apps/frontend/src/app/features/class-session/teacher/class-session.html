@@ -57,6 +57,12 @@
 @if (privatePreparation() && !sessionLive()) {
   <div class="lesson-recovery-notice" role="status"><span>Private preparation · Students cannot see this board until you start the class.</span><button class="button primary" type="button" (click)="openPreflight()">Start class</button></div>
 }
+@if (boardLoadFailed() && roomJoined() && sessionLive()) {
+  <div class="board-retry" role="status">
+    <span>We couldn’t load the latest board. Editing is paused.</span>
+    <button type="button" (click)="retryBoardLoad()">Retry loading board</button>
+  </div>
+}
 @if (localDraft()) {
   <div class="lesson-recovery-notice" role="status"><span>A local draft from this class was recovered. Restoring it replaces the currently displayed board.</span><button type="button" (click)="restoreLocalDraft()">Restore local draft</button><button type="button" (click)="discardLocalDraft()">Keep saved board</button></div>
 }
@@ -470,9 +476,13 @@
   </sfu-classroom-tools>
   <section class="teacher-board-workspace" aria-label="Whiteboard workspace">
     <div class="teacher-board-content">
-    <sfu-whiteboard [style.visibility]="presentedDeviceProducer() ? 'hidden' : 'visible'" [attr.inert]="presentedDeviceProducer() ? '' : null"
+    <sfu-whiteboard #lessonBoard studioRole="teacher"
+          (studioRequested)="studio.open($event,lessonBoard)"
+      [classRole]="sessionLive() && roomJoined() ? 'teacher' : null"
+      (workspaceRequested)="lessonWorkspace.open($event, lessonBoard.exportBoardState())"
+      [convertDeck]="convertDeck" [style.visibility]="presentedDeviceProducer() ? 'hidden' : 'visible'" [attr.inert]="presentedDeviceProducer() ? '' : null"
     [cursors]="studentCursors()"
-    [readOnly]="presentedDeviceProducer() !== null || (!sessionLive() && !privatePreparation()) || ending() || whiteboardMemoryBusy() || whiteboardMemorySaveState() === 'loading'"
+    [readOnly]="presentedDeviceProducer() !== null || (!sessionLive() && !privatePreparation()) || ending() || whiteboardMemoryBusy() || boardLoadFailed() || whiteboardMemorySaveState() === 'loading'"
     [shareStudyPack]="sessionLive() && teacherCanUploadMaterials() ? shareStudyPack : null"
     [allowPresentationMode]="true"
     [allowSubjectTemplates]="true"
@@ -493,6 +503,9 @@
         }
       </div>
     </sfu-whiteboard>
+      <sfu-teaching-studio #studio [teacher]="true" [sessionId]="session()?.sessionId ?? ''"
+        [batchId]="session()?.batchId ?? ''" [live]="roomJoined() && sessionLive()" />
+      <sfu-board-workspace #lessonWorkspace [teacher]="true" [sessionId]="session()?.sessionId ?? ''" [batchId]="session()?.batchId ?? ''" [active]="sessionLive() && roomJoined()" />
       @if (presentedDeviceProducer()) {
         <section class="device-whiteboard-presentation" aria-label="Shared device whiteboard">
           @if (presentedDeviceStream(); as stream) { <video autoplay [muted]="true" playsinline [sfuMediaStream]="stream" aria-label="Device whiteboard presentation"></video> }

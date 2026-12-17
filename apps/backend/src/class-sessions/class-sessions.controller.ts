@@ -597,6 +597,30 @@ export class ClassSessionsController {
     return this.classSessions.restorePreviousWhiteboardMemory(sessionId, body.batchId, user, body);
   }
 
+  @Post(':sessionId/whiteboard/presentation')
+  @Roles('TEACHER')
+  @ApiOperation({ summary: 'Convert a PowerPoint presentation to static classroom slides' })
+  @UseInterceptors(FilesInterceptor('files', 1, { limits: { fileSize: 50 * 1024 ** 2, files: 1, fields: 0 } }))
+  @Header('Cache-Control', 'private, no-store')
+  async convertPresentation(@Param('sessionId') session: string, @Query('batchId') batch: string,
+    @CurrentUser() user: AuthenticatedUser, @UploadedFiles() files?: ClassSessionMaterialUploadFile[]): Promise<StreamableFile> {
+    const bytes = await this.classSessions.convertDeck(session, batch, user, files?.[0]);
+    return new StreamableFile(bytes, { type: 'application/pdf' });
+  }
+
+  @Get(':sessionId/whiteboard/replay')
+  @Roles('TEACHER')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Read committed classroom edits for a teacher replay' })
+  boardReplay(
+    @Param('sessionId') sessionId: string,
+    @Query('batchId') batchId: string | undefined,
+    @Query('after') after: string | undefined,
+    @CurrentUser() user: AuthenticatedUser
+  ): Promise<import('@native-sfu/contracts').BoardReplayBatch> {
+    return this.classSessions.boardReplay(sessionId, batchId, user, after);
+  }
+
   @Get(':sessionId/whiteboard/participation')
   @Roles('TEACHER')
   @ApiOperation({ summary: 'Summarize student contributions to the teacher’s board' })

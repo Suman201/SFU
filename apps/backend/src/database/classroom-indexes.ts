@@ -2,6 +2,10 @@ import type { Connection } from 'mongoose';
 import { isDeepStrictEqual } from 'node:util';
 
 export const classroomModels = [
+  'PracticeBoard',
+  'BoardQuiz',
+  'TeachingResource',
+  'GroupRound',
   'ClassSessionWhiteboardOperation',
   'ChatReadState',
   'RecordingPlaybackProgress',

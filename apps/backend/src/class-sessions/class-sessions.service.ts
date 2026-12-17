@@ -1,5 +1,6 @@
 import { matchingWhiteboardLine, normalizeWhiteboardSearch, Role } from '@native-sfu/contracts';
 import { SessionLifecycle } from './session-lifecycle';
+import { convertPresentation } from './board-conversion';
 import { assertClassroomUploadSafe } from '../common/security/upload-scanner';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -2149,6 +2150,9 @@ export class ClassSessionsService {
         whiteboardChannelId: resolution.persisted?.whiteboardChannelId ?? channelIds.whiteboardChannelId,
         schemaVersion: WHITEBOARD_MEMORY_SCHEMA_VERSION,
         snapshotVersion,
+        ...(expectedLastOperationSeq === 0 || reason === 'restore'
+          ? { replayStart: normalized, replayStartSeq: expectedLastOperationSeq }
+          : {}),
         currentSnapshot: normalized as unknown as Record<string, unknown>,
         pages,
         pageCount: summary.pageCount,
@@ -2314,6 +2318,55 @@ export class ClassSessionsService {
       reason: 'restore',
       createVersion: true
     });
+  }
+
+  async convertDeck(sessionId: string, batchId: string | undefined, user: AuthenticatedUser, file?: ClassSessionMaterialUploadFile) {
+    await this.boardScope(sessionId, batchId, user, true);
+    return convertPresentation(file, this.config);
+  }
+
+  async boardScope(sessionId: string, batchId: string | undefined, user: AuthenticatedUser, manage = false) {
+    const resolution = await this.resolveSession(sessionId, batchId);
+    if (manage) this.assertCanManageBatch(resolution.batch, user);
+    else await this.assertCanReadClassSessionForResolution(resolution, user);
+    return {
+      scope: { sessionId: resolution.planned.id, batchId: resolution.batch.id },
+      role: this.payloadRole(user, resolution.batch),
+      status: resolution.persisted?.status ?? 'scheduled'
+    };
+  }
+
+  async boardReplay(sessionId: string, batchId: string | undefined, user: AuthenticatedUser, after?: string) {
+    // Deleted work may contain private corrections. Only the instructor can see the edit log.
+    const { scope } = await this.boardScope(sessionId, batchId, user, true);
+    if (after !== undefined && (!/^\d+$/.test(after) || !Number.isSafeInteger(Number(after)))) {
+      throw new BadRequestException('Invalid replay position.');
+    }
+    const state = await this.whiteboardStates.findOne(scope, {
+      lastOperationSeq: 1, replayStartSeq: 1, ...(after === undefined ? { replayStart: 1 } : {})
+    }).lean().exec();
+    const start = state?.replayStartSeq ?? 0;
+    const cursor = after === undefined ? start : Number(after);
+    const through = state?.lastOperationSeq ?? 0;
+    if (cursor < start || cursor > through) throw new ConflictException('The board was restored. Open replay again.');
+    const batch: import('@native-sfu/contracts').BoardReplayBatch = { after: cursor, through, steps: [] };
+    if (after === undefined && state?.replayStart) {
+      batch.initial = state.replayStart as unknown as WhiteboardMemorySnapshot;
+    }
+    if (cursor === through) return batch;
+    let bytes = 0;
+    const operations = this.whiteboardOperations.find({ ...scope, operationSeq: { $gt: cursor, $lte: through } },
+      { operationSeq: 1, command: 1, _id: 0 }).sort({ operationSeq: 1 }).limit(100).lean().cursor({ batchSize: 8 });
+    try {
+      for await (const row of operations) {
+        if (row.operationSeq !== cursor + batch.steps.length + 1) throw new ConflictException('This replay is incomplete.');
+        const step = { seq: row.operationSeq, command: row.command };
+        bytes += Buffer.byteLength(JSON.stringify(step));
+        if (batch.steps.length && bytes > 1_500_000) break;
+        batch.steps.push(step);
+      }
+    } finally { await operations.close(); }
+    return batch;
   }
 
   async whiteboardParticipation(sessionId: string, batchId: string | undefined, user: AuthenticatedUser): Promise<WhiteboardParticipation> {
@@ -5364,7 +5417,7 @@ export class ClassSessionsService {
     return Boolean(state.publishedAt && !state.unpublishedAt);
   }
 
-  private normalizeWhiteboardSnapshot(snapshot: WhiteboardMemorySnapshot): WhiteboardMemorySnapshot {
+  normalizeWhiteboardSnapshot(snapshot: WhiteboardMemorySnapshot): WhiteboardMemorySnapshot {
     if (!snapshot || typeof snapshot !== 'object' || snapshot.schemaVersion !== WHITEBOARD_MEMORY_SCHEMA_VERSION || !Array.isArray(snapshot.pages)) {
       throw new BadRequestException('Whiteboard snapshot is invalid.');
     }

@@ -1296,6 +1296,13 @@ export class ClassSessionWhiteboardStateDocument {
   @Prop({ required: true, min: 0, default: 0 })
   operationCount!: number;
 
+  // Prepared lessons and explicit restores establish the starting point of a replay.
+  @Prop({ type: Object })
+  replayStart?: Record<string, unknown>;
+
+  @Prop({ min: 0 })
+  replayStartSeq?: number;
+
   @Prop({ min: 0, default: 0 })
   compactedThroughSeq?: number;
 
@@ -3510,3 +3517,5 @@ SupportRequestSchema.index({ batchId: 1, status: 1, updatedAt: -1 });
 SupportRequestSchema.index({ sessionId: 1, status: 1, updatedAt: -1 });
 SupportRequestSchema.index({ teacherId: 1, status: 1, updatedAt: -1 });
 SupportRequestSchema.index({ recordingId: 1, status: 1, updatedAt: -1 });
+
+export * from './teaching-schemas';
