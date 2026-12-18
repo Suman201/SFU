@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { SocialButtons } from '../social/social-buttons';
 import { safeAuthReturnPath } from '../../../core/services/auth-return-path';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -20,6 +21,7 @@ interface LoginFormModel {
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class Login {
+  protected readonly releases = inject(ReleaseState);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

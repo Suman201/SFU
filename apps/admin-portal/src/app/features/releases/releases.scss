@@ -1,0 +1,78 @@
+.environment, .readonly { color: var(--muted); font-size: 13px; align-self: center; text-transform: capitalize; }
+.views { display: flex; gap: 14px; }
+.views button { color: var(--muted); background: none; border: 0; padding: 10px 0; font: inherit; font-size: 14px; font-weight: 600; }
+.views button[aria-pressed='true'] { color: var(--text); box-shadow: inset 0 -2px var(--accent); }
+.data-table.releases { min-width: 0; width: 100%; table-layout: auto; }
+.releases td:first-child, .releases td:nth-child(2), .releases th { white-space: normal; line-height: 1.4; }
+.releases td:nth-child(2), .releases th:nth-child(2) { width: 160px; }
+.releases td:nth-child(3), .releases th:nth-child(3) { width: 173px; text-align: right; }
+.detail { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; font-weight: 400; }
+.state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.state.paused::before { background: var(--muted); }
+.history { padding: 16px 20px 0; font-size: 14px; }
+article { display: flex; gap: 12px; justify-content: space-between; border-top: 1px solid var(--line); padding: 15px 0; overflow-wrap: anywhere; }
+article:first-of-type { margin-top: 14px; }
+article p { margin: 6px 0 0; white-space: pre-wrap; }
+dialog { border: 1px solid var(--line); border-radius: 14px; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; background: var(--panel); color: var(--text); padding: 22px; }
+dialog::backdrop { background: rgb(8 23 27 / 54%); }
+dialog h2 { font-size: 21px; margin: 8px 0; }
+dialog p, dialog label { font-size: 14px; line-height: 1.5; }
+dialog label { font-weight: 600; }
+textarea { width: 100%; display: block; resize: vertical; margin-top: 6px; }
+dialog .actions { margin-top: 20px; justify-content: flex-end; }
+@media (max-width: 680px) {
+  .history article { display: grid; gap: 8px; }
+  .data-table.releases thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .releases tbody, .releases td, .releases tr { display: block; }
+  .releases tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px; border-top: 1px solid var(--line); align-items: center; }
+  .releases tr td:first-child { grid-column: 1 / -1; }
+  .data-table.releases tr td { padding: 0; border: 0; width: auto; min-width: 0; }
+}
+
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.timing { display: block; color: var(--accent-strong, var(--text)); font-size: 13px; margin-top: 4px; }
+dialog.wide { width: min(570px, calc(100% - 24px)); padding: 0; overflow: hidden; }
+dialog.wide form { display: flex; flex-direction: column; max-height: calc(100dvh - 36px); }
+dialog.wide .dialog-body { padding: 18px 22px 8px; overflow-y: auto; overscroll-behavior: contain; }
+dialog.wide form > .actions { margin: 0; padding: 12px 22px; border-top: 1px solid var(--line); flex: none; }
+dialog.wide .intro { margin: 0 0 8px; }
+dialog.wide h2 { margin: 5px 0; }
+dialog.wide .eyebrow { margin: 0; }
+dialog.wide p.detail { margin: 6px 0; }
+dialog.wide .callout { margin: 8px 0; }
+dialog.wide fieldset { margin: 10px 0 12px; }
+dialog.wide input:not([type='radio']), dialog.wide select { min-height: 38px; padding-block: 7px; }
+dialog.wide textarea { padding-block: 7px; }
+dialog.wide .entry { padding-block: 3px; }
+dialog.wide .entry button { min-height: 32px; }
+
+dialog fieldset { border: 0; margin: 16px 0; padding: 0; min-width: 0; }
+dialog legend { padding: 0; margin-bottom: 8px; font-weight: 650; font-size: 14px; }
+dialog .detail { font-size: 13px; margin-bottom: 8px; }
+dialog .percent { flex: 0 1 105px; }
+dialog .fields label { min-width: 0; }
+dialog .fields input, dialog select { width: 100%; }
+dialog .fields .sfu-date-input { min-width: 0; }
+dialog .actions { margin-top: 14px; }
+dialog .dependency, dialog .beta, dialog .dates { margin: 12px 0 6px; }
+.timing-choice, .timing-choice label { display: flex; gap: 6px; align-items: center; }
+.timing-choice { gap: 18px; flex-wrap: wrap; }
+.timing-choice label { font-weight: 500; }
+.timing-choice input { accent-color: var(--accent); margin: 0; }
+.callout { display: grid; justify-items: start; gap: 6px; padding: 10px 12px; background: var(--canvas, var(--panel)); border-left: 3px solid var(--accent); margin: 12px 0; line-height: 1.45; font-size: 14px; }
+.access-list { margin: 0; }
+.access-list div, .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+.access-list dd { margin: 0; font-weight: 600; color: var(--accent-strong, var(--text)); }
+.access-list .denied, .entry span:last-child { color: var(--muted); }
+.entry button { padding: 5px; background: none; color: var(--text); border: 0; font: inherit; text-decoration: underline; }
+dialog p { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .releases tr td:nth-child(2) { grid-column: 1; }
+  .releases tr td:nth-child(3) { grid-column: 2; justify-self: end; }
+  .row-actions { justify-content: start; }
+  dialog.wide .dialog-body { padding: 16px 16px 8px; }
+  dialog.wide form > .actions { padding: 10px 16px; }
+  dialog .fields { gap: 10px; }
+  dialog .fields label, dialog .percent { flex-basis: 100%; }
+}

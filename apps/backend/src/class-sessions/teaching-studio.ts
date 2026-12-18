@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header,
   NotFoundException, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -49,6 +50,7 @@ export class StudioController {
     return { session: JSON.stringify([scope.batchId, scope.sessionId]), teacher: role === 'teacher', batchId: scope.batchId };
   }
 
+  @RequireRelease('whiteboard', 'whiteboardAI')
   @Post('draft')
   @Roles('TEACHER')
   @Header('Cache-Control', 'private, no-store')
@@ -66,6 +68,7 @@ export class StudioController {
     return (await this.resources.find({ owner: user.sub }, { snapshot: 0 }).sort({ updatedAt: -1 }).lean().exec()).map(summary);
   }
 
+  @RequireRelease('whiteboard')
   @Post('library')
   @Roles('TEACHER')
   async create(@Param('sessionId') id: string, @Query('batchId') batch: string, @CurrentUser() user: AuthenticatedUser,
@@ -89,6 +92,7 @@ export class StudioController {
     return item.snapshot;
   }
 
+  @RequireRelease('whiteboard')
   @Patch('library/:key')
   @Roles('TEACHER')
   async rename(@Param('sessionId') id: string, @Query('batchId') batch: string, @CurrentUser() user: AuthenticatedUser,
@@ -118,6 +122,7 @@ export class StudioController {
     return row ? quizView(row,teacher,user.sub) : null;
   }
 
+  @RequireRelease('whiteboard')
   @Post('quiz')
   @Roles('TEACHER')
   async publish(@Param('sessionId') id: string, @Query('batchId') batch: string, @CurrentUser() user: AuthenticatedUser,
@@ -135,6 +140,7 @@ export class StudioController {
     }
   }
 
+  @RequireRelease('whiteboard')
   @Put('quiz/:key')
   @Roles('STUDENT')
   async answer(@Param('sessionId') id: string, @Query('batchId') batch: string, @CurrentUser() user: AuthenticatedUser,

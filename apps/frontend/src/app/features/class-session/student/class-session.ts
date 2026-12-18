@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { ClassroomLocaleService } from '../../../core/services/classroom-locale.service';
 import { ClassroomLanguageComponent } from '../../../shared/classroom-locale/classroom-language';
 import { DialogFocusDirective } from '../../../shared/dialog-focus/dialog-focus.directive';
@@ -154,6 +155,7 @@ const TEACHER_MEDIA_STREAM_MAX_RETRIES = 2;
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class StudentClassSession implements OnInit, OnDestroy {
+  protected readonly releases = inject(ReleaseState);
   protected readonly i18n = inject(ClassroomLocaleService);
   @ViewChild(ClassroomTools) private tools?: ClassroomTools;
   protected readonly showTeacherCamera = signal(true);

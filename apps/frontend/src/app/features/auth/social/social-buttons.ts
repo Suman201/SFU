@@ -1,4 +1,5 @@
-import { Component, Input, inject, signal } from '@angular/core';
+import { Releases as ReleaseState } from '../../../core/services/releases';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 import { AuthRole, AuthService } from '../../../core/services/auth.service';
 import { SocialSignInService } from './social-sign-in.service';
 
@@ -16,6 +17,7 @@ import { SocialSignInService } from './social-sign-in.service';
   styles: `:host{display:none;min-width:0}:host(.available){display:block}.social-options{display:grid;gap:10px}button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--radius);background:var(--control-bg);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer}button:hover{border-color:var(--accent-strong)}button:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px}button:disabled{opacity:.6;cursor:wait}svg{height:22px;width:22px}.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin-top:6px}.divider:before,.divider:after{content:'';height:1px;flex:1;background:var(--line)}p{margin:0;color:var(--danger);font-size:13px}`,
 })
 export class SocialButtons {
+  protected readonly releases = inject(ReleaseState);
   @Input() role: AuthRole = 'student';
   @Input() disabled = false;
   @Input() startSignIn?: (provider: 'google' | 'apple') => Promise<void>;
@@ -23,10 +25,14 @@ export class SocialButtons {
   @Input() returnUrl: string | null = null;
   private readonly social = inject(SocialSignInService);
   private readonly auth = inject(AuthService);
-  protected readonly providers = signal({ google: false, apple: false });
+  private readonly configured = signal({ google: false, apple: false });
+  protected readonly providers = computed(() => ({
+    google: this.configured().google && this.releases.allowed('googleLogin'),
+    apple: this.configured().apple && this.releases.allowed('appleLogin')
+  }));
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  constructor() { this.social.providers().subscribe({ next: value => this.providers.set(value), error: () => undefined }); }
+  constructor() { this.social.providers().subscribe({ next: value => this.configured.set(value), error: () => undefined }); }
   protected async start(provider: 'google' | 'apple'): Promise<void> {
     if (this.busy() || this.disabled) return;
     this.busy.set(true); this.error.set('');

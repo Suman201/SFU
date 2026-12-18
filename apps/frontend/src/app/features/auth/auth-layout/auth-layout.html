@@ -17,9 +17,11 @@
       <li>Assignments and class materials</li>
       <li>Published class recordings</li>
     </ul>
+    @if (releases.allowed('teacherDiscovery')) {
     <a routerLink="/teachers"
       >Browse teachers <span aria-hidden="true">→</span></a
     >
+    }
   </aside>
   <section class="auth-card"><ng-content /></section>
 </main>

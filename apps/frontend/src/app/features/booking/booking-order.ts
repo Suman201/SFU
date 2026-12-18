@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import { Footer } from '../../shared/footer/footer';
   styleUrl: './booking.scss',
 })
 export class BookingOrderPage {
+  protected readonly releases = inject(ReleaseState);
   protected readonly auth = inject(AuthService);
   protected readonly money = inject(CurrencyService);
   protected readonly exact = formatMoneyWithCode;

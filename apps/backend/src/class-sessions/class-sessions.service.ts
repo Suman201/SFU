@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { matchingWhiteboardLine, normalizeWhiteboardSearch, Role } from '@native-sfu/contracts';
 import { SessionLifecycle } from './session-lifecycle';
 import { convertPresentation } from './board-conversion';
@@ -330,7 +331,8 @@ export class ClassSessionsService {
     @Optional() private readonly auditLogs?: AuditLogsService,
     @Optional() private readonly activity?: ClassSessionActivityService,
     @Optional() private readonly metrics?: MetricsService,
-    @Optional() @InjectModel(SupportRequestDocument.name) private readonly supportRequests?: Model<SupportRequestMongoDocument>
+    @Optional() @InjectModel(SupportRequestDocument.name) private readonly supportRequests?: Model<SupportRequestMongoDocument>,
+    private readonly releases?: ReleaseControls,
   ) {
     this.lifecycle = new SessionLifecycle(rooms, recordings, auditLogs, activity, metrics);
   }
@@ -1141,6 +1143,7 @@ export class ClassSessionsService {
       throw new BadRequestException('Completed or cancelled sessions cannot be started.');
     }
 
+    if (resolution.persisted?.status !== 'live') await this.releases?.require('liveClasses');
     if (resolution.persisted?.status === 'live') {
       const liveSettings = await this.resolvedLiveSettingsForResolution(resolution);
       const room = await this.rooms.ensureClassSessionRoom({

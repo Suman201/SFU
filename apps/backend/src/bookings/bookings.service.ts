@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { checkPriceCurrency, newPriceCurrency, teacherPricing } from '../currencies/teacher-pricing';
 import { needsBookingRefundReview } from './refund-review';
@@ -96,6 +97,7 @@ export class BookingsService {
     private readonly enrollmentService: StudentEnrollmentsService,
     private readonly finance: BookingFinanceService,
     private readonly audit: AuditLogsService,
+    private readonly releases?: ReleaseControls,
   ) {}
   get enabled(): boolean {
     return this.config.get<boolean>('BOOKINGS_ENABLED', false);
@@ -103,10 +105,12 @@ export class BookingsService {
   get noticeHours(): number {
     return this.config.get<number>('BOOKING_CANCELLATION_NOTICE_HOURS', 24);
   }
-  configuration() {
+  async configuration() {
+    const paused = (await this.releases?.snapshot())?.paused ?? [];
+    const enabled = this.enabled && !paused.includes('bookings');
     return {
-      enabled: this.enabled,
-      paymentsAvailable: this.enabled && this.gateway.enabled,
+      enabled,
+      paymentsAvailable: enabled && this.gateway.enabled && !paused.includes('payments'),
       chargeCurrencies: this.gateway.currencies,
       cancellationNoticeHours: this.noticeHours,
     };
@@ -150,7 +154,8 @@ export class BookingsService {
     if (!ids.length || ids.length > 12 || ids.some(id => !/^[a-f0-9]{24}$/i.test(id))) {
       throw new BadRequestException('Provide between 1 and 12 valid teacher IDs.');
     }
-    if (!this.enabled) return [];
+    const paused = (await this.releases?.snapshot())?.paused ?? [];
+    if (!this.enabled || paused.includes('bookings') || paused.includes('teacherDiscovery')) return [];
     const teachers = await this.users.find({
       _id: { $in: ids },
       roles: 'TEACHER',
@@ -186,7 +191,7 @@ export class BookingsService {
       const offer = slot && byId.get(slot.offerId);
       return {
         teacherId,
-        paymentsAvailable: this.gateway.enabled,
+        paymentsAvailable: this.gateway.enabled && !paused.includes('payments'),
         ...(slot && offer && offer.teacherId === teacherId ? {
           nextLesson: {
             offerId: offer._id,
@@ -201,6 +206,7 @@ export class BookingsService {
   }
 
   async catalogue(teacherId: string): Promise<BookingCatalogue> {
+    const release = await this.configuration();
     const teacher = await this.teacher(teacherId);
     const offers = await this.offers
       .find({ teacherId, 'value.active': true })
@@ -228,8 +234,8 @@ export class BookingsService {
       },
       offers: offers.map((o) => ({ id: o._id, ...o.value })),
       slots: slots.map((s) => this.slotView(s)),
-      bookingsAvailable: this.enabled,
-      paymentsAvailable: this.enabled && this.gateway.enabled,
+      bookingsAvailable: release.enabled,
+      paymentsAvailable: release.paymentsAvailable,
       cancellationNoticeHours: this.noticeHours,
     };
   }
@@ -255,7 +261,7 @@ export class BookingsService {
       .limit(500)
       .lean();
     return {
-      ...this.configuration(),
+      ...await this.configuration(),
       pricingCurrency: teacherPricing(this.config, teacher).currency,
       offers: offers.map((o) => ({ id: o._id, ...o.value })),
       slots: slots.map((s) => this.slotView(s)),
@@ -388,6 +394,7 @@ export class BookingsService {
     });
   }
   async batchCatalogue(id: string): Promise<BookingBatchCatalogue> {
+    const release = await this.configuration();
     const batch = await this.batches.findOne({
       _id: id,
       status: 'ACTIVE',
@@ -431,8 +438,8 @@ export class BookingsService {
       startsAt: next.toISOString(),
       endsAt: batch.endDate.toISOString(),
       placesAvailable,
-      bookingsAvailable: this.enabled,
-      paymentsAvailable: this.enabled && this.gateway.enabled,
+      bookingsAvailable: release.enabled,
+      paymentsAvailable: release.paymentsAvailable,
       cancellationNoticeHours: this.noticeHours,
     };
   }
@@ -475,6 +482,7 @@ export class BookingsService {
         'The price changed. Reload and review the current total.',
       );
     this.gateway.assertCurrency(currency, totals.totalMinor);
+    if (totals.totalMinor > 0) await this.releases?.require('payments');
     if (totals.totalMinor > 0 && !this.gateway.enabled)
       throw new ServiceUnavailableException(
         'Online payments are not configured.',

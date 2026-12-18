@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { FilterPopover } from '../../shared/workspace/filter-popover';
 import { ActivityChart } from '../../shared/workspace/activity-chart';
 import { ScrollReveal } from '../../shared/workspace/scroll-reveal';
@@ -69,6 +70,7 @@ interface NextBatchAction {
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TeacherDashboard {
+  protected readonly releases = inject(ReleaseState);
   protected readonly className = displayClassName;
   protected readonly money = inject(CurrencyService);
   private readonly account = inject(AccountApi);

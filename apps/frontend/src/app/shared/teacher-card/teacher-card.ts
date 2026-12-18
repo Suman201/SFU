@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { UiIcon } from '../ui-icon/ui-icon';
 import { ChangeDetectionStrategy, Component, Input, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -21,6 +22,7 @@ import { PromotionTrackingDirective } from '../promotions/promotion-tracking';
   },
 })
 export class TeacherCard {
+  protected readonly releases = inject(ReleaseState);
   @Input({ required: true }) teacher!: PublicTeacherListItem;
   @Input() timeZone?: string;
   @Input() preview?: TeacherBookingPreview;

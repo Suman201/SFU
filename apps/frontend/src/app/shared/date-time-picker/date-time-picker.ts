@@ -138,7 +138,7 @@ export class DateTimePicker {
     actions.append(clear, cancel, apply);
     dialog.append(mount, actions);
     // A nested date picker must not light-dismiss the surrounding filters.
-    (this.input.closest('[popover]') ?? doc.body).append(dialog);
+    (this.input.closest('[popover], dialog') ?? doc.body).append(dialog);
     this.draft = this.input.value;
     const update = (detail: WtsDateTimePickerEventDetail) => {
       this.draft = detail.value;

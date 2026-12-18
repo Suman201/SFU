@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { ProfileService } from '../../core/services/profile.service';
 import type {
@@ -25,7 +26,7 @@ import type {
       >Upload verification document<input
         type="file"
         accept="application/pdf,image/png,image/jpeg"
-        [disabled]="busy()"
+        [disabled]="busy() || !releases.allowed('teacherApplications')"
         (change)="upload($event)" /></label
     ><small
       >PDF, PNG or JPEG · Up to 10 MB. Unencrypted PDFs may contain up to 10
@@ -143,6 +144,7 @@ import type {
   ],
 })
 export class TutorVerification {
+  protected readonly releases = inject(ReleaseState);
   private readonly api = inject(ProfileService);
   readonly documents = input<TutorVerificationDocument[]>([]);
   readonly changed = output<void>();

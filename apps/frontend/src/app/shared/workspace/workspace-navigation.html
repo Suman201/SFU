@@ -32,7 +32,9 @@
   </div>
   <button class="workspace-tools icon-button" type="button" popovertarget="workspace-tools-panel" aria-label="Workspace controls"><sfu-ui-icon name="settings" /></button>
   <div #tools id="workspace-tools-panel" class="bar-actions" [attr.popover]="mobileTools() ? 'auto' : null">
+    @if (releases.allowed('currencies')) {
     <sfu-currency-selector />
+    }
     <button
       class="icon-button"
       type="button"

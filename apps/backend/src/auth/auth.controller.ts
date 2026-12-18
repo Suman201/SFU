@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -12,6 +13,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @RequireRelease('studentRegistration')
   @Post('register')
   @ApiOperation({ summary: 'Register a classroom user' })
   @ApiBody({ type: RegisterDto })

@@ -69,7 +69,7 @@
 
       <article class="panel-card" aria-labelledby="payout-title">
         <h2 id="payout-title">Withdraw earnings</h2>
-        @if (!summary()?.payoutsEnabled) {
+        @if (!releases.allowed('payouts') || !summary()?.payoutsEnabled) {
           <p class="notice attention">Payouts are not available yet. Your earnings are recorded and will be payable once payouts are switched on.</p>
         } @else if (!summary()?.payoutAccount?.connected) {
           <p>Connect a payout account with our payment provider to receive transfers to your bank. Bank details are stored by the provider, not by Sapiovian.</p>

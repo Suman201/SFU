@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { LessonSketch, type LessonScene } from '../landing/lesson-sketch';
 import { ResourceCatalogue } from '../content/resource-catalogue';
 import { API_BASE_URL } from '../../core/services/app-environment';
@@ -28,6 +29,7 @@ import { PublicPageMetadata } from '../content/public-page-metadata';
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class PublicCmsPage implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   protected mediaUrl(url: string): string { return url.startsWith('/api/v1/cms/media/') ? API_BASE_URL + url.slice('/api/v1'.length) : url; }
 
   private readonly destroyRef = inject(DestroyRef);
@@ -166,7 +168,16 @@ export class PublicCmsPage implements OnInit {
   }
 
   protected actions() {
-    return this.page() ? [] : this.fallback().actions ?? [];
+    return this.page() ? [] : (this.fallback().actions ?? []).filter(link => this.showLink(link.url));
+  }
+
+  protected showLink(url: string): boolean {
+    const path = url.split(/[?#]/, 1)[0] ?? '';
+    if (/^\/(teachers|subjects|locations)(\/|$)/.test(path)) return this.releases.allowed('teacherDiscovery');
+    if (path === '/register') return this.releases.allowed('studentRegistration');
+    if (path === '/whiteboard') return this.releases.allowed('whiteboard');
+    if (path === '/download') return this.releases.allowed('desktopDownloads');
+    return true;
   }
 
   protected sections(): CmsPageBlock[] {

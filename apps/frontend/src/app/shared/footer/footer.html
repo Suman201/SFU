@@ -9,21 +9,27 @@
     </section>
     <nav aria-label="Learn">
       <h2>Learn</h2>
+      @if (releases.allowed('teacherDiscovery')) {
       <a routerLink="/teachers">Find a teacher</a>
       <a routerLink="/subjects">Subjects</a>
       <a routerLink="/locations">Locations</a>
+      }
       <a routerLink="/student/explore">Explore classes</a>
       <a routerLink="/resources">Learning resources</a>
       <a routerLink="/student/dashboard">My learning</a>
+      @if (releases.allowed('studentRegistration')) {
       <a routerLink="/register">Create an account</a>
+      }
     </nav>
     <nav aria-label="Platform">
       <h2>Platform</h2>
       <a routerLink="/how-it-works">How it works</a>
       <a routerLink="/pricing">Pricing and billing</a>
       <a routerLink="/classroom">Inside the classroom</a>
-      <a routerLink="/whiteboard">Try the whiteboard</a>
+      @if (releases.allowed('whiteboard')) { <a routerLink="/whiteboard">Try the whiteboard</a> }
+      @if (releases.allowed('desktopDownloads')) {
       <a routerLink="/download">Download desktop app</a>
+      }
     </nav>
     <nav aria-label="Teach">
       <h2>Teach</h2>

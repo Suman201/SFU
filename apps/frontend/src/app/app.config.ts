@@ -1,3 +1,4 @@
+import { Releases } from './core/services/releases';
 import { publicTransfer } from './core/services/public-transfer';
 import { appErrorModule } from './core/services/error-module';
 import { errorInterceptor } from '@sapiovian/error-ui';
@@ -24,6 +25,7 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideAnimationsAsync(),
     provideHttpClient(withXhr(), withInterceptors([errorInterceptor, authInterceptor, publicTransfer])),
+    provideAppInitializer(() => inject(Releases).initialize()),
     provideAppInitializer(() => inject(ViewportScroller).setOffset([0, 96])),
     provideRouter(
       routes,

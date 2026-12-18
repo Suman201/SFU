@@ -1,5 +1,6 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { BrandLogo } from '../brand-mark/brand-logo';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { inject, ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -12,6 +13,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Footer {
+  protected readonly releases = inject(ReleaseState);
   readonly appearance = input<'default' | 'editorial'>('editorial');
   readonly compact = input(false);
   protected readonly year = new Date().getFullYear();

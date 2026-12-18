@@ -10,7 +10,7 @@
       <a class="dashboard-link" [routerLink]="desktop?'/desktop/calendar':'/calendar'">Class calendar</a>
       @if(!desktop){
       @if(scoped()){<a class="dashboard-link" routerLink="/student/explore">Show all classes</a>}
-      <a class="dashboard-link" routerLink="/teachers">Browse teachers</a>
+      @if (releases.allowed('teacherDiscovery')) { <a class="dashboard-link" routerLink="/teachers">Browse teachers</a> }
       <a class="dashboard-link" routerLink="/student/dashboard">My learning · {{ enrolledCount() }}</a>
       }
     </div>
@@ -59,7 +59,7 @@
 
           @if (batch.subject && batch.subject !== 'General course') { <p class="subject">{{ batch.subject }}</p> }
 
-          <a class="teacher-row" [routerLink]="['/teachers', batch.teacherId]">
+          <a class="teacher-row" [routerLink]="releases.allowed('teacherDiscovery') ? ['/teachers', batch.teacherId] : null">
             <span>{{ batch.teacherName[0] }}</span>
             <div>
               <strong>{{ batch.teacherName }}</strong>
@@ -83,6 +83,9 @@
             <span>{{ seatsLabel(batch) }}</span>
             @if (isEnrolled(batch)) {
               <a [routerLink]="desktop?'/desktop/calendar':'/calendar'">Enrolled · View calendar</a>
+            } @else if ((batch.paymentRequired || (batch.feeMinor ?? 0) > 0 || batch.feeAmount > 0) &&
+              (!releases.allowed('payments') || (!batch.paymentRequired && !releases.allowed('bookings')))) {
+              <span>Paid enrollment paused</span>
             } @else {
               <button type="button" class="primary" [disabled]="isEnrollmentPending(batch)" (click)="enroll(batch)">
                 {{ actionLabel(batch) }}
@@ -112,7 +115,7 @@
             <a class="ui-button primary" routerLink="/desktop/calendar">View your calendar</a>
           } @else {
             <p>Group enrollment is closed right now. You can still compare teachers and look for individual lessons.</p>
-            <a class="ui-button primary" routerLink="/teachers">Find a teacher</a>
+            @if (releases.allowed('teacherDiscovery')) { <a class="ui-button primary" routerLink="/teachers">Find a teacher</a> }
           }
         </div>
       </div>

@@ -1,6 +1,8 @@
 <sfu-header />
 <main id="main-content" class="public-page booking-page site-page discovery-page">
-  <a class="back-link" routerLink="/teachers"><sfu-ui-icon name="arrow-left" /> Find a teacher</a>
+  @if (releases.allowed('teacherDiscovery')) {
+    <a class="back-link" routerLink="/teachers"><sfu-ui-icon name="arrow-left" /> Find a teacher</a>
+  }
   @if(loading()){
   <p role="status">Loading available lessons…</p>
   } @if(error()){
@@ -9,8 +11,13 @@
   <section class="empty panel">
     <p class="eyebrow">PERSONAL LEARNING</p>
     <h1>Find your next lesson.</h1>
-    <p>Choose a teacher to see their lessons and available times.</p>
-    <a class="primary" routerLink="/teachers">Find a teacher →</a>
+    @if (releases.allowed('teacherDiscovery')) {
+      <p>Choose a teacher to see their lessons and available times.</p>
+      <a class="primary" routerLink="/teachers">Find a teacher →</a>
+    } @else {
+      <p>Teacher discovery is temporarily paused. Your existing bookings are still available.</p>
+      <a class="primary" routerLink="/bookings">My bookings →</a>
+    }
   </section>
   } @if(catalogue() || batch()){
   <header class="page-heading">

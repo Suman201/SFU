@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { ClientSession } from 'mongoose';
 import { BookingFinanceService } from './booking-finance.service';
 import { TeacherFinanceTransactions } from './teacher-finance-transactions.service';
@@ -57,6 +58,7 @@ export class PayoutsService {
     private readonly config: ConfigService,
     private readonly financeTransactions: TeacherFinanceTransactions,
     private readonly bookingFinance: BookingFinanceService,
+    private readonly releases?: ReleaseControls,
   ) {}
 
   private webUrl(): string {
@@ -101,7 +103,8 @@ export class PayoutsService {
       minimumPayoutMinor: settings.minimumPayoutMinor,
       defaultCurrency: settings.defaultCurrency,
       payoutAccount: account,
-      payoutsEnabled: Boolean(this.config.get<boolean>('payments.enabled', false)) && this.gateway.payoutsSupported,
+      payoutsEnabled: Boolean(this.config.get<boolean>('payments.enabled', false)) && this.gateway.payoutsSupported &&
+        !(await this.releases?.snapshot())?.paused.includes('payouts'),
     };
   }
 

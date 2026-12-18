@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { SessionRecordingEvents, type RecordingEventListener } from './session-recording-events';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -89,7 +90,8 @@ export class RecordingsService {
     private readonly studentEnrollments: StudentEnrollmentsService,
     @Optional() private readonly auditLogs?: AuditLogsService,
     @Optional() activity?: ClassSessionActivityService,
-    @Optional() metrics?: MetricsService
+    @Optional() metrics?: MetricsService,
+    private readonly releases?: ReleaseControls,
   ) {
     this.recordingEvents = new SessionRecordingEvents(platformEvents, doc => this.toRecording(doc), activity, metrics);
   }
@@ -182,6 +184,7 @@ export class RecordingsService {
   }
 
   async startClassSessionRecording(context: ClassSessionRecordingContext): Promise<Recording> {
+    await this.releases?.require('recordings');
     const { session, batch, actor } = context;
     this.assertCanManageBatch(batch, actor);
     if (session.status !== 'live') {

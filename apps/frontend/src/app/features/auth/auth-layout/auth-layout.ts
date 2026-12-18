@@ -1,5 +1,6 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { LessonSketch } from '../../landing/lesson-sketch';
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { inject, ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthRole } from '../../../core/services/auth.service';
 import { Footer } from '../../../shared/footer/footer';
@@ -14,6 +15,7 @@ import { Header } from '../../../shared/header/header';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AuthLayout {
+  protected readonly releases = inject(ReleaseState);
   @Input({ required: true }) role!: AuthRole;
   @Input({ required: true }) title!: string;
   @Input() subtitle = '';

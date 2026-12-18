@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { FilterPopover } from '../../../shared/workspace/filter-popover';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
 import { DatePipe } from '@angular/common';
@@ -53,6 +54,7 @@ const ENTRY_LABELS: Record<LedgerEntryType, string> = {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class TeacherEarnings implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   private readonly api = inject(PaymentsApi);
   private readonly route = inject(ActivatedRoute);
 

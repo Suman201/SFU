@@ -1,3 +1,4 @@
+import { ReleaseControlsModule } from './release-controls/release-controls.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { BillingModule } from './billing/billing.module';
 import { AccountModule } from './account/account.module';
@@ -136,6 +137,7 @@ import { UsersModule } from './users/users.module';
     PromotionsModule,
     DatabaseModule,
     AdminStaffModule,
+    ReleaseControlsModule,
     AdminWhiteboardsModule,
     CurrenciesModule,
     BookingsModule,

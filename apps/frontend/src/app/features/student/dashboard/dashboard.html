@@ -17,7 +17,7 @@
         <h2 id="welcome-title">No classes yet</h2>
         <p>Choose a teacher for one-to-one lessons or join a group class. Your next lesson and materials will appear here.</p>
         <div class="welcome-actions">
-          <a class="ui-button primary" routerLink="/teachers">Find a teacher <sfu-ui-icon name="arrow-right" /></a>
+          @if (releases.allowed('teacherDiscovery')) { <a class="ui-button primary" routerLink="/teachers">Find a teacher <sfu-ui-icon name="arrow-right" /></a> }
           <a class="ui-button" routerLink="/student/explore">Explore classes</a>
         </div>
       </div>
@@ -88,18 +88,18 @@
               ? "Retry the affected class below or check your calendar."
               : activeEnrolledBatches().length
                 ? "Your teacher has not published an upcoming session. Explore your materials while you wait."
-                : "Find a teacher or explore the classes that fit your goals."
+                : "Explore the classes that fit your goals."
           }}
         </p>
         <a
           class="ui-button primary"
           [routerLink]="
-            activeEnrolledBatches().length ? '/class-library' : '/teachers'
+            activeEnrolledBatches().length ? '/class-library' : releases.allowed('teacherDiscovery') ? '/teachers' : '/student/explore'
           "
           >{{
             activeEnrolledBatches().length
               ? "Open your library"
-              : "Find a teacher"
+              : releases.allowed('teacherDiscovery') ? "Find a teacher" : "Explore classes"
           }}
           <sfu-ui-icon name="arrow-right"
         /></a>
@@ -165,7 +165,7 @@
               <div>
                 <strong>{{ batch.title }}</strong>
                 <small>
-                  <a [routerLink]="['/teachers', batch.teacherId]">{{
+                  <a [routerLink]="releases.allowed('teacherDiscovery') ? ['/teachers', batch.teacherId] : null">{{
                     batch.teacherName
                   }}</a>
                   @if (batch.subject && batch.subject !== batch.title) { · {{ batch.subject }} }
@@ -203,7 +203,7 @@
                     classOpenLoadingId() === batch.id ? "Joining..." : "Join"
                   }}
                 </button>
-              } @else if (!currentSessionLoading(batch) && currentSession(batch)?.status !== 'scheduled') {
+              } @else if (releases.allowed('teacherDiscovery') && !currentSessionLoading(batch) && currentSession(batch)?.status !== 'scheduled') {
                 <a class="button" [routerLink]="['/teachers', batch.teacherId]"
                   >View details</a
                 >

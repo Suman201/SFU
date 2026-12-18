@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import {
   Body,
   Controller,
@@ -519,6 +520,7 @@ export class ClassSessionsController {
     return this.classSessions.getWhiteboardMemory(sessionId, batchId, user);
   }
 
+  @RequireRelease('whiteboard')
   @Put(':sessionId/whiteboard')
   @Roles('TEACHER', 'ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Save persisted class session whiteboard memory' })
@@ -530,6 +532,7 @@ export class ClassSessionsController {
     return this.classSessions.saveWhiteboardMemory(sessionId, body.batchId, user, body);
   }
 
+  @RequireRelease('whiteboard')
   @Post(':sessionId/whiteboard/checkpoints')
   @Roles('TEACHER', 'ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Create a class session whiteboard checkpoint' })
@@ -552,6 +555,7 @@ export class ClassSessionsController {
     return this.classSessions.listWhiteboardVersions(sessionId, batchId, user);
   }
 
+  @RequireRelease('whiteboard')
   @Post(':sessionId/whiteboard/versions/:versionId/restore')
   @Roles('TEACHER', 'ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Restore a class session whiteboard version' })
@@ -575,6 +579,7 @@ export class ClassSessionsController {
     return this.classSessions.listPreviousWhiteboardMemories(sessionId, batchId, user);
   }
 
+  @RequireRelease('whiteboard')
   @Post(':sessionId/whiteboard/previous/restore')
   @Roles('TEACHER', 'ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Restore a previous class session whiteboard into this session' })
@@ -586,6 +591,7 @@ export class ClassSessionsController {
     return this.classSessions.restorePreviousWhiteboardMemory(sessionId, body.batchId, user, body);
   }
 
+  @RequireRelease('whiteboard')
   @Post(':sessionId/whiteboard/restore-previous')
   @Roles('TEACHER', 'ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Restore a previous class session whiteboard into this session' })
@@ -597,6 +603,7 @@ export class ClassSessionsController {
     return this.classSessions.restorePreviousWhiteboardMemory(sessionId, body.batchId, user, body);
   }
 
+  @RequireRelease('whiteboard')
   @Post(':sessionId/whiteboard/presentation')
   @Roles('TEACHER')
   @ApiOperation({ summary: 'Convert a PowerPoint presentation to static classroom slides' })
@@ -722,6 +729,7 @@ export class ClassSessionsController {
     return download.content;
   }
 
+  @RequireRelease('recordings')
   @Post(':sessionId/recording/start')
   @Roles('TEACHER', 'ADMIN', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Start server-side recording for a live class session' })

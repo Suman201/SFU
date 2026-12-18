@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import {
   BadRequestException,
   ConflictException,
@@ -113,6 +114,7 @@ export class PaymentsService {
     private readonly email: EmailNotificationService,
     private readonly audit: AuditLogsService,
     private readonly config: ConfigService,
+    private readonly releases?: ReleaseControls,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -134,7 +136,7 @@ export class PaymentsService {
   async status(): Promise<PaymentGatewayStatus> {
     const settings = await this.settings.get();
     return {
-      enabled: this.enabled(),
+      enabled: this.enabled() && !(await this.releases?.snapshot())?.paused.includes('payments'),
       gateway: this.gateway.id,
       testMode: this.gateway.testMode,
       currencies: settings.enabledCurrencies.filter((currency) => this.gateway.supportsCurrency(currency)),

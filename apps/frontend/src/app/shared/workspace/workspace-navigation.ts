@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -43,6 +44,7 @@ type NavItem = {
   styleUrl: './workspace-navigation.scss',
 })
 export class WorkspaceNavigation {
+  protected readonly releases = inject(ReleaseState);
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly workspace = inject(WorkspaceService);
@@ -141,7 +143,7 @@ export class WorkspaceNavigation {
               },
             ]
           : [
-              { label: 'Find a teacher', path: '/teachers', icon: 'search' },
+              ...(this.releases.allowed('teacherDiscovery') ? [{ label: 'Find a teacher', path: '/teachers', icon: 'search' as const }] : []),
               {
                 label: 'Explore classes',
                 path: '/student/explore',

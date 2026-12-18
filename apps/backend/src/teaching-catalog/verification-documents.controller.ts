@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import {
   Controller,
   Delete,
@@ -56,6 +57,7 @@ async function download(
 @Roles('TEACHER')
 export class TutorVerificationDocumentsController {
   constructor(private readonly documents: VerificationDocumentsService) {}
+  @RequireRelease('teacherApplications')
   @Post(':kind')
   @UseInterceptors(
     FileInterceptor('file', {

@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import {
   Controller,
   Delete,
@@ -57,6 +58,7 @@ async function streamVideo(
 @Roles('TEACHER')
 export class TutorIntroVideoController {
   constructor(private readonly videos: IntroVideoService) {}
+  @RequireRelease('teacherApplications')
   @Post()
   @UseInterceptors(
     FileInterceptor('file', {
@@ -93,6 +95,7 @@ export class AdminTutorIntroVideoController {
 @Controller('teachers')
 export class PublicTutorIntroVideoController {
   constructor(private readonly videos: IntroVideoService) {}
+  @RequireRelease('teacherDiscovery')
   @Get(':id/introduction-video') read(
     @Param('id') id: string,
     @Headers('range') range: string | undefined,

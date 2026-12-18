@@ -1,5 +1,6 @@
+import { ReleaseControls } from '../src/release-controls/release-controls.service';
 import { RecordingsService } from '../src/recordings/recordings.service';
-import { type INestApplication } from '@nestjs/common';
+import { ServiceUnavailableException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Role } from '@native-sfu/contracts';
 import { type AddressInfo } from 'node:net';
@@ -13,7 +14,9 @@ describe('RoomsGateway Socket.IO ack integration (e2e)', () => {
   let app: INestApplication;
   let socket: Socket;
 
+  const release = { requireBoard: jest.fn(async () => { throw new ServiceUnavailableException('Live whiteboard is temporarily paused.'); }) };
   const rooms = {
+    sendWhiteboardCommand: jest.fn(),
     onRoomClosed: jest.fn(() => jest.fn()),
     onChatReadReceipt: jest.fn(() => jest.fn()),
     onClassSessionLifecycleEvent: jest.fn(() => jest.fn()),
@@ -64,6 +67,7 @@ describe('RoomsGateway Socket.IO ack integration (e2e)', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         RoomsGateway,
+        { provide: ReleaseControls, useValue: release },
         { provide: RecordingsService, useValue: { onClassSessionRecordingEvent: jest.fn(() => jest.fn()) } },
         { provide: RoomsService, useValue: rooms },
         { provide: AuthService, useValue: auth },
@@ -129,6 +133,14 @@ describe('RoomsGateway Socket.IO ack integration (e2e)', () => {
     expect(typeof socketId).toBe('string');
     expect(request.name).toBe('Release Gate Ack Validation');
     expect(request.maxParticipants).toBe(4);
+  });
+
+  it('rejects whiteboard edits while the feature is paused without disconnecting the room', async () => {
+    const response = await socket.timeout(5000).emitWithAck('whiteboard:command', { roomId: 'room-1' });
+    expect(response.ok).toBe(false);
+    expect(release.requireBoard).toHaveBeenCalled();
+    expect(rooms.sendWhiteboardCommand).not.toHaveBeenCalled();
+    expect(socket.connected).toBe(true);
   });
 
   it('returns an acknowledgement payload for room:get-quality-summary', async () => {

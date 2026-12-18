@@ -24,10 +24,11 @@
         <div class="split">
           <section>
             <h3>Check a solution</h3>
+            @if (!releases.allowed('whiteboardAI') || !releases.allowed('whiteboard')) { <p role="status">The lesson assistant is paused.</p> }
             <p>Use arithmetic or a linear equation in x for an exact check. The assistant can also explain other problems.</p>
             <label>Problem<textarea rows="4" [(ngModel)]="problem" (ngModelChange)="clearResult()" [disabled]="busy()" maxlength="650" placeholder="2x + 6 = 14"></textarea></label>
             <label>Proposed answer (optional)<input [(ngModel)]="proposed" (ngModelChange)="clearResult()" [disabled]="busy()" maxlength="180" placeholder="x = 4" /></label>
-            <button type="button" class="primary" [disabled]="busy() || !problem.trim()" (click)="generate('math')">Check and explain</button>
+            <button type="button" class="primary" [disabled]="busy() || !problem.trim() || !releases.allowed('whiteboardAI') || !releases.allowed('whiteboard')" (click)="generate('math')">Check and explain</button>
             <p>The assistant receives the problem, your proposed answer and the local check. Review the draft before sharing.</p>
           </section>
           <section>
@@ -117,7 +118,7 @@
                 </div>
               }
             } @else if (liveQuiz.open && !liveQuiz.submitted) {
-              <button class="primary" type="button" [disabled]="busy() || !completeAnswers()" (click)="submitQuiz(liveQuiz)">Submit answers</button>
+              <button class="primary" type="button" [disabled]="busy() || !completeAnswers() || !releases.allowed('whiteboard')" (click)="submitQuiz(liveQuiz)">Submit answers</button>
             }
           } @else if (!teacher()) {
             <div class="empty"><h3>Waiting for a quiz</h3><p>Questions appear here when your teacher publishes them.</p>
@@ -125,13 +126,14 @@
           }
           @if (teacher() && !quiz()?.open) {
             <h3>Create a quiz</h3>
+            @if (!releases.allowed('whiteboardAI') || !releases.allowed('whiteboard')) { <p role="status">The lesson assistant is paused.</p> }
             <p>Review the text from this slide. Only the text below goes to the configured assistant.</p>
             <label>Lesson text<textarea [(ngModel)]="notes" maxlength="5000" rows="4" [disabled]="busy()" placeholder="Add lesson notes or a worked example."></textarea></label>
             <div class="row">
               <select [(ngModel)]="count" aria-label="Question count">
                 @for (n of [1,2,3,4,5]; track n) { <option [ngValue]="n">{{ n === 1 ? '1 question' : n + ' questions' }}</option> }
               </select>
-              <button type="button" class="primary" (click)="generate('quiz')" [disabled]="busy() || !notes.trim()">Generate quiz</button>
+              <button type="button" class="primary" (click)="generate('quiz')" [disabled]="busy() || !notes.trim() || !releases.allowed('whiteboardAI') || !releases.allowed('whiteboard')">Generate quiz</button>
             </div>
             @if (questions.length) {
               <p role="status">{{ draft()?.source === 'model' ? 'AI draft' : 'Local practice draft' }} · Review the questions and answer key before publishing.</p>
@@ -142,7 +144,7 @@
                 </div>
               }
               @if (live()) {
-                <button type="button" class="primary" [disabled]="busy()" (click)="publish()">Publish quiz</button>
+                <button type="button" class="primary" [disabled]="busy() || !releases.allowed('whiteboard')" (click)="publish()">Publish quiz</button>
               } @else { <p>Join the live class to publish. Drafts are temporary.</p> }
             }
           }

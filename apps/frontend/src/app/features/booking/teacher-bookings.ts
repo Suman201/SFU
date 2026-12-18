@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { PriceUnit } from '../../shared/workspace/price-unit';
 import { DateTimePicker } from '../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../shared/table-scroll/table-scroll';
@@ -29,6 +30,7 @@ import { Footer } from '../../shared/footer/footer';
   styleUrl: './booking.scss',
 })
 export class TeacherBookings {
+  protected readonly releases = inject(ReleaseState);
   protected readonly timeZoneOptions = timeZoneOptions;
   private readonly api = inject(BookingsApi);
   private readonly destroy = inject(DestroyRef);

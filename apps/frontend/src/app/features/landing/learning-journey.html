@@ -79,4 +79,4 @@ while (count &lt; 3) {{ '{' }}
     </div>
   </div>
 </div>
-<div class="lesson-footnote"><span>Video, a shared whiteboard and lesson resources in one classroom.</span><a routerLink="/whiteboard">Try the whiteboard <sfu-ui-icon name="external" /></a></div>
+<div class="lesson-footnote"><span>Video, a shared whiteboard and lesson resources in one classroom.</span>@if (releases.allowed('whiteboard')) { <a routerLink="/whiteboard">Try the whiteboard <sfu-ui-icon name="external" /></a> }</div>

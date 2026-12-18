@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import {
   ChangeDetectionStrategy,
@@ -40,6 +41,7 @@ import { HeroClassroom } from './hero-classroom';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Landing implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   private readonly destroyRef = inject(DestroyRef);
   private readonly metadata = inject(PublicPageMetadata);
   private readonly profiles = inject(ProfileService);
@@ -111,7 +113,7 @@ export class Landing implements OnInit {
   ];
   ngOnInit(): void {
     this.updateMetadata();
-    this.loadTeachers();
+    if (this.releases.allowed('teacherDiscovery')) this.loadTeachers();
     this.cms
       .getPublishedPage('home', 'en', true)
       .pipe(takeUntilDestroyed(this.destroyRef))

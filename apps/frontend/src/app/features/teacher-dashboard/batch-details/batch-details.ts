@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { FilterPopover } from '../../../shared/workspace/filter-popover';
 import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { TableScroll } from '../../../shared/table-scroll/table-scroll';
@@ -265,6 +266,7 @@ const EMPTY_LIVE_SETTINGS_FORM: LiveSettingsForm = {
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class BatchDetails {
+  protected readonly releases = inject(ReleaseState);
   protected readonly className = displayClassName;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -842,7 +844,7 @@ export class BatchDetails {
     }
 
     if (session.status === 'scheduled') {
-      actions.push({ label: 'Start session', handler: async (session) => {
+      if (this.releases.allowed('liveClasses')) actions.push({ label: 'Start session', handler: async (session) => {
         await this.startSession(session);
         this.closeSessionMenu();
       }});

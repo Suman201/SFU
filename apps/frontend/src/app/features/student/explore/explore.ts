@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { LessonSketch } from '../../../shared/workspace/lesson-sketch';
 import { isDesktopSession } from '../../../core/services/desktop-bridge';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -18,6 +19,7 @@ import { StudentEnrollmentStore, type StudentBatch } from '../student-enrollment
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class StudentExplore implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   protected readonly desktop = isDesktopSession();
   protected readonly enrollment = inject(StudentEnrollmentStore);
   private readonly route = inject(ActivatedRoute);

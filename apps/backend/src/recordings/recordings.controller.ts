@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Recording, RecordingPlaybackProgress, RecordingPlaybackProgressUpdateRequest, RecordingScope } from '@native-sfu/contracts';
@@ -12,6 +13,7 @@ import { RecordingsService } from './recordings.service';
 export class RecordingsController {
   constructor(private readonly recordings: RecordingsService) {}
 
+  @RequireRelease('recordings')
   @Post('start')
   start(@CurrentUser() user: AuthenticatedUser, @Body() body: { roomId: string; scope: RecordingScope; participantId?: string }): Promise<Recording> {
     return this.recordings.start(user.sub, body.roomId, body.scope, body.participantId);

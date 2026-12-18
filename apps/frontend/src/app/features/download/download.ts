@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { PublicPageMetadata } from '../content/public-page-metadata';
 import { LessonSketch } from '../landing/lesson-sketch';
 import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
@@ -11,6 +12,7 @@ import { API_BASE_URL } from '../../core/services/app-environment';
 @Component({
   providers: [PublicPageMetadata], standalone: true, selector: 'sfu-download', imports: [LessonSketch, Header, Footer, DatePipe], templateUrl: './download.html', styleUrl: './download.scss' })
 export class DesktopDownloadPage implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   private readonly metadata = inject(PublicPageMetadata);
   private readonly http = inject(HttpClient); private readonly destroy = inject(DestroyRef);
   protected readonly release = signal<DesktopReleaseCatalogue | null>(null); protected readonly loading = signal(true); protected readonly error = signal(''); protected readonly notice = signal('');

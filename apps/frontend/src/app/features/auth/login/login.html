@@ -58,7 +58,7 @@
     }
 
     <p class="secondary-link">
-      @if(expectedRole === 'teacher'){New to teaching here? <a routerLink="/for-teachers">Teach on Sapiovian</a>}@else{New here? <a routerLink="/register">Create a student account</a>}
+      @if(expectedRole === 'teacher'){New to teaching here? <a routerLink="/for-teachers">Teach on Sapiovian</a>}@else if(releases.allowed('studentRegistration')){New here? <a routerLink="/register">Create a student account</a>}
     </p>
   </form>
 </sfu-auth-layout>

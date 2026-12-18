@@ -107,6 +107,7 @@
     "test:finance:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.finance.config.ts",
     "setup:account-settings": "node scripts/setup-account-settings.cjs",
     "seo:monitor": "node scripts/seo-monitor.mjs",
+    "test:releases": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.releases.config.ts",
     "test:seo:monitor": "node --test tests/operations/seo-monitor.test.mjs",
     "test:seo": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.seo.config.ts",
     "test:account:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.account.config.ts",

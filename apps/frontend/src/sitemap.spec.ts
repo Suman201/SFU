@@ -63,6 +63,15 @@ describe('Public URLs', () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  it('omits directory hubs, profiles and guides during a discovery pause', async () => {
+    spyOn(globalThis, 'fetch').and.callFake(async input => String(input).includes('/cms/pages')
+      ? Response.json({page: 1, limit: 100, total: 0, items: []})
+      : Response.json({ids: [], next: null, guides: [], discoveryPaused: true}));
+    const xml = await createSitemap(site, 'https://api.example')('/sitemap.xml');
+    expect(xml).not.toMatch(/\/(teachers|subjects|locations)(\/|<)/);
+    expect(xml).toContain(site + '/resources');
+  });
+
   it('splits large directories into discoverable sitemap files', async () => {
     let count = 0;
     spyOn(window, 'fetch').and.callFake(async input => {

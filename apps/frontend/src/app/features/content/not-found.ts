@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Header } from '../../shared/header/header';
@@ -18,7 +19,7 @@ import { PublicPageMetadata } from './public-page-metadata';
         <p>The link may be out of date. Check the address or use one of these links to continue.</p>
         <nav aria-label="Continue exploring">
           <a class="home" routerLink="/">Go to homepage</a>
-          <a routerLink="/teachers">Find a teacher</a>
+          @if (releases.allowed('teacherDiscovery')) { <a routerLink="/teachers">Find a teacher</a> }
           <a routerLink="/help">Visit the help center</a>
         </nav>
       </section>
@@ -40,5 +41,6 @@ import { PublicPageMetadata } from './public-page-metadata';
   `],
 })
 export class NotFoundPage {
+  protected readonly releases = inject(ReleaseState);
   constructor() { inject(PublicPageMetadata).unavailable(404); }
 }

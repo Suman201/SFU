@@ -55,7 +55,7 @@
   </main>
 } @else {
 @if (privatePreparation() && !sessionLive()) {
-  <div class="lesson-recovery-notice" role="status"><span>Private preparation · Students cannot see this board until you start the class.</span><button class="button primary" type="button" (click)="openPreflight()">Start class</button></div>
+  <div class="lesson-recovery-notice" role="status"><span>Private preparation · Students cannot see this board until you start the class.</span><button class="button primary" type="button" [disabled]="!releases.allowed('liveClasses')" (click)="openPreflight()">{{ releases.allowed('liveClasses') ? 'Start class' : 'Class starts paused' }}</button></div>
 }
 @if (boardLoadFailed() && roomJoined() && sessionLive()) {
   <div class="board-retry" role="status">
@@ -474,6 +474,7 @@
       (collapsedChange)="tools.close()"
     />
   </sfu-classroom-tools>
+  @if (!releases.allowed('whiteboard')) { <p class="lesson-recovery-notice" role="status">Whiteboard editing is paused. You can still share your screen.</p> }
   <section class="teacher-board-workspace" aria-label="Whiteboard workspace">
     <div class="teacher-board-content">
     <sfu-whiteboard #lessonBoard studioRole="teacher"
@@ -482,7 +483,7 @@
       (workspaceRequested)="lessonWorkspace.open($event, lessonBoard.exportBoardState())"
       [convertDeck]="convertDeck" [style.visibility]="presentedDeviceProducer() ? 'hidden' : 'visible'" [attr.inert]="presentedDeviceProducer() ? '' : null"
     [cursors]="studentCursors()"
-    [readOnly]="presentedDeviceProducer() !== null || (!sessionLive() && !privatePreparation()) || ending() || whiteboardMemoryBusy() || boardLoadFailed() || whiteboardMemorySaveState() === 'loading'"
+    [readOnly]="!releases.allowed('whiteboard') || presentedDeviceProducer() !== null || (!sessionLive() && !privatePreparation()) || ending() || whiteboardMemoryBusy() || boardLoadFailed() || whiteboardMemorySaveState() === 'loading'"
     [shareStudyPack]="sessionLive() && teacherCanUploadMaterials() ? shareStudyPack : null"
     [allowPresentationMode]="true"
     [allowSubjectTemplates]="true"
@@ -722,7 +723,7 @@
         role="menuitem"
         class="media-menu-item share-whiteboard"
         [class.active]="whiteboardSharing()"
-        [disabled]="!roomJoined() || mediaBusy() || (!whiteboardSharing() && !whiteboardSharingEnabled())"
+        [disabled]="!roomJoined() || mediaBusy() || (!whiteboardSharing() && (!releases.allowed('whiteboard') || !whiteboardSharingEnabled()))"
         (click)="closeMediaMenu(); toggleWhiteboardShare()"
       >
         <span class="media-menu-icon board-menu-icon" aria-hidden="true"></span>
@@ -734,6 +735,7 @@
           <span>Share whiteboard</span>
         }
       </button>
+      @if (releases.allowed('recordings') || recordingActive()) {
       <button
         type="button"
         role="menuitem"
@@ -745,6 +747,7 @@
         <span class="media-menu-icon recording-menu-icon" aria-hidden="true"></span>
         <span>{{ recordingControlLabel() }}</span>
       </button>
+      }
       <span class="media-menu-divider" aria-hidden="true"></span>
       <span class="media-menu-group-label">Moderation</span>
       <button

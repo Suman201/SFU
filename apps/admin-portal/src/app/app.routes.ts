@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'errors', loadComponent: () => import('./features/errors/errors').then(m => m.ErrorsAdmin) },
       { path: 'whiteboards', loadComponent: () => import('./features/whiteboards/whiteboards').then(route => route.AdminWhiteboards) },
       { path: 'whiteboards/:sessionId', loadComponent: () => import('./features/whiteboards/whiteboards').then(route => route.AdminWhiteboards) },
+      { path: 'releases', loadComponent: () => import('./features/releases/releases').then(route => route.Releases) },
       { path: 'staff', loadComponent: () => import('./features/staff/staff').then(route => route.AdminStaff) },
       { path: 'finance', loadComponent: () => import('./features/finance/finance').then(route => route.AdminFinance) },
       { path: 'bookings', loadComponent: () => import('./features/bookings/bookings').then(route => route.AdminBookings) },

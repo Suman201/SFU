@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { MARKET_GUIDES, SUBJECT_GUIDES } from '@native-sfu/contracts';
 import { guideFilter } from './teacher-guides';
 import { PromotionAnalyticsService } from '../promotions/promotion-analytics.service';
@@ -288,7 +289,8 @@ export class ProfilesService {
     @Optional() private readonly auditLogs?: AuditLogsService,
     @Optional() private readonly catalog?: TeachingCatalogService,
     @Optional() private readonly introVideos?: IntroVideoService,
-    @Optional() private readonly promotionAnalytics?: PromotionAnalyticsService
+    @Optional() private readonly promotionAnalytics?: PromotionAnalyticsService,
+    private readonly releases?: ReleaseControls,
   ) {}
 
   async getMyProfile(user: AuthenticatedUser): Promise<ProfileUser> {
@@ -432,6 +434,8 @@ export class ProfilesService {
     if (after !== undefined && (typeof after !== 'string' || !/^[a-f0-9]{24}$/.test(after))) {
       throw new BadRequestException('Invalid directory cursor.');
     }
+    if ((await this.releases?.snapshot(null))?.paused.includes('teacherDiscovery'))
+      return { ids: [], next: null, guides: [], discoveryPaused: true };
     // Cursor pagination avoids paid placement sorting and impression tokens.
     const rows = await this.users.find({
       ...publicTeacherFilter(), ...(after ? { _id: { $gt: new Types.ObjectId(after) } } : {})

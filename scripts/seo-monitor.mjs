@@ -2,7 +2,7 @@ import { parse } from 'parse5';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { pathToFileURL } from 'node:url';
 
-const primary = ['/', '/teachers', '/subjects', '/locations', '/resources'];
+const discovery = ['/teachers', '/subjects', '/locations'];
 // Keep a mistaken crawl configuration from turning a daily probe into a bulk download.
 const maxGuides = 32;
 const guidePath = /^\/(subjects|locations)\/[a-z0-9-]{1,120}$/;
@@ -153,6 +153,7 @@ export async function monitor(value, request = fetch, day = Math.floor(Date.now(
     requireCheck(/^User-agent:\s*\*\s*$/im.test(rules) && !/^Disallow:\s*\/\s*$/im.test(rules) &&
       rules.split(/\r?\n/).includes('Sitemap: ' + site + '/sitemap.xml'), 'Robots directives or sitemap declaration changed');
   });
+  let primary = ['/', '/resources', ...discovery];
   await check('/sitemap.xml', async () => {
     const sitemap = async (path, index) => parseSitemap((await read(path, 200, 'xml', 52_428_800)).body.toString(), site, index);
     const root = await sitemap('/sitemap.xml', true);
@@ -166,6 +167,18 @@ export async function monitor(value, request = fetch, day = Math.floor(Date.now(
         }
       }
     } else root.paths.forEach(path => paths.add(path));
+    // A release pause omits the entire directory, including profiles and guides.
+    // A missing hub alone, ordinary outage, redirect or generic error still fails the probe.
+    if (![...paths].some(path => /^\/(teachers|locations|subjects)(\/|$)/.test(path))) {
+      for (const path of discovery) {
+        const { headers, body } = await read(path, 503, 'text/html');
+        const html = body.toString();
+        requireCheck(/\bnoindex\b/i.test(headers.get('x-robots-tag')) && html.includes('<sfu-release-paused'),
+          'Missing discovery pages without a verified release pause');
+        checkDocument(html, site + path, true);
+      }
+      primary = ['/', '/resources'];
+    }
     for (const primaryPath of primary) requireCheck(paths.has(primaryPath), 'Missing ' + primaryPath);
   });
   const titles = new Set();

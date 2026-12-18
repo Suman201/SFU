@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import {
   Body,
   Controller,
@@ -256,6 +257,7 @@ export class TeacherPromotionsController {
     return this.profiles.listMyPromotions(user);
   }
 
+  @RequireRelease('promotions')
   @Post('request')
   @ApiOperation({ summary: 'Request promotion for the current public teacher profile' })
   requestPromotion(@CurrentUser() user: AuthenticatedUser, @Body() body: TeacherPromotionRequest): Promise<TeacherPromotion> {
@@ -346,6 +348,7 @@ export class AdminTeacherPromotionsController {
 export class PublicTeacherProfilesController {
   constructor(private readonly profiles: ProfilesService) {}
 
+  @RequireRelease('teacherDiscovery')
   @Get()
   @ApiOperation({ summary: 'List public teachers for marketplace discovery' })
   listPublicTeachers(@Query() query: PublicTeacherListQuery): Promise<PublicTeacherListResponse> {
@@ -358,6 +361,7 @@ export class PublicTeacherProfilesController {
     return this.profiles.publicTeacherIds(after);
   }
 
+  @RequireRelease('teacherDiscovery')
   @Get(':teacherId/profile')
   @ApiOperation({ summary: 'Get a safe public teacher profile' })
   getPublicTeacherProfile(@Param('teacherId') teacherId: string): Promise<PublicTeacherProfile> {

@@ -69,7 +69,7 @@
           >
             Enter classroom <sfu-ui-icon name="arrow-right" />
           </button>
-        } @else if (actionState(session).canStart) {
+        } @else if (actionState(session).canStart && releases.allowed('liveClasses')) {
           <button
             class="ui-button primary"
             type="button"
@@ -145,7 +145,7 @@
                 <p>{{ sessionBatchName(session) }}</p>
               </div>
               <div class="session-actions">
-                @if (actionState(session).canStart) {
+                @if (actionState(session).canStart && releases.allowed('liveClasses')) {
                   <button
                     class="table-action primary"
                     type="button"
@@ -236,7 +236,7 @@
                 }}
                 students</span
               >
-              @if (item.session) {
+              @if (item.session && (item.session.status === 'live' || releases.allowed('liveClasses'))) {
                 <button
                   class="table-action"
                   type="button"
@@ -366,7 +366,7 @@
                   <td role="cell" data-label="Attendance">{{ averageAttendanceLabel(batch) }}</td>
                   <td role="cell" data-label="Actions">
                     <div class="table-actions">
-                      @if (nextSession(batch)) {
+                      @if (nextSession(batch) && (nextSession(batch)?.status === 'live' || releases.allowed('liveClasses'))) {
                         <button
                           class="table-action"
                           type="button"

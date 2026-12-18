@@ -15,7 +15,9 @@
       </div>
       <div class="hero-actions">
         @if (nextSession(); as next) {
+          @if (releases.allowed('liveClasses') || next.status === 'live') {
           <button class="primary" type="button" (click)="startSession(next)">Start next session</button>
+          }
         }
         <a class="button" routerLink="/teacher/analytics" [queryParams]="{ batchId: batch.id }">Analytics</a>
         <a class="button" [routerLink]="['/teacher/batches', batch.id, 'live-settings']">Live Settings</a>
@@ -207,9 +209,11 @@
           </div>
           <footer>
             @if (selectedSession.status === 'scheduled') {
+              @if (releases.allowed('liveClasses')) {
               <button class="primary" type="button" [disabled]="sessionActionLoadingId() === selectedSession.id" (click)="startSession(selectedSession)">
                 {{ sessionActionLoadingId() === selectedSession.id ? 'Starting...' : 'Start session' }}
               </button>
+              }
               <button class="button" type="button" (click)="rescheduleSession(selectedSession)">Reschedule</button>
             }
             @if (selectedSession.status === 'live') {

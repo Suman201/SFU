@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { DateTimePicker } from '../../../shared/date-time-picker/date-time-picker';
 import { SearchSelect } from '../../../shared/search-select/search-select';
 import { formatOptions, formatExample, timeZoneOptions, timeZoneLabel } from '../../../shared/preferences/preference-options';
@@ -392,6 +393,7 @@ const EMPTY_PROMOTION_FORM: PromotionForm = {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class TeacherProfile implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   protected readonly formatOptions = formatOptions;
   protected readonly formatExample = formatExample;
   protected readonly timeZoneOptions = timeZoneOptions;

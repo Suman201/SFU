@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { BadRequestException, Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Put, Query, RawBodyRequest, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
@@ -33,7 +34,9 @@ export class TeacherPromotionCommerceController {
   constructor(private readonly commerce: PromotionCommerceService, private readonly analytics: PromotionAnalyticsService) {}
   @Header('Cache-Control', 'private, no-store') @Get('plans') plans() { return this.commerce.listPlans(); }
   @Header('Cache-Control', 'private, no-store') @Get('orders') list(@CurrentUser() user: AuthenticatedUser, @Query() q: ListQuery) { return this.commerce.list(user, page(q)); }
+  @RequireRelease('promotions', 'payments')
   @Post('orders') @Throttle({ default: { limit: 10, ttl: 60000 } }) create(@CurrentUser() user: AuthenticatedUser, @Body() input: OrderDto) { return this.commerce.create(user, input); }
+  @RequireRelease('promotions', 'payments')
   @Post('orders/:id/checkout') checkout(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.commerce.checkout(id, user); }
   @Post('orders/:id/reconcile') reconcile(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.commerce.reconcile(id, user); }
   @Header('Cache-Control', 'private, no-store') @Get('orders/:id/document') document(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.commerce.document(id, user); }

@@ -1,3 +1,4 @@
+import { ReleasePausedException } from '../../release-controls/release-paused.exception';
 import { describe, it, expect, jest } from '@jest/globals';
 import {
   BadRequestException,
@@ -55,6 +56,11 @@ describe('Public error contract', () => {
     expect(headers['Cache-Control']).toBe('no-store');
     expect(headers['x-request-id']).toBe(body.requestId);
     expect(headers['x-error-code']).toBe(body.code);
+  });
+  it('explains intentional release pauses without creating outage incidents', () => {
+    const { body, capture } = run(new ReleasePausedException('payments'));
+    expect(body).toMatchObject({ statusCode: 503, message: 'Temporarily paused — Online payments.' });
+    expect(capture).not.toHaveBeenCalled();
   });
   it('also sanitizes explicitly thrown 5xx HttpExceptions', () => {
     const { body, capture } = run(

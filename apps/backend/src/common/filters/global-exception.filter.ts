@@ -1,3 +1,4 @@
+import { ReleasePausedException } from '../../release-controls/release-paused.exception';
 import { randomUUID } from 'node:crypto';
 import {
   ArgumentsHost,
@@ -51,23 +52,25 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         : undefined;
     const reason = errorReason(declaredCode) ?? errorCodeForStatus(statusCode);
     const info = ERROR_CATALOG[reason];
+    const paused = exception instanceof ReleasePausedException;
     const body: ApiErrorBody = {
       success: false,
       code: publicErrorCode(reason),
       reason,
       title: info.title,
-      message:
-        statusCode >= 500 || reason === 'INVALID_CREDENTIALS'
+      message: paused
+        ? exception.message
+        : statusCode >= 500 || reason === 'INVALID_CREDENTIALS'
           ? info.message
           : extractMessage(response, statusCode, info.message),
-      nextStep: info.nextStep,
+      nextStep: paused ? 'Try again when this feature reopens.' : info.nextStep,
       errors,
       statusCode,
       path,
       timestamp: new Date().toISOString(),
       requestId: errorReference(String(request.id ?? '')) ?? randomUUID(),
     };
-    if (statusCode >= 500) {
+    if (statusCode >= 500 && !paused) {
       try {
         if (this.incidents)
           this.incidents.capture(body, exception, request as never);

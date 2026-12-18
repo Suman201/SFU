@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { BadRequestException, Body, Controller, Get, NotFoundException, Patch, Query, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -23,6 +24,7 @@ export class CurrenciesController {
   @Get()
   catalogue() { return this.currencies.catalogue(); }
 
+  @RequireRelease('currencies')
   @Get('quote')
   async quote(@Query() input: DisplayQuoteDto) {
     const rates = await this.currencies.rates();
@@ -37,6 +39,7 @@ export class CurrenciesController {
     if (!user) throw new NotFoundException('User not found');
     return { currency: isCurrencyCode(user.preferredCurrency) ? user.preferredCurrency : null };
   }
+  @RequireRelease('currencies')
   @Patch('preference')
   @UseGuards(JwtAuthGuard)
   async setPreference(@Body() input: CurrencyPreferenceDto, @CurrentUser() actor: AuthenticatedUser) {

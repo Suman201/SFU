@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 import { countryOptions, timeZoneOptions, timeZoneLabel } from '../../shared/preferences/preference-options';
 import {
@@ -34,6 +35,7 @@ import { Footer } from '../../shared/footer/footer';
   styleUrl: './booking.scss',
 })
 export class Booking {
+  protected readonly releases = inject(ReleaseState);
   protected readonly countryOptions = countryOptions;
   protected readonly timeZoneOptions = timeZoneOptions;
   protected readonly timeZoneLabel = timeZoneLabel;
@@ -80,12 +82,11 @@ export class Booking {
   protected readonly price = computed(
     () => this.batch()?.price ?? this.offer()?.price ?? null,
   );
-  protected readonly bookable = computed(() => this.batch()?.bookingsAvailable ?? this.catalogue()?.bookingsAvailable ?? true);
+  protected readonly bookable = computed(() => this.releases.allowed('bookings') && (this.batch()?.bookingsAvailable ?? this.catalogue()?.bookingsAvailable ?? true));
   protected readonly payable = computed(
     () =>
-      this.batch()?.paymentsAvailable ??
-      this.catalogue()?.paymentsAvailable ??
-      false,
+      this.releases.allowed('payments') && (this.batch()?.paymentsAvailable ??
+      this.catalogue()?.paymentsAvailable ?? false),
   );
   constructor() {
     effect(() => {

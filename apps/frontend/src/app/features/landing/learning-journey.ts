@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { Releases as ReleaseState } from '../../core/services/releases';
+import { inject, ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiIcon } from '../../shared/ui-icon/ui-icon';
 
@@ -47,6 +48,7 @@ const LESSONS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LearningJourney {
+  protected readonly releases = inject(ReleaseState);
   protected readonly lessons = LESSONS;
   protected readonly stages = [
     {

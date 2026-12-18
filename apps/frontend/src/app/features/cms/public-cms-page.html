@@ -92,7 +92,7 @@
                       <summary>{{ item.title || item.label }}</summary>
                       @if (item.body) { <p>{{ item.body }}</p> }
                       @if (item.imageUrl) { <img loading="lazy" [src]="mediaUrl(item.imageUrl)" [alt]="item.imageAlt ?? ''" /> }
-                      @if (item.url) { <a [routerLink]="internalUrl(item.url)" [href]="item.url.startsWith('/') ? null : item.url">{{ item.label || 'Read more about ' + (item.title || 'this topic') }}</a> }
+                      @if (item.url && showLink(item.url)) { <a [routerLink]="internalUrl(item.url)" [href]="item.url.startsWith('/') ? null : item.url">{{ item.label || 'Read more about ' + (item.title || 'this topic') }}</a> }
                     </details>
                   }
                 </div>
@@ -103,7 +103,7 @@
                       @if (item.imageUrl) { <img loading="lazy" [src]="mediaUrl(item.imageUrl)" [alt]="item.imageAlt ?? item.title ?? item.label ?? ''" /> }
                       @if (item.title || item.label) { <h3>{{ item.title || item.label }}</h3> }
                       @if (item.body) { <p>{{ item.body }}</p> }
-                      @if (item.url) { <a [routerLink]="internalUrl(item.url)" [href]="item.url.startsWith('/') ? null : item.url">{{ item.label || 'Read more about ' + (item.title || 'this topic') }}</a> }
+                      @if (item.url && showLink(item.url)) { <a [routerLink]="internalUrl(item.url)" [href]="item.url.startsWith('/') ? null : item.url">{{ item.label || 'Read more about ' + (item.title || 'this topic') }}</a> }
                     </li>
                   }
                 </ol>
@@ -112,7 +112,7 @@
             @if (section.links?.length) {
               <div class="cms-links">
                 @for (link of section.links; track link.url) {
-                  <a [routerLink]="internalUrl(link.url)" [href]="link.url.startsWith('/') ? null : link.url">{{ link.label }}</a>
+                  @if (showLink(link.url)) { <a [routerLink]="internalUrl(link.url)" [href]="link.url.startsWith('/') ? null : link.url">{{ link.label }}</a> }
                 }
               </div>
             }

@@ -10,6 +10,7 @@
           <span class="hero-line">Make sense of <em class="hero-accent">it.<svg class="hero-squiggle" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 10 C 22 3, 38 14, 58 8 S 96 3, 117 7" /></svg></em>{{ ' ' }}</span><span class="hero-line">With the right teacher.</span>
         }</h1>
         <p class="hero-lead">{{ heroLead() }}</p>
+        @if (releases.allowed('teacherDiscovery')) {
         <div id="find-teacher" class="discovery">
           <form class="teacher-search" (submit)="findTeacher($event)" role="search" aria-label="Find a teacher">
             <label for="learning-search">What would you like to learn?</label>
@@ -26,8 +27,11 @@
             }
           </nav>
         </div>
+        }
         <div class="hero-actions">
+          @if (releases.allowed('teacherDiscovery')) {
           <a class="text-link" routerLink="/teachers">Browse all teachers <sfu-ui-icon name="arrow-right" /></a>
+          }
           <a class="text-link" routerLink="/" fragment="lesson-experience">See a lesson unfold <sfu-ui-icon name="arrow-down" /></a>
         </div>
         <ul class="hero-promises" aria-label="What every lesson includes">
@@ -40,6 +44,7 @@
     </div>
   </section>
 
+  @if (releases.allowed('teacherDiscovery')) {
   <nav sfuReveal class="subject-strip" aria-label="Popular subjects">
     <ul>
       @for (subject of stripSubjects; track subject) {
@@ -56,6 +61,7 @@
   <section sfuReveal class="promotions-section" aria-labelledby="spotlight-title">
     <sfu-teacher-spotlight [teachers]="promotedTeachers()" [previews]="previews()" [loading]="teachersLoading()" [error]="teachersError()" (retry)="loadTeachers()" />
   </section>
+  }
   }
 
   <section sfuReveal="zoom" id="lesson-experience" class="lesson-section" aria-labelledby="lesson-title">
@@ -106,6 +112,7 @@
     </div>
   </section>
 
+  @if (releases.allowed('teacherDiscovery')) {
   <section sfuReveal class="teachers-section section" aria-labelledby="teachers-title">
     <header class="section-heading" data-reveal>
       <div><p class="home-kicker">The person makes a difference</p><h2 id="teachers-title">Find someone <em>to learn with.</em></h2><p>Compare teaching backgrounds, lesson options and published availability.</p></div>
@@ -132,6 +139,7 @@
     }
     @if (!directoryEmpty()) { <p class="directory-note">Check each teacher’s published options, final lesson price and availability before booking.</p> }
   </section>
+  }
 
   @if (homeSections().length || cmsHome()?.bodyMarkdown) {
   <section sfuReveal class="cms-home section" aria-label="More from Sapiovian">
@@ -195,9 +203,11 @@
     }</div>
   </section>
 
+  @if (releases.allowed('teacherDiscovery') || releases.allowed('studentRegistration')) {
   <section sfuReveal class="closing section" aria-labelledby="closing-title">
     <h2 id="closing-title" data-reveal="zoom">Learn something <em>today.<svg viewBox="0 0 250 25" aria-hidden="true" focusable="false" preserveAspectRatio="none"><path data-trace pathLength="1" d="M4 18C78 5 162 4 244 12Q167 8 99 19" /></svg></em></h2>
-    <div class="closing-actions" data-reveal><a class="home-button primary" routerLink="/teachers">Find your teacher <span class="button-arrow" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span></a><a class="home-button" routerLink="/register">Create an account</a></div>
+    <div class="closing-actions" data-reveal>@if (releases.allowed('teacherDiscovery')) { <a class="home-button primary" routerLink="/teachers">Find your teacher <span class="button-arrow" aria-hidden="true"><sfu-ui-icon name="arrow-right" /></span></a> } @if (releases.allowed('studentRegistration')) { <a class="home-button" routerLink="/register">Create an account</a> }</div>
   </section>
+  }
 </main>
 <sfu-footer appearance="editorial" />

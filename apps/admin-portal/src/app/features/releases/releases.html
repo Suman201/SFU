@@ -1,0 +1,245 @@
+<section class="operations-page">
+  <header class="operations-heading">
+    <div>
+      <h1>Release controls</h1>
+      <p>Pause new activity without removing existing records. Deployment settings still apply.</p>
+    </div>
+    <div class="actions">
+      @if (data(); as current) { <span class="environment">{{ current.environment }} · Rev {{ current.revision }}</span> }
+      @if (canManage()) { <button type="button" class="secondary" [disabled]="busy() || stale" (click)="inspect()">Check access</button> }
+      <button type="button" class="secondary" [disabled]="busy()" (click)="refresh()">Refresh</button>
+    </div>
+  </header>
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (error() && !draft() && !checking()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (data(); as current) {
+    <section class="data-table-shell" [attr.aria-busy]="busy()">
+      <div class="data-table-toolbar">
+        <div class="views" role="group" aria-label="Release view">
+          <button type="button" [attr.aria-pressed]="!history()" (click)="history.set(false)">Features</button>
+          <button type="button" [attr.aria-pressed]="history()" (click)="history.set(true)">Change history</button>
+        </div>
+        @if (!canManage()) { <span class="readonly">View only</span> }
+        @else if (current.history[0]; as last) {
+          <button type="button" class="table-action" [disabled]="busy() || stale" (click)="edit(last.feature, last.revision)">Undo last change</button>
+        }
+      </div>
+      @if (!history()) {
+        <div class="data-table-filters">
+          <label class="filter-field filter-search-label">
+            <span>Find a feature</span>
+            <div class="filter-search-field">
+              <admin-icon name="search" />
+              <input type="search" class="data-table-search" placeholder="Search features" aria-label="Search features" [(ngModel)]="query" />
+            </div>
+          </label>
+          <label class="filter-field">
+            <span>Show</span>
+            <select [(ngModel)]="filter" aria-label="Filter features">
+              <option value="all">All features</option>
+              <option value="paused">Paused ({{ current.paused.length }})</option>
+              <option value="targeted">Limited audience</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="blocked">Blocked by dependency</option>
+              <option value="setup">Setup needed ({{ current.setupRequired.length }})</option>
+            </select>
+          </label>
+        </div>
+        <div class="data-table-wrap" sfuTableScroll aria-label="Release settings">
+          <table class="data-table releases">
+            <thead><tr><th scope="col">Feature</th><th scope="col">Release status</th>@if (canManage()) { <th scope="col">Actions</th> }</tr></thead>
+            <tbody>
+              @for (key of rows(); track key) {
+                @let paused = current.paused.includes(key);
+                <tr>
+                  @let rule = this.current(key);
+                  <td>
+                    <strong>{{ features[key][0] }}</strong>
+                    <span class="detail">{{ features[key][1] }}</span>
+                    @if (current.plans[key]?.schedule; as slot) {
+                      <span class="timing">{{ summary(slot.rule) }} from {{ slot.startsAt | date:'medium' }}
+                        @if (slot.endsAt) { until {{ slot.endsAt | date:'medium' }} }
+                      </span>
+                    }
+                  </td>
+                  <td>
+                    <span class="state" [class.paused]="paused || !!current.blockedBy[key]">
+                      {{ paused ? 'Paused' : current.blockedBy[key] ? 'Blocked' : rule.audience === 'everyone' ? 'Allowed' : summary(rule) }}
+                    </span>
+                    @if (current.blockedBy[key]; as blocked) { <span class="detail">Waiting for {{ names(blocked) }}</span> }
+                    @else if (rule.dependencies.length) { <span class="detail">Requires {{ names(rule.dependencies) }}</span> }
+                    @if (current.setupRequired.includes(key)) { <span class="detail">Setup needed</span> }
+                  </td>
+                  @if (canManage()) {
+                    <td><div class="row-actions">
+                      <button type="button" class="table-action" [disabled]="busy() || stale" (click)="rollout(key)"
+                        [attr.aria-label]="'Configure rollout for ' + features[key][0]">Rollout</button>
+                      <button type="button" class="table-action" [disabled]="busy() || stale" (click)="edit(key)"
+                        [attr.aria-label]="(paused ? 'Allow ' : 'Pause ') + features[key][0]">{{ paused ? 'Allow' : 'Pause' }}</button>
+                    </div></td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="canManage() ? 3 : 2">No features match. <button class="table-action" (click)="query.set(''); filter.set('all')">Clear filters</button></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="history">
+          <p class="note">Latest 50 changes · Times shown in your time zone</p>
+          @for (item of current.history; track item.revision) {
+            <article>
+              <div>
+                <strong>{{ features[item.feature][0] }} · {{ historyText(item.summary ?? (item.enabled ? 'Allowed' : 'Paused')) }}</strong>
+                @if (item.undoOf) { <span class="detail">Reversed revision {{ item.undoOf }}</span> }
+                <p>{{ item.reason }}</p>
+              </div>
+              <div>{{ item.actor }}<span class="detail">Rev {{ item.revision }} · {{ item.changedAt | date:'medium' }}</span></div>
+            </article>
+          } @empty { <p>No release changes yet.</p> }
+        </div>
+      }
+    </section>
+  } @else if (busy()) { <p role="status">Loading release controls…</p> }
+</section>
+
+<dialog #review [class.wide]="configure || checking()" aria-labelledby="action-heading"
+  (cancel)="busy() || lookup() ? $event.preventDefault() : close()">
+  @if (checking()) {
+    <form (ngSubmit)="lookupEmail()">
+      <div class="dialog-body">
+      <p class="eyebrow">{{ data()?.environment }} · Current rules</p>
+      <h2 id="action-heading">Check account access</h2>
+      <p>Account permissions and provider setup still apply.</p>
+      <div class="fields">
+        <label>Account email<input name="email" type="email" autocomplete="off" [(ngModel)]="email" (ngModelChange)="preview.set(null)" required /></label>
+        <button class="primary" type="submit" [disabled]="!email.trim() || lookup() || stale">Check account</button>
+      </div>
+      @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+      @if (preview(); as account) {
+        <p role="status">{{ account.email }} · Rev {{ account.revision }}</p>
+        <dl class="access-list">
+          @for (key of keys; track key) {
+            <div><dt>{{ features[key][0] }}</dt><dd [class.denied]="account.paused.includes(key)">{{ account.paused.includes(key) ? 'Excluded' : 'Included' }}</dd></div>
+          }
+        </dl>
+      }
+      </div>
+      <div class="actions"><button type="button" class="secondary" (click)="close()" [disabled]="lookup()">Close</button></div>
+    </form>
+  } @else if (draft(); as action) {
+    @let key = action.feature;
+    @let slot = data()?.plans?.[key]?.schedule;
+    <form (ngSubmit)="save()">
+      <div class="dialog-body">
+      <p class="eyebrow">{{ data()?.environment }} · {{ action.undoOf ? 'Undo revision ' + action.undoOf : configure ? 'Rollout settings' : 'Review change' }}</p>
+      <h2 id="action-heading">
+        @if (configure) { {{ features[key][0] }} }
+        @else if (action.cancelSchedule) { Cancel this schedule? }
+        @else if (action.undoOf) { Restore {{ features[key][0] }} settings? }
+        @else { {{ action.enabled ? 'Allow' : 'Pause' }} {{ features[key][0] }}? }
+      </h2>
+      <p class="intro">{{ features[key][1] }}</p>
+      @if (action.cancelSchedule) {
+        <p class="callout">Restore the original rule for {{ features[key][0] }} · {{ summary(data()!.plans[key]!.base) }}</p>
+      } @else if (action.undoOf) {
+        <p class="callout">This restores the previous audience, dependencies and schedule for this feature.</p>
+      } @else if (slot) {
+        <div class="callout">
+          <span>Saving replaces this schedule. {{ summary(slot.rule) }} from {{ slot.startsAt | date:'short' }}{{ slot.endsAt ? ' until ' + (slot.endsAt | date:'short') : '' }}.</span>
+          @if (configure) { <button type="button" class="table-action" (click)="cancelPlan(key)" [disabled]="lookup() || busy()">Cancel schedule</button> }
+        </div>
+      }
+      @if (configure) {
+        <fieldset [disabled]="lookup() || busy()">
+          <legend>Access</legend>
+          <div class="fields">
+            <label>Release status
+              <select name="decision" [(ngModel)]="rule.enabled"><option [ngValue]="true">Allow</option><option [ngValue]="false">Pause</option></select>
+            </label>
+            @if (!global.includes(key)) {
+              <label>Audience
+                <select name="audience" [ngModel]="rule.audience" (ngModelChange)="audienceChanged($event)">
+                  @for (item of audiences; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+                </select>
+              </label>
+              @if (rule.audience !== 'everyone' && rule.audience !== 'beta') {
+                <label class="percent">Rollout (%)<input name="percent" type="number" required min="1" max="100" step="1" [(ngModel)]="rule.percentage" /></label>
+              }
+            }
+          </div>
+          @if (global.includes(key)) {
+            <p class="detail">This feature runs before sign-in. It applies to everyone.</p>
+          } @else {
+            @if (rule.audience !== 'everyone') {
+              @if (rule.audience !== 'beta') {
+                <p class="detail">Only signed-in accounts qualify. Beta accounts below are always included when allowed.</p>
+              }
+              <div class="fields beta">
+                <label>Beta account email<input name="beta" type="email" [(ngModel)]="email" autocomplete="off" placeholder="name@example.com" (keydown.enter)="$event.preventDefault(); lookupEmail()" /></label>
+                <button type="button" class="secondary" [disabled]="!email.trim() || beta.length >= 100" (click)="lookupEmail()">Add account</button>
+              </div>
+              @for (item of beta; track item.id; let index = $index) {
+                <div class="entry"><span>{{ item.email }}</span>
+                  <button type="button" [attr.aria-label]="'Remove ' + item.email" (click)="beta.splice(index, 1)">Remove</button>
+                </div>
+              }
+            }
+            <label class="dependency">Require another feature
+              <select name="dependency" [(ngModel)]="parent">
+                <option value="">Choose a feature</option>
+                @for (candidate of nextDependencies(key); track candidate) { <option [value]="candidate">{{ features[candidate][0] }}</option> }
+              </select>
+            </label>
+            @if (parent) { <button type="button" class="secondary" (click)="dependency(parent)">Add dependency</button> }
+            @for (item of required[key]; track item) { <div class="entry"><span>{{ features[item][0] }}</span><span>Required</span></div> }
+            @for (item of rule.dependencies; track item) {
+              <div class="entry"><span>{{ features[item][0] }}</span>
+                <button type="button" [attr.aria-label]="'Remove ' + features[item][0]" (click)="dependency(item)">Remove</button>
+              </div>
+            }
+          }
+        </fieldset>
+        <fieldset [disabled]="lookup() || busy()">
+          <legend>Timing</legend>
+          <div class="timing-choice">
+            <label><input type="radio" name="timing" [value]="false" [(ngModel)]="scheduled" /> Apply now</label>
+            <label><input type="radio" name="timing" [value]="true" [(ngModel)]="scheduled" /> Schedule</label>
+          </div>
+          @if (scheduled) {
+            <div class="fields dates">
+              <label>Start time<input sfuDateTime type="datetime-local" name="start" [(ngModel)]="starts" required /></label>
+              <label>End time (optional)<input sfuDateTime type="datetime-local" name="end" [(ngModel)]="ends" /></label>
+            </div>
+            <p class="detail">Times in {{ timezone }}. An end time restores the rule in effect before the schedule.</p>
+          }
+        </fieldset>
+        <p class="callout" role="status">{{ scheduled ? 'Scheduled' : 'On save' }} · {{ draftSummary() }}{{ rule.enabled && (rule.dependencies.length || required[key]) ? ' · Requires ' + names((required[key] || []).concat(rule.dependencies)) : '' }}</p>
+      } @else if (!action.undoOf && !action.cancelSchedule && action.enabled && current(key).audience !== 'everyone') {
+        <p class="callout">Existing audience limits and dependencies will apply.</p>
+      }
+      @if (!action.undoOf && !action.cancelSchedule) {
+        @if ((configure ? rule.enabled : action.enabled) && data()?.setupRequired?.includes(key)) {
+          <p>Allowing this feature won’t complete the deployment setup.</p>
+        }
+        @if (!(configure ? rule.enabled : action.enabled) && (key === 'googleLogin' || key === 'appleLogin')) {
+          <p>Users who rely on this provider may lose access. Check alternative sign-in options first.</p>
+        }
+        @if (!(configure ? rule.enabled : action.enabled) && key === 'whiteboard') {
+          <p>Live editing will stop in open classrooms. Save work before pausing.</p>
+        }
+      }
+      <label for="reason">Reason for this change</label>
+      <textarea id="reason" name="reason" [(ngModel)]="reason" rows="2" required minlength="5" maxlength="400" aria-describedby="hint"></textarea>
+      <p id="hint" class="detail">Use at least 5 characters. This is saved in the audit log.</p>
+      @if (issue()) { <p role="status" class="detail">{{ issue() }}</p> }
+      @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="close()" [disabled]="busy() || lookup()">Cancel</button>
+        <button class="primary" type="submit" [disabled]="busy() || stale || reason.trim().length < 5 || !!issue()">{{ busy() ? 'Saving…' : configure ? (scheduled ? 'Save schedule' : 'Save rollout') : action.cancelSchedule ? 'Confirm cancellation' : action.enabled ? 'Allow feature' : 'Pause feature' }}</button>
+      </div>
+    </form>
+  }
+</dialog>

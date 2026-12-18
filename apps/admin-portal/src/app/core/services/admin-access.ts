@@ -1,6 +1,7 @@
 import type { AuthService } from './auth.service';
 const modules: Record<string, string> = {
   dashboard: 'admin:dashboard:read',
+  releases: 'admin:releases:read',
   whiteboards: 'admin:whiteboards:read',
   bookings: 'admin:bookings:read',
   finance: 'admin:finance:read',
@@ -32,6 +33,7 @@ export function canVisitAdmin(auth: Pick<AuthService, 'can' | 'isSuperAdmin'>, u
 }
 export const ADMIN_LANDING_ROUTES = [
   '/dashboard',
+  '/releases',
   '/whiteboards',
   '/bookings',
   '/finance',

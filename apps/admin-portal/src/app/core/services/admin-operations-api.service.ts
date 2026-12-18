@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { QUIET_ERROR } from '@sapiovian/error-ui';
 import type {
+  AdminReleases,
+  ReleasePreview,
+  ReleaseDecision,
   AdminBookingDetail,
   AdminBookingPage,
   AdminBookingQuery,
@@ -41,6 +44,15 @@ export class AdminOperationsApi {
     return this.http
       .post<T | { data: T }>(this.root + path, body)
       .pipe(map((result) => this.unwrap(result)));
+  }
+  releases() {
+    return this.get<AdminReleases>('/releases', {}, true);
+  }
+  releaseAccount(email: string) {
+    return this.post<ReleasePreview>('/releases/account', { email });
+  }
+  changeRelease(input: ReleaseDecision) {
+    return this.post<AdminReleases>('/releases', input);
   }
   bookings(query: AdminBookingQuery) {
     return this.get<AdminBookingPage>('/bookings', query);

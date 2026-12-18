@@ -313,7 +313,7 @@
     <aside class="teacher-intro-card" aria-label="Lesson options">
       <div class="intro-banner"><p class="intro-pill"><span aria-hidden="true"></span>Your next lesson</p></div>
       <div class="intro-body">
-      @if(bookingLoading()){
+      @if(!releases.allowed('bookings')){ <p>Online reservations are currently paused.</p> } @else if(bookingLoading()){
       <p role="status">Checking published availability…</p>
       } @else if(nextLesson(); as next){
       <h2>{{next.offer.title}}</h2>

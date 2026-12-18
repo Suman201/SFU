@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { PublicPageMetadata } from '../../content/public-page-metadata';
 import { LessonSketch } from '../../landing/lesson-sketch';
 import { UiIcon } from '../../../shared/ui-icon/ui-icon';
@@ -66,6 +67,7 @@ const PROFILE_TABS: TeacherProfileTabItem[] = [
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicTeacherProfile implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   private readonly metadata = inject(PublicPageMetadata);
   protected readonly timeZoneLabel = timeZoneLabel;
   private readonly destroyRef = inject(DestroyRef);

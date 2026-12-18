@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { BookingFinanceService } from './booking-finance.service';
 import {
   BadRequestException,
@@ -55,6 +56,7 @@ export class StudentPaymentsController {
     return this.payments.status();
   }
 
+  @RequireRelease('payments')
   @Post('checkout')
   @Roles('STUDENT')
   checkout(@Body() input: CheckoutDto, @CurrentUser() user: AuthenticatedUser) {
@@ -133,6 +135,7 @@ export class TeacherEarningsController {
     return this.payouts.listForTeacher(user, Number(page) || 1);
   }
 
+  @RequireRelease('payouts')
   @Post('payouts') request(@Body() input: PayoutRequestDto, @CurrentUser() user: AuthenticatedUser) {
     return this.payouts.request(user, input);
   }
@@ -141,6 +144,7 @@ export class TeacherEarningsController {
     return this.payouts.cancel(user, id);
   }
 
+  @RequireRelease('payouts')
   @Post('payout-account/onboarding') onboarding(@CurrentUser() user: AuthenticatedUser) {
     return this.payouts.startOnboarding(user);
   }

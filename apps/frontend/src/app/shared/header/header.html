@@ -29,16 +29,20 @@
     <nav class="primary-nav" aria-label="Primary" (click)="closeMenu()">
       @if(auth.authenticated()){
       @if(auth.role() === 'teacher' || auth.role() === 'student'){<a [routerLink]="auth.role() === 'teacher' ? '/teacher/dashboard' : '/student/dashboard'">{{auth.role() === 'teacher' ? 'My teaching' : 'My learning'}}</a>}
+      @if (releases.allowed('teacherDiscovery')) {
       <a routerLink="/teachers" routerLinkActive="active" ariaCurrentWhenActive="page">Find a teacher</a>
+      }
       <a routerLink="/resources" routerLinkActive="active" ariaCurrentWhenActive="page">Resources</a>
       <a routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page">Calendar</a>
       } @else {
+      @if (releases.allowed('teacherDiscovery')) {
       <a
         routerLink="/teachers"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         >Find a teacher</a
       >
+      }
       <a routerLink="/how-it-works" routerLinkActive="active" ariaCurrentWhenActive="page">How it works</a>
       <a routerLink="/for-teachers" routerLinkActive="active" ariaCurrentWhenActive="page">For teachers</a>
       <a routerLink="/resources" routerLinkActive="active" ariaCurrentWhenActive="page">Resources</a>
@@ -47,7 +51,9 @@
 
     </nav>
     <div class="header-actions">
+      @if (releases.allowed('currencies')) {
       <sfu-currency-selector />
+      }
       @if(auth.authenticated()){<a class="login-link" [routerLink]="auth.role()==='teacher'?'/teacher/bookings':'/bookings'" (click)="closeMenu()">Bookings</a>}
       <button
         class="theme-toggle"
@@ -72,12 +78,14 @@
       <a class="login-link" routerLink="/student/login" (click)="closeMenu()"
         >Log in</a
       >
+      @if (releases.allowed('studentRegistration')) {
       <a
         class="signup-link action-primary"
         routerLink="/register"
         (click)="closeMenu()"
         >Get started <span aria-hidden="true">↗</span></a
       >
+      }
       }
     </div>
   </div>

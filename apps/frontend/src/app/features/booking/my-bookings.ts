@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { FilterPopover } from '../../shared/workspace/filter-popover';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ import { Footer } from '../../shared/footer/footer';
             <a class="primary" routerLink="/teacher/bookings/availability"
               >Manage lesson availability</a
             >
-          } @else {
+          } @else if (releases.allowed('teacherDiscovery') && releases.allowed('bookings')) {
             <a class="primary" routerLink="/teachers">Find a lesson</a>
           }
         </div>
@@ -165,6 +166,7 @@ import { Footer } from '../../shared/footer/footer';
   styleUrl: './booking.scss',
 })
 export class MyBookings {
+  protected readonly releases = inject(ReleaseState);
   private readonly api = inject(BookingsApi);
   private readonly destroy = inject(DestroyRef);
   protected readonly money = inject(CurrencyService);

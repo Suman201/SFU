@@ -1,3 +1,4 @@
+import { Releases } from './releases';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { Subject, catchError, concatMap, of, tap } from 'rxjs';
@@ -9,6 +10,7 @@ import { QUIET_ERROR } from '@sapiovian/error-ui';
 @Injectable({ providedIn: 'root' })
 export class CurrencyService {
   private readonly http = inject(HttpClient);
+  private readonly releases = inject(Releases);
   private readonly auth = inject(AuthService);
   private readonly selected = signal<CurrencyCode>(this.read('guest') ?? DEFAULT_CURRENCY);
   private readonly rates = signal<ExchangeRateSnapshot | null>(null);
@@ -77,7 +79,7 @@ export class CurrencyService {
   /** Converted values are explicitly indicative; original price is always retained. */
   display(value: Money): string {
     const original = formatMoneyWithCode(value);
-    if (value.currency === this.currency()) return original;
+    if (!this.releases.allowed('currencies') || value.currency === this.currency()) return original;
     const snapshot = this.rates();
     if (!snapshot) return original;
     try {

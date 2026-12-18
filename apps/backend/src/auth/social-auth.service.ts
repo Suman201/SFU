@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { BadRequestException, Injectable, OnModuleInit, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
@@ -17,6 +18,7 @@ export class SocialAuthService implements OnModuleInit {
     private readonly oauth: SocialOAuthClient,
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly releases?: ReleaseControls,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -37,8 +39,15 @@ export class SocialAuthService implements OnModuleInit {
     return { google: this.oauth.enabled('google'), apple: this.oauth.enabled('apple') };
   }
 
+  async availableProviders() {
+    const enabled = this.providers();
+    const paused = (await this.releases?.snapshot())?.paused ?? [];
+    return { google: enabled.google && !paused.includes('googleLogin'), apple: enabled.apple && !paused.includes('appleLogin') };
+  }
+
   async start(provider: SocialProvider, role: 'student' | 'teacher', challenge: string, link?: { userId: string; tokenId: string; authVersion: number }, desktopRedirectUri?: string): Promise<{ authorizationUrl: string }> {
     if (desktopRedirectUri !== undefined && (link || !this.desktopDestination(desktopRedirectUri))) throw new BadRequestException('Invalid desktop callback.');
+    await this.releases?.require(provider === 'google' ? 'googleLogin' : 'appleLogin');
     if (!this.oauth.enabled(provider)) throw new ServiceUnavailableException('This sign-in provider is not available yet. Please use email and password.');
     const state = this.opaque(), nonce = this.opaque();
     const codeVerifier = provider === 'google' ? this.opaque() : undefined;
@@ -77,6 +86,7 @@ export class SocialAuthService implements OnModuleInit {
     const flow = await this.flows.findOneAndUpdate({ purpose: { $ne: 'link' }, ticketHash: this.hash(ticket), challenge: this.hash(verifier), status: 'ready', attempts: { $lt: 5 }, expiresAt: { $gt: new Date() } }, { $set: { status: 'exchanging' }, $inc: { attempts: 1 } }, { new: true });
     if (!flow?.identity) throw new UnauthorizedException('This sign-in attempt expired or belongs to another browser. Please start again.');
     try {
+      await this.releases?.require(flow.provider === 'google' ? 'googleLogin' : 'appleLogin');
       const result = await this.auth.socialLogin(flow.identity, flow.role, credentials, context);
       await this.flows.deleteOne({ _id: flow.id, status: 'exchanging' });
       return result;
@@ -88,7 +98,9 @@ export class SocialAuthService implements OnModuleInit {
   async completeLink(ticket: string, verifier: string, user: { sub: string; tokenId: string }, context: RequestContext): Promise<void> {
     const flow = await this.flows.findOneAndUpdate({ purpose: 'link', linkUserId: user.sub, linkTokenId: user.tokenId, ticketHash: this.hash(ticket), challenge: this.hash(verifier), status: 'ready', expiresAt: { $gt: new Date() } }, { $set: { status: 'exchanging' } }, { new: true });
     if (!flow?.identity || flow.linkAuthVersion === undefined) throw new UnauthorizedException('This connection attempt expired or belongs to another account or device.');
-    try { await this.auth.linkSocialIdentity(user.sub, flow.identity, flow.linkAuthVersion, flow.role, context); }
+    try {
+      await this.releases?.require(flow.provider === 'google' ? 'googleLogin' : 'appleLogin');
+      await this.auth.linkSocialIdentity(user.sub, flow.identity, flow.linkAuthVersion, flow.role, context); }
     finally { await this.flows.deleteOne({ _id: flow.id }); }
   }
   private opaque(): string { return randomBytes(32).toString('base64url'); }

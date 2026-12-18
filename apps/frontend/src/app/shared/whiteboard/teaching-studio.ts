@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { whiteboardTextLines, type BoardGroups, type ClassQuiz, type LessonDraft, type LessonQuestion, type LessonResource,
@@ -16,6 +17,7 @@ import { construction, drawConstruction, measurements, moveVertex, type Construc
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TeachingStudio implements OnDestroy {
+  protected readonly releases = inject(ReleaseState);
   readonly teacher = input.required<boolean>();
   readonly live = input.required<boolean>();
   readonly sessionId = input.required<string>();

@@ -7,6 +7,7 @@ import type {
 } from './whiteboard-memory.js';
 
 export const ADMIN_PORTAL_PERMISSIONS = [
+  'admin:releases:read',
   'admin:dashboard:read',
   'admin:whiteboards:read',
   'admin:whiteboards:restore',

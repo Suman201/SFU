@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { ActivityChart } from '../../../shared/workspace/activity-chart';
 import { ScrollReveal } from '../../../shared/workspace/scroll-reveal';
 import { LessonDate } from '../../../shared/workspace/lesson-date';
@@ -39,6 +40,7 @@ import {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class StudentDashboard implements OnInit {
+  protected readonly releases = inject(ReleaseState);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmDialogService);

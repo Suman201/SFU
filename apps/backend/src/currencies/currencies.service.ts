@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES, isCurrencyCode, quoteDisplayMoney, type CurrencyCatalogue, type CurrencyCode, type ExchangeRateSnapshot } from '@native-sfu/contracts';
@@ -13,7 +14,7 @@ export class CurrenciesService {
   private snapshot: ExchangeRateSnapshot | null = null;
   private refresh?: Promise<ExchangeRateSnapshot | null>;
   private nextRefreshAt = 0;
-  constructor(private readonly config: ConfigService, private readonly redis: RedisService) {}
+  constructor(private readonly config: ConfigService, private readonly redis: RedisService, private readonly releases?: ReleaseControls) {}
 
   get defaultCurrency(): CurrencyCode {
     const value = this.config.get<string>('DEFAULT_CURRENCY', DEFAULT_CURRENCY);
@@ -23,6 +24,7 @@ export class CurrenciesService {
     return { currencies: [...SUPPORTED_CURRENCIES], defaultCurrency: this.defaultCurrency, snapshot: await this.rates() };
   }
   async rates(): Promise<ExchangeRateSnapshot | null> {
+    if ((await this.releases?.snapshot())?.paused.includes('currencies')) return null;
     if (this.refresh) return this.refresh;
     if (Date.now() < this.nextRefreshAt) return this.usable(this.snapshot) ? this.snapshot : null;
     this.refresh ??= this.load().finally(() => { this.refresh = undefined; });

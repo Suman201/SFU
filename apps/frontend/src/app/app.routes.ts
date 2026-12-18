@@ -1,9 +1,16 @@
+import { pausedRoutes } from './core/services/releases';
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/services/auth.guards';
 
 const loadTeacherGuide = () => import('./features/discovery/teacher-guide').then(m => m.TeacherGuidePage);
 
 export const routes: Routes = [
+  ...pausedRoutes('whiteboard', 'whiteboard'),
+  ...pausedRoutes('studentRegistration', 'register'),
+  ...pausedRoutes('teacherDiscovery', 'teachers', 'teachers/:teacherId', 'teachers/:teacherId/book',
+    'subjects', 'subjects/:guide', 'locations', 'locations/:guide'),
+  ...pausedRoutes('bookings', 'booking', 'booking/batches/:batchId', 'teachers/:teacherId/book'),
+
   { path: 'subjects', loadComponent: loadTeacherGuide },
   { path: 'subjects/:guide', loadComponent: loadTeacherGuide },
   { path: 'locations', loadComponent: loadTeacherGuide },

@@ -5,7 +5,7 @@ import { API_BASE_URL } from './app-environment';
 
 // A request-scoped handoff for anonymous discovery only. Leave live availability,
 // private APIs, CMS audit fields and promotion tracking tokens out of the HTML.
-const discovery = /^\/(?:currencies|teachers|teachers\/[a-zA-Z0-9_-]+\/profile|bookings\/previews)$/;
+const discovery = /^\/(?:releases|currencies|teachers|teachers\/[a-zA-Z0-9_-]+\/profile|bookings\/previews)$/;
 const snapshot = makeStateKey<Record<string, unknown>>('publicDiscovery');
 
 export const publicTransfer: HttpInterceptorFn = (request, next) => {

@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
@@ -21,12 +22,16 @@ export class PromotionCommerceService implements OnModuleInit, OnModuleDestroy {
     @InjectModel(PromotionRefundDocument.name) private readonly refunds: Model<PromotionRefundDocument>,
     @InjectModel(UserDocument.name) private readonly users: Model<UserDocument>,
     @InjectModel(TeacherPromotionDocument.name) private readonly campaigns: Model<TeacherPromotionDocument>,
-    private readonly gateway: PromotionStripeGateway, private readonly config: ConfigService, private readonly ledger: LedgerService, private readonly audit: AuditLogsService) {}
+    private readonly gateway: PromotionStripeGateway, private readonly config: ConfigService, private readonly ledger: LedgerService, private readonly audit: AuditLogsService,
+    private readonly releases?: ReleaseControls,
+  ) {}
   onModuleInit(): void { this.timer = setInterval(() => { if (!this.running) { this.running = this.tick().catch(() => this.logger.error('Promotion reconciliation failed.')).finally(() => { this.running = undefined; }); } }, this.config.get<number>('promotions.pollMs', 60000)); this.timer.unref(); }
   async onModuleDestroy(): Promise<void> { clearInterval(this.timer); await this.running; }
   private eligible(user: UserDocument | null): boolean { return Boolean(user && user.roles.includes('TEACHER') && !user.disabled && !user.deletedAt && user.status === 'active' && user.publicProfileEnabled && user.tutorReviewStatus === 'approved'); }
   private dto(row: PromotionOrderDocument): PromotionOrder { return { id: row._id, teacherId: row.teacherId, plan: row.plan, status: row.status, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString(), expiresAt: row.expiresAt.toISOString(), createdAt: row.createdAt.toISOString(), paidAt: row.paidAt?.toISOString(), totalMinor: row.totalMinor, taxMinor: row.taxMinor, refundedMinor: row.refundedMinor, refundPendingMinor: row.refundPendingMinor, campaignId: row.campaignId, invoiceNumber: row.invoiceNumber, invoiceReady: row.invoiceReady, reviewReason: row.reviewReason }; }
-  async listPlans(admin = false) { return { enabled: this.config.get<boolean>('promotions.enabled', false) && this.gateway.enabled, items: (await this.plans.find(admin ? {} : { 'value.enabled': true }).sort({ 'value.name': 1 }).lean()).map(row => row.value) }; }
+  async listPlans(admin = false) {
+    const paused = (await this.releases?.snapshot())?.paused ?? [];
+    return { enabled: !paused.includes('promotions') && !paused.includes('payments') && this.config.get<boolean>('promotions.enabled', false) && this.gateway.enabled, items: (await this.plans.find(admin ? {} : { 'value.enabled': true }).sort({ 'value.name': 1 }).lean()).map(row => row.value) }; }
   async savePlan(id: string, input: PromotionPlan, actor: AuthenticatedUser): Promise<PromotionPlan> {
     if (!actor.roles.includes('SUPER_ADMIN')) throw new ForbiddenException('Only a super administrator can configure paid promotion plans.');
     if (!this.config.get<string[]>('promotions.currencies', []).includes(input.currency) || input.amountMinor < ({ USD: 50, EUR: 50, GBP: 30, INR: 50, JPY: 50 }[input.currency] ?? Infinity)) throw new BadRequestException('Choose an enabled collection currency and an amount above its Stripe minimum.');

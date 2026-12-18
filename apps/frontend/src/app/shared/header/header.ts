@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../core/services/releases';
 import { WorkspaceService } from '../workspace/workspace.service';
 import { WorkspaceNavigation } from '../workspace/workspace-navigation';
 import { CurrencySelector } from '../currency-selector/currency-selector';
@@ -30,6 +31,7 @@ import { ThemeService } from '../../core/services/theme.service';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class Header {
+  protected readonly releases = inject(ReleaseState);
   readonly appearance = input<'default' | 'editorial'>('editorial');
   protected readonly workspace = inject(WorkspaceService);
   private readonly menuButton =

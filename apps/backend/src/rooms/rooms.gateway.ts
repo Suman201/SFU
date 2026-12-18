@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { SFU_CLIENT_UPDATE_MESSAGE, supportsSfuProtocol } from '@native-sfu/contracts';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ForbiddenException, Logger, OnModuleDestroy, Optional, UnauthorizedException } from '@nestjs/common';
@@ -139,7 +140,8 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     private readonly signals: RoomSignalService,
     private readonly recordings: RecordingsService,
     @Optional() private readonly config?: ConfigService,
-    @Optional() private readonly metrics?: MetricsService
+    @Optional() private readonly metrics?: MetricsService,
+    private readonly releases?: ReleaseControls,
   ) {
     this.signals.onSignal((signal) => {
       if (signal.target) {
@@ -776,6 +778,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     @WsAck() ack: SocketAck<WhiteboardControlEvent>
   ): Promise<void> {
     return socketAck(ack, async () => {
+      await this.releases?.requireBoard(socket.data.user);
       const delivery = await this.rooms.grantWhiteboardControl(
         request.roomId,
         this.requireParticipant(socket),
@@ -820,6 +823,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     @WsAck() ack: SocketAck<WhiteboardLockEvent>
   ): Promise<void> {
     return socketAck(ack, async () => {
+      await this.releases?.requireBoard(socket.data.user);
       const delivery = await this.rooms.setWhiteboardLock(request.roomId, this.requireParticipant(socket), request.locked);
       await this.emitTargetedRoomEvent(request.roomId, delivery.targets, 'whiteboard:lock-changed', delivery.event);
       return delivery.event;
@@ -846,6 +850,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     @WsAck() ack: SocketAck<{ roomId: string }>
   ): Promise<void> {
     return socketAck(ack, async () => {
+      await this.releases?.requireBoard(socket.data.user);
       const { roomId, viewport } = request;
       if (!viewport || typeof viewport.pageId !== 'string' || !viewport.pageId.trim() || viewport.pageId.length > 256 ||
           ![viewport.x, viewport.y, viewport.zoom].every(Number.isFinite) || Math.abs(viewport.x) > 1e7 ||
@@ -868,6 +873,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     @WsAck() ack: SocketAck<WhiteboardCommandEvent>
   ): Promise<void> {
     return socketAck(ack, async () => {
+      await this.releases?.requireBoard(socket.data.user);
       const delivery = await this.rooms.sendWhiteboardCommand(
         request.roomId,
         this.requireParticipant(socket),
@@ -892,6 +898,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     @WsAck() ack: SocketAck<WhiteboardCursorEvent>
   ): Promise<void> {
     return socketAck(ack, async () => {
+      await this.releases?.requireBoard(socket.data.user);
       const delivery = await this.rooms.sendWhiteboardCursor(request.roomId, this.requireParticipant(socket), request.cursor);
       await this.emitTargetedRoomEvent(request.roomId, delivery.targets, 'whiteboard:cursor', delivery.event);
       return delivery.event;

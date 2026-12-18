@@ -1,3 +1,4 @@
+import { Releases as ReleaseState } from '../../../core/services/releases';
 import { ClassroomLocaleService } from '../../../core/services/classroom-locale.service';
 import { ClassroomLanguageComponent } from '../../../shared/classroom-locale/classroom-language';
 import { DialogFocusDirective } from '../../../shared/dialog-focus/dialog-focus.directive';
@@ -141,6 +142,7 @@ interface StudentWhiteboardAttempt {
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TeacherClassSession implements OnInit, OnDestroy {
+  protected readonly releases = inject(ReleaseState);
   protected readonly i18n = inject(ClassroomLocaleService);
   protected readonly isBackdropClick = isDialogBackdropClick;
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -289,11 +291,11 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly mediaRecoveryError = this.webrtc.lastMediaError;
   protected readonly sessionLive = computed(() => this.session()?.status === 'live');
   protected readonly liveSettings = computed(() => this.session()?.resolvedLiveSettings ?? null);
-  protected readonly whiteboardSharingEnabled = computed(() => this.liveSettings()?.whiteboard.whiteboardSharingEnabled !== false);
+  protected readonly whiteboardSharingEnabled = computed(() => this.releases.allowed('whiteboard') && this.liveSettings()?.whiteboard.whiteboardSharingEnabled !== false);
   protected readonly studentWhiteboardControlEnabled = computed(() => this.liveSettings()?.whiteboard.studentWhiteboardControlEnabled !== false);
   protected readonly materialsEnabled = computed(() => this.liveSettings()?.materials.materialsEnabled !== false);
   protected readonly teacherCanUploadMaterials = computed(() => this.materialsEnabled() && this.liveSettings()?.materials.teacherCanUploadMaterials !== false);
-  protected readonly recordingEnabled = computed(() => this.liveSettings()?.recording.recordingEnabled !== false);
+  protected readonly recordingEnabled = computed(() => this.releases.allowed('recordings') && this.liveSettings()?.recording.recordingEnabled !== false);
   protected readonly teacherRecordingControlEnabled = computed(
     () => this.recordingEnabled() && this.liveSettings()?.recording.teacherManualRecordingControlEnabled !== false
   );
@@ -391,6 +393,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly preflightMode = computed<TeacherPreflightMode>(() => (this.sessionLive() ? 'enter' : 'start'));
   protected readonly preflightTitle = computed(() => (this.preflightMode() === 'start' ? 'Start live class' : 'Enter live class'));
   protected readonly preflightPrimaryLabel = computed(() => {
+    if (this.preflightMode() === 'start' && !this.releases.allowed('liveClasses')) return 'Class starts paused';
     if (this.preflightActionPending()) {
       return this.preflightMode() === 'start' ? 'Starting...' : 'Entering...';
     }
@@ -403,6 +406,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   protected readonly preflightCanConfirm = computed(
     () =>
       Boolean(this.session()) &&
+      (this.preflightMode() === 'enter' || this.releases.allowed('liveClasses')) &&
       this.preflightOpen() &&
       !this.preflightPreparing() &&
       !this.preflightActionPending() &&

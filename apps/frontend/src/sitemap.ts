@@ -49,10 +49,13 @@ async function collect(site: string, apiOrigin: string) {
 
   let cursor: string | null = null;
   do {
-    const result: { ids: string[]; next: string | null; guides?: unknown } = await read('teachers/sitemap' + (cursor ? '?after=' + cursor : ''));
+    const result: { ids: string[]; next: string | null; guides?: unknown; discoveryPaused?: boolean } = await read('teachers/sitemap' + (cursor ? '?after=' + cursor : ''));
     if (!Array.isArray(result.ids) || result.ids.some(id => !/^[a-f0-9]{24}$/.test(id)) ||
       (result.next !== null && (!result.next || result.next !== result.ids.at(-1) || (cursor && result.next <= cursor)))) {
       throw new Error('Invalid public teacher index');
+    }
+    if (result.discoveryPaused) {
+      for (const path of ['/teachers', '/subjects', '/locations']) paths.delete(path);
     }
     if (!cursor && result.guides !== undefined) {
       const guides = result.guides;

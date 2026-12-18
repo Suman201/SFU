@@ -495,7 +495,7 @@
           title="Whiteboard control"
           [eyebrow]="studentWhiteboardPermissionLabel()"
           [studentView]="true"
-          [readOnly]="studentWhiteboardReadOnly()"
+          [readOnly]="!releases.allowed('whiteboard') || studentWhiteboardReadOnly()"
           [initialState]="liveWhiteboardState()?.snapshot ?? null"
           [allowedTools]="studentWhiteboardTools()"
           [allowPageManagement]="false"

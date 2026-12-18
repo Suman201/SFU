@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import type { BookingHistoryQuery } from '@native-sfu/contracts';
 import {
   AdminBookingOperationsService,
@@ -55,6 +56,7 @@ export class BookingsPublicController {
   @Get('previews') previews(@Query('teacherIds') ids = '') {
     return this.bookings.previews(typeof ids === 'string' ? ids : '');
   }
+  @RequireRelease('teacherDiscovery')
   @Get('teachers/:teacherId/catalogue') catalogue(
     @Param('teacherId') id: string,
   ) {
@@ -87,6 +89,7 @@ export class BookingsPublicController {
 @UseGuards(JwtAuthGuard)
 export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
+  @RequireRelease('bookings', 'teacherDiscovery')
   @Post('slots/:id/reserve') reserve(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -94,6 +97,7 @@ export class BookingsController {
   ) {
     return this.bookings.reserveSlot(user, id, body);
   }
+  @RequireRelease('bookings')
   @Post('batches/:id/reserve') reserveBatch(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -120,6 +124,7 @@ export class BookingsController {
     await this.bookings.reconcileOrder(id);
     return this.bookings.getOrder(user, id);
   }
+  @RequireRelease('payments')
   @Post('orders/:id/checkout') checkout(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -215,6 +220,7 @@ export class TeacherBookingsController {
   ) {
     return this.bookings.saveOffer(user, body, id);
   }
+  @RequireRelease('bookings')
   @Post('slots') slot(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: LessonSlotDto,

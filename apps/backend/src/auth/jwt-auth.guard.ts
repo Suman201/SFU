@@ -1,3 +1,4 @@
+import { verifyOnce } from '../release-controls/release-viewer';
 import {
   CanActivate,
   ExecutionContext,
@@ -26,9 +27,7 @@ export class JwtAuthGuard implements CanActivate {
     if (!header?.startsWith('Bearer ')) {
       throw new UnauthorizedException('Missing bearer token');
     }
-    const user = await this.auth.verifyAccessToken(
-      header.slice('Bearer '.length),
-    );
+    const user = await verifyOnce(request, header.slice('Bearer '.length), this.auth);
     request.user = user;
     if (user.roles.includes('ADMIN') && !user.roles.includes('SUPER_ADMIN')) {
       const permission = adminPermissionForRequest(

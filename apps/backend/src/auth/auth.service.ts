@@ -1,3 +1,4 @@
+import { ReleaseControls } from '../release-controls/release-controls.service';
 import { PasswordRecoveryService } from './password-recovery.service';
 import { BadRequestException, ConflictException, Injectable, Logger, Optional, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -61,6 +62,7 @@ export class AuthService {
     private readonly auditLogs: AuditLogsService,
     private readonly recovery: PasswordRecoveryService,
     @Optional() @InjectModel(RoleDocument.name) private readonly staffRoles?: Model<RoleMongoDocument>,
+    private readonly releases?: ReleaseControls,
   ) {}
 
   async register(request: RegisterDto, context: RequestContext = {}): Promise<TokenPair> {
@@ -123,6 +125,7 @@ export class AuthService {
       const existing = await this.users.exists({ email: identity.email });
       if (existing || expectedRole === 'teacher') throw new ConflictException({ code: 'SOCIAL_LINK_REQUIRED', message: 'Link your existing account by confirming its email and password. Teacher accounts must first be created by our team.' });
       try {
+        await this.releases?.require('studentRegistration');
         user = await this.users.create({ displayName: identity.name || 'New learner', name: identity.name || 'New learner', email: identity.email, emailVerifiedAt: new Date(), [subjectField]: identity.subject, roles: ['STUDENT'], permissions: this.permissionsForRoles(['STUDENT']), status: 'active', disabled: false });
       } catch (error) {
         if ((error as { code?: number }).code === 11000) throw new ConflictException('This account was registered or linked in another sign-in. Please start again.');

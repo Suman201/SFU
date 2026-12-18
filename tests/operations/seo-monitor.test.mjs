@@ -100,3 +100,22 @@ test('the monitor records independent failures without following links off the s
   assert.ok(report.failures.some(issue => issue.path === '/sitemap.xml' && /external/.test(issue.reason)));
   assert.ok(report.failures.some(issue => issue.path === '/teachers' && /503/.test(issue.reason)));
 });
+
+test('a missing directory requires a confirmed pause on every hub', async () => {
+  for (const mode of ['paused', 'outage', 'missing-header', 'partial']) {
+    const report = await monitor(site, async target => {
+      if (target.endsWith('/sitemap.xml')) return new Response(
+        '<urlset><url><loc>' + site + '/</loc></url><url><loc>' + site + '/resources</loc></url></urlset>',
+        { headers: { 'content-type': 'application/xml' } });
+      if (['/teachers', '/locations', '/subjects'].includes(new URL(target).pathname)) {
+        const verified = mode !== 'outage' && !(mode === 'partial' && target.endsWith('/locations'));
+        return new Response('<meta name="robots" content="noindex">' +
+          (verified ? '<sfu-release-paused></sfu-release-paused>' : 'unavailable'), {
+          status: 503, headers: { 'content-type': 'text/html', 'x-robots-tag': mode === 'missing-header' ? '' : 'noindex' }
+        });
+      }
+      return new Response('unavailable', { status: 503 });
+    });
+    assert.equal(report.failures.some(issue => issue.path === '/sitemap.xml'), mode !== 'paused', mode);
+  }
+});

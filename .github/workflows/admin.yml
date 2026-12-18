@@ -90,6 +90,8 @@ jobs:
         run: npm run test:desktop:distribution:browser
       - name: Verify English support, CMS media and paid promotions
         run: npm run test:expansion:browser
+      - name: Verify admin release permissions, rollback and student visibility
+        run: npm run test:releases
       - name: Check the SEO monitor against known regressions
         run: npm run test:seo:monitor
       - name: Verify public HTML, teacher guides, sitemap and crawl restrictions
@@ -149,6 +151,7 @@ jobs:
             reports/product-usability/
             test-results/account/
             test-results/seo/
+            test-results/releases/
             reports/finance/
             test-results/finance/
             reports/p0/

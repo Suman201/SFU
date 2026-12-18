@@ -23,7 +23,7 @@ export class ExchangeSocialAuthDto {
 export class SocialAuthController {
   constructor(private readonly social: SocialAuthService) {}
   @Get('providers') @Header('Cache-Control', 'no-store')
-  providers() { return this.social.providers(); }
+  providers() { return this.social.availableProviders(); }
 
   @Post(':provider/start') @HttpCode(200) @Header('Cache-Control', 'no-store')
   start(@Param() { provider }: ProviderParams, @Body() input: StartSocialAuthDto) {

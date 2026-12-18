@@ -63,6 +63,7 @@
       </section>
       <section class="panel" id="lesson-time">
         <h2>Publish an available time</h2>
+        @if (!releases.allowed('bookings')) { <p class="notice">Publishing new lesson times is paused.</p> } @else {
         <form class="billing-form" (ngSubmit)="publish($event)">
           <label class="wide"
             >Lesson<select name="offerId" [(ngModel)]="offerId" required>
@@ -109,6 +110,7 @@
             Publish available time
           </button>
         </form>
+        }
       </section>
     </section>
     <aside class="panel summary">

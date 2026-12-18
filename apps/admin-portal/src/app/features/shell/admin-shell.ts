@@ -113,6 +113,7 @@ const groups: { label: string; items: NavigationItem[] }[] = [
   {
     label: 'System',
     items: [
+      { label: 'Release controls', path: '/releases', icon: 'settings' },
       { label: 'Staff permissions', path: '/staff', icon: 'shield' },
       { label: 'Audit logs', path: '/audit-logs', icon: 'shield' },
       { label: 'Error log', path: '/errors', icon: 'alert' },

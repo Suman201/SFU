@@ -1,3 +1,4 @@
+import { RequireRelease } from '../release-controls/release-required';
 import { OnboardingReadinessService } from './onboarding-readiness.service';
 import { TutorNoticesService } from './tutor-notices.service';
 import {
@@ -103,6 +104,7 @@ export class TutorApplicationController {
   @Get('me') mine(@CurrentUser() actor: AuthenticatedUser) {
     return this.applications.mine(actor);
   }
+  @RequireRelease('teacherApplications')
   @Post('submit') submit(
     @CurrentUser() actor: AuthenticatedUser,
     @Body() input: SubmitTutorDto,
