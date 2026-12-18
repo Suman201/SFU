@@ -1,8 +1,13 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/services/auth.guards';
-import { RoomComponent } from './features/room/room.component';
+
+const loadTeacherGuide = () => import('./features/discovery/teacher-guide').then(m => m.TeacherGuidePage);
 
 export const routes: Routes = [
+  { path: 'subjects', loadComponent: loadTeacherGuide },
+  { path: 'subjects/:guide', loadComponent: loadTeacherGuide },
+  { path: 'locations', loadComponent: loadTeacherGuide },
+  { path: 'locations/:guide', loadComponent: loadTeacherGuide },
   { path: 'download', loadComponent: () => import('./features/download/download').then(m => m.DesktopDownloadPage) },
   { path: 'teacher/promotions', title: 'Paid promotions', canActivate: [roleGuard], data: { role: 'teacher' }, loadComponent: () => import('./features/promotions/teacher-promotions').then(m => m.TeacherPromotions) },
   { path: 'teacher/support', title: 'Help and class requests', canActivate: [roleGuard], data: { role: 'teacher' }, loadComponent: () => import('./features/support/teacher-support').then(m => m.TeacherSupport) },
@@ -245,6 +250,6 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadChildren: () => import('./features/class-session/class-session.routes').then((routes) => routes.CLASS_SESSION_ROUTES)
   },
-  { path: 'rooms/:roomId', canActivate: [authGuard], component: RoomComponent },
-  { path: '**', redirectTo: '' }
+  { path: 'rooms/:roomId', canActivate: [authGuard], loadComponent: () => import('./features/room/room.component').then(m => m.RoomComponent) },
+  { path: '**', loadComponent: () => import('./features/content/not-found').then(m => m.NotFoundPage) }
 ];

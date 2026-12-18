@@ -22,6 +22,7 @@ import { PromotionTrackingDirective } from '../promotions/promotion-tracking';
 })
 export class TeacherCard {
   @Input({ required: true }) teacher!: PublicTeacherListItem;
+  @Input() timeZone?: string;
   @Input() preview?: TeacherBookingPreview;
   @Input() showBooking = true;
   @Input() tone = 0;
@@ -54,6 +55,7 @@ export class TeacherCard {
       day: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
+      timeZone: this.timeZone,
       timeZoneName: 'short',
     }).format(new Date(value));
   }

@@ -89,7 +89,7 @@ export class SearchSelect {
   }
 
   protected close(): void {
-    this.list()?.nativeElement.hidePopover();
+    this.list()?.nativeElement.hidePopover?.();
     this.open.set(false);
     this.query.set('');
     this.active.set(-1);

@@ -48,7 +48,7 @@ export class ThemeService {
     effect(() => {
       const theme = this.effectiveTheme();
       const root = this.document.documentElement;
-      root.dataset["theme"] = theme;
+      root.setAttribute("data-theme", theme);
       this.persistTheme(this.theme());
     });
   }

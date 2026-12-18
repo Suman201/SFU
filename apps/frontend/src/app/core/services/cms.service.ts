@@ -67,7 +67,7 @@ export class CmsService {
 
   private toError(error: unknown): Error {
     if (error instanceof HttpErrorResponse && error.status === 404) {
-      return new Error('CMS page not published.');
+      return Object.assign(new Error('CMS page not published.'), { status: 404 });
     }
     if (error instanceof Error) {
       return error;

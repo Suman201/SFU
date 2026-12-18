@@ -106,6 +106,9 @@
     "test:recovery:browser": "node scripts/p0-browser.cjs --recovery",
     "test:finance:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.finance.config.ts",
     "setup:account-settings": "node scripts/setup-account-settings.cjs",
+    "seo:monitor": "node scripts/seo-monitor.mjs",
+    "test:seo:monitor": "node --test tests/operations/seo-monitor.test.mjs",
+    "test:seo": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.seo.config.ts",
     "test:account:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.account.config.ts",
     "setup:promotions": "node scripts/setup-promotions.cjs",
     "test:expansion:browser": "node scripts/patch-playwright-loader.cjs && playwright test --config=playwright.expansion.config.ts",
@@ -130,6 +133,8 @@
     "axe-core": "4.14.1",
     "babel-plugin-polyfill-corejs3": "0.13.0",
     "chokidar": "6.0.0",
-    "eslint": "9.39.4"
+    "eslint": "9.39.4",
+    "fast-xml-parser": "5.7.3",
+    "parse5": "8.1.1"
   }
 }

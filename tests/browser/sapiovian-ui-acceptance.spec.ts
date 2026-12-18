@@ -299,7 +299,7 @@ test('global discovery and teacher/student UI work with the real backend', async
     );
     checks.push('Search, empty state, reset and browser history stay aligned');
 
-    await page.getByRole('link', { name: 'View Avery Morgan’s profile', exact: true }).click();
+    await page.getByRole('link', { name: 'View profile for Avery Morgan', exact: true }).click();
     await expect(
       page.getByRole('heading', {
         name: 'Avery Morgan',

@@ -129,7 +129,19 @@ export interface PublicTeacherListItem {
   promotionLabel?: string;
 }
 
+/** Stable public guide keys. Keep free-text searches separate from these curated matches. */
+export const SUBJECT_GUIDES = [
+  'mathematics', 'english', 'coding', 'python', 'physics', 'chemistry', 'biology', 'french'
+] as const;
+export const MARKET_GUIDES = {
+  'united-kingdom': 'GB', germany: 'DE', france: 'FR', spain: 'ES', italy: 'IT', ireland: 'IE'
+} as const;
+export type SubjectGuide = typeof SUBJECT_GUIDES[number];
+export type MarketGuide = keyof typeof MARKET_GUIDES;
+export type TeacherGuide = SubjectGuide | MarketGuide;
+
 export interface PublicTeacherListQuery {
+  guide?: string;
   subjectId?: string;
   categoryId?: string;
   levelId?: string;

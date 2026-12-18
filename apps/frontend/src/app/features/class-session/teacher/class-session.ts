@@ -168,7 +168,7 @@ export class TeacherClassSession implements OnInit, OnDestroy {
   private socketWasDisconnected = false;
   private watchedSessionId = '';
   private browserRecoveryTimer: ReturnType<typeof setTimeout> | undefined;
-  private whiteboardAutosaveTimer: ReturnType<typeof setTimeout> | undefined;
+  private whiteboardAutosaveTimer: number | undefined;
   private activityHeartbeatTimer: ReturnType<typeof setInterval> | undefined;
   private lastUserActivityAt = Date.now();
   private lastActivitySentAt = 0;

@@ -1,3 +1,4 @@
+import { publicTransfer } from './core/services/public-transfer';
 import { appErrorModule } from './core/services/error-module';
 import { errorInterceptor } from '@sapiovian/error-ui';
 import { ViewportScroller } from '@angular/common';
@@ -7,13 +8,13 @@ import {
   provideAppInitializer,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import {
   provideHttpClient,
   withInterceptors,
   withXhr,
 } from '@angular/common/http';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withEnabledBlockingInitialNavigation, withInMemoryScrolling } from '@angular/router';
 import { authInterceptor } from './core/services/auth.interceptor';
 import { routes } from './app.routes';
 
@@ -21,11 +22,14 @@ export const appConfig: ApplicationConfig = {
   providers: [
     appErrorModule(),
     provideZonelessChangeDetection(),
-    provideAnimations(),
-    provideHttpClient(withXhr(), withInterceptors([errorInterceptor, authInterceptor])),
+    provideAnimationsAsync(),
+    provideHttpClient(withXhr(), withInterceptors([errorInterceptor, authInterceptor, publicTransfer])),
     provideAppInitializer(() => inject(ViewportScroller).setOffset([0, 96])),
     provideRouter(
       routes,
+      // Keep server-rendered content on screen while the route bundle loads.
+      ...(typeof document !== 'undefined' && document.querySelector('sfu-root[ng-server-context]')
+        ? [withEnabledBlockingInitialNavigation()] : []),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',

@@ -243,7 +243,12 @@ test('P0 discovery uses real offers, private-safe previews and accessible bookin
     await page.goto(web.origin + '/');
     const homeCard = page.locator(`article[data-teacher-id="${teacherId}"]`);
     await expect(homeCard).toContainText('€60.00 EUR');
-    expect(await page.locator('main > section').count()).toBe(7);
+    // Check the standard homepage sections explicitly. Campaign and CMS sections are optional.
+    for (const id of ['landing', 'lesson', 'continuity', 'teachers', 'resources', 'teacher', 'faq', 'closing']) {
+      const section = page.locator('main > section[aria-labelledby="' + id + '-title"]');
+      await expect(section).toHaveCount(1);
+      await expect(section.locator('#' + id + '-title')).toHaveText(/\S/);
+    }
     await review('home');
     await page.goto(web.origin + '/teachers');
     const card = page.locator(`article[data-teacher-id="${teacherId}"]`);
@@ -267,7 +272,7 @@ test('P0 discovery uses real offers, private-safe previews and accessible bookin
     await page.getByRole('button', { name: 'Clear all', exact: true }).click();
     await expect(card).toBeVisible();
     await card
-      .getByRole('link', { name: 'View Avery Morgan’s profile', exact: true })
+      .getByRole('link', { name: 'View profile for Avery Morgan', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Avery Morgan', exact: true }),

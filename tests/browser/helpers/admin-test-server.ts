@@ -13,13 +13,16 @@ export async function startBuiltUiTestServer(
   backend: string,
   root: string,
   port = 0,
+  renderer?: string,
 ) {
   // A versioned build keeps parallel audits independent of later rebuilds.
   if (root === path.resolve('apps/frontend/dist/frontend/browser') && process.env['SFU_FRONTEND_UI_DIST'])
     root = path.resolve(process.env['SFU_FRONTEND_UI_DIST']);
   if (root === path.resolve('apps/admin-portal/dist/admin-portal/browser') && process.env['SFU_ADMIN_UI_DIST'])
     root = path.resolve(process.env['SFU_ADMIN_UI_DIST']);
-  if (!existsSync(path.join(root, 'index.html')))
+  // Production SSR builds keep the client entry separate from the server-rendered document.
+  const index = path.join(root, existsSync(path.join(root, 'index.csr.html')) ? 'index.csr.html' : 'index.html');
+  if (!existsSync(index))
     throw new Error(`Build the app before running acceptance tests: ${root}`);
   const server = createServer((req, res) => {
     if (req.url?.startsWith('/api/')) {
@@ -47,8 +50,18 @@ export async function startBuiltUiTestServer(
       !file.startsWith(root + path.sep) ||
       !existsSync(file) ||
       !statSync(file).isFile()
-    )
-      file = path.join(root, 'index.html');
+    ) {
+      if (renderer) {
+        const upstream = request(renderer + req.url, { method: req.method }, response => {
+          res.writeHead(response.statusCode || 502, response.headers);
+          response.pipe(res);
+        });
+        upstream.on('error', () => res.writeHead(502).end());
+        upstream.end();
+        return;
+      }
+      file = index;
+    }
     const types: Record<string, string> = {
       '.html': 'text/html',
       '.js': 'application/javascript',

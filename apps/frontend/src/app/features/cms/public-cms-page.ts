@@ -15,6 +15,7 @@ import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
 
 import { PUBLIC_CONTENT, type PublicContentPage } from '../content/public-content';
+import { pagePath } from '../content/public-urls';
 import { PublicPageMetadata } from '../content/public-page-metadata';
 
 @Component({
@@ -78,9 +79,21 @@ export class PublicCmsPage implements OnInit {
       map(([data, params]) => typeof data['slug'] === 'string' ? data['slug'] : params.get('slug') || 'about'),
       distinctUntilChanged(),
       tap(slug => { this.slug.set(slug); this.page.set(null); this.faqQuery.set(''); this.loading.set(true); this.updateMetadata(); }),
-      switchMap(slug => this.cms.getPublishedPage(slug, 'en', true).pipe(catchError(() => of(null)))),
+      switchMap(slug => this.cms.getPublishedPage(slug, 'en', true).pipe(
+        map(page => ({ page, missing: false })),
+        catchError(error => of({ page: null, missing: error?.status === 404 }))
+      )),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(page => { this.page.set(page); this.loading.set(false); this.updateMetadata(); });
+    ).subscribe(({ page, missing }) => {
+      this.page.set(page);
+      this.loading.set(false);
+      if (!page && !Object.hasOwn(PUBLIC_CONTENT, this.slug())) {
+        this.metadata.unavailable(missing ? 404 : 503);
+        return;
+      }
+      this.updateMetadata();
+      if (!page && this.fallback().notice) this.metadata.exclude();
+    });
   }
 
   protected illustration(): LessonScene | null {
@@ -107,7 +120,7 @@ export class PublicCmsPage implements OnInit {
   protected resourceCatalogue(): boolean { return this.slug() === 'resources' && !this.page() && !this.loading(); }
 
   protected fallback(): PublicContentPage {
-    return PUBLIC_CONTENT[this.slug()] ?? { title: 'Page unavailable', summary: 'This page is not published or is no longer available.', body: '', pageType: 'page', sections: [] };
+    return Object.hasOwn(PUBLIC_CONTENT, this.slug()) ? PUBLIC_CONTENT[this.slug()]! : { title: 'Page unavailable', summary: 'This page is not published or is no longer available.', body: '', pageType: 'page', sections: [] };
   }
 
   protected title(): string {
@@ -192,7 +205,10 @@ export class PublicCmsPage implements OnInit {
   }
 
   private updateMetadata(): void {
-    this.metadata.set(this.page()?.seo?.metaTitle || (this.page() ? this.title() : this.fallback().seo?.metaTitle || this.fallback().eyebrow || this.title()), this.page()?.seo?.metaDescription || (this.page() ? this.summary() : this.fallback().seo?.metaDescription || this.summary()));
+    const page = this.page();
+    const seo = page ? page.seo : this.fallback().seo;
+    this.metadata.set(seo?.metaTitle || (page ? this.title() : this.fallback().eyebrow || this.title()),
+      seo?.metaDescription || this.summary(), pagePath(this.slug()), seo?.canonicalUrl);
   }
 
   protected updatedAt(): string | undefined {

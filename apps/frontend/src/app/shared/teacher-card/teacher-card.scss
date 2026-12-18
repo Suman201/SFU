@@ -82,3 +82,19 @@ a:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; 
   .spotlight-profile:is(:hover, :focus-visible) sfu-ui-icon { transform: translateX(3px); }
 }
 @media (forced-colors: active) { .teacher-card, .lesson-link { border: 1px solid CanvasText; box-shadow: none; } }
+
+@container (min-width: 760px) {
+  :host(.wide) .teacher-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr minmax(185px, .9fr) auto;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px 24px;
+    align-items: center;
+  }
+  :host(.wide) .spotlight-identity { grid-area: 1 / 1 / 3 / 2; }
+  :host(.wide) .spotlight-headline { grid-area: 1 / 2 / 2 / 3; margin: 0; align-self: end; }
+  :host(.wide) .spotlight-headline:not(:has(+ .spotlight-subjects)) { grid-row: 1 / 3; align-self: center; }
+  :host(.wide) .spotlight-subjects { grid-area: 2 / 2 / 3 / 3; align-self: start; margin: 0; }
+  :host(.wide) .spotlight-lesson { grid-area: 1 / 3 / 3 / 4; border: 0; border-left: 1px solid var(--line); padding: 0 0 0 24px; margin: 0; }
+  :host(.wide) footer { grid-area: 1 / 4 / 3 / 5; margin: 0; flex-direction: column-reverse; gap: 0; }
+}

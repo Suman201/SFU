@@ -43,7 +43,11 @@
   <nav sfuReveal class="subject-strip" aria-label="Popular subjects">
     <ul>
       @for (subject of stripSubjects; track subject) {
-        <li data-reveal="right"><a routerLink="/teachers" [queryParams]="{q: subject}">{{ subject }}</a></li>
+        <li data-reveal="right">@if (subjectPath(subject); as path) {
+          <a [routerLink]="path">{{ subject }}</a>
+        } @else {
+          <a routerLink="/teachers" [queryParams]="{q: subject}">{{ subject }}</a>
+        }</li>
       }
     </ul>
   </nav>

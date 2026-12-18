@@ -1,3 +1,5 @@
+import { MARKET_GUIDES, SUBJECT_GUIDES } from '@native-sfu/contracts';
+import { guideFilter } from './teacher-guides';
 import { PromotionAnalyticsService } from '../promotions/promotion-analytics.service';
 import { batchMoneyFields } from '../teacher-batches/batch-money';
 import { StudentEnrollmentsService } from '../student-enrollments/student-enrollments.service';
@@ -56,7 +58,7 @@ import { createReadStream, type ReadStream } from 'node:fs';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { Error as MongooseError, Model } from 'mongoose';
+import { Error as MongooseError, Model, Types } from 'mongoose';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import {
   BatchDocument,
@@ -260,6 +262,18 @@ const STUDENT_UPDATE_FIELDS = new Set<keyof UpdateMyProfileRequest>([
   'interests'
 ]);
 
+// The directory, profile and sitemap must agree when a teacher opts out or loses approval.
+function publicTeacherFilter() {
+  return {
+    deletedAt: { $exists: false },
+    disabled: false,
+    status: 'active',
+    roles: 'TEACHER',
+    publicProfileEnabled: true,
+    tutorReviewStatus: 'approved'
+  };
+}
+
 @Injectable()
 export class ProfilesService {
   constructor(
@@ -414,16 +428,35 @@ export class ProfilesService {
     });
   }
 
+  async publicTeacherIds(after?: string) {
+    if (after !== undefined && (typeof after !== 'string' || !/^[a-f0-9]{24}$/.test(after))) {
+      throw new BadRequestException('Invalid directory cursor.');
+    }
+    // Cursor pagination avoids paid placement sorting and impression tokens.
+    const rows = await this.users.find({
+      ...publicTeacherFilter(), ...(after ? { _id: { $gt: new Types.ObjectId(after) } } : {})
+    }, { _id: 1 }).sort({ _id: 1 }).limit(1001).lean().exec();
+    const ids = rows.slice(0, 1000).map(row => String(row._id));
+    const next = rows.length > 1000 ? ids[999] : null;
+    if (after) return { ids, next };
+
+    // One pass per sitemap refresh. Never load full profiles or create paid impressions.
+    const subjects = (await this.catalog?.snapshot())?.subjects ?? [];
+    const keys = [...SUBJECT_GUIDES, ...Object.keys(MARKET_GUIDES)];
+    const facets = Object.fromEntries(keys.map(key => [key, [
+      { $match: guideFilter(key, subjects) }, { $limit: 1 }, { $project: { _id: 1 } }
+    ]]));
+    const [matches] = await this.users.aggregate<Record<string, unknown[]>>([
+      { $match: publicTeacherFilter() }, { $facet: facets }
+    ]).exec();
+    return { ids, next, guides: keys.filter(key => matches?.[key]?.length) };
+  }
+
   async getPublicTeacherProfile(teacherId: string): Promise<PublicTeacherProfile> {
     const teacher = await this.users
       .findOne({
         _id: teacherId,
-        deletedAt: { $exists: false },
-        disabled: false,
-        status: 'active',
-        roles: 'TEACHER',
-        publicProfileEnabled: true,
-        tutorReviewStatus: 'approved'
+        ...publicTeacherFilter()
       })
       .exec();
     if (!teacher) {
@@ -469,15 +502,13 @@ export class ProfilesService {
   async listPublicTeachers(query: PublicTeacherListQuery = {}): Promise<PublicTeacherListResponse> {
     const page = this.normalizePage(query.page);
     const limit = this.normalizeLimit(query.limit);
-    const filter: Record<string, unknown> = {
-      deletedAt: { $exists: false },
-      disabled: false,
-      status: 'active',
-      roles: 'TEACHER',
-      publicProfileEnabled: true,
-      tutorReviewStatus: 'approved'
-    };
+    const filter: Record<string, unknown> = publicTeacherFilter();
     const andFilters: Record<string, unknown>[] = [];
+
+    if (query.guide !== undefined) {
+      const subjects = (await this.catalog?.snapshot())?.subjects ?? [];
+      andFilters.push(guideFilter(query.guide, subjects));
+    }
 
     for (const value of [query.subjectId, query.categoryId, query.levelId, query.languageId]) {
       if (value !== undefined && (typeof value !== 'string' || !/^[a-fA-F0-9]{24}$/.test(value)))

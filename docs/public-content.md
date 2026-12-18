@@ -56,3 +56,13 @@ Contact places the form before the longer guidance. Name, email, topic and messa
 `public-entry-pages-acceptance.spec.ts` checks the three pages at desktop and phone widths in both themes, verifies actual booking previews and the product screenshot, exercises validation, failed-send recovery and real contact persistence, and checks About CMS publication precedence. The existing public-content walkthrough continues to cover all guides, policies, topic links, FAQs and authored CMS content.
 
 Validated on 9 December 2026: production web and shared desktop renderer builds, frontend lint and 303 frontend unit tests passed. The new three-page journey passed in Chromium, Firefox and WebKit, with twelve theme/viewport captures per engine. The full 24-page public-content walkthrough also passed in Chromium after the shared rendering changes. These checks verify the website and shared renderer; they do not establish complete native desktop, physical-device or screen-reader coverage.
+
+## Subject and location guides
+
+The directory and footer link to `/subjects` and `/locations`. The first edition covers mathematics, English, coding, Python, physics, chemistry, biology and French. It covers the United Kingdom, Germany, France, Spain, Italy and Ireland as teaching markets. Content remains in English.
+
+A location means the teacher has selected the market in their public teaching profile. It does not establish residence, credentials, local syllabus experience or an in-person service. Regional pages label the reference city for displayed times. A public profile or booking uses the visitor’s device time zone.
+
+To add a guide, update the reviewed keys in `packages/contracts/src/profile.ts`, subject matches in `apps/backend/src/profiles/teacher-guides.ts` when applicable and the exercise, example and related resource in `apps/frontend/src/app/features/discovery/guides.ts`. Check the public contract baseline after a key change. Use the editor’s existing supported market codes. Give every page a different learning task. Keep search terms and arbitrary subject and location combinations out of the index.
+
+The server lists a guide in the sitemap only if a matching public, active and approved teacher exists. A guide with no teachers retains its example, contact link and alternative choices with a noindex directive. Unknown guide URLs return 404. A directory outage returns 503 and a retry action.

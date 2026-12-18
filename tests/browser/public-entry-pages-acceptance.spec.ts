@@ -30,7 +30,7 @@ test('public entry pages explain the product and route a short contact form with
     await api(login.accessToken,'bookings/teacher/slots',{offerId:offer.id,startsAt:new Date(Math.ceil((Date.now()+96*3600000)/300000)*300000).toISOString()});
     await open('/');
     const teacher=page.locator('sfu-teacher-card').filter({has:page.locator(`[data-teacher-id="${stack.users.teacher.id}"]`)});
-    await expect(teacher.locator('.price-row')).toContainText('30 min');
+    await expect(teacher.locator('.lesson-summary')).toContainText('30 min');
     await expect(teacher.getByRole('link',{name:'View lesson',exact:true})).toHaveAttribute('href',new RegExp('/teachers/'+stack.users.teacher.id+'/book\\?offer='));
     await page.getByRole('searchbox',{name:'What would you like to learn?',exact:true}).fill('Algebra');
     await page.getByRole('button',{name:'Find a teacher',exact:true}).click();await expect(page).toHaveURL(/\/teachers\?q=Algebra$/);

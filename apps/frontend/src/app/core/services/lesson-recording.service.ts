@@ -253,7 +253,7 @@ export class LessonRecordingService {
         const node = audio.createMediaStreamSource(new MediaStream([track])); node.connect(destination); audioNodes.set(track.id, node);
       }
     };
-    let timer: ReturnType<typeof setInterval> | undefined;
+    let timer: number | undefined;
     let stream: MediaStream | undefined;
     let cleaned = false;
     const cleanup = () => { if (cleaned) return; cleaned = true; clearInterval(timer); stream?.getTracks().forEach((track) => track.stop()); destination.stream.getTracks().forEach((track) => track.stop()); audioNodes.forEach((node) => node.disconnect()); try { oscillator.stop(); } catch { /* It may not have started. */ } void audio.close().catch(() => undefined); screen.srcObject = camera.srcObject = null; };

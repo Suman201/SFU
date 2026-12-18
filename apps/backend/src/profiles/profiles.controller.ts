@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -351,9 +352,16 @@ export class PublicTeacherProfilesController {
     return this.profiles.listPublicTeachers(query);
   }
 
+  @Get('sitemap')
+  @ApiOperation({ summary: 'List visible teacher identifiers for the public sitemap' })
+  publicTeacherIds(@Query('after') after?: string) {
+    return this.profiles.publicTeacherIds(after);
+  }
+
   @Get(':teacherId/profile')
   @ApiOperation({ summary: 'Get a safe public teacher profile' })
   getPublicTeacherProfile(@Param('teacherId') teacherId: string): Promise<PublicTeacherProfile> {
+    if (!/^[a-f0-9]{24}$/i.test(teacherId)) throw new NotFoundException('Teacher profile is not available.');
     return this.profiles.getPublicTeacherProfile(teacherId);
   }
 }

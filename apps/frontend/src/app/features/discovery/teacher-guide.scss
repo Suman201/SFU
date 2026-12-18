@@ -1,0 +1,47 @@
+:host { display: block; background: var(--bg); color: var(--text); }
+.guide { padding-block: 22px 50px; --public-title-size: clamp(38px, 4.2vw, 60px); }
+h1, h2, p { margin: 0; }
+h2, .index strong { font: 400 clamp(26px, 2.4vw, 34px)/1.13 var(--public-display); letter-spacing: -.025em; }
+h2, .index strong, a { color: var(--text); }
+a, button { text-underline-offset: 4px; }
+a, button, .section-heading span { display: inline-flex; align-items: center; gap: 8px; }
+a, button { min-height: 44px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
+sfu-ui-icon { flex: none; }
+.trail, .related, .more, .section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+.trail { gap: 0 12px; font-size: 14px; color: var(--muted); }
+.trail a, .more a, .related a { text-decoration: none; }
+.trail a:hover, .more a:hover, .related a:hover { text-decoration: underline; }
+.opening, .overview { padding-block: clamp(22px, 3vw, 42px); }
+.opening { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(26px, 5vw, 74px); align-items: center; }
+.lead, aside p, .notice, .index span span { color: var(--muted); line-height: 1.65; }
+.lead { font-size: 17px; margin: 15px 0 0; max-width: 66ch; }
+.action { padding: 0 20px; margin-top: 22px; border-radius: 24px; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 600; text-decoration: none; }
+.action:hover { background: var(--accent-strong); }
+aside, .notice { padding: clamp(18px, 2vw, 28px); background: var(--panel); border-radius: var(--public-radius); border: 1px solid var(--line); }
+aside h2 { margin-block: 13px 8px; font-size: clamp(25px, 2.1vw, 30px); }
+aside { font-size: 15px; padding-bottom: 12px; }
+.link, .more a, .related a { color: var(--accent-strong); font-weight: 600; font-size: 14px; }
+button.link { font-family: inherit; background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
+.section-heading { justify-content: space-between; padding: 24px 0 18px; border-top: 1px solid var(--line); }
+.section-heading span { font-size: 14px; color: var(--muted); }
+.results { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.results.single { grid-template-columns: minmax(0, 1fr); }
+.related, .more { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px; }
+.related h2 { font-size: 24px; margin-right: 6px; }
+.index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 52px; }
+.index a { padding: 21px 0; justify-content: space-between; gap: 18px; border-top: 1px solid var(--line); text-decoration: none; }
+.index a:hover strong { text-decoration: underline; text-underline-offset: 5px; }
+.index strong { display: block; margin-bottom: 3px; }
+.index span span { font-size: 15px; }
+.index sfu-ui-icon, .index a:hover strong { color: var(--accent-strong); }
+.all { margin-top: 12px; }
+@media (max-width: 1040px) { .results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .index, .opening, .results { grid-template-columns: minmax(0, 1fr); }
+  .index a { padding: 16px 0; }
+  .guide { padding-block: 10px 28px; }
+  .related h2 { width: 100%; margin-bottom: 6px; }
+  .section-heading { align-items: start; flex-direction: column; }
+  .lead { font-size: 16px; }
+}

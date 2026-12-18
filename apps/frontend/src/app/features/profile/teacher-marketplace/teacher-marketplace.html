@@ -113,5 +113,9 @@
   @if (hasMore() && !loading() && !error()) {
     <div class="load-more-row"><button class="ui-button" type="button" [disabled]="loadingMore()" (click)="loadMore()">{{ loadingMore() ? 'Loading more teachers…' : 'Show more teachers' }}</button></div>
   }
+  <nav class="browse-guides" aria-label="Explore the teacher directory">
+    <a routerLink="/subjects">Browse by subject <sfu-ui-icon name="arrow-right" /></a>
+    <a routerLink="/locations">Browse by location <sfu-ui-icon name="arrow-right" /></a>
+  </nav>
 </main>
 <sfu-footer />

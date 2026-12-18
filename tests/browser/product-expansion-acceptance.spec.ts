@@ -45,7 +45,7 @@ test('teachers get English support, reusable CMS images and verified paid promot
     const campaignId=(await api('teacher','GET','teacher/promotion-commerce/orders')).items[0].campaignId;
     await expect.poll(async()=>(await api('teacher','GET','teacher/promotion-commerce/analytics/'+campaignId)).impressions).toBeGreaterThan(0);
     const badgeId=randomUUID();await stack.connection.db.collection('teacher_promotions').insertOne({promotionId:badgeId,teacherId:stack.users.teacher.id,teacherName:'Avery Morgan',placement:'profile_badge',status:'active',billingStatus:'paid',paymentConfirmedAt:new Date(),approvedByUserId:stack.users.admin.id,requestedByUserId:stack.users.teacher.id,startsAt:new Date(Date.now()-3600000),endsAt:new Date(Date.now()+86400000)});
-    await card.getByRole('link',{name:'View Avery Morgan’s profile',exact:true}).click();await expect(teacher).toHaveURL(web.origin+'/teachers/'+stack.users.teacher.id);
+    await card.getByRole('link',{name:'View profile for Avery Morgan',exact:true}).click();await expect(teacher).toHaveURL(web.origin+'/teachers/'+stack.users.teacher.id);
     await expect.poll(async()=>(await api('teacher','GET','teacher/promotion-commerce/analytics/'+campaignId)).profileClicks).toBeGreaterThan(0);
     await teacher.locator('.profile-promotion-badge').scrollIntoViewIfNeeded();await expect.poll(async()=>(await api('teacher','GET','teacher/promotion-commerce/analytics/'+badgeId)).impressions).toBeGreaterThan(0);
     await staff.goto(admin.origin+'/promotion-commerce?campaign='+campaignId);await expect(staff.getByRole('term').filter({hasText:'Impressions'})).toBeVisible();await staff.screenshot({path:path.join(folder,'promotion-analytics.png'),fullPage:true});

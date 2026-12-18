@@ -19,6 +19,7 @@ import type {
 } from '@native-sfu/contracts';
 import { CmsService } from '../../core/services/cms.service';
 import { RESOURCE_INDEX, resourceUrl } from '../content/resource-index';
+import { SUBJECT_GUIDES } from '@native-sfu/contracts';
 import { PublicPageMetadata } from '../content/public-page-metadata';
 import { Footer } from '../../shared/footer/footer';
 import { Header } from '../../shared/header/header';
@@ -60,6 +61,10 @@ export class Landing implements OnInit {
     { label: 'English', query: 'English' },
     { label: 'Coding', query: 'Coding' },
   ];
+  protected subjectPath(name: string) {
+    const key = SUBJECT_GUIDES.find(slug => slug === name.toLowerCase());
+    return key ? '/subjects/' + key : undefined;
+  }
   protected readonly stripSubjects = [
     'Mathematics', 'Spoken English', 'Python', 'Physics', 'Chemistry', 'Hindi',
     'Biology', 'JavaScript', 'Accountancy', 'French', 'Music theory', 'IELTS preparation',
@@ -181,6 +186,7 @@ export class Landing implements OnInit {
     this.metadata.set(
       this.cmsHome()?.seo?.metaTitle || 'Live online lessons with teachers',
       this.cmsHome()?.seo?.metaDescription || this.heroLead(),
+      '/', this.cmsHome()?.seo?.canonicalUrl,
     );
   }
   protected internalUrl(url: string) {

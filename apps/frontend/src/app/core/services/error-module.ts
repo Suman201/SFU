@@ -7,7 +7,7 @@ import { ADMIN_PORTAL_URL, API_BASE_URL } from './app-environment';
 export const appErrorModule = () =>
   provideErrorModule(() => {
     const injector = inject(Injector);
-    const desktop: ClassroomDesktopBridge | undefined = window.classroomDesktop;
+    const desktop: ClassroomDesktopBridge | undefined = globalThis.window?.classroomDesktop;
     return {
       apiBaseUrl: API_BASE_URL,
       documentationBaseUrl: ADMIN_PORTAL_URL,
@@ -16,7 +16,7 @@ export const appErrorModule = () =>
         : {}),
       source: () =>
         globalThis.location?.pathname.startsWith('/desktop') ||
-        document.title === 'Sapiovian Classroom'
+        globalThis.document?.title === 'Sapiovian Classroom'
           ? ('desktop' as const)
           : ('web' as const),
       accessToken: () => injector.get(AuthService).accessToken(),

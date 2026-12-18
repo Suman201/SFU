@@ -28,7 +28,8 @@ export class ErrorCenterComponent {
   );
   constructor() {
     effect(() => {
-      if (!this.errors.active()) this.dialog()?.nativeElement.close();
+      const dialog = this.dialog()?.nativeElement;
+      if (!this.errors.active() && dialog?.open) dialog.close();
     });
   }
   showDetails(): void {

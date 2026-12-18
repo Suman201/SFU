@@ -39,7 +39,7 @@
     }
   </div>
   <footer>
-    <a class="spotlight-profile" [routerLink]="['/teachers', teacher.teacherId]" [attr.aria-label]="'View ' + teacher.displayName + '’s profile'">View profile <sfu-ui-icon name="arrow-right" /></a>
+    <a class="spotlight-profile" [routerLink]="['/teachers', teacher.teacherId]" [attr.aria-label]="'View profile for ' + teacher.displayName">View profile <sfu-ui-icon name="arrow-right" /></a>
     @if (showBooking && preview?.nextLesson; as lesson) {
       <a class="lesson-link" data-promotion-event="booking_click" [routerLink]="['/teachers', teacher.teacherId, 'book']" [queryParams]="{offer: lesson.offerId}">View lesson</a>
     }

@@ -16,6 +16,19 @@ spec:
       containers:
         - name: frontend
           image: native-sfu/frontend:latest
+          env:
+            - name: SEO_SITE_ORIGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: native-sfu-config
+                  key: FRONTEND_URL
+            - name: SEO_API_ORIGIN
+              value: http://backend:3000
+          readinessProbe:
+            httpGet:
+              path: /robots.txt
+              port: http
+            periodSeconds: 10
           ports:
             - name: http
               containerPort: 80

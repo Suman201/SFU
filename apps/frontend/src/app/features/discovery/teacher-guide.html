@@ -1,0 +1,88 @@
+<sfu-header appearance="editorial" />
+<main class="public-page site-page guide" id="main-content">
+  <nav aria-label="Breadcrumb" class="trail">
+    <a routerLink="/">Home</a><span aria-hidden="true">/</span>
+    @if (current() || state() === 'missing') {
+      <a [routerLink]="base">{{ section }}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{{ current()?.name || 'Page not found' }}</span>
+    } @else { <span aria-current="page">{{ section }}</span> }
+  </nav>
+  @if (state() === 'missing') {
+    <h1 class="public-title">Page not found</h1>
+    <p class="lead">Choose a different {{ local ? 'location' : 'subject' }} or search the full teacher directory.</p>
+    <a class="action" [routerLink]="base">Browse {{ section.toLowerCase() }} <sfu-ui-icon name="arrow-right" /></a>
+  } @else if (current(); as guide) {
+    <header class="opening">
+      <div>
+        <h1 class="public-title">{{ guide.title }}</h1>
+        <p class="lead">{{ guide.intro }}</p>
+        @if (state() === 'ready' && total()) {
+          <a class="action" routerLink="/teachers" [queryParams]="{guide: guide.key}">Compare teachers <sfu-ui-icon name="arrow-right" /></a>
+        } @else if (state() === 'ready') {
+          <a class="action" routerLink="/contact-us" fragment="send-message">Ask about lessons <sfu-ui-icon name="arrow-right" /></a>
+        }
+      </div>
+      <aside aria-label="Lesson preparation">
+        <p class="public-kicker">{{ local ? 'Ask your teacher' : 'Try this question' }}</p>
+        <h2>{{ guide.example }}</h2>
+        <p>{{ guide.preparation }}</p>
+        <a class="link" [routerLink]="resourceUrl(guide.resource)">{{ resourceTitle(guide.resource) }} <sfu-ui-icon name="arrow-right" /></a>
+      </aside>
+    </header>
+    <section aria-labelledby="guide-teachers" [attr.aria-busy]="state() === 'loading'">
+      <div class="section-heading">
+        <h2 id="guide-teachers">{{ total() ? total() + (total() === 1 ? ' teacher' : ' teachers') : 'Teachers' }}</h2>
+        @if (total()) {
+          <span><sfu-ui-icon name="clock" /> {{ guide.city ? 'Times shown in ' + guide.city + ' time' : 'Times shown in your time zone' }}</span>
+        }
+      </div>
+      @switch (state()) {
+        @case ('loading') { <p role="status">Finding teachers…</p> }
+        @case ('error') {
+          <div class="notice" role="alert">We couldn’t load the teacher directory. <button class="link" type="button" (click)="retry.next()">Try again</button></div>
+        }
+        @case ('ready') {
+          @if (teachers().length) {
+            <div class="results" [class.single]="teachers().length === 1">
+              @for (teacher of teachers(); track teacher.teacherId) {
+                <sfu-teacher-card [class.wide]="teachers().length === 1" [teacher]="teacher" [tone]="$index" [headingLevel]="3"
+                  [preview]="previews()[teacher.teacherId]" [timeZone]="guide.zone">
+                  @if (teacher.promoted) { <span class="promotion-badge">Sponsored</span> }
+                </sfu-teacher-card>
+              }
+            </div>
+            @if (total() > teachers().length) {
+              <a class="link all" routerLink="/teachers" [queryParams]="{guide: guide.key}">View all {{ total() }} teachers <sfu-ui-icon name="arrow-right" /></a>
+            }
+          } @else {
+            <div class="notice">No teachers currently list this {{ local ? 'location' : 'subject' }}. <a class="link" routerLink="/teachers">Explore all teachers</a></div>
+          }
+        }
+      }
+    </section>
+    <nav class="related" [attr.aria-label]="'Other ' + section.toLowerCase()">
+      <h2>Other {{ section.toLowerCase() }}</h2>
+      @for (item of guides; track item.key) {
+        @if (item.key !== guide.key) { <a [routerLink]="item.path">{{ item.name }}</a> }
+      }
+    </nav>
+  } @else {
+    <header class="overview">
+      <h1 class="public-title">{{ title }}</h1>
+      <p class="lead">{{ intro }}</p>
+    </header>
+    <nav class="index" [attr.aria-label]="section">
+      @for (item of guides; track item.key) {
+        <a [routerLink]="item.path">
+          <span><strong>{{ item.name }}</strong><span>{{ item.focus }}</span></span>
+          <sfu-ui-icon name="arrow-right" />
+        </a>
+      }
+    </nav>
+  }
+  <nav class="more" aria-label="More ways to find a teacher">
+    <a routerLink="/teachers">All teachers <sfu-ui-icon name="arrow-right" /></a>
+    <a [routerLink]="local ? '/subjects' : '/locations'">Browse by {{ local ? 'subject' : 'location' }} <sfu-ui-icon name="arrow-right" /></a>
+  </nav>
+</main>
+<sfu-footer />

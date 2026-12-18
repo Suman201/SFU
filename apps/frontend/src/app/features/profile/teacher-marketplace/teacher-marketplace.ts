@@ -1,3 +1,5 @@
+import { guideLabel, guideKeys } from '../../content/public-urls';
+import { PublicPageMetadata } from '../../content/public-page-metadata';
 import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import {
   teachingCategoryIds,
@@ -34,6 +36,7 @@ import { Footer } from '../../../shared/footer/footer';
 import { Header } from '../../../shared/header/header';
 
 interface MarketplaceFilters {
+  guide: string;
   categoryId: string;
   subjectId: string;
   levelId: string;
@@ -46,6 +49,7 @@ interface MarketplaceFilters {
 }
 
 const EMPTY_FILTERS: MarketplaceFilters = {
+  guide: '',
   categoryId: '',
   subjectId: '',
   levelId: '',
@@ -58,6 +62,7 @@ const EMPTY_FILTERS: MarketplaceFilters = {
 };
 
 @Component({
+  providers: [PublicPageMetadata],
   selector: 'sfu-teacher-marketplace',
   standalone: true,
   imports: [UiIcon, TeacherCard, SearchSelect, Footer, Header, RouterLink],
@@ -66,6 +71,7 @@ const EMPTY_FILTERS: MarketplaceFilters = {
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class TeacherMarketplace implements OnInit {
+  private readonly metadata = inject(PublicPageMetadata);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -95,6 +101,7 @@ export class TeacherMarketplace implements OnInit {
     const filters = this.appliedFilters();
     const catalog = this.catalog();
     const labels: Record<keyof MarketplaceFilters, string> = {
+      guide: guideLabel(filters.guide),
       q: 'Search: ' + filters.q,
       languageId: catalog.languages?.find(item => item.id === filters.languageId)?.name || filters.languageId,
       categoryId: this.categoryName(filters.categoryId),
@@ -255,7 +262,15 @@ export class TeacherMarketplace implements OnInit {
     });
   }
 
+  private updateMetadata(page?: CmsPage) {
+    this.metadata.set(page?.seo?.metaTitle || 'Find an online teacher',
+      page?.seo?.metaDescription || page?.summary ||
+        'Compare online teachers by subject, language, teaching experience and availability. View profiles, lesson prices and upcoming classes.',
+      '/teachers', page?.seo?.canonicalUrl);
+  }
+
   ngOnInit(): void {
+    this.updateMetadata();
     this.profiles
       .teachingCatalog()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -264,7 +279,7 @@ export class TeacherMarketplace implements OnInit {
       .getPublishedPage('teacher-marketplace', 'en', true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (page) => this.cmsIntro.set(page),
+        next: (page) => { this.cmsIntro.set(page); this.updateMetadata(page); },
         error: () => this.cmsIntro.set(null),
       });
     this.destroyRef.onDestroy(() => {
@@ -285,6 +300,7 @@ export class TeacherMarketplace implements OnInit {
           )
         )
           filters.availability = '';
+        if (!guideKeys.some(key => key === filters.guide)) filters.guide = '';
         this.filters.set(filters);
         this.appliedFilters.set({ ...filters });
         this.loadTeachers(1);
@@ -407,6 +423,7 @@ export class TeacherMarketplace implements OnInit {
   private query(page: number): PublicTeacherListQuery {
     const filters = this.appliedFilters();
     return {
+      guide: filters.guide || undefined,
       categoryId: filters.categoryId || undefined,
       subjectId: filters.subjectId || undefined,
       levelId: filters.levelId || undefined,

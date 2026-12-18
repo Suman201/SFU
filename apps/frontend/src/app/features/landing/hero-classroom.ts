@@ -60,7 +60,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         </svg>
       </div>
       <div class="participants">
-        <div class="tile teacher"><img src="/assets/images/hero-teacher.webp" alt="" width="353" height="263" /><span>Teacher</span></div>
+        <div class="tile teacher"><img src="/assets/images/hero-teacher.webp" decoding="async" alt="" width="353" height="263" /><span>Teacher</span></div>
         <div class="tile learner"><span class="avatar">AK</span><span>Learner</span></div>
       </div>
       <div class="toolbar">

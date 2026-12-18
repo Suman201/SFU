@@ -164,6 +164,36 @@ For the checked-in staged signoff path, use direct per-node URLs for `NODE_A_URL
 
 The shipped ingress routes `/api` to the backend and `/` to the frontend. That same-origin path layout is what the production frontend expects by default. If your staging or production topology splits frontend and backend across different hosts, publish a custom `/env.js` with explicit runtime endpoints instead of rebuilding the Angular bundle with localhost defaults.
 
+### Public web rendering and search indexing
+
+Build and deploy the frontend image from the repository root with `docker build -f apps/frontend/Dockerfile .`. Deploy the backend first so that `GET /api/v1/teachers/sitemap` is available. The frontend image runs Nginx and a loopback Angular renderer. Keep both the browser and server outputs of the production build together. The browser directory alone is a client fallback with indexing disabled.
+
+- Set `SEO_SITE_ORIGIN` to the primary HTTPS website origin, without a path. The Kubernetes deployment takes this value from `FRONTEND_URL` in `native-sfu-config`. Use the actual public domain before deploying. Canonicals and sitemap URLs use that origin regardless of forwarded host headers.
+- Set `SEO_API_ORIGIN` to the trusted backend origin reachable from the renderer. The Kubernetes service uses `http://backend:3000`. The renderer adds `/api/v1` itself. Browser runtime overrides in `env.js` are independent.
+- Publish the web container on port 80 through the TLS ingress. Keep port 4000 on loopback. Preserve the separate API and socket routes. Do not rewrite missing pages to the homepage or cache private documents at the CDN.
+- Public visits render as guests. Login, booking, classroom, desktop and authenticated routes use a client shell with `noindex`. Admin documents also declare `noindex`. Crawlers can read the directives. Authentication and authorization still govern access.
+- The sitemap lists the built-in guides, published English CMS pages and visible, approved teacher profiles. Unpublished policy drafts and duplicate canonical aliases are excluded. A sitemap refresh can take up to five minutes per renderer plus the one-minute public cache. Larger sites get a sitemap index. Revoking a profile removes public access independently of sitemap caching.
+
+Public pages include JSON-LD, Open Graph and Twitter Card metadata in the first HTML response. Profile pages describe the teacher, visible classes and next published individual lesson in the original charge currency. The renderer omits this markup on private, missing and unpublished pages. Regenerate the three 1200 × 630 preview PNGs with `node scripts/render-social-cards.cjs` after changing the bundled brand artwork or fonts.
+
+Serve the renderer and the browser from the same release. Keep HTML and runtime configuration uncached, and use immutable caching only for fingerprinted bundles. The browser can reuse small anonymous discovery responses once on initial load. It still requests current availability, CMS publication and signed-in data. The server stops waiting for exchange rates after 300 ms and shows the original price when conversion is unavailable.
+
+The Chromium portion of `npm run test:seo` records three fresh mobile loads, layout shifts and menu interaction times in the `mobile-lab.json` attachment. Compare like-for-like builds on the same host. Check field Core Web Vitals in Search Console after deployment, once the site has enough traffic.
+
+After deploying, check `/robots.txt`, `/sitemap.xml`, the raw HTML of a profile and its canonical URL. Verify that an unknown path returns HTTP 404 and that a direct request to `/student/login` carries the `X-Robots-Tag` noindex header. Submit the sitemap for the verified domain in Search Console. The local integration check is `npm run test:seo` after the production frontend and backend builds and `node scripts/admin-ci-services.cjs up`. Close the isolated services with `node scripts/admin-ci-services.cjs down` afterwards.
+
+### Teacher discovery and search monitoring
+
+Deploy the backend that supports the optional `guide` filter before deploying the public web image. An earlier backend can ignore the filter and return the general directory. The first `GET /api/v1/teachers/sitemap` page returns the eligible guide keys. The sitemap and directory use the same teacher visibility and subject or teaching market criteria.
+
+Run `npm run test:seo:monitor` to check regression detection. The production-build browser suite also runs the monitor against the local server and a real test database. No external account or site is required for CI.
+
+For a deployed site, set the GitHub Actions **repository variable** `SEO_MONITOR_URL` to its canonical HTTPS origin without a path. Choose **Public SEO monitor** and **Run workflow** to test the configuration. The daily check runs at 04:27 UTC once this variable is set. Scheduled runs skip unconfigured repositories. Enable notifications for failed workflow runs for the operations team. A failed check exits nonzero. Download the `public-seo-report` artifact for the requested paths, HTTP status codes and errors. Reports are kept for 14 days.
+
+To reproduce the check locally, set `SEO_MONITOR_URL` in the environment and run `npm run --silent seo:monitor`. The monitor sends anonymous requests, rejects redirects and reads only the configured origin. It checks crawl rules, sitemap entries, public HTML without JavaScript, social images, canonical links, JSON-LD and noindex restrictions. It compares both directories with the sitemap. Listed guides must be linked and indexable. Omitted guides must return noindex. Review the monitor’s request limit before expanding beyond 32 listed guides. For large sites it inspects the first and one rotating sitemap shard, sampling up to four pages per directory of profiles, resources and custom CMS pages each day.
+
+If a check fails, compare the reported URL with the public HTML and the current publication or profile state. Recheck after the sitemap refresh window for a recent opt-out. A hidden profile must return 404 immediately even while a cached sitemap is catching up. Use Search Console for actual indexing, traffic and field performance.
+
 ## Health, Readiness, and Shutdown
 
 Public health routes live outside `/api/v1`:

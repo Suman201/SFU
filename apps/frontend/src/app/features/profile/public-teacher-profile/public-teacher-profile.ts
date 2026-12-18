@@ -1,3 +1,4 @@
+import { PublicPageMetadata } from '../../content/public-page-metadata';
 import { LessonSketch } from '../../landing/lesson-sketch';
 import { UiIcon } from '../../../shared/ui-icon/ui-icon';
 import { timeZoneLabel } from '../../../shared/preferences/preference-options';
@@ -10,6 +11,7 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -47,6 +49,7 @@ const PROFILE_TABS: TeacherProfileTabItem[] = [
 ];
 
 @Component({
+  providers: [PublicPageMetadata],
   selector: 'sfu-public-teacher-profile',
   standalone: true,
   imports: [
@@ -63,6 +66,7 @@ const PROFILE_TABS: TeacherProfileTabItem[] = [
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class PublicTeacherProfile implements OnInit {
+  private readonly metadata = inject(PublicPageMetadata);
   protected readonly timeZoneLabel = timeZoneLabel;
   private readonly destroyRef = inject(DestroyRef);
   private profileRequest?: Subscription;
@@ -123,6 +127,21 @@ export class PublicTeacherProfile implements OnInit {
     );
   });
 
+  constructor() {
+    effect(() => {
+      const profile = this.teacher();
+      if (!profile) return;
+      const subjects = this.subjectNames(profile.teacherSubjectIds).filter((name): name is string => !!name);
+      const topics = subjects.length ? subjects : profile.skills;
+      const name = profile.displayName || 'Online teacher';
+      const focus = profile.headline || topics.slice(0, 3).join(', ') || 'Online teacher';
+      const description = [name, focus, profile.bio || 'View lessons, teaching experience and availability.'].join(' · ');
+      this.metadata.set(name + ' – ' + focus.slice(0, 80), description.slice(0, 175),
+        '/teachers/' + encodeURIComponent(profile.id || this.teacherId()), undefined,
+        { teacher: { profile, subjects: topics, lesson: this.nextLesson() } });
+    });
+  }
+
   ngOnInit(): void {
     this.profiles
       .teachingCatalog()
@@ -141,8 +160,11 @@ export class PublicTeacherProfile implements OnInit {
   }
 
   protected loadTeacher(): void {
+    this.teacher.set(null);
+    this.metadata.exclude();
     const teacherId = this.teacherId();
     if (!teacherId) {
+      this.metadata.unavailable(404);
       this.error.set('Teacher profile is not available.');
       return;
     }
@@ -162,6 +184,7 @@ export class PublicTeacherProfile implements OnInit {
         },
         error: (error) => {
           this.teacher.set(null);
+          this.metadata.unavailable(error?.status === 404 || error?.status === 400 ? 404 : 503);
           this.error.set(this.profiles.errorMessage(error));
         },
       });
